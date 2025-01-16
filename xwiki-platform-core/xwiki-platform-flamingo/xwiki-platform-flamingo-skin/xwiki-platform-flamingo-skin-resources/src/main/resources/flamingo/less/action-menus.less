@@ -85,6 +85,15 @@
     }
   }
 }
+
+// Top navbar
+#xwikimainmenu .nav > li {
+  min-height: @navbar-height;
+  & > a, & > button, & > form, & > form > button {
+    height: 100%;
+  }
+}
+
 // Authentication buttons ========================================================
 // Reduce the spacing between both items if there's both
 li:has(#tmLogin) + li #tmRegister {

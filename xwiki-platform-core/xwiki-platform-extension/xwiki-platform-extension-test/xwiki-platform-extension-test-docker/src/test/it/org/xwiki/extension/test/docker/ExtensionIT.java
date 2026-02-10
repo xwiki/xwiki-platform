@@ -829,7 +829,7 @@ class ExtensionIT
             repositoryTestUtils.getTestExtension(new ExtensionId(extensionId, newVersion), "xar");
         repositoryTestUtils.attachFile(newExtension);
         repositoryTestUtils.addVersionObject(newExtension, newVersion,
-            "attach:" + newExtension.getFile().getName());
+            "attach:" + newExtension.getFile().getFile().getName());
 
         // Make sure the old version is installed.
         extensionTestUtils.install(new ExtensionId(extensionId, oldVersion));
@@ -894,7 +894,7 @@ class ExtensionIT
             repositoryTestUtils.getTestExtension(new ExtensionId(extensionId, newVersion), "xar");
         repositoryTestUtils.attachFile(newExtension);
         repositoryTestUtils.addVersionObject(newExtension, newVersion,
-            "attach:" + newExtension.getFile().getName());
+            "attach:" + newExtension.getFile().getFile().getName());
 
         // Make sure the old version is installed.
         extensionTestUtils.install(new ExtensionId(extensionId, oldVersion));
@@ -1012,7 +1012,7 @@ class ExtensionIT
             repositoryTestUtils.getTestExtension(new ExtensionId(extensionId, newVersion), "xar");
         repositoryTestUtils.attachFile(newExtension);
         repositoryTestUtils.addVersionObject(newExtension, newVersion,
-            "attach:" + newExtension.getFile().getName());
+            "attach:" + newExtension.getFile().getFile().getName());
 
         // Make sure the new version is installed.
         extensionTestUtils.install(new ExtensionId(extensionId, newVersion));

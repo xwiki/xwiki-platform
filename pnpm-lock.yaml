@@ -229,8 +229,8 @@ catalogs:
       specifier: 3.11.0
       version: 3.11.0
     vite:
-      specifier: 7.3.7
-      version: 7.3.7
+      specifier: 7.3.8
+      version: 7.3.8
     vite-plugin-css-injected-by-js:
       specifier: 4.0.1
       version: 4.0.1
@@ -368,10 +368,10 @@ importers:
         version: 24.12.2
       '@vitejs/plugin-react':
         specifier: 'catalog:'
-        version: 5.1.0(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 5.1.0(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       '@vitejs/plugin-vue':
         specifier: 'catalog:'
-        version: 6.0.4(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))(vue@3.5.45(typescript@5.9.3))
+        version: 6.0.4(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))(vue@3.5.45(typescript@5.9.3))
       '@vue/test-utils':
         specifier: 'catalog:'
         version: 2.5.1(@vue/compiler-dom@3.5.45)(@vue/server-renderer@3.5.45)(vue@3.5.45(typescript@5.9.3))
@@ -401,10 +401,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -435,7 +435,7 @@ importers:
         version: 9.39.4(jiti@2.6.1)
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
 
   xwiki-platform-core/xwiki-platform-flamingo/xwiki-platform-flamingo-skin/xwiki-platform-flamingo-skin-designsystem-webjar/src/main/node:
     dependencies:
@@ -493,10 +493,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -521,7 +521,7 @@ importers:
         version: 9.39.4(jiti@2.6.1)
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
 
   xwiki-platform-core/xwiki-platform-livedata/xwiki-platform-livedata-node/xwiki-platform-livedata-node-ui/src/main/node:
     dependencies:
@@ -540,7 +540,7 @@ importers:
         version: 9.39.4(jiti@2.6.1)
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
 
   xwiki-platform-core/xwiki-platform-livedata/xwiki-platform-livedata-webjar/src/main/node:
     dependencies:
@@ -571,10 +571,10 @@ importers:
         version: 24.12.2
       '@vitejs/plugin-vue':
         specifier: 'catalog:'
-        version: 6.0.4(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))(vue@3.5.45(typescript@5.9.3))
+        version: 6.0.4(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))(vue@3.5.45(typescript@5.9.3))
       '@vitest/eslint-plugin':
         specifier: 'catalog:'
-        version: 1.6.16(@typescript-eslint/eslint-plugin@8.59.1(@typescript-eslint/parser@8.59.1(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3))(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3))(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3)(vitest@4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
+        version: 1.6.16(@typescript-eslint/eslint-plugin@8.59.1(@typescript-eslint/parser@8.59.1(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3))(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3))(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3)(vitest@4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
       '@vue/eslint-config-prettier':
         specifier: 'catalog:'
         version: 10.2.0(eslint@9.39.4(jiti@2.6.1))(prettier@3.6.2)
@@ -613,10 +613,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -665,10 +665,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node:
     devDependencies:
@@ -677,7 +677,7 @@ importers:
         version: 7.58.7(@types/node@26.6.11)
       '@vitejs/plugin-vue':
         specifier: 'catalog:'
-        version: 6.0.4(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))(vue@3.5.45(typescript@5.9.3))
+        version: 6.0.4(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))(vue@3.5.45(typescript@5.9.3))
       '@xwiki/platform-tool-eslintconfig':
         specifier: workspace:*
         version: link:tools/tool-eslintconfig
@@ -689,13 +689,13 @@ importers:
         version: 17.6.0
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vite-plugin-css-injected-by-js:
         specifier: 'catalog:'
-        version: 4.0.1(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.0.1(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vite-plugin-dts:
         specifier: 'catalog:'
-        version: 4.5.4(@types/node@26.6.11)(rollup@4.68.8)(typescript@5.9.3)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.5.4(@types/node@26.6.11)(rollup@4.68.8)(typescript@5.9.3)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/api:
     dependencies:
@@ -741,10 +741,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -790,7 +790,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -854,13 +854,13 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vitest-mock-extended:
         specifier: 'catalog:'
-        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
+        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -896,7 +896,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/backends/backend-api:
     dependencies:
@@ -936,10 +936,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/collaboration/collaboration-api:
     dependencies:
@@ -997,10 +997,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -1067,10 +1067,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -1107,10 +1107,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/component/component-annotation/component-annotation-inversify:
     dependencies:
@@ -1144,10 +1144,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/component/component-manager/component-manager-api:
     devDependencies:
@@ -1177,10 +1177,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/component/component-manager/component-manager-default:
     dependencies:
@@ -1217,10 +1217,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/component/component-manager/component-manager-inversify:
     dependencies:
@@ -1257,10 +1257,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/configuration/configuration-api:
     dependencies:
@@ -1294,7 +1294,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/document/document-api:
     dependencies:
@@ -1334,10 +1334,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -1377,10 +1377,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -1413,10 +1413,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/icons:
     dependencies:
@@ -1456,10 +1456,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -1505,10 +1505,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/livedata/livedata-api:
     devDependencies:
@@ -1538,10 +1538,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -1577,10 +1577,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -1659,10 +1659,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -1714,10 +1714,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue-i18n:
         specifier: 'catalog:'
         version: 11.4.23(vue@3.5.45(typescript@5.9.3))
@@ -1757,13 +1757,13 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vitest-mock-extended:
         specifier: 'catalog:'
-        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
+        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -1799,7 +1799,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/localization/localization-default:
     dependencies:
@@ -1833,13 +1833,13 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vitest-mock-extended:
         specifier: 'catalog:'
-        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
+        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/localization/localization-resolvers/localization-resolver-xwiki-rest:
     dependencies:
@@ -1873,13 +1873,13 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vitest-mock-extended:
         specifier: 'catalog:'
-        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
+        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/macros/macros-api:
     devDependencies:
@@ -1909,10 +1909,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/macros/macros-ast-react-jsx:
     dependencies:
@@ -1964,13 +1964,13 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vitest-mock-extended:
         specifier: 'catalog:'
-        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
+        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/macros/macros-service:
     dependencies:
@@ -2010,13 +2010,13 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vitest-mock-extended:
         specifier: 'catalog:'
-        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
+        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/model/model-api:
     devDependencies:
@@ -2046,10 +2046,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/model/model-reference/model-reference-api:
     dependencies:
@@ -2095,10 +2095,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/model/model-remote-url/model-remote-url-api:
     dependencies:
@@ -2144,10 +2144,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/navigation-tree/navigation-tree-api:
     dependencies:
@@ -2184,10 +2184,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/test/accessibility:
     dependencies:
@@ -2199,7 +2199,7 @@ importers:
         version: 4.11.4
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -2230,7 +2230,7 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/uniast/uniast-api:
     dependencies:
@@ -2261,7 +2261,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/uniast/uniast-markdown:
     dependencies:
@@ -2346,13 +2346,13 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vitest-mock-extended:
         specifier: 'catalog:'
-        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
+        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/uniast/uniast-markdown-xwiki:
     dependencies:
@@ -2389,10 +2389,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/dev/config:
     devDependencies:
@@ -2410,7 +2410,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/editors/blocknote-headless:
     dependencies:
@@ -2495,13 +2495,13 @@ importers:
         version: 0.2.2
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vitest-mock-extended:
         specifier: 'catalog:'
-        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
+        version: 4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -2589,7 +2589,7 @@ importers:
         version: 7.58.7(@types/node@26.6.11)
       '@playwright/experimental-ct-react':
         specifier: 'catalog:'
-        version: 1.58.2(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))(yaml@2.9.0)
+        version: 1.58.2(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))(yaml@2.9.0)
       '@types/lodash-es':
         specifier: 'catalog:'
         version: 4.17.12
@@ -2598,7 +2598,7 @@ importers:
         version: 19.2.14
       '@vitejs/plugin-react':
         specifier: 'catalog:'
-        version: 5.1.0(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))
+        version: 5.1.0(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))
       '@xwiki/platform-dev-config':
         specifier: workspace:*
         version: link:../../dev/config
@@ -2634,10 +2634,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))
       vue-tsc:
         specifier: 'catalog:'
         version: 3.2.7(typescript@5.9.3)
@@ -2691,7 +2691,7 @@ importers:
         version: 9.39.4(jiti@2.6.1)
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/tools/tool-tsconfig:
     devDependencies:
@@ -2708,7 +2708,7 @@ importers:
         version: 2.3.5
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
     devDependencies:
       '@xwiki/platform-tool-tsconfig':
         specifier: workspace:*
@@ -2737,7 +2737,7 @@ importers:
         version: 24.12.2
       '@vitejs/plugin-vue':
         specifier: 'catalog:'
-        version: 6.0.4(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))(vue@3.5.45(typescript@5.9.3))
+        version: 6.0.4(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))(vue@3.5.45(typescript@5.9.3))
       '@vue/test-utils':
         specifier: 'catalog:'
         version: 2.5.1(@vue/compiler-dom@3.5.45)(@vue/server-renderer@3.5.45)(vue@3.5.45(typescript@5.9.3))
@@ -2767,10 +2767,10 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
-        version: 4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+        version: 4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       vue:
         specifier: 'catalog:'
         version: 3.5.45(typescript@5.9.3)
@@ -2788,7 +2788,7 @@ importers:
         version: 29.1.1
       vite:
         specifier: 'catalog:'
-        version: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
 
 packages:
 
@@ -5144,6 +5144,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   globals@14.0.0:
     resolution: {integrity: sha512-oahGvuMGQlPw/ivIYBjVSrWAfWLBeku5tpPE2fOPLi+WHffIWbuh2tCjhyQhTBPMf5E9jDEH4FOmTYgYwbKwtQ==}
@@ -6799,8 +6800,8 @@ packages:
       yaml:
         optional: true
 
-  vite@7.3.7:
-    resolution: {integrity: sha512-AHEzTORMbi7/7aXp7w7KZ5+DCUdSeLsJz0grY8xHpc9DHdYb0vQu6DqJfm2tOw3gDExNgPgnJTXxM6syYFHaCA==}
+  vite@7.3.8:
+    resolution: {integrity: sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -7877,10 +7878,10 @@ snapshots:
       - tsx
       - yaml
 
-  '@playwright/experimental-ct-react@1.58.2(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))(yaml@2.9.0)':
+  '@playwright/experimental-ct-react@1.58.2(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))(yaml@2.9.0)':
     dependencies:
       '@playwright/experimental-ct-core': 1.58.2(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0)
-      '@vitejs/plugin-react': 4.7.0(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))
+      '@vitejs/plugin-react': 4.7.0(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))
     transitivePeerDependencies:
       - '@types/node'
       - jiti
@@ -8484,7 +8485,7 @@ snapshots:
   '@unrs/resolver-binding-win32-x64-msvc@1.11.1':
     optional: true
 
-  '@vitejs/plugin-react@4.7.0(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))':
+  '@vitejs/plugin-react@4.7.0(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))':
     dependencies:
       '@babel/core': 7.29.7
       '@babel/plugin-transform-react-jsx-self': 7.27.1(@babel/core@7.29.7)
@@ -8492,11 +8493,11 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-beta.27
       '@types/babel__core': 7.20.5
       react-refresh: 0.17.0
-      vite: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0)
+      vite: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0)
     transitivePeerDependencies:
       - supports-color
 
-  '@vitejs/plugin-react@5.1.0(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))':
+  '@vitejs/plugin-react@5.1.0(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))':
     dependencies:
       '@babel/core': 7.29.7
       '@babel/plugin-transform-react-jsx-self': 7.27.1(@babel/core@7.29.7)
@@ -8504,11 +8505,11 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-beta.43
       '@types/babel__core': 7.20.5
       react-refresh: 0.18.0
-      vite: 7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+      vite: 7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
     transitivePeerDependencies:
       - supports-color
 
-  '@vitejs/plugin-react@5.1.0(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))':
+  '@vitejs/plugin-react@5.1.0(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))':
     dependencies:
       '@babel/core': 7.29.7
       '@babel/plugin-transform-react-jsx-self': 7.27.1(@babel/core@7.29.7)
@@ -8516,23 +8517,23 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-beta.43
       '@types/babel__core': 7.20.5
       react-refresh: 0.18.0
-      vite: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0)
+      vite: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0)
     transitivePeerDependencies:
       - supports-color
 
-  '@vitejs/plugin-vue@6.0.4(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))(vue@3.5.45(typescript@5.9.3))':
+  '@vitejs/plugin-vue@6.0.4(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))(vue@3.5.45(typescript@5.9.3))':
     dependencies:
       '@rolldown/pluginutils': 1.0.0-rc.2
-      vite: 7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+      vite: 7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vue: 3.5.45(typescript@5.9.3)
 
-  '@vitejs/plugin-vue@6.0.4(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))(vue@3.5.45(typescript@5.9.3))':
+  '@vitejs/plugin-vue@6.0.4(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))(vue@3.5.45(typescript@5.9.3))':
     dependencies:
       '@rolldown/pluginutils': 1.0.0-rc.2
-      vite: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+      vite: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       vue: 3.5.45(typescript@5.9.3)
 
-  '@vitest/eslint-plugin@1.6.16(@typescript-eslint/eslint-plugin@8.59.1(@typescript-eslint/parser@8.59.1(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3))(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3))(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3)(vitest@4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))':
+  '@vitest/eslint-plugin@1.6.16(@typescript-eslint/eslint-plugin@8.59.1(@typescript-eslint/parser@8.59.1(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3))(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3))(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3)(vitest@4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)))':
     dependencies:
       '@typescript-eslint/scope-manager': 8.59.1
       '@typescript-eslint/utils': 8.59.1(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3)
@@ -8540,7 +8541,7 @@ snapshots:
     optionalDependencies:
       '@typescript-eslint/eslint-plugin': 8.59.1(@typescript-eslint/parser@8.59.1(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3))(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3)
       typescript: 5.9.3
-      vitest: 4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+      vitest: 4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
     transitivePeerDependencies:
       - supports-color
 
@@ -8553,29 +8554,29 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.0
 
-  '@vitest/mocker@4.1.12(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))':
+  '@vitest/mocker@4.1.12(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+      vite: 7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
 
-  '@vitest/mocker@4.1.12(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))':
+  '@vitest/mocker@4.1.12(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0)
+      vite: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0)
 
-  '@vitest/mocker@4.1.12(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))':
+  '@vitest/mocker@4.1.12(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+      vite: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -11694,11 +11695,11 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
 
-  vite-plugin-css-injected-by-js@4.0.1(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)):
+  vite-plugin-css-injected-by-js@4.0.1(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)):
     dependencies:
-      vite: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+      vite: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
 
-  vite-plugin-dts@4.5.4(@types/node@26.6.11)(rollup@4.68.8)(typescript@5.9.3)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)):
+  vite-plugin-dts@4.5.4(@types/node@26.6.11)(rollup@4.68.8)(typescript@5.9.3)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)):
     dependencies:
       '@microsoft/api-extractor': 7.58.7(@types/node@26.6.11)
       '@rollup/pluginutils': 5.3.0(rollup@4.68.8)
@@ -11711,7 +11712,7 @@ snapshots:
       magic-string: 0.30.21
       typescript: 5.9.3
     optionalDependencies:
-      vite: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+      vite: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
     transitivePeerDependencies:
       - '@types/node'
       - rollup
@@ -11732,7 +11733,7 @@ snapshots:
       sugarss: 5.0.1(postcss@8.5.24)
       yaml: 2.9.0
 
-  vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0):
+  vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0):
     dependencies:
       esbuild: 0.27.3
       fdir: 6.5.0(picomatch@4.0.7)
@@ -11747,7 +11748,7 @@ snapshots:
       sugarss: 5.0.1(postcss@8.5.33)
       yaml: 2.9.0
 
-  vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0):
+  vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0):
     dependencies:
       esbuild: 0.27.3
       fdir: 6.5.0(picomatch@4.0.7)
@@ -11762,7 +11763,7 @@ snapshots:
       sugarss: 5.0.1(postcss@8.5.24)
       yaml: 2.9.0
 
-  vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0):
+  vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0):
     dependencies:
       esbuild: 0.27.3
       fdir: 6.5.0(picomatch@4.0.7)
@@ -11777,16 +11778,16 @@ snapshots:
       sugarss: 5.0.1(postcss@8.5.33)
       yaml: 2.9.0
 
-  vitest-mock-extended@4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))):
+  vitest-mock-extended@4.0.0(typescript@5.9.3)(vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))):
     dependencies:
       ts-essentials: 10.1.1(typescript@5.9.3)
       typescript: 5.9.3
-      vitest: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+      vitest: 4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
 
-  vitest@4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)):
+  vitest@4.1.12(@types/node@24.12.2)(jsdom@29.1.1)(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+      '@vitest/mocker': 4.1.12(vite@7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -11803,7 +11804,7 @@ snapshots:
       tinyexec: 1.0.2
       tinyglobby: 0.2.15
       tinyrainbow: 3.1.0
-      vite: 7.3.7(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+      vite: 7.3.8(@types/node@24.12.2)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 24.12.2
@@ -11811,10 +11812,10 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0)):
+  vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))
+      '@vitest/mocker': 4.1.12(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -11831,7 +11832,7 @@ snapshots:
       tinyexec: 1.0.2
       tinyglobby: 0.2.15
       tinyrainbow: 3.1.0
-      vite: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0)
+      vite: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.24))(yaml@2.9.0)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 26.6.11
@@ -11839,10 +11840,10 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)):
+  vitest@4.1.12(@types/node@26.6.11)(jsdom@29.1.1)(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
+      '@vitest/mocker': 4.1.12(vite@7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -11859,7 +11860,7 @@ snapshots:
       tinyexec: 1.0.2
       tinyglobby: 0.2.15
       tinyrainbow: 3.1.0
-      vite: 7.3.7(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
+      vite: 7.3.8(@types/node@26.6.11)(jiti@2.6.1)(sugarss@5.0.1(postcss@8.5.33))(yaml@2.9.0)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 26.6.11

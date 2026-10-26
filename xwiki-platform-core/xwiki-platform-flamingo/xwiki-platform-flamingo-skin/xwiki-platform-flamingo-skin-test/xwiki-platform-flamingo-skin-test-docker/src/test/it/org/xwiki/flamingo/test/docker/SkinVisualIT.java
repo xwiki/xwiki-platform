@@ -47,15 +47,15 @@ import org.xwiki.test.ui.po.ViewPage;
  * migration, by running the test with {@code -Dxwiki.test.ui.screenshots.update=true}, then check that the test
  * still passes with the migrated styles.
  * <p>
- * This test is not part of {@link AllIT}: it runs on an XWiki instance of its own, because the icon theme has to be
- * configured before the instance starts, while the other tests of the skin rely on the default icon theme.
+ * This test is not part of {@link AllIT}: it runs on an XWiki instance of its own, because its icon theme is configured
+ * in the XWiki properties, which apply to the whole instance, while the other tests of the skin rely on the default
+ * icon theme.
  *
  * @version $Id$
  * @since 18.10.0RC1
  */
 @UITest(properties = {
-    // The icon theme has to be configured before the browser loads any page, because some icons, such as the one of
-    // the section edit links, are rendered in the JavaScript of the skin, which the browser then keeps in its cache.
+    // The reference screenshots show the icons of the Font Awesome icon theme, such as the section edit links.
     "xwikiPropertiesAdditionalProperties=iconTheme=IconThemes.FontAwesome"
 })
 class SkinVisualIT

@@ -4625,6 +4625,18 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.11)(jsdom@30.1.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.34))(yaml@2.9.0))
 
+  xwiki-platform-core/xwiki-platform-test/xwiki-platform-test-page/src/main/node:
+    devDependencies:
+      axe-core:
+        specifier: 'catalog:'
+        version: 4.14.1
+      jsdom:
+        specifier: 'catalog:'
+        version: 30.1.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.34))(yaml@2.9.0)
+
   xwiki-platform-core/xwiki-platform-web/xwiki-platform-web-war/src/test/node:
     devDependencies:
       '@types/node':

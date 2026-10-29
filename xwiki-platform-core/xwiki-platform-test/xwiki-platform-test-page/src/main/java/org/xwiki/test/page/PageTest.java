@@ -21,12 +21,14 @@ package org.xwiki.test.page;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 import org.apache.commons.lang3.StringUtils;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.xwiki.cache.Cache;
 import org.xwiki.cache.CacheFactory;
 import org.xwiki.cache.CacheManager;
@@ -46,10 +48,16 @@ import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.rendering.transformation.RenderingContext;
 import org.xwiki.resource.internal.entity.EntityResourceActionLister;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.template.TemplateManager;
 import org.xwiki.test.annotation.AfterComponent;
 import org.xwiki.test.annotation.BeforeComponent;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.mockito.MockitoComponentManager;
+import org.xwiki.test.page.accessibility.CollectingTemplateManager;
+import org.xwiki.test.page.accessibility.WCAG;
+import org.xwiki.test.page.accessibility.WCAGCustomizer;
+import org.xwiki.test.page.accessibility.WCAGExtension;
+import org.xwiki.test.page.accessibility.WCAGValidator;
 import org.xwiki.velocity.VelocityManager;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -135,6 +143,13 @@ public class PageTest
     protected MockitoComponentManager componentManager;
 
     /**
+     * Collects the pages rendered during a test method annotated with {@link WCAG} (directly or through its
+     * class), for their validation at the end of the test. Stays inactive without the annotation.
+     */
+    @RegisterExtension
+    private final WCAGExtension wcagExtension = new WCAGExtension();
+
+    /**
      * Used to ensure that we don't pop the rendering context if we haven't pushed to it. This is to workaround a
      * limitation of {@link MutableRenderingContext} which doesn't have a {@code peek()} or {@code isEmpty()} method.
      */
@@ -208,7 +223,8 @@ public class PageTest
         // Set up the current doc in the context so that $doc is bound in scripts
         context.setDoc(doc);
 
-        return doc.getRenderedContent(this.context);
+        return this.wcagExtension.collect(reference.toString(), () -> doc.getRenderedContent(this.context),
+            Function.identity());
     }
 
     /**
@@ -233,7 +249,10 @@ public class PageTest
      */
     protected JsonNode renderJSONPage(DocumentReference reference) throws Exception
     {
-        String jsonString = renderPage(reference);
+        XWikiDocument doc = loadPage(reference);
+        this.context.setDoc(doc);
+        // JSON is not validated by @WCAG.
+        String jsonString = doc.getRenderedContent(this.context);
         return new ObjectMapper().readTree(jsonString);
     }
 
@@ -246,7 +265,34 @@ public class PageTest
      */
     protected Document renderHTMLPage(XWikiDocument document) throws Exception
     {
-        return Jsoup.parse(document.getRenderedContent(this.context));
+        return Jsoup.parse(this.wcagExtension.collect(document.getDocumentReference().toString(),
+            () -> document.getRenderedContent(this.context), Function.identity()));
+    }
+
+    /**
+     * Validates a rendered page against the WCAG rules taken into account by the page test framework, failing
+     * the test with a readable report when it contains violations. Incomplete checks never fail the validation:
+     * jsdom cannot always resolve them. Setting the {@code xwiki.testPage.wcag.skip} system property to
+     * {@code true} skips the validation.
+     *
+     * @param pageHTML the rendered HTML of the page to validate
+     * @since 19.0.0RC1
+     */
+    protected void assertWCAG(String pageHTML)
+    {
+        assertWCAG(pageHTML, new WCAGCustomizer());
+    }
+
+    /**
+     * Same as {@link #assertWCAG(String)}, with a custom configuration of the validation.
+     *
+     * @param pageHTML the rendered HTML of the page to validate
+     * @param customizer the configuration of the validation: extra disabled rules, tags override, page label
+     * @since 19.0.0RC1
+     */
+    protected void assertWCAG(String pageHTML, WCAGCustomizer customizer)
+    {
+        WCAGValidator.validate(pageHTML, customizer);
     }
 
     /**
@@ -312,6 +358,13 @@ public class PageTest
 
         // Set up Skin Extensions
         SkinExtensionSetup.setUp(this.xwiki, this.context);
+
+        // Validate the templates rendered during the test too, when it is annotated with @WCAG. A test replacing
+        // the template manager (e.g. with a mock) renders no template to validate.
+        TemplateManager templateManager = this.componentManager.getInstance(TemplateManager.class);
+        if (templateManager instanceof CollectingTemplateManager collectingTemplateManager) {
+            collectingTemplateManager.setCollector(this.wcagExtension);
+        }
     }
 
     /**

@@ -77,16 +77,16 @@ class SearchSuggestIT
         assertEquals(testDocumentTitle, quickSearchElement.getResults("Page titles").get(0).getTitle());
 
         // Verify that "Go to search page..." is displayed last, and is a link to the search page for the typed terms.
-        String searchPageURLPattern = ".*/Main/Search\\?text=" + Pattern.quote(testDocumentTitle);
+        String searchPageURL = setup.getURL("Main", "Search", "view", "text=" + testDocumentTitle);
         assertTrue(quickSearchElement.isShowAllResultsLast());
-        assertThat(quickSearchElement.getShowAllResultsURL(), matchesPattern(searchPageURLPattern));
+        assertEquals(searchPageURL, quickSearchElement.getShowAllResultsURL());
 
         // Verify that closing and reopening the suggestions panel doesn't leave "Go to search page..." behind.
         quickSearchElement.closeSuggestions();
         quickSearchElement.reopenSuggestions(testDocumentTitle);
         assertEquals(testDocumentTitle, quickSearchElement.getResults("Page titles").get(0).getTitle());
         assertTrue(quickSearchElement.isShowAllResultsLast());
-        assertThat(quickSearchElement.getShowAllResultsURL(), matchesPattern(searchPageURLPattern));
+        assertEquals(searchPageURL, quickSearchElement.getShowAllResultsURL());
 
         // A page saved from a script, without setting its locale, is found too.
         DocumentReference scriptPageReference =

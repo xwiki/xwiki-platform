@@ -106,7 +106,7 @@ public class QuickSearchElement extends BaseElement
     {
         List<WebElement> links =
             getDriver().findElementsWithoutWaiting(By.cssSelector(".searchSuggest li.showAllResults a"));
-        return links.isEmpty() ? null : links.get(0).getAttribute("href");
+        return links.isEmpty() ? null : links.getFirst().getAttribute("href");
     }
 
     /**

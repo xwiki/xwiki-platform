@@ -303,9 +303,10 @@ class QuickActionsIT extends AbstractCKEditorIT
         assertQuickActionSelected("/info message", "Info Message");
         textArea.insertMacro("/inf", "Info Message");
 
-        // Delete the default message text.
-        textArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
+        // The message is empty, with a placeholder, and the caret is in it.
+        textArea.waitForNestedEditablePlaceholders("Type your information message here.");
         textArea.sendKeys("my info message");
+        textArea.waitForNestedEditablePlaceholders();
 
         assertSourceEquals("{{info}}\nmy info message\n{{/info}}");
     }
@@ -317,9 +318,10 @@ class QuickActionsIT extends AbstractCKEditorIT
         assertQuickActionSelected("/success message", "Success Message");
         textArea.insertMacro("/suc", "Success Message");
 
-        // Delete the default message text.
-        textArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
+        // The message is empty, with a placeholder, and the caret is in it.
+        textArea.waitForNestedEditablePlaceholders("Type your success message here.");
         textArea.sendKeys("my success message");
+        textArea.waitForNestedEditablePlaceholders();
 
         assertSourceEquals("{{success}}\nmy success message\n{{/success}}");
     }
@@ -331,9 +333,10 @@ class QuickActionsIT extends AbstractCKEditorIT
         assertQuickActionSelected("/warning message", "Warning Message");
         textArea.insertMacro("/war", "Warning Message");
 
-        // Delete the default message text.
-        textArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
+        // The message is empty, with a placeholder, and the caret is in it.
+        textArea.waitForNestedEditablePlaceholders("Type your warning message here.");
         textArea.sendKeys("my warning message");
+        textArea.waitForNestedEditablePlaceholders();
 
         assertSourceEquals("{{warning}}\nmy warning message\n{{/warning}}");
     }
@@ -345,9 +348,10 @@ class QuickActionsIT extends AbstractCKEditorIT
         assertQuickActionSelected("/error message", "Error Message");
         textArea.insertMacro("/err", "Error Message");
 
-        // Delete the default message text.
-        textArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
+        // The message is empty, with a placeholder, and the caret is in it.
+        textArea.waitForNestedEditablePlaceholders("Type your error message here.");
         textArea.sendKeys("my error message");
+        textArea.waitForNestedEditablePlaceholders();
 
         assertSourceEquals("{{error}}\nmy error message\n{{/error}}");
     }

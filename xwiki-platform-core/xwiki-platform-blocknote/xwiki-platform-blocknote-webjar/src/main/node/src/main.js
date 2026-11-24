@@ -50,6 +50,24 @@ document.addEventListener("submit", (event) => {
   }
 });
 
+// Pressing Enter in a text field of the edited content would also submit the form, by clicking its default button (e.g.
+// Save). The capture phase runs this before the editor handles the key.
+document.addEventListener(
+  "keydown",
+  (event) => {
+    const field = event.target;
+    if (
+      event.key === "Enter" &&
+      field instanceof HTMLInputElement &&
+      field.form &&
+      field.closest(".xwiki-blocknote-content")?.form === field.form
+    ) {
+      event.preventDefault();
+    }
+  },
+  true,
+);
+
 function init(event, data) {
   const containers = data?.elements || [document];
   containers

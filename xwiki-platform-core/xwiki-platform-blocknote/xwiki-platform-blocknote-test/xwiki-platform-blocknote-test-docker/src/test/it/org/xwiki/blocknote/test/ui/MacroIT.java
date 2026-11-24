@@ -361,19 +361,30 @@ class MacroIT extends AbstractBlockNoteIT
     @Order(5)
     void saveWithFormFieldInMacroOutput(TestUtils setup, TestReference testReference)
     {
-        // Start fresh.
-        setup.deletePage(testReference);
-        // The macro output is in the edited content, which is inside the edit form. Its form field has the same name as
-        // the version summary field, which comes after it in the form.
-        setup.createPage(testReference,
-            "before\n\n{{html}}<input type=\"hidden\" name=\"comment\" value=\"From macro\"/>{{/html}}", "");
+        // The page is created and edited by a user with script right, so that the form fields are kept in the output of
+        // the HTML macro.
+        setup.loginAsSuperAdmin();
+        try {
+            // Start fresh.
+            setup.deletePage(testReference);
+            // The macro output is in the edited content, which is inside the edit form. Its hidden form field has the
+            // same name as the version summary field, which comes after it in the form.
+            setup.createPage(testReference, "before\n\n{{html}}<input type=\"hidden\" name=\"comment\" "
+                + "value=\"From macro\"/><input type=\"text\" name=\"macroField\"/>{{/html}}", "");
 
-        BlockNoteStandaloneEditPage editPage = BlockNoteStandaloneEditPage.gotoPage(testReference);
-        editPage.getContentEditor().getRichTextArea().appendParagraph("after").waitUntilTextContains("after");
+            BlockNoteStandaloneEditPage editPage = BlockNoteStandaloneEditPage.gotoPage(testReference);
+            BlockNoteRichTextArea richTextArea = editPage.getContentEditor().getRichTextArea();
+            // Pressing Enter in the text field of the macro output doesn't submit the edit form.
+            richTextArea.sendKeysToFormField("macroField", "y", Keys.ENTER);
+            richTextArea.appendParagraph("after").waitUntilTextContains("after");
 
-        HistoryPane historyPane = editPage.clickDone().openHistoryDocExtraPane().showMinorEdits();
-        // The editor saved a new version on top of the one the page was created with.
-        assertEquals(2, historyPane.getNumberOfVersions());
-        assertEquals("", historyPane.getCurrentVersionComment());
+            HistoryPane historyPane = editPage.clickDone().openHistoryDocExtraPane().showMinorEdits();
+            // The editor saved a new version on top of the one the page was created with.
+            assertEquals(2, historyPane.getNumberOfVersions());
+            assertEquals("", historyPane.getCurrentVersionComment());
+        } finally {
+            setup.maybeLeaveEditMode();
+            loginAsJohn(setup);
+        }
     }
 }

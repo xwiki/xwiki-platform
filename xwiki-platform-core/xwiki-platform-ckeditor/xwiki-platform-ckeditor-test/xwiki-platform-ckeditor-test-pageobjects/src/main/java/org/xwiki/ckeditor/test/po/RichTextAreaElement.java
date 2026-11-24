@@ -187,6 +187,23 @@ public class RichTextAreaElement extends BaseElement
     }
 
     /**
+     * Types in a form field from the edited content, e.g. a text input output by a macro.
+     *
+     * @param fieldName the name of the form field
+     * @param keysToSend the keys to type in the form field
+     * @since 18.10.1
+     */
+    public void sendKeysToFormField(String fieldName, CharSequence... keysToSend)
+    {
+        try {
+            WebElement rootEditableElement = getRootEditableElement();
+            getDriver().findElementWithoutWaiting(rootEditableElement, By.name(fieldName)).sendKeys(keysToSend);
+        } finally {
+            maybeSwitchToDefaultContent();
+        }
+    }
+
+    /**
      * Clicks on an image from the edited content, e.g. to select it before editing it.
      *
      * @param imageIndex the index of the image, among the images from the edited content

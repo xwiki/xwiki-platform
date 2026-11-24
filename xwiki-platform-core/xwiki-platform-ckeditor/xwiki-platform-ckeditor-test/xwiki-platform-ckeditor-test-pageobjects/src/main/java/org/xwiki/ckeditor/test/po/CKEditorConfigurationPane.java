@@ -42,9 +42,6 @@ public class CKEditorConfigurationPane extends BaseElement
     @FindBy(css = "#CKEditor\\.ConfigClass_0_removePlugins + .bootstrap-select")
     private WebElement disabledPluginsSelect;
 
-    @FindBy(id = "CKEditor.ConfigClass_0_loadJavaScriptSkinExtensions")
-    private WebElement loadJavaScriptCheckBox;
-
     @FindBy(xpath = "//input[@type='submit'][@name='action_saveandcontinue']")
     private WebElement saveButton;
 
@@ -92,19 +89,6 @@ public class CKEditorConfigurationPane extends BaseElement
     {
         BootstrapSelect select = new BootstrapSelect(this.disabledPluginsSelect, getDriver());
         select.selectByValues(pluginNames);
-        return this;
-    }
-
-    /**
-     * Sets whether the JavaScript skin extensions should be loaded or not by the standalone WYSIWYG editor.
-     * 
-     * @param loadJavaScriptSkinExtensions {@code true} to load the JavaScript skin extensions, {@code false} otherwise
-     */
-    public CKEditorConfigurationPane setLoadJavaScriptSkinExtensions(boolean loadJavaScriptSkinExtensions)
-    {
-        if (loadJavaScriptSkinExtensions != this.loadJavaScriptCheckBox.isSelected()) {
-            this.loadJavaScriptCheckBox.click();
-        }
         return this;
     }
 

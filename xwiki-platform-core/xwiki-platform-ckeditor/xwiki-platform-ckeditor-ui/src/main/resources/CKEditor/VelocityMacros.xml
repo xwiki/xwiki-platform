@@ -261,7 +261,6 @@
     #displayCKEditorConfigProperty($configDoc 'removeButtons' $action)
     #displayCKEditorConfigBooleanProperty($configDoc 'linkShowAdvancedTab' $action)
     #displayCKEditorConfigBooleanProperty($configDoc 'linkShowTargetTab' $action)
-    #displayCKEditorConfigBooleanProperty($configDoc 'loadJavaScriptSkinExtensions' $action)
     &lt;dt&gt;
       &lt;label&gt;$configDoc.displayPrettyName('advanced')&lt;/label&gt;
       #set ($advancedHint = $escapetool.xml(

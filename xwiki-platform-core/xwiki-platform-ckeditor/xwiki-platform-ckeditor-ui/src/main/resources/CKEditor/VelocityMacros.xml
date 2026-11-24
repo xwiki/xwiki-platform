@@ -37,7 +37,7 @@
   <syntaxId>xwiki/2.1</syntaxId>
   <hidden>true</hidden>
   <content>{{velocity output="false"}}
-#macro (ckeditor_convert $text $toHTML $fromHTML $stripHTMLEnvelope)
+#macro (ckeditor_convert $text $toHTML $fromHTML)
   #set ($sourceSyntax = $request.sourceSyntax)
   #if ("$!sourceSyntax" != '')
     #set ($sourceSyntax = $services.rendering.resolveSyntax($sourceSyntax))
@@ -56,21 +56,14 @@
     #else
       #set ($source.content = $text)
     #end
-    #if ($stripHTMLEnvelope)
-      ## Don't wrap the rendered content with the HTML and BODY tags. This is needed when the HTML fragment is injected
-      ## directly in the current page, e.g. when CKEditor is used in-line (no iframe). We still need to send back the
-      ## required style sheets and JavaScript files because some of them might not be available in the target page, e.g.
-      ## when a macro is inserted and it needs resource files not available on every page.
-      #template('display_macros.vm')
-      #initRequiredSkinExtensions()
-      #set ($output = "#ckeditor_getRenderedContent($source)$!html")
-      #sendRequiredSkinExtensions()
-    #else
-      ## Returns a full HTML page, including the HEAD tag with the style sheets and possibly the JavaScript includes.
-      ## This is needed when the edited content is loaded in an iframe, which is the case when CKEditor replaces a text
-      ## area (classical editor). Deprecated since 18.10.0RC1, like the classic editor.
-      #set ($output = "#ckeditor_renderContentSheet($source)")
-    #end
+    ## The rendered content is injected directly in the current page (CKEditor is used in-line, without an iframe). We
+    ## still need to send back the required style sheets and JavaScript files because some of them might not be
+    ## available in the target page, e.g. when a macro is inserted and it needs resource files not available on every
+    ## page.
+    #template('display_macros.vm')
+    #initRequiredSkinExtensions()
+    #set ($output = "#ckeditor_getRenderedContent($source)$!html")
+    #sendRequiredSkinExtensions()
   #else
     #set ($output = $services.wysiwyg.fromAnnotatedXHTML($text, $sourceSyntax.toIdString()))
   #end
@@ -80,20 +73,6 @@
     ## The output is null so an exception must have been thrown.
     $response.sendError(500)
   #end
-#end
-
-#**
- * Renders the edited content as a full HTML page, using CKEditor.ContentSheet.
- *
- * @param source the edited content
- * @deprecated since 18.10.0RC1, only the deprecated classic (iframe-based) editor needs a full HTML page.
- *     Use #ckeditor_getRenderedContent instead, which puts the HTML fragment in $html.
- *###
-#macro (ckeditor_renderContentSheet $source)
-  ## The $source variable is used inside the content sheet.
-  #set ($output = $services.wysiwyg.render('CKEditor.ContentSheet'))
-  ## Unescape {{ which happened in CKEditor.ContentSheet for protecting the {{html}} macro.
-  $!output.replace('&amp;amp;#123;&amp;amp;#123;', '{{')##
 #end
 
 #**

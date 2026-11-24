@@ -344,7 +344,9 @@ var XWiki = (function(XWiki) {
       var state = {
         isContinue: isContinue,
         isCreateFromTemplate: isCreateFromTemplate,
-        saveButton: event.element()
+        saveButton: event.element(),
+        formData: formData,
+        submitValue: submitValue
       };
       new Ajax.Request(this.form.action, {
         method : 'post',
@@ -588,10 +590,13 @@ var XWiki = (function(XWiki) {
       this.enableEditors();
 
       var jsonAnswer = response.responseJSON;
-      // The changes are previewed, so the form fields are prepared as for a preview (e.g. the editors keep the form
-      // fields of the edited content out of the form data).
-      state.saveButton.fire('xwiki:actions:beforePreview', {form: this.form});
-      var formData = this.getFormData('preview');
+      // A merge conflict is previewed with the data that the user tried to save.
+      const formData = new URLSearchParams(state.formData);
+      // The preview request would otherwise be forwarded to the save action.
+      formData.delete(state.submitValue);
+      if (this.hasFormAction('preview')) {
+        formData.set('preview', '');
+      }
 
       var displayModal;
 

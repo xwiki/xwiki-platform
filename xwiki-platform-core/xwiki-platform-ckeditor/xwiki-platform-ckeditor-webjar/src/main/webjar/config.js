@@ -178,6 +178,7 @@ CKEDITOR.editorConfig = function(config) {
       'xwiki-rights',
       'xwiki-save',
       'xwiki-selection',
+      'xwiki-sharedspace',
       'xwiki-slash',
       'xwiki-source',
       'xwiki-sourcearea',

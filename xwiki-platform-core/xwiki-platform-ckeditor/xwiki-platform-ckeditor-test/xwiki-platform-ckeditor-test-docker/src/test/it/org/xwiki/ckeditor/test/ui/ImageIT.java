@@ -136,6 +136,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a first image.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -177,6 +179,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a first image.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -224,6 +228,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a first image.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -248,6 +254,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a first image.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -281,6 +289,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a first image.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -330,6 +340,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a with caption and alignment to center.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -435,6 +447,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a with caption and alignment to center.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -470,6 +484,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a with caption and alignment to center.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -561,6 +577,8 @@ class ImageIT extends AbstractCKEditorIT
 
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a with caption and alignment to center.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -601,6 +619,8 @@ class ImageIT extends AbstractCKEditorIT
 
         WYSIWYGEditPage wysiwygEditPage = setup.gotoPage(testReference).editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a with caption and alignment to center.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -757,6 +777,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
         imageDialogSelectModal.switchToTreeTab().selectAttachment(attachmentReference);
@@ -791,6 +813,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
         imageDialogSelectModal.switchToTreeTab().selectAttachment(attachmentReference);

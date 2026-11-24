@@ -162,6 +162,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         assertTrue(editPage.getToolbar().isEditingAlone());
 
         // The Source button is now available.
+        // Focus the editing area to get the floating toolbar.
+        editor.getRichTextArea().click();
         assertTrue(editor.getToolBar().canToggleSourceMode());
 
         RealtimeRichTextAreaElement textArea = editor.getRichTextArea();
@@ -1465,6 +1467,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeRichTextAreaElement firstTextArea = firstEditor.getRichTextArea();
 
         // Check that the source button is available.
+        // Focus the editing area to get the floating toolbar.
+        firstTextArea.click();
         assertTrue(firstEditorToolbar.canToggleSourceMode());
 
         //
@@ -1480,6 +1484,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeRichTextAreaElement secondTextArea = secondEditor.getRichTextArea();
 
         // Check that the source button is available.
+        // Focus the editing area to get the floating toolbar.
+        secondTextArea.click();
         assertTrue(secondEditorToolbar.canToggleSourceMode());
 
         //
@@ -1653,7 +1659,6 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilContentContains("deux");
         assertEquals("one uno\ntwo due deux\nthree 3 tre\nquattro four 4", firstTextArea.getText());
-
     }
 
     @Test
@@ -1938,6 +1943,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeRichTextAreaElement firstTextArea = firstEditor.getRichTextArea();
 
         // Standalone fullscreen.
+        // Focus the editing area to get the floating toolbar.
+        firstTextArea.click();
         firstEditor.getToolBar().toggleFullScreenMode();
         firstTextArea.sendKeys("one");
 
@@ -2039,6 +2046,9 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         firstEditor = firstEditPage.getContenEditor();
         firstTextArea = firstEditor.getRichTextArea();
 
+        // Focus the editing area to get the floating toolbar, with the caret on the first line.
+        firstTextArea.click();
+        firstTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.HOME));
         // Enter full screen mode again.
         firstEditor.getToolBar().toggleFullScreenMode();
         firstTextArea.sendKeys(Keys.END, " 7");
@@ -2300,6 +2310,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         firstEditor = firstEditPage.getContenEditor();
         // Verify that we are still connected to the realtime collaboration session.
         assertTrue(firstEditPage.getToolbar().isCollaborating());
+        // Focus the editing area to get the floating toolbar.
+        firstEditor.getRichTextArea().click();
         firstEditor.getToolBar().toggleSourceMode();
         String source = firstEditor.getSourceTextArea().getDomProperty("value").replace('\u00A0', ' ');
         assertEquals("before [[label>>||anchor=\"target\"]]", source);
@@ -2605,6 +2617,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeCKEditor firstEditor = firstEditPage.getContenEditor();
         RealtimeRichTextAreaElement firstTextArea = firstEditor.getRichTextArea();
 
+        // Focus the editing area to get the floating toolbar.
+        firstTextArea.click();
         assertTrue(firstEditor.getToolBar().isUndoDisabled());
         assertTrue(firstEditor.getToolBar().isRedoDisabled());
 

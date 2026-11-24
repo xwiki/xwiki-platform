@@ -145,8 +145,9 @@
         // When using the iframed editor, switching to source destroys the iframe, preventing the realtime framework
         // from applying new patches. We need to leave the realtime session when switching to source mode in order to
         // avoid unexpected behaviour.
-        // The editor isn't created if we never joined (e.g. when the in-line editor switches to its startup mode).
-        if (editor._realtime.rejoin && editor._realtime.editor) {
+        // We didn't join from the transient mode the editor starts in (e.g. before switching to its Source startup
+        // mode), so there's nothing to leave.
+        if (editor._realtime.rejoin && !CKEDITOR.plugins.xwikiSource.isTransientMode(editor, previousMode)) {
           // Notify the user that we're leaving the realtime collaboration.
           editor.showNotification(editor.localization.get('xwiki-realtime.leavingCollaboration'));
 
@@ -250,7 +251,7 @@
       return await new Promise((resolve, reject) => {
         require(['xwiki-realtime-wysiwyg'], asyncRequireCallback(RealtimeWysiwygEditor => {
           editor._realtime.connect = async () => {
-            if (editor.mode !== 'wysiwyg') {
+            if (editor.mode !== 'wysiwyg' || CKEDITOR.plugins.xwikiSource?.isTransientMode(editor)) {
               // Realtime collaboration is supported, but we can't join until the user switches to WYSIWYG mode.
               return true;
             }
@@ -268,10 +269,8 @@
             await editor._realtime.editor?._onAbort();
             onAfterLeaveCollaboration(editor);
           };
-          // We can't join the realtime session before knowing the editing mode (we join only in WYSIWYG mode). The
-          // in-line editor starts in WYSIWYG mode even when it's about to switch to its Source startup mode.
-          return whenEditingModeIsSet(editor).then(() => editor.config.startupMode === 'source' ||
-            editor._realtime.connect());
+          // We can't join the realtime session before knowing the editing mode (we join only in WYSIWYG mode).
+          return whenEditingModeIsSet(editor).then(() => editor._realtime.connect());
         }, resolve, reject), reject);
       });
     }

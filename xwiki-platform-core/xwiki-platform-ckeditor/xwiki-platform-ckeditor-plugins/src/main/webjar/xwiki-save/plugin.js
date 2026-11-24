@@ -39,11 +39,7 @@
         // The in-line editor ignores the startup mode, so it would load the wiki syntax from the text area as HTML.
         if (editor.elementMode === CKEDITOR.ELEMENT_MODE_INLINE && editor.element.is('textarea') &&
             editor.plugins['xwiki-source']) {
-          // The WYSIWYG mode is loaded empty, before switching to Source.
-          editor.setData('', null, true);
-          editor.once('instanceReady', () => {
-            CKEDITOR.plugins.xwikiSource.setModeWithoutConversion(editor, 'source', editor.element.getValue());
-          });
+          CKEDITOR.plugins.xwikiSource.startInMode(editor, 'source', editor.element.getValue());
         }
       }
 

@@ -94,10 +94,43 @@
           editor.setMode(mode, () => {
             // Force a conversion on the next mode switch.
             delete previousMode.data;
+            // The mode change handlers have seen the mode being left as transient, so it's a normal mode from now on.
+            delete previousMode.transient;
             resolve(editor);
           });
         }
       });
+    },
+
+    /**
+     * Starts the editor in the given mode, with the given content. The editor is first loaded in the WYSIWYG mode,
+     * which is marked as transient because it's loaded empty and left right away.
+     *
+     * @param {CKEDITOR.editor} editor the editor being created
+     * @param {string} mode the mode to start in, e.g. 'source'
+     * @param {string} content the content to edit in the given mode, e.g. wiki syntax in 'source' mode
+     * @since 18.10.0RC1
+     */
+    startInMode: function(editor, mode, content) {
+      // The modes are added when the plugins are initialized.
+      editor.once('loaded', () => {
+        editor._.modes.wysiwyg.transient = true;
+      });
+      editor.setData('', null, true);
+      editor.once('instanceReady', () => this.setModeWithoutConversion(editor, mode, content));
+    },
+
+    /**
+     * A transient mode is loaded empty and left right away, so the plugins shouldn't do expensive or asynchronous work
+     * in it (e.g. join the realtime session).
+     *
+     * @param {CKEDITOR.editor} editor the editor whose mode to check
+     * @param {string} mode the mode to check, the current mode by default
+     * @return {boolean} true if the given mode is transient, false otherwise
+     * @since 18.10.0RC1
+     */
+    isTransientMode: function(editor, mode = editor.mode) {
+      return !!editor._.modes?.[mode]?.transient;
     },
 
     addModeChangeHandler: function(editor, handler, priority = 0) {

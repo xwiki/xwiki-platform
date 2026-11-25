@@ -38,11 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @version $Id$
  * @since 10.5RC1
  */
-@UITest(
-    properties = {
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.rightsmanager.RightsManagerPlugin"
-    }
-)
+@UITest
 class NavigationPanelAdministrationIT
 {
     @Test

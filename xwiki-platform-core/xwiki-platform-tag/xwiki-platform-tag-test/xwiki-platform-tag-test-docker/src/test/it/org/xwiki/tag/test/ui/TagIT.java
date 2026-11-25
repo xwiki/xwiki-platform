@@ -52,7 +52,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @since 14.10.8
  */
 @UITest(properties = {
-    "xwikiCfgPlugins=com.xpn.xwiki.plugin.tag.TagPlugin",
     "xwikiDbHbmCommonExtraMappings=notification-filter-preferences.hbm.xml"
 },
     extraJARs = {

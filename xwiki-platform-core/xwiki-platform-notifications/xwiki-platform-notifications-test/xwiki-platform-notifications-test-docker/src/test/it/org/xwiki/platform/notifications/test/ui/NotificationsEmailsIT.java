@@ -86,7 +86,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 },
     properties = {
         "xwikiDbHbmCommonExtraMappings=mailsender.hbm.xml,notification-filter-preferences.hbm.xml",
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.scheduler.SchedulerPlugin",
         // Switch to domain-based URL
         "xwikiCfgVirtualUsepath=0",
         // Send the live notification emails as soon as the events are processed, instead of waiting 10 minutes.

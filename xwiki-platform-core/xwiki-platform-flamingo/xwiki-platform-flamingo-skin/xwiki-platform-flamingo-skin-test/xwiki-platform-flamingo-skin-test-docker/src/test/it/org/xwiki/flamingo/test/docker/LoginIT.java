@@ -49,12 +49,7 @@ import static org.xwiki.test.ui.TestUtils.ADMIN_CREDENTIALS;
  * @version $Id$
  * @since 2.3M1
  */
-@UITest(
-    properties = {
-        // The RightsManagerPlugin is needed to change rights in the UI
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.rightsmanager.RightsManagerPlugin"
-    }
-)
+@UITest
 class LoginIT
 {
     @BeforeAll

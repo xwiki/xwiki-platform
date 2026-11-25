@@ -67,8 +67,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @since 11.3RC1
  */
 @UITest(properties = {
-    // Add the FileUploadPlugin which is needed by the test to upload attachment files
-    "xwikiCfgPlugins=com.xpn.xwiki.plugin.fileupload.FileUploadPlugin",
     "xwikiPropertiesAdditionalProperties=test.prchecker.excludePattern=.*:Test\\.Execute\\..*"
 })
 class AttachmentIT

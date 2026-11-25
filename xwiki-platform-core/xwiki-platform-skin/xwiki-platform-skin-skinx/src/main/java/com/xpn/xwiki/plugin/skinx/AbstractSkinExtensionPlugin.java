@@ -37,13 +37,14 @@ import org.slf4j.LoggerFactory;
 import org.xwiki.model.reference.DocumentReferenceResolver;
 import org.xwiki.model.reference.EntityReferenceSerializer;
 import org.xwiki.skinx.internal.async.SkinExtensionAsync;
+import org.xwiki.stability.Unstable;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.api.Api;
 import com.xpn.xwiki.internal.cache.rendering.CachedItem;
 import com.xpn.xwiki.internal.cache.rendering.CachedItem.UsedExtension;
 import com.xpn.xwiki.internal.cache.rendering.RenderingCacheAware;
-import com.xpn.xwiki.plugin.XWikiDefaultPlugin;
+import com.xpn.xwiki.plugin.AbstractXWikiPlugin;
 import com.xpn.xwiki.plugin.XWikiPluginInterface;
 import com.xpn.xwiki.web.Utils;
 
@@ -67,7 +68,7 @@ import com.xpn.xwiki.web.Utils;
  * @version $Id$
  */
 @SuppressWarnings("deprecation")
-public abstract class AbstractSkinExtensionPlugin extends XWikiDefaultPlugin implements RenderingCacheAware
+public abstract class AbstractSkinExtensionPlugin extends AbstractXWikiPlugin implements RenderingCacheAware
 {
     /**
      * The name of the preference (in the configuration file) specifying what is the default value of the defer, in case
@@ -117,13 +118,27 @@ public abstract class AbstractSkinExtensionPlugin extends XWikiDefaultPlugin imp
     private SkinExtensionAsync async;
 
     /**
+     * Constructor used by the component manager, the plugin name being the component hint.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    protected AbstractSkinExtensionPlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
+
+    /**
      * XWiki plugin constructor.
      *
      * @param name The name of the plugin, which can be used for retrieving the plugin API from velocity. Unused.
      * @param className The canonical classname of the plugin. Unused.
      * @param context The current request context.
      * @see com.xpn.xwiki.plugin.XWikiDefaultPlugin#XWikiDefaultPlugin(String,String,com.xpn.xwiki.XWikiContext)
+     * @deprecated use {@link #AbstractSkinExtensionPlugin()} and register the plugin as a component instead
      */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     protected AbstractSkinExtensionPlugin(String name, String className, XWikiContext context)
     {
         super(name, className, context);

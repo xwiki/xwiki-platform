@@ -438,8 +438,14 @@ xwiki.defaultbaseskin=$!xwikiCfgDefaultBaseSkin
 # Plugin Mechanism
 #
 
-#-# List of active plugins.
-xwiki.plugins=$!xwikiCfgPlugins
+#-# List of the class names of additional plugins to load.
+#-# The plugins registered as components (which includes all the plugins of XWiki Standard and the ones provided by
+#-# installed extensions) are loaded automatically and must not be listed here.
+#if ("$!xwikiCfgPlugins.trim()" != '')
+xwiki.plugins=$xwikiCfgPlugins
+#else
+# xwiki.plugins=
+#end
 
 #---------------------------------------
 # Monitor Plugin

@@ -26,6 +26,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Arrays;
 
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
@@ -37,11 +40,14 @@ import org.xwiki.cache.CacheManager;
 import org.xwiki.cache.config.CacheConfiguration;
 import org.xwiki.cache.eviction.EntryEvictionConfiguration;
 import org.xwiki.cache.eviction.LRUEvictionConfiguration;
+import org.xwiki.component.annotation.Component;
+import org.xwiki.stability.Unstable;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.api.Api;
 import com.xpn.xwiki.doc.XWikiAttachment;
+import com.xpn.xwiki.plugin.AbstractXWikiPlugin;
 import com.xpn.xwiki.plugin.XWikiDefaultPlugin;
 import com.xpn.xwiki.plugin.XWikiPluginInterface;
 import com.xpn.xwiki.web.Utils;
@@ -49,19 +55,22 @@ import com.xpn.xwiki.web.Utils;
 /**
  * @version $Id$
  */
-public class ImagePlugin extends XWikiDefaultPlugin
+@Component
+@Named(ImagePlugin.PLUGIN_NAME)
+@Singleton
+public class ImagePlugin extends AbstractXWikiPlugin
 {
-    /**
-     * Logging helper object.
-     */
-    private static final Logger LOGGER = LoggerFactory.getLogger(ImagePlugin.class);
-
     /**
      * The name used for retrieving this plugin from the context.
      *
      * @see XWikiPluginInterface#getName()
      */
-    private static final String PLUGIN_NAME = "image";
+    static final String PLUGIN_NAME = "image";
+
+    /**
+     * Logging helper object.
+     */
+    private static final Logger LOGGER = LoggerFactory.getLogger(ImagePlugin.class);
 
     private static final String DEFAULT_QUALITY_PARAM = "xwiki.plugin.image.defaultQuality";
 
@@ -86,16 +95,30 @@ public class ImagePlugin extends XWikiDefaultPlugin
     private ImageProcessor imageProcessor;
 
     /**
+     * Create the plugin, used by the component manager.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    public ImagePlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
+
+    /**
      * Creates a new instance of this plugin.
      *
      * @param name the name of the plugin
      * @param className the class name
      * @param context the XWiki context
      * @see XWikiDefaultPlugin#XWikiDefaultPlugin(String, String, com.xpn.xwiki.XWikiContext)
+     * @deprecated the plugin is a component, get it from the component manager instead of creating it
      */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     public ImagePlugin(String name, String className, XWikiContext context)
     {
-        super(name, className, context);
+        super(PLUGIN_NAME, className, context);
 
         init(context);
     }
@@ -104,12 +127,6 @@ public class ImagePlugin extends XWikiDefaultPlugin
     public Api getPluginApi(XWikiPluginInterface plugin, XWikiContext context)
     {
         return new ImagePluginAPI((ImagePlugin) plugin, context);
-    }
-
-    @Override
-    public String getName()
-    {
-        return PLUGIN_NAME;
     }
 
     @Override

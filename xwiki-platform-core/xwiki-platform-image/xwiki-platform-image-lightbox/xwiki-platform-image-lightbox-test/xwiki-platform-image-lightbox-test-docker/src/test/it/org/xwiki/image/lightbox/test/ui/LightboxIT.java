@@ -54,9 +54,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  * @version $Id$
  * @since 14.1RC1
  */
-@UITest(properties = {
-    // Add the FileUploadPlugin which is needed by the test to upload attachment files
-    "xwikiCfgPlugins=com.xpn.xwiki.plugin.fileupload.FileUploadPlugin" })
+@UITest
 class LightboxIT
 {
     private static final String USER_NAME = "JohnDoe";

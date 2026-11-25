@@ -58,8 +58,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @UITest(properties = {
-    // Add the RightsManagerPlugin needed by the test
-    "xwikiCfgPlugins=com.xpn.xwiki.plugin.rightsmanager.RightsManagerPlugin",
     // XWikiUserProfileSheet: programming rights are required to disable/enable user profiles (cf. XWIKI-21238).
     // AdminUsersSheet: the delete-user confirmation modal checks whether the deleted user has programming right
     // (to decide which warning to show), which the PR checker would otherwise block since the check originates from

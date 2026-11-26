@@ -223,28 +223,6 @@ public class CKEditor extends BaseElement
     }
 
     /**
-     * Execute the runnable on the context of the CKEditor editable content.
-     *
-     * @param runnable the action to run on the context of the CKEditor editable content
-     * @since 16.2.0RC1
-     */
-    public void executeOnEditedContent(Runnable runnable)
-    {
-        WebElement contentContainer = getContentContainer();
-        boolean isFrame = "iframe".equals(contentContainer.getTagName());
-        try {
-            if (isFrame) {
-                getDriver().switchTo().frame(contentContainer);
-            }
-            runnable.run();
-        } finally {
-            if (isFrame) {
-                getDriver().switchTo().parentFrame();
-            }
-        }
-    }
-
-    /**
      * Marks every CKEditor instance on the current page as clean, so that leaving the page doesn't ask the user to
      * confirm that they want to discard their changes. Meant to be called when cleaning up after a test that may have
      * been interrupted in the middle of an edit: the confirmation dialog would otherwise block the next navigation,

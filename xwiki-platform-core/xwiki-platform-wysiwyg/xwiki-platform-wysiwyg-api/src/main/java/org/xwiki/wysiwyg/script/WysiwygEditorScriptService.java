@@ -279,7 +279,7 @@ public class WysiwygEditorScriptService implements ScriptService
      *     {@link #toAnnotatedXHTML(String, Syntax, EntityReference, boolean)} to produce the input of the WYSIWYG
      *     editor, which edits the content directly in the page
      */
-    @Deprecated(since = "18.10.0RC1")
+    @Deprecated(since = "18.10.1")
     public String render(DocumentReference templateReference)
     {
         if (!this.authorization.hasAccess(Right.VIEW, templateReference)) {

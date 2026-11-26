@@ -74,6 +74,10 @@ public class RichTextAreaElement extends BaseElement
         }
     }
 
+    /**
+     * Drags the given element by the given offsets by firing the HTML5 drag and drop events, for the web browsers (like
+     * Firefox) whose WebDriver doesn't fire them when performing a drag and drop.
+     */
     private static final String DRAG_AND_DROP_BY_SCRIPT = """
         const [source, xOffset, yOffset] = arguments;
         const sourceBox = source.getBoundingClientRect();
@@ -177,6 +181,24 @@ public class RichTextAreaElement extends BaseElement
         try {
             WebElement rootEditableElement = getRootEditableElement();
             getDriver().findElementWithoutWaiting(rootEditableElement, contentSelector).click();
+        } finally {
+            maybeSwitchToDefaultContent();
+        }
+    }
+
+    /**
+     * Clicks on an image from the edited content, e.g. to select it before editing it.
+     *
+     * @param imageIndex the index of the image, among the images from the edited content
+     * @since 18.10.1
+     */
+    public void clickImage(int imageIndex)
+    {
+        try {
+            WebElement rootEditableElement = getRootEditableElement();
+            // Skip the images that CKEditor adds to the edited content, like the drag handle of the image widgets.
+            getDriver().findElementsWithoutWaiting(rootEditableElement, By.cssSelector("img:not(.cke_reset)"))
+                .get(imageIndex).click();
         } finally {
             maybeSwitchToDefaultContent();
         }

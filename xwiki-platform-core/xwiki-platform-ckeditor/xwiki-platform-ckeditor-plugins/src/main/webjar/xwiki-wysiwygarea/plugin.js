@@ -93,7 +93,7 @@
           contentsSpace = editorElement.getDocument().createElement('div');
           // Copy the non-CKEditor related class names from the editor element (the content edited in-line) to ensure
           // consistent styles between WYSIWYG and the other editing modes (like Source).
-          var classNames = (editorElement.getAttribute('class') || '').split(/\s+/).filter(function(className) {
+          const classNames = (editorElement.getAttribute('class') || '').split(/\s+/).filter(function(className) {
             return className.substring(0, 4) !== 'cke_';
           }).join(' ');
           contentsSpace.setAttributes({

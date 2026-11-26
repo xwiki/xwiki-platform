@@ -76,7 +76,7 @@
      * @param {string} content the content to edit in the given mode, e.g. wiki syntax in 'source' mode; ignored if the
      *   editor is already in the given mode
      * @return {Promise} a promise that resolves with the editor when the mode is set
-     * @since 18.10.0RC1
+     * @since 18.10.1
      */
     setModeWithoutConversion: function(editor, mode, content) {
       return new Promise(resolve => {
@@ -106,7 +106,7 @@
      * @param {CKEDITOR.editor} editor the editor being created
      * @param {string} mode the mode to start in, e.g. 'source'
      * @param {string} content the content to edit in the given mode, e.g. wiki syntax in 'source' mode
-     * @since 18.10.0RC1
+     * @since 18.10.1
      */
     startInMode: function(editor, mode, content) {
       // The modes are added when the plugins are initialized.
@@ -124,7 +124,7 @@
      * @param {CKEDITOR.editor} editor the editor whose mode to check
      * @param {string} mode the mode to check, the current mode by default
      * @return {boolean} true if the given mode is transient, false otherwise
-     * @since 18.10.0RC1
+     * @since 18.10.1
      */
     isTransientMode: function(editor, mode = editor.mode) {
       return !!editor._.modes?.[mode]?.transient;

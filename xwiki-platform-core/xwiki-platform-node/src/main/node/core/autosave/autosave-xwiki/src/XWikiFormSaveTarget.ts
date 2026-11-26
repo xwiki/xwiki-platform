@@ -459,8 +459,9 @@ class XWikiFormSaveTarget extends SaveTarget<XWikiFormSaveContext> {
 
     let restoreVersionSummary: (() => void) | undefined;
     if (isAutoSave) {
-      // Set when the save starts, after the editors disabled the form fields of the edited content (e.g. output by
-      // macros), which can have the same name as the version summary field.
+      // The version summary field is the first enabled form field named comment. Form fields output by macros in the
+      // edited content can have the same name and come before it, so we can only find it once the editors have
+      // disabled the form fields of the edited content, which they do on beforeSave.
       this.$(document).on("xwiki:actions:beforeSave.realtime-saver", () => {
         restoreVersionSummary = this.maybeSetAutoSaveVersionSummary();
       });

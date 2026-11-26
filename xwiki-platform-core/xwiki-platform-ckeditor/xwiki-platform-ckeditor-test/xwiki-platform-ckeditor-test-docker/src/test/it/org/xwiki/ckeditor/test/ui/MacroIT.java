@@ -418,10 +418,16 @@ class MacroIT extends AbstractCKEditorIT
             + "  });\n"
             + "});");
         String scriptName = setup.serializeLocalReference(scriptReference);
-        setup.createPage(testReference, String.format("{{velocity}}\n$xwiki.jsx.use('%s')\n"
-            + "{{html}}<p class=\"clientSideOutput\">Output set by Velocity</p>{{/html}}\n{{/velocity}}", scriptName));
+        String macroCall = String.format("{{velocity}}\n$xwiki.jsx.use('%s')\n"
+            + "{{html}}<p class=\"clientSideOutput\">Output set by Velocity</p>{{/html}}\n{{/velocity}}", scriptName);
+        setup.createPage(testReference, macroCall + "\n\nafter");
 
-        edit(setup, testReference, false);
+        WYSIWYGEditPage editPage = edit(setup, testReference, false);
         this.textArea.waitUntilContentContains("Output set by JavaScript");
+
+        // The changes made by the JavaScript code to the macro output are not saved.
+        this.textArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.END));
+        this.textArea.sendKeys(" end");
+        assertEquals(macroCall + "\n\nafter end", editPage.clickSaveAndView().editWiki().getContent());
     }
 }

@@ -182,7 +182,10 @@ body {
       }
     }
 
-    // Main rule for the content, also while it's edited in a form (.xwiki-content).
+    // Main rule for the content. The page content is wrapped by #xwikicontent in view mode (and while it's edited
+    // in-place) and by .xwiki-content while it's edited in a form (standalone edit mode). The edit form can't use
+    // the id because the scripts that enhance the content in view mode (e.g. the image lightbox) look for it. The
+    // other skin rules using #xwikicontent are about the page layout or apply only in view mode.
     #xwikicontent a,
     .xwiki-content a {
       .inline-link();

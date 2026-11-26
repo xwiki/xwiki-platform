@@ -139,8 +139,8 @@ define('xwiki-ckeditor', [
   // Load the translations for our custom CKEditor plugins.
   new XWiki.Document('Translations', 'CKEditor').getURL('jsx', 'language=' + encodeURIComponent(XWiki.locale))
 ], function($, ckeditor, xwikiMeta) {
-  // CKEditor creates an editor for each element marked as editable when the page is loaded, unless we disable it. Our
-  // editors make the edited content editable, possibly before the page is loaded.
+  // We create the editors ourselves, so we disable the automatic creation of an editor for each element marked as
+  // editable when the page is loaded (our editors mark the edited content as editable, possibly before that).
   ckeditor.disableAutoInline = true;
 
   // We have to pass the plugin that makes the request (the initiator) because the expected response can be different
@@ -197,30 +197,31 @@ define('xwiki-ckeditor', [
   };
 
   var oldReplace = ckeditor.replace;
-  var replaceDeprecationLogged = false;
+  let replaceDeprecationLogged = false;
   ckeditor.replace = function(element, config) {
     if (!replaceDeprecationLogged) {
       replaceDeprecationLogged = true;
       console.warn('The classic (iframe-based) CKEditor, created with CKEDITOR.replace(), is deprecated since ' +
-        '18.10.0RC1. Please output the editor with $services.edit.syntaxContent.wysiwyg() instead.');
+        '18.10.1. Please output the editor with $services.edit.syntaxContent.wysiwyg() instead.');
     }
     // Take into account the configuration options specified on the target element.
     return oldReplace.call(this, element, ckeditor.tools.extend(getConfig(element), config, true));
   };
 
-  var oldInline = ckeditor.inline;
+  const oldInline = ckeditor.inline;
   ckeditor.inline = function(element, config) {
     // CKEditor shows the value of a text area as is in the page until the editor is loaded, without filtering it, and
     // this value can be wiki syntax (e.g. restored by the browser in Source mode) which must not be parsed as HTML.
-    var textArea = ckeditor.dom.element.get(element);
+    let textArea = ckeditor.dom.element.get(element);
     textArea = textArea?.is('textarea') ? textArea.$ : null;
-    var value = textArea?.value;
+    const value = textArea?.value;
     if (textArea) {
       textArea.value = '';
     }
+    let editor;
     try {
       // Take into account the configuration options specified on the target element.
-      var editor = oldInline.call(this, element, ckeditor.tools.extend(getConfig(element), config, true));
+      editor = oldInline.call(this, element, ckeditor.tools.extend(getConfig(element), config, true));
     } finally {
       if (textArea) {
         textArea.value = value;
@@ -540,7 +541,7 @@ define('xwiki-ckeditor', [
 
   var createEditor = function(ckeditor, textArea, instanceConfig) {
     var deferred = $.Deferred();
-    var editor = ckeditor.inline(textArea, instanceConfig);
+    const editor = ckeditor.inline(textArea, instanceConfig);
     editor.once('instanceReady', deferred.resolve.bind(deferred, editor));
     editor.once('reload', function(event) {
       event.data.promise = event.data.promise.then(createEditor.bind(null, ckeditor, textArea));

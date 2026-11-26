@@ -124,7 +124,7 @@ var XWiki = (function(XWiki) {
 
       // The edited content can have form fields with the same name or id (e.g. output by macros), which are disabled
       // before the form is validated, so that they are not submitted.
-      var commentField = [...(form?.elements || [])]
+      const commentField = [...(form?.elements || [])]
         .find(field => field.name === 'comment' && !field.matches(':disabled')) || $('commentinput');
       const commentIsSuggested = commentField?.getAttribute('data-xwiki-edit-comment-suggested') === 'true';
       const commentIsMandatory = commentField?.getAttribute('data-xwiki-edit-comment-mandatory') === 'true';

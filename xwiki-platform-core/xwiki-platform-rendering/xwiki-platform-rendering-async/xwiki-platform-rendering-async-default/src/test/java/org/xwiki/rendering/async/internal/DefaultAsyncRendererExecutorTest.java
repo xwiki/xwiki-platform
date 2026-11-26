@@ -19,9 +19,13 @@
  */
 package org.xwiki.rendering.async.internal;
 
+import java.io.IOException;
+import java.io.NotSerializableException;
+import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -34,8 +38,10 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import javax.inject.Named;
 import javax.inject.Provider;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.component.manager.ComponentLookupException;
 import org.xwiki.context.concurrent.ContextStoreManager;
@@ -47,6 +53,8 @@ import org.xwiki.rendering.RenderingException;
 import org.xwiki.rendering.async.AsyncContext;
 import org.xwiki.rendering.transformation.RenderingContext;
 import org.xwiki.security.authorization.AuthorExecutor;
+import org.xwiki.test.LogLevel;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
@@ -59,6 +67,7 @@ import static com.xpn.xwiki.internal.context.XWikiContextContextStore.PROP_REQUE
 import static com.xpn.xwiki.internal.context.XWikiContextContextStore.PROP_SECURE_AUTHOR;
 import static com.xpn.xwiki.internal.context.XWikiContextContextStore.PROP_SECURE_DOCUMENT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -87,13 +96,15 @@ class DefaultAsyncRendererExecutorTest
     /**
      * The identifier of an asynchronous job, which includes the current author and secure document.
      */
-    private static final List<String> ASYNC_JOB_ID = List.of("1", "2", "author", "xwiki:XWiki.Author", "celement1",
-        "value1%5c", "celement2", "value2%2f", "secureDocument", "xwiki:Space.Secure");
+    private static final List<String> ASYNC_JOB_ID = List.of("1", "2", contextDigest("{author=xwiki%3AXWiki.Author,"
+        + " celement1=value1%5C, celement2=value2%2F, secureDocument=xwiki%3ASpace.Secure}"));
 
-    private static final String ASYNC_JOB_HTTP_PATH = "1/2/author/xwiki%253AXWiki.Author/celement1/value1%25255c"
-        + "/celement2/value2%25252f/secureDocument/xwiki%253ASpace.Secure";
+    private static final String ASYNC_JOB_HTTP_PATH = String.join("/", ASYNC_JOB_ID);
 
     private AsyncRendererConfiguration configuration;
+
+    @RegisterExtension
+    private final LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.DEBUG);
 
     @MockComponent
     private JobExecutor jobs;
@@ -241,7 +252,8 @@ class DefaultAsyncRendererExecutorTest
 
         // The same parameters must produce the same identifier, so that the cached result can be reused
         assertEquals(firstId, secondId);
-        assertEquals("{foo=[bar, baz]}", firstId.get(firstId.indexOf(PROP_REQUEST_PARAMETERS) + 1));
+        assertEquals(List.of("1", "2", contextDigest("{author=xwiki%3AXWiki.Author,"
+            + " request.parameters={foo=[bar, baz]}, secureDocument=xwiki%3ASpace.Secure}")), firstId);
     }
 
     @Test
@@ -270,7 +282,92 @@ class DefaultAsyncRendererExecutorTest
         List<String> id = this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
 
         // A custom toString() implementation is respected
-        assertEquals("custom", id.get(id.indexOf(PROP_REQUEST_PARAMETERS) + 1));
+        assertEquals(List.of("1", "2", contextDigest("{author=xwiki%3AXWiki.Author,"
+            + " request.parameters=custom, secureDocument=xwiki%3ASpace.Secure}")), id);
+    }
+
+    @Test
+    void rendererAsyncCachedWithSerializableValueInContext() throws Exception
+    {
+        // Enable async in the context
+        when(this.asyncContext.isEnabled()).thenReturn(true);
+
+        when(this.renderer.getId()).thenReturn(Arrays.asList("1", "2"));
+        when(this.renderer.isAsyncAllowed()).thenReturn(true);
+        when(this.renderer.isCacheAllowed()).thenReturn(true);
+
+        Set<String> entries = Set.of("serializable");
+        this.configuration.setContextEntries(entries);
+        // Distinct instances with the same content, with the default (identity based) toString() implementation
+        when(this.context.save(entries)).thenReturn(Map.of("serializable", new SerializableValue("a")),
+            Map.of("serializable", new SerializableValue("a")), Map.of("serializable", new SerializableValue("b")));
+
+        List<String> firstId =
+            this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
+        List<String> secondId =
+            this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
+        List<String> thirdId =
+            this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
+
+        // The identifier depends on the content of the value, not on its identity
+        assertEquals(firstId, secondId);
+        assertNotEquals(firstId, thirdId);
+    }
+
+    @Test
+    void rendererAsyncCachedWithSeparatorsInContextValues() throws Exception
+    {
+        // Enable async in the context
+        when(this.asyncContext.isEnabled()).thenReturn(true);
+
+        when(this.renderer.getId()).thenReturn(Arrays.asList("1", "2"));
+        when(this.renderer.isAsyncAllowed()).thenReturn(true);
+        when(this.renderer.isCacheAllowed()).thenReturn(true);
+
+        Set<String> entries = Set.of(PROP_REQUEST_PARAMETERS);
+        this.configuration.setContextEntries(entries);
+        // Two different sets of parameters, the second one containing the separators used for the first one
+        LinkedHashMap<String, String[]> parameters = new LinkedHashMap<>();
+        parameters.put("a", new String[] { "b" });
+        parameters.put("c", new String[] { "d" });
+        when(this.context.save(entries)).thenReturn(Map.of(PROP_REQUEST_PARAMETERS, parameters),
+            Map.of(PROP_REQUEST_PARAMETERS, new LinkedHashMap<>(Map.of("a", new String[] { "b], c=[d" }))));
+
+        List<String> firstId =
+            this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
+        List<String> secondId =
+            this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
+
+        assertNotEquals(firstId, secondId);
+    }
+
+    @Test
+    void rendererAsyncCachedWithNotSerializableValueInContext() throws Exception
+    {
+        // Enable async in the context
+        when(this.asyncContext.isEnabled()).thenReturn(true);
+
+        when(this.renderer.getId()).thenReturn(Arrays.asList("1", "2"));
+        when(this.renderer.isAsyncAllowed()).thenReturn(true);
+        when(this.renderer.isCacheAllowed()).thenReturn(true);
+
+        Set<String> entries = Set.of("notserializable");
+        this.configuration.setContextEntries(entries);
+        when(this.context.save(entries)).thenReturn(Map.of("notserializable", new NotSerializableValue()));
+
+        assertNotNull(this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId());
+
+        assertEquals("Failed to serialize a context value of type [" + NotSerializableValue.class.getName()
+            + "], the job id will depend on its identity, so the cached result won't be reused:"
+            + " NotSerializableException: test", this.logCapture.getMessage(0));
+    }
+
+    /**
+     * Compute the digest representing the context in the job id, from its expected string representation.
+     */
+    private static String contextDigest(String value)
+    {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(DigestUtils.sha256(value));
     }
 
     private Map<String, Serializable> requestParametersContext()
@@ -435,8 +532,8 @@ class DefaultAsyncRendererExecutorTest
 
         // The content is executed with the rights of the configured author, so the author and its document are part
         // of the identifier of the cached result.
-        assertEquals(List.of("1", "2", "author", "xwiki:XWiki.ConfiguredAuthor", "celement1", "value1%5c",
-            "celement2", "value2%2f", "secureDocument", "xwiki:Space.Configured"),
+        assertEquals(List.of("1", "2", contextDigest("{author=xwiki%3AXWiki.ConfiguredAuthor, celement1=value1%5C,"
+            + " celement2=value2%2F, secureDocument=xwiki%3ASpace.Configured}")),
             response.getStatus().getRequest().getId());
         verify(this.authorExecutor).call(any(), same(configuredAuthor), same(configuredDocument));
     }
@@ -517,5 +614,27 @@ class DefaultAsyncRendererExecutorTest
         assertNull(response.getAsyncClientId());
         assertEquals("false false", response.getStatus().getResult().getResult());
         verify(this.jobs, never()).execute(any(), any());
+    }
+
+    private static final class NotSerializableValue implements Serializable
+    {
+        private static final long serialVersionUID = 1L;
+
+        private void writeObject(ObjectOutputStream out) throws IOException
+        {
+            throw new NotSerializableException("test");
+        }
+    }
+
+    private static final class SerializableValue implements Serializable
+    {
+        private static final long serialVersionUID = 1L;
+
+        private final String value;
+
+        SerializableValue(String value)
+        {
+            this.value = value;
+        }
     }
 }

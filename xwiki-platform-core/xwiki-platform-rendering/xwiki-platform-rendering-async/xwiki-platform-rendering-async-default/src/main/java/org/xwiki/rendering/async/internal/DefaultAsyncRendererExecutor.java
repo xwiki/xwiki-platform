@@ -19,13 +19,18 @@
  */
 package org.xwiki.rendering.async.internal;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.lang.reflect.Array;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.AbstractCollection;
 import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -40,8 +45,10 @@ import javax.inject.Named;
 import javax.inject.Provider;
 import javax.inject.Singleton;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.RandomStringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
 import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.cache.CacheControl;
@@ -96,6 +103,18 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
         protected Boolean computeValue(Class<?> type)
         {
             return isToStringDeclaredBy(type, AbstractCollection.class);
+        }
+    };
+
+    /**
+     * Cache, per class, if the {@code toString()} implementation is the one of {@link Object}.
+     */
+    private static final ClassValue<Boolean> OBJECT_TOSTRING = new ClassValue<>()
+    {
+        @Override
+        protected Boolean computeValue(Class<?> type)
+        {
+            return isToStringDeclaredBy(type, Object.class);
         }
     };
 
@@ -477,14 +496,11 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
         // Order context key to have a reliable job id
         Map<String, Serializable> orderedMap = new TreeMap<>(context);
 
-        List<String> id = new ArrayList<>(rendererId.size() + (orderedMap.size() * 2));
+        // The job id ends up in the HTML and in URLs, so the context is represented by a single digest, which keeps the
+        // job id short whatever the number and the size of the context entries.
+        List<String> id = new ArrayList<>(rendererId.size() + 1);
         id.addAll(rendererId);
-        for (Map.Entry<String, Serializable> entry : orderedMap.entrySet()) {
-            id.add(entry.getKey());
-            // We don't really need actual value so let's play it safe regarding values not well supported by
-            // application servers in URLs
-            id.add(encodeId(toIdString(entry.getValue())));
-        }
+        id.add(encode(DigestUtils.sha256(toIdString(orderedMap))));
 
         return id;
     }
@@ -494,8 +510,13 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
      * always produces the same job identifier (and thus the same key for the cached result). {@link String#valueOf}
      * is not enough because the string representation of an array is based on its identity, and arrays can be found
      * in context values (e.g. the values of the request parameters).
+     * <p>
+     * The string representation of the leaf values is URL encoded, so that it cannot contain the characters used to
+     * separate the elements of arrays, maps and collections, and two different values cannot produce the same string
+     * representation (e.g. a map with the entries {@code a=b} and {@code c=d}, and a map with the single entry
+     * {@code a="b, c=d"}).
      */
-    private static String toIdString(Object value)
+    private String toIdString(Object value)
     {
         if (value != null && value.getClass().isArray()) {
             int length = Array.getLength(value);
@@ -513,12 +534,38 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
         } else if (value instanceof Collection<?> collection
             && Boolean.TRUE.equals(ABSTRACTCOLLECTION_TOSTRING.get(collection.getClass()))) {
             // Same format as AbstractCollection#toString(), but applied recursively to the elements
-            return collection.stream().map(DefaultAsyncRendererExecutor::toIdString)
+            return collection.stream().map(this::toIdString)
                 .collect(Collectors.joining(", ", "[", "]"));
+        } else if (value instanceof Serializable serializable && OBJECT_TOSTRING.get(serializable.getClass())) {
+            // The default toString() implementation is based on the identity of the object, so rely on its serialized
+            // form instead
+            return URLEncoder.encode(toSerializedString(serializable), StandardCharsets.UTF_8);
         }
 
         // Respect any custom toString() implementation
-        return String.valueOf(value);
+        return URLEncoder.encode(String.valueOf(value), StandardCharsets.UTF_8);
+    }
+
+    private String toSerializedString(Serializable value)
+    {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream stream = new ObjectOutputStream(bytes)) {
+            stream.writeObject(value);
+        } catch (IOException e) {
+            // Not much we can do (the value is probably not fully serializable)
+            this.logger.debug("Failed to serialize a context value of type [{}], the job id will depend on its"
+                + " identity, so the cached result won't be reused: {}", value.getClass().getName(),
+                ExceptionUtils.getRootCauseMessage(e));
+
+            return String.valueOf(value);
+        }
+
+        return value.getClass().getName() + '@' + encode(DigestUtils.sha256(bytes.toByteArray()));
+    }
+
+    private static String encode(byte[] digest)
+    {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
     }
 
     private static boolean isToStringDeclaredBy(Class<?> type, Class<?> declaringClass)
@@ -528,50 +575,6 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
         } catch (NoSuchMethodException e) {
             // Cannot happen since toString() is declared by Object
             return false;
-        }
-    }
-
-    private String encodeId(String value)
-    {
-        StringBuilder builder = new StringBuilder(value.length() * 3);
-
-        for (int i = 0; i < value.length(); ++i) {
-            char c = value.charAt(i);
-
-            boolean encode = false;
-
-            switch (c) {
-                // '/' and '\' have been known to cause issues with various default server setup (Tomcat for example)
-                case '/', '\\':
-                    encode = true;
-                    break;
-
-                default:
-                    break;
-            }
-
-            if (encode) {
-                encode(c, builder);
-            } else {
-                builder.append(c);
-            }
-        }
-
-        return builder.toString();
-    }
-
-    private void encode(char c, StringBuilder builder)
-    {
-        byte[] ba = String.valueOf(c).getBytes(StandardCharsets.UTF_8);
-
-        for (int j = 0; j < ba.length; j++) {
-            builder.append('%');
-
-            char ch = Character.forDigit((ba[j] >> 4) & 0xF, 16);
-            builder.append(ch);
-
-            ch = Character.forDigit(ba[j] & 0xF, 16);
-            builder.append(ch);
         }
     }
 }

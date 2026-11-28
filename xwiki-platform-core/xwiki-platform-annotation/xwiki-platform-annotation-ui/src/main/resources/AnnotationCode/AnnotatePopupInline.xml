@@ -20,7 +20,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
 -->
 
-<xwikidoc version="1.6" reference="AnnotationCode.AnnotatePopupInline" locale="">
+<xwikidoc version="1.7" reference="AnnotationCode.AnnotatePopupInline" locale="">
   <web>AnnotationCode</web>
   <name>AnnotatePopupInline</name>
   <language/>
@@ -127,61 +127,55 @@
     <property>
       <code>"use strict";
 
-const Constants = Object.freeze({
-  /**
-   * The CSS class of the annotation bubble
-   * @type {string}
-   */
-  ANNOTATE_BUBBLE_CLASS: "annotation-bubble",
-  /**
-   * The name of the icon rendered in the popup
-   * @type {string}
-   */
-  ANNOTATE_ICON_NAME: "comment",
-  /**
-   * The translation key for the popup button title (for accessibility)
-   * @type {string}
-   */
-  ANNOTATE_TRANSLATION_KEY: "action.create.submit.text",
-  /**
-   * The debounce delay in milliseconds added to the "selectionchange" event listener
-   * @type {number}
-   */
-  DEBOUNCE_SELECTIONCHANGE_MS: 500,
-  /**
-   * The debounce delay in milliseconds added to the "resize" event listener
-   * @type {number}
-   */
-  DEBOUNCE_RESIZE_MS: 75,
-  /**
-   * The CSS class that needs to be added to show the popup
-   * @type {string}
-   */
-  POPUP_CLASS_OPEN: "opened",
-  /**
-   * The element id of the popup
-   * @type {string}
-   */
-  POPUP_ID: "annotation-popup",
-  /**
-   * The extra top offset of the popup (so that it does not seem attached to the selected text)
-   * @type {number}
-   */
-  POPUP_TOP_OFFSET: 4
-});
-
 // Icons API (see: https://extensions.xwiki.org/xwiki/bin/view/Extension/Icon%20Theme%20Application#HJavaScriptAPI)
 define("xwiki-annotate-popup/icons", {
-  icons: [Constants.ANNOTATE_ICON_NAME]
+  icons: [
+    "comment" // The name of the icon rendered in the popup
+  ]
 });
 
 // Translation API (see: https://extensions.xwiki.org/xwiki/bin/view/Extension/Localization/#HFromJavaScript)
 define("xwiki-annotate-popup/translation-keys", {
   prefix: "annotations.",
-  keys: [Constants.ANNOTATE_TRANSLATION_KEY]
+  keys: [
+    "action.create.submit.text" // The translation key for the popup button title (for accessibility)
+  ]
 });
 
 define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-l10n!xwiki-annotate-popup/translation-keys", "jquery"], function(icons, l10n, $) {
+  const Constants = Object.freeze({
+    /**
+     * The CSS class of the annotation bubble
+     * @type {string}
+     */
+    ANNOTATE_BUBBLE_CLASS: "annotation-bubble",
+    /**
+     * The debounce delay in milliseconds added to the "selectionchange" event listener
+     * @type {number}
+     */
+    DEBOUNCE_SELECTIONCHANGE_MS: 500,
+    /**
+     * The debounce delay in milliseconds added to the "resize" event listener
+     * @type {number}
+     */
+    DEBOUNCE_RESIZE_MS: 75,
+    /**
+     * The CSS class that needs to be added to show the popup
+     * @type {string}
+     */
+    POPUP_CLASS_OPEN: "opened",
+    /**
+     * The element id of the popup
+     * @type {string}
+     */
+    POPUP_ID: "annotation-popup",
+    /**
+     * The extra top offset of the popup (so that it does not seem attached to the selected text)
+     * @type {number}
+     */
+    POPUP_TOP_OFFSET: 4
+  });
+  
   /**
    * Debounces a function
    * @param {Function} func
@@ -252,7 +246,7 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
       this._onSelectionDebounced = debounce(this._onSelection.bind(this), Constants.DEBOUNCE_SELECTIONCHANGE_MS);
       this._onButtonClick = this._onButtonClick.bind(this);
       this._onEscapeKey = this._onEscapeKey.bind(this);
-      this._onClickAway = this._onClickAway.bind(this);
+      this._onFocusOut = this._onFocusOut.bind(this);
       this._onViewportChangeDebounced = debounce(this._onViewportChange.bind(this), Constants.DEBOUNCE_RESIZE_MS);
 
       this._create();
@@ -292,7 +286,6 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
         selection.addRange(this.currentRange);
       });
 
-      document.addEventListener("click", this._onClickAway, { passive: true });
       if (window.visualViewport) {
         window.visualViewport.addEventListener("resize", this._onViewportChangeDebounced, { passive: true }); // re-positioning on resize/zoom
       }
@@ -303,16 +296,19 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
      */
     close() {
       // restore focus if the previously focused element is still in the document and focusable; otherwise blur the popup button
-      const canRestoreFocus = this.previousFocusElem &amp;&amp;
-                              document.contains(this.previousFocusElem) &amp;&amp;
-                              typeof this.previousFocusElem.focus === "function" &amp;&amp;
-                              !this.previousFocusElem.hasAttribute("disabled") &amp;&amp;
-                              this.previousFocusElem.getClientRects().length;
+      requestAnimationFrame(() =&gt; {
+        const elem = this.previousFocusElem;
 
-      this.popupButton.blur();
-      if (canRestoreFocus) {
-        this.previousFocusElem.focus({ preventScroll: true });
-      }
+        this.popupButton.blur();
+        const canRestoreFocus =  elem &amp;&amp;
+                                 document.contains(elem) &amp;&amp;
+                                 typeof elem.focus === "function" &amp;&amp;
+                                 !elem.hasAttribute("disabled") &amp;&amp;
+                                 elem.getClientRects().length &gt; 0;
+        if (canRestoreFocus) {
+          elem.focus({ preventScroll: true });
+        }
+      });
 
       this.popup.classList.remove(Constants.POPUP_CLASS_OPEN);
       this.popup.setAttribute("aria-hidden", "true");
@@ -321,7 +317,6 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
       this.previousFocusElem = null;
       this.currentRange = null;
 
-      document.removeEventListener("click", this._onClickAway);
       if (window.visualViewport) {
         window.visualViewport.removeEventListener("resize", this._onViewportChangeDebounced);
       }
@@ -337,10 +332,9 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
 
       this.popupButton = document.createElement("button");
       this.popupButton.classList.add("btn-default", "btn-xs"); // "btn" class not added due to extra margin not needed here
-      this.popupButton.title = l10n[Constants.ANNOTATE_TRANSLATION_KEY];
-      this.popupButton.setAttribute("aria-label", l10n[Constants.ANNOTATE_TRANSLATION_KEY]);
+      this.popupButton.setAttribute("aria-label", l10n["action.create.submit.text"]);
 
-      this.popupButton.appendChild(icons[Constants.ANNOTATE_ICON_NAME].render());
+      this.popupButton.appendChild(icons["comment"].render());
       this.popup.appendChild(this.popupButton);
       document.body.appendChild(this.popup);
     }
@@ -365,6 +359,7 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
 
       this.popupButton.addEventListener("click", this._onButtonClick, { passive: true });
       this.popupButton.addEventListener("keydown", this._onEscapeKey, { passive: true }); // exit when pressing Escape
+      this.popupButton.addEventListener("focusout", this._onFocusOut, { passive: true }); // exit on focusout
     }
 
     /**
@@ -398,13 +393,11 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
     }
 
     /**
-     * Event handler for a page click (popup click away listener)
-     * @param {PointerEvent} event
+     * Event handler for a de-focus
+     * @param {FocusEvent} event
      */
-    _onClickAway(event) {
-      if (!this.popup.contains(event.target)) {
-        this.close();
-      }
+    _onFocusOut(event) {
+      this.close();
     }
 
     /**

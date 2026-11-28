@@ -180,7 +180,7 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
    * Debounces a function
    * @param {Function} func
    * @param {number} delay - Delay time
-   * @returns {Function} - Debounced version of func (result of the function is NOT returned)
+   * @returns {Function} - Debounced function call (result omitted)
    */
   function debounce(func, delay) {
     let timerId = null;
@@ -194,7 +194,8 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
     };
   }
 
-  // TODO: use private class fields and methods once Closure Compiler supports it (see: https://github.com/google/closure-compiler/issues/4286)
+  // TODO: use private class fields and methods once Closure Compiler supports it
+  // see: https://github.com/google/closure-compiler/issues/4286
   class AnnotatePopup {
     /**
      * The page container
@@ -229,7 +230,7 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
 
     /**
      * @param {HTMLElement} wikiContent - The page container
-     * @param {Function} openAnnotationBubble - Callback that opens the annotation bubble to create an annotation. Signature: () =&gt; void;
+     * @param {Function} openAnnotationBubble - Callback to open the annotation bubble. Signature: () =&gt; void;
      */
     constructor(wikiContent, openAnnotationBubble) {
       if (!(wikiContent instanceof HTMLElement)) {
@@ -266,7 +267,8 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
       if (selection.rangeCount &lt;= 0) {
         return;
       }
-      this.currentRange = selection.getRangeAt(0).cloneRange(); // clone range because the selection can change when focus is moved
+      // clone range because the selection can change when focus is moved
+      this.currentRange = selection.getRangeAt(0).cloneRange();
 
       this.previousFocusElem = selection.focusNode?.parentElement || document.activeElement;
       const pos = this._getPositioning();
@@ -287,7 +289,8 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
       });
 
       if (window.visualViewport) {
-        window.visualViewport.addEventListener("resize", this._onViewportChangeDebounced, { passive: true }); // re-positioning on resize/zoom
+        // re-positioning on resize/zoom
+        window.visualViewport.addEventListener( "resize", this._onViewportChangeDebounced, { passive: true }); 
       }
     }
 
@@ -295,7 +298,8 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
      * Close the popup
      */
     close() {
-      // restore focus if the previously focused element is still in the document and focusable; otherwise blur the popup button
+      // restore focus if the previously focused element is still in the document and focusable
+      // otherwise blur the popup button
       requestAnimationFrame(() =&gt; {
         const elem = this.previousFocusElem;
 
@@ -331,7 +335,7 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
       this.popup.setAttribute("aria-hidden", "true");
 
       this.popupButton = document.createElement("button");
-      this.popupButton.classList.add("btn-default", "btn-xs"); // "btn" class not added due to extra margin not needed here
+      this.popupButton.classList.add("btn-default", "btn-xs"); // "btn" class not added due to extra margin
       this.popupButton.setAttribute("aria-label", l10n["action.create.submit.text"]);
 
       this.popupButton.appendChild(icons["comment"].render());
@@ -367,7 +371,8 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
      */
     _onSelection() {
       const selection = document.getSelection();
-      if (!selection || !selection.anchorNode || !this.wikiContent.contains(selection.anchorNode) || selection.isCollapsed || !selection.toString().trim()) {
+      if (!selection || !selection.anchorNode || !this.wikiContent.contains(selection.anchorNode) ||
+          selection.isCollapsed || !selection.toString().trim()) {
         return;
       }
 

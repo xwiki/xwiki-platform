@@ -259,14 +259,6 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
      * @param {Selection} selection
      */
     open(selection) {
-      // do not open if an annotate bubble is already open (opened by the Annotation class)
-      if (document.querySelector("." + Constants.ANNOTATE_BUBBLE_CLASS)) {
-        return;
-      }
-
-      if (selection.rangeCount &lt;= 0) {
-        return;
-      }
       // clone range because the selection can change when focus is moved
       this.currentRange = selection.getRangeAt(0).cloneRange();
 
@@ -284,7 +276,8 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
 
         this.popupButton.focus({ preventScroll: true }); // also allows pressing Enter to click the button
 
-        // Firefox 151 and lower: Shifting focus clears the selection. Restore the selection so users can still copy the originally selected text.
+        // Firefox 151 and lower: Shifting focus clears the selection.
+        // Restore the selection so users can still copy the originally selected text.
         selection.addRange(this.currentRange);
       });
 
@@ -372,7 +365,12 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
     _onSelection() {
       const selection = document.getSelection();
       if (!selection || !selection.anchorNode || !this.wikiContent.contains(selection.anchorNode) ||
-          selection.isCollapsed || !selection.toString().trim()) {
+          selection.isCollapsed || !selection.toString().trim() || selection.rangeCount &lt;= 0) {
+        return;
+      }
+
+      // do not open if an annotate bubble is already open (opened by the Annotation class)
+      if (document.querySelector("." + Constants.ANNOTATE_BUBBLE_CLASS)) {
         return;
       }
 

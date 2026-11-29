@@ -366,8 +366,11 @@ define("xwiki-annotate-popup",
      */
     _onSelection() {
       const selection = document.getSelection();
-      if (!selection || !selection.anchorNode || !this.wikiContent.contains(selection.anchorNode) ||
-          selection.isCollapsed || !selection.toString().trim() || selection.rangeCount &lt;= 0) {
+      if (
+        !selection || selection.isCollapsed || !selection.toString().trim() || selection.rangeCount &lt;= 0 ||
+        !selection.anchorNode || !this.wikiContent.contains(selection.anchorNode) ||
+        !selection.focusNode || !this.wikiContent.contains(selection.focusNode)
+      ) {
         return;
       }
 

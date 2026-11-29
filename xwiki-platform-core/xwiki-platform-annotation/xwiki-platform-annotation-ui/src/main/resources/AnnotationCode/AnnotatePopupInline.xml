@@ -471,11 +471,14 @@ define("xwiki-annotate-popup",
       }
       const rect = rects[rects.length - 1];
 
-      if (!this.previousFocusElem) {
-        return null;
-      }
-      const isRTL = window.getComputedStyle(this.previousFocusElem).direction === "rtl";
+      // respect text direction
+      const container = this.currentRange.commonAncestorContainer;
+      const directionElement = container.nodeType === Node.ELEMENT_NODE
+        ? container
+        : container.parentElement;
+      const isRTL = window.getComputedStyle(directionElement || this.wikiContent).direction === "rtl";
       const afterLastWordAnchor = isRTL ? rect.left : rect.right;
+
       const pSize = this.popup.getBoundingClientRect();
       return {
         top: (rect.top + window.scrollY - pSize.height - Constants.POPUP_TOP_OFFSET) + "px",

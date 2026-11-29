@@ -410,7 +410,7 @@ define("xwiki-annotate-popup",
     }
 
     /**
-     * Event handler for the clicking the popup container. Prevent closing due to the button losing focus
+     * Event handler for the clicking the popup container. Prevent closing the popup due to the button losing focus
      * @param {PointerEvent} event
      */
     _onPointerDown(event) {

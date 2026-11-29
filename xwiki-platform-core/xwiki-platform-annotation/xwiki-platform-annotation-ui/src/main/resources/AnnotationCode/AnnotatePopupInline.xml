@@ -142,7 +142,9 @@ define("xwiki-annotate-popup/translation-keys", {
   ]
 });
 
-define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-l10n!xwiki-annotate-popup/translation-keys", "jquery"], function(icons, l10n, $) {
+define("xwiki-annotate-popup",
+       ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-l10n!xwiki-annotate-popup/translation-keys", "jquery"],
+        function(icons, l10n, $) {
   const Constants = Object.freeze({
     /**
      * The CSS class of the annotation bubble
@@ -175,7 +177,7 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
      */
     POPUP_TOP_OFFSET: 4
   });
-  
+
   /**
    * Debounces a function
    * @param {Function} func
@@ -262,7 +264,7 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
       // clone range because the selection can change when focus is moved
       this.currentRange = selection.getRangeAt(0).cloneRange();
 
-      this.previousFocusElem = selection.focusNode?.parentElement || document.activeElement;
+      this.previousFocusElem = selection.focusNode.parentElement || document.activeElement;
       const pos = this._getPositioning();
       if (!pos) {
         return;
@@ -448,7 +450,9 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
   }
 
   return AnnotatePopup;
-});</code>
+});
+
+</code>
     </property>
     <property>
       <name>Annotate Popup -- Main Script</name>

@@ -158,7 +158,7 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
      * The debounce delay in milliseconds added to the "resize" event listener
      * @type {number}
      */
-    DEBOUNCE_RESIZE_MS: 75,
+    DEBOUNCE_RESIZE_MS: 100,
     /**
      * The CSS class that needs to be added to show the popup
      * @type {string}
@@ -290,7 +290,7 @@ define("xwiki-annotate-popup", ["xwiki-icon!xwiki-annotate-popup/icons", "xwiki-
 
       if (window.visualViewport) {
         // re-positioning on resize/zoom
-        window.visualViewport.addEventListener( "resize", this._onViewportChangeDebounced, { passive: true }); 
+        window.visualViewport.addEventListener("resize", this._onViewportChangeDebounced, { passive: true }); 
       }
     }
 

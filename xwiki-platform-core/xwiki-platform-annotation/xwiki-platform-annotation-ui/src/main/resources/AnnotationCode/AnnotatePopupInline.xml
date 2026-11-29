@@ -277,13 +277,14 @@ define("xwiki-annotate-popup",
         this.popup.classList.add(Constants.POPUP_CLASS_OPEN);
         this.popup.setAttribute("aria-hidden", "false");
 
-        this._registerPopupListeners();
         this.popupButton.focus({ preventScroll: true }); // allow pressing Enter to click the button
 
         // Firefox 151 and lower: Shifting focus clears the selection.
         // Restore the selection so users can still copy the originally selected text.
         selection.addRange(this.currentRange);
       });
+
+      this._registerPopupListeners();
     }
 
     /**
@@ -298,24 +299,21 @@ define("xwiki-annotate-popup",
       // remove listeners early to prevent focusout race condition (when popup button is blurred programmatically)
       this._removePopupListeners();
 
-      requestAnimationFrame(() =&gt; {
-        this.popupButton.blur();
+      this.popupButton.blur();
 
-        const canRestoreFocus = this.previousFocusElem &amp;&amp;
-                                document.contains(this.previousFocusElem) &amp;&amp;
-                                typeof this.previousFocusElem.focus === "function" &amp;&amp;
-                                !this.previousFocusElem.hasAttribute("disabled") &amp;&amp;
-                                this.previousFocusElem.getClientRects().length &gt; 0;
-        if (canRestoreFocus) {
-          this.previousFocusElem.focus({ preventScroll: true });
-        }
-
-        this.previousFocusElem = null;
-      });
+      const canRestoreFocus = this.previousFocusElem &amp;&amp;
+                              document.contains(this.previousFocusElem) &amp;&amp;
+                              typeof this.previousFocusElem.focus === "function" &amp;&amp;
+                              !this.previousFocusElem.hasAttribute("disabled") &amp;&amp;
+                              this.previousFocusElem.getClientRects().length &gt; 0;
+      if (canRestoreFocus) {
+        this.previousFocusElem.focus({ preventScroll: true });
+      }
 
       this.popup.classList.remove(Constants.POPUP_CLASS_OPEN);
       this.popup.setAttribute("aria-hidden", "true");
 
+      this.previousFocusElem = null;
       this.currentRange = null;
     }
 

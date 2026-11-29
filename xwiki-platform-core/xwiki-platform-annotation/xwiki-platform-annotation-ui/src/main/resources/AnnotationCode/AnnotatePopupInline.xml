@@ -309,13 +309,13 @@ define("xwiki-annotate-popup",
         if (canRestoreFocus) {
           this.previousFocusElem.focus({ preventScroll: true });
         }
+
+        this.previousFocusElem = null;
       });
 
       this.popup.classList.remove(Constants.POPUP_CLASS_OPEN);
       this.popup.setAttribute("aria-hidden", "true");
 
-      // reset state variables
-      this.previousFocusElem = null;
       this.currentRange = null;
     }
 
@@ -392,7 +392,7 @@ define("xwiki-annotate-popup",
       const isValidSelection =
         selection &amp;&amp; selection.rangeCount &gt; 0 &amp;&amp; !selection.isCollapsed &amp;&amp; selection.toString().trim() &amp;&amp;
         selection.anchorNode &amp;&amp; this.wikiContent.contains(selection.anchorNode) &amp;&amp;
-        selection.focusNode &amp;&amp; this.wikiContent.contains(selection.focusNode)
+        selection.focusNode &amp;&amp; this.wikiContent.contains(selection.focusNode);
 
       if (!isValidSelection) {
         if (this.popup.classList.contains(Constants.POPUP_CLASS_OPEN)) {

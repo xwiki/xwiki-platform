@@ -33,6 +33,7 @@ import org.xwiki.query.QueryFilter;
 import org.xwiki.query.internal.HiddenDocumentFilter;
 import org.xwiki.query.internal.UniqueDocumentFilter;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
+import org.xwiki.security.internal.XWikiBridge;
 import org.xwiki.tag.internal.TagException;
 import org.xwiki.tag.internal.TagsSelector;
 
@@ -71,10 +72,17 @@ public abstract class AbstractTagsSelector implements TagsSelector
     @Named("current")
     protected DocumentReferenceResolver<String> stringDocumentReferenceResolver;
 
+    @Inject
+    protected XWikiBridge xwikiBridge;
+
     @Override
     public List<String> getDocumentsWithTag(String tag, boolean includeHiddenDocuments, boolean caseSensitive)
         throws TagException
     {
+        if (isViewDeniedToGuest()) {
+            return new ArrayList<>();
+        }
+
         String hql = ", BaseObject as obj, DBStringListProperty as prop join prop.list item"
             + " where obj.className=:className and obj.name=doc.fullName and obj.id=prop.id.id and prop.id.name='tags'";
         if (caseSensitive) {
@@ -110,6 +118,24 @@ public abstract class AbstractTagsSelector implements TagsSelector
         } catch (QueryException e) {
             throw new TagException(String.format("Failed to search for document with tag [%s]", tag), e);
         }
+    }
+
+    /**
+     * Guests can't view any document when the wiki requires authentication for the view right, so no tag can be
+     * returned to them whatever the implementation, and checking this first avoids running any query.
+     *
+     * @return {@code true} if the current user is a guest and the current wiki requires authentication for the view
+     *     right
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     * @since 18.4.9
+     * @since 17.10.16
+     * @since 16.10.20
+     */
+    protected boolean isViewDeniedToGuest()
+    {
+        return this.contextProvider.get().getUserReference() == null
+            && this.xwikiBridge.needsAuthentication(VIEW);
     }
 
     /**

@@ -156,7 +156,8 @@ public class SaveAction extends EditAction
     {
         XWiki xwiki = context.getWiki();
         XWikiRequest request = context.getRequest();
-        XWikiDocument doc = context.getDoc();
+        // The document is set on the context before the action is executed.
+        XWikiDocument doc = Objects.requireNonNull(context.getDoc());
         EditForm form = (EditForm) context.getForm();
 
         // Check save session

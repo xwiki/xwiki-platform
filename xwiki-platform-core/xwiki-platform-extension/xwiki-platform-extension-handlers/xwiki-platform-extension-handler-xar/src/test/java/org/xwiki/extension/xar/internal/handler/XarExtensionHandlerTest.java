@@ -44,6 +44,7 @@ import org.xwiki.extension.job.internal.InstallJob;
 import org.xwiki.extension.job.internal.UninstallJob;
 import org.xwiki.extension.repository.InstalledExtensionRepository;
 import org.xwiki.extension.test.MockitoRepositoryUtilsExtension;
+import org.xwiki.extension.xar.internal.handler.packager.Packager;
 import org.xwiki.extension.xar.internal.repository.XarInstalledExtension;
 import org.xwiki.extension.xar.internal.repository.XarInstalledExtensionRepository;
 import org.xwiki.job.Job;
@@ -708,6 +709,29 @@ class XarExtensionHandlerTest
             .getDocument(new DocumentReference("wiki", "space1", "modified"), getXWikiContext());
 
         assertFalse(space1modified.isNew(), "Document wiki:space.modified has been removed from the database");
+    }
+
+    @Test
+    void resetWithContextUserDoesNotModifyCachedDocument() throws Throwable
+    {
+        install(this.localXarExtensiontId1, "wiki", this.contextUser);
+
+        DocumentReference pageReference = new DocumentReference("wiki", "space", "page");
+        XWikiDocument page = this.oldcore.getSpyXWiki().getDocument(pageReference, getXWikiContext()).clone();
+        page.setContent("modified content");
+        this.oldcore.getSpyXWiki().saveDocument(page, getXWikiContext());
+
+        // The document cache returns the same instance to everybody.
+        XWikiDocument cachedPage = this.oldcore.getSpyXWiki().getDocument(pageReference, getXWikiContext());
+        cachedPage.setCached(true);
+        doReturn(cachedPage).when(this.oldcore.getSpyXWiki()).getDocument(eq(pageReference),
+            any(XWikiContext.class));
+
+        this.componentManager.<Packager>getInstance(Packager.class)
+            .resetWithContextUser(new DocumentReference(pageReference, Locale.ROOT));
+
+        assertEquals("modified content", cachedPage.getContent());
+        cachedPage.setCached(false);
     }
 
     @Test

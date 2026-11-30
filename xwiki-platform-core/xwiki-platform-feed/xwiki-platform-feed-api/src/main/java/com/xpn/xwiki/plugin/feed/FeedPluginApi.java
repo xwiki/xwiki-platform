@@ -33,6 +33,7 @@ import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.plugin.PluginApi;
+import com.xpn.xwiki.util.Programming;
 import com.xpn.xwiki.web.XWikiRequest;
 
 public class FeedPluginApi extends PluginApi<FeedPlugin>
@@ -71,33 +72,111 @@ public class FeedPluginApi extends PluginApi<FeedPlugin>
         return super.getInternalPlugin();
     }
 
+    /**
+     * Retrieves and aggregates the feeds located at the given URLs. Requires programming rights.
+     *
+     * @param sfeeds the URLs of the feeds to retrieve, separated by new lines or by {@code |}
+     * @return the aggregated feed, or {@code null} if the current user doesn't have programming rights
+     * @throws IOException if one of the feeds cannot be retrieved
+     */
+    @Programming
     public SyndFeed getFeeds(String sfeeds) throws IOException
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getFeeds(sfeeds, getXWikiContext());
     }
 
+    /**
+     * Retrieves and aggregates the feeds located at the given URLs. Requires programming rights.
+     *
+     * @param sfeeds the URLs of the feeds to retrieve, separated by new lines or by {@code |}
+     * @param force {@code true} to retrieve the feeds even if they are cached
+     * @return the aggregated feed, or {@code null} if the current user doesn't have programming rights
+     * @throws IOException if one of the feeds cannot be retrieved
+     */
+    @Programming
     public SyndFeed getFeeds(String sfeeds, boolean force) throws IOException
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getFeeds(sfeeds, force, getXWikiContext());
     }
 
+    /**
+     * Retrieves and aggregates the feeds located at the given URLs. Requires programming rights.
+     *
+     * @param sfeeds the URLs of the feeds to retrieve, separated by new lines or by {@code |}
+     * @param ignoreInvalidFeeds {@code true} to ignore the feeds that cannot be retrieved instead of failing
+     * @param force {@code true} to retrieve the feeds even if they are cached
+     * @return the aggregated feed, or {@code null} if the current user doesn't have programming rights
+     * @throws IOException if one of the feeds cannot be retrieved
+     */
+    @Programming
     public SyndFeed getFeeds(String sfeeds, boolean ignoreInvalidFeeds, boolean force) throws IOException
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getFeeds(sfeeds, ignoreInvalidFeeds, force, getXWikiContext());
     }
 
+    /**
+     * Retrieves the feed located at the given URL. Requires programming rights.
+     *
+     * @param sfeed the URL of the feed to retrieve
+     * @return the feed, or {@code null} if the current user doesn't have programming rights
+     * @throws IOException if the feed cannot be retrieved
+     */
+    @Programming
     public SyndFeed getFeed(String sfeed) throws IOException
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getFeed(sfeed, false, getXWikiContext());
     }
 
+    /**
+     * Retrieves the feed located at the given URL. Requires programming rights.
+     *
+     * @param sfeed the URL of the feed to retrieve
+     * @param force {@code true} to retrieve the feed even if it is cached
+     * @return the feed, or {@code null} if the current user doesn't have programming rights
+     * @throws IOException if the feed cannot be retrieved
+     */
+    @Programming
     public SyndFeed getFeed(String sfeed, boolean force) throws IOException
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getFeed(sfeed, force, getXWikiContext());
     }
 
+    /**
+     * Retrieves the feed located at the given URL. Requires programming rights.
+     *
+     * @param sfeed the URL of the feed to retrieve
+     * @param ignoreInvalidFeeds {@code true} to return {@code null} instead of failing if the feed cannot be retrieved
+     * @param force {@code true} to retrieve the feed even if it is cached
+     * @return the feed, or {@code null} if the current user doesn't have programming rights
+     * @throws IOException if the feed cannot be retrieved
+     */
+    @Programming
     public SyndFeed getFeed(String sfeed, boolean ignoreInvalidFeeds, boolean force) throws IOException
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getFeed(sfeed, ignoreInvalidFeeds, force, getXWikiContext());
     }
 
@@ -203,23 +282,75 @@ public class FeedPluginApi extends PluginApi<FeedPlugin>
         }
     }
 
+    /**
+     * Starts a background thread periodically updating the feeds listed in the given space. Requires programming
+     * rights.
+     *
+     * @param space the space holding the list of feeds to update
+     * @param scheduleTimer the delay between two updates, in seconds
+     * @return {@code true} if the update thread was started, {@code false} if it was already running or if the
+     *         current user doesn't have programming rights
+     * @throws XWikiException if the update thread cannot be started
+     */
+    @Programming
     public boolean startUpdateFeedsInSpace(String space, int scheduleTimer) throws XWikiException
     {
+        if (!hasProgrammingRights()) {
+            return false;
+        }
+
         return getProtectedPlugin().startUpdateFeedsInSpace(space, false, scheduleTimer, this.context);
     }
 
+    /**
+     * Starts a background thread periodically updating the feeds listed in the given space. Requires programming
+     * rights.
+     *
+     * @param space the space holding the list of feeds to update
+     * @param fullContent {@code true} to also store the full content of the feed entries
+     * @param scheduleTimer the delay between two updates, in seconds
+     * @return {@code true} if the update thread was started, {@code false} if it was already running or if the
+     *         current user doesn't have programming rights
+     * @throws XWikiException if the update thread cannot be started
+     */
+    @Programming
     public boolean startUpdateFeedsInSpace(String space, boolean fullContent, int scheduleTimer) throws XWikiException
     {
+        if (!hasProgrammingRights()) {
+            return false;
+        }
+
         return getProtectedPlugin().startUpdateFeedsInSpace(space, fullContent, scheduleTimer, this.context);
     }
 
+    /**
+     * Stops the background thread updating the feeds listed in the given space. Requires programming rights.
+     *
+     * @param space the space holding the list of feeds updated by the thread to stop
+     * @throws XWikiException if the update thread cannot be stopped
+     */
+    @Programming
     public void stopUpdateFeedsInSpace(String space) throws XWikiException
     {
-        getProtectedPlugin().stopUpdateFeedsInSpace(space, this.context);
+        if (hasProgrammingRights()) {
+            getProtectedPlugin().stopUpdateFeedsInSpace(space, this.context);
+        }
     }
 
+    /**
+     * Requires programming rights.
+     *
+     * @param space the space holding the list of feeds updated by the thread
+     * @return the background thread updating the feeds listed in the given space, or {@code null} if there is none
+     *         or if the current user doesn't have programming rights
+     */
+    @Programming
     public UpdateThread getUpdateThread(String space)
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getUpdateThread(space, this.context);
     }
 

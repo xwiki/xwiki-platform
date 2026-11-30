@@ -138,6 +138,86 @@
 
                  Single justification example:
             -->
+            <revapi.differences>
+              <justification>
+                The FeedPluginApi methods retrieving remote feeds and managing the feed update thread now require
+                programming right: without it, they return null or false, or do nothing. Scripts calling them must be
+                authored by a user with programming right.
+              </justification>
+              <criticality>highlight</criticality>
+              <differences>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.sun.syndication.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String) throws java.io.IOException</old>
+                  <new>method com.sun.syndication.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.sun.syndication.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String, boolean) throws java.io.IOException</old>
+                  <new>method com.sun.syndication.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String, boolean) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.sun.syndication.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String, boolean, boolean) throws java.io.IOException</old>
+                  <new>method com.sun.syndication.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String, boolean, boolean) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.sun.syndication.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String) throws java.io.IOException</old>
+                  <new>method com.sun.syndication.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.sun.syndication.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String, boolean) throws java.io.IOException</old>
+                  <new>method com.sun.syndication.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String, boolean) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.sun.syndication.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String, boolean, boolean) throws java.io.IOException</old>
+                  <new>method com.sun.syndication.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String, boolean, boolean) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.xpn.xwiki.plugin.feed.UpdateThread com.xpn.xwiki.plugin.feed.FeedPluginApi::getUpdateThread(java.lang.String)</old>
+                  <new>method com.xpn.xwiki.plugin.feed.UpdateThread com.xpn.xwiki.plugin.feed.FeedPluginApi::getUpdateThread(java.lang.String)</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method boolean com.xpn.xwiki.plugin.feed.FeedPluginApi::startUpdateFeedsInSpace(java.lang.String, boolean, int) throws com.xpn.xwiki.XWikiException</old>
+                  <new>method boolean com.xpn.xwiki.plugin.feed.FeedPluginApi::startUpdateFeedsInSpace(java.lang.String, boolean, int) throws com.xpn.xwiki.XWikiException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method boolean com.xpn.xwiki.plugin.feed.FeedPluginApi::startUpdateFeedsInSpace(java.lang.String, int) throws com.xpn.xwiki.XWikiException</old>
+                  <new>method boolean com.xpn.xwiki.plugin.feed.FeedPluginApi::startUpdateFeedsInSpace(java.lang.String, int) throws com.xpn.xwiki.XWikiException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method void com.xpn.xwiki.plugin.feed.FeedPluginApi::stopUpdateFeedsInSpace(java.lang.String) throws com.xpn.xwiki.XWikiException</old>
+                  <new>method void com.xpn.xwiki.plugin.feed.FeedPluginApi::stopUpdateFeedsInSpace(java.lang.String) throws com.xpn.xwiki.XWikiException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+              </differences>
+            </revapi.differences>
             
             
 

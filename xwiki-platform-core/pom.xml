@@ -151,6 +151,22 @@
             -->
             <revapi.differences>
               <justification>
+                Listing the tags of a wiki needs pagination, like the other REST resources listing several entities.
+                The REST API shouldn't be called directly from Java but through HTTP requests. Adding new query string
+                parameters to an existing REST resource doesn't break existing code that calls this resource through
+                HTTP.
+              </justification>
+              <criticality>allowed</criticality>
+              <differences>
+                <item>
+                  <code>java.method.numberOfParametersChanged</code>
+                  <old>method org.xwiki.rest.model.jaxb.Tags org.xwiki.rest.resources.tags.TagsResource::getTags(java.lang.String) throws org.xwiki.rest.XWikiRestException</old>
+                  <new>method org.xwiki.rest.model.jaxb.Tags org.xwiki.rest.resources.tags.TagsResource::getTags(java.lang.String, java.lang.Integer, java.lang.Integer) throws org.xwiki.rest.XWikiRestException</new>
+                </item>
+              </differences>
+            </revapi.differences>
+            <revapi.differences>
+              <justification>
                 The FeedPluginApi methods retrieving remote feeds and managing the feed update thread now require
                 programming right: without it, they return null or false, or do nothing. Scripts calling them must be
                 authored by a user with programming right.

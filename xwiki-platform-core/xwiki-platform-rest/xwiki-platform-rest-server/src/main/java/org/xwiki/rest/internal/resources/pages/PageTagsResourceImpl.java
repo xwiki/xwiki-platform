@@ -21,6 +21,7 @@ package org.xwiki.rest.internal.resources.pages;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import javax.inject.Named;
 import javax.ws.rs.WebApplicationException;
@@ -28,6 +29,7 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.core.Response.Status;
 
 import org.xwiki.component.annotation.Component;
+import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.rest.Relations;
 import org.xwiki.rest.XWikiRestException;
 import org.xwiki.rest.internal.Utils;
@@ -43,7 +45,6 @@ import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.api.Document;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
-import com.xpn.xwiki.objects.BaseProperty;
 import com.xpn.xwiki.objects.classes.BaseClass;
 
 /**
@@ -61,8 +62,9 @@ public class PageTagsResourceImpl extends ModifiablePageResource implements Page
     public Tags getPageTags(String wikiName, String spaceName, String pageName) throws XWikiRestException
     {
         try {
-            String pageId = Utils.getPageId(wikiName, parseSpaceSegments(spaceName), pageName);
-            List<String> tagNames = getTagsFromDocument(pageId);
+            // Fails when the current user isn't allowed to view the page. A page that doesn't exist has no tags.
+            DocumentInfo documentInfo = getDocumentInfo(wikiName, spaceName, pageName, null, null, false, false);
+            List<String> tagNames = getTagsFromDocument(documentInfo.getDocument().getDocumentReference());
 
             Tags tags = objectFactory.createTags();
             for (String tagName : tagNames) {
@@ -138,21 +140,12 @@ public class PageTagsResourceImpl extends ModifiablePageResource implements Page
         }
     }
 
-    private List<String> getTagsFromDocument(String documentId) throws XWikiException
+    private List<String> getTagsFromDocument(DocumentReference documentReference) throws XWikiException
     {
-        XWikiDocument document =
-            Utils.getXWiki(componentManager).getDocument(documentId, Utils.getXWikiContext(componentManager));
-        BaseObject object = document.getObject(TAG_CLASS);
-        if (object != null) {
-            BaseProperty prop = (BaseProperty) object.safeget(PROPERTY_TAGS);
-            if (prop != null) {
-                List<String> tags = (List<String>) prop.getValue();
-                if (tags != null) {
-                    return tags;
-                }
-            }
-        }
-
-        return new ArrayList<>();
+        // The cached document is only read, contrary to Document#getTagList() which clones it.
+        XWikiContext xcontext = getXWikiContext();
+        List<String> tags = xcontext.getWiki().getDocument(documentReference, xcontext).getTagsList(xcontext);
+        // The tags are null when the tags property of the tag class has been redefined as an empty number or date.
+        return Objects.requireNonNullElse(tags, List.of());
     }
 }

@@ -291,7 +291,7 @@ define("xwiki-annotate-popup",
      * Close the popup
      */
     close() {
-      // guard to prevent unnessecary focus restoration
+      // guard to prevent unnecessary focus restoration
       if (!this.popup.classList.contains(Constants.POPUP_CLASS_OPEN)) {
         return;
       }

@@ -20,11 +20,14 @@
 package org.xwiki.extension.xar.internal.handler;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,8 +49,10 @@ import org.xwiki.extension.repository.InstalledExtensionRepository;
 import org.xwiki.extension.test.MockitoRepositoryUtilsExtension;
 import org.xwiki.extension.xar.internal.repository.XarInstalledExtension;
 import org.xwiki.extension.xar.internal.repository.XarInstalledExtensionRepository;
+import org.xwiki.extension.xar.question.ConflictQuestion;
 import org.xwiki.job.Job;
 import org.xwiki.job.JobExecutor;
+import org.xwiki.job.event.status.JobStatus;
 import org.xwiki.logging.LogLevel;
 import org.xwiki.logging.event.LogEvent;
 import org.xwiki.model.reference.DocumentReference;
@@ -62,6 +67,7 @@ import org.xwiki.test.mockito.MockitoComponentManager;
 
 import com.xpn.xwiki.CoreConfiguration;
 import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.MandatoryDocumentInitializer;
 import com.xpn.xwiki.doc.XWikiAttachment;
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -73,6 +79,7 @@ import com.xpn.xwiki.test.junit5.mockito.InjectMockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.OldcoreTest;
 import com.xpn.xwiki.util.XWikiStubContextProvider;
 
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -82,6 +89,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -94,6 +102,13 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoRepositoryUtilsExtension.class)
 class XarExtensionHandlerTest
 {
+    private static final DocumentReference PAGE_REFERENCE = new DocumentReference("wiki", "space", "page");
+
+    private static final LocalDocumentReference CUSTOM_CLASS = new LocalDocumentReference("XWiki", "CustomClass");
+
+    private static final LocalDocumentReference CONCURRENT_CLASS =
+        new LocalDocumentReference("XWiki", "ConcurrentClass");
+
     @InjectMockitoOldcore
     private MockitoOldcore oldcore;
 
@@ -708,6 +723,213 @@ class XarExtensionHandlerTest
             .getDocument(new DocumentReference("wiki", "space1", "modified"), getXWikiContext());
 
         assertFalse(space1modified.isNew(), "Document wiki:space.modified has been removed from the database");
+    }
+
+    /**
+     * Upgrades the extension on the wiki, answering the conflict questions about {@code space.page} with the given
+     * function, and answering the other questions with their default answer.
+     *
+     * @param answer called with each question about the page, sets the answer and can save the page while the
+     *            question waits for the answer
+     * @return the finished install job
+     */
+    private Job upgradeAnsweringPageQuestions(Consumer<ConflictQuestion> answer) throws Exception
+    {
+        InstallRequest installRequest = new InstallRequest();
+        installRequest.setProperty("user.reference", this.contextUser);
+        installRequest.addExtension(this.localXarExtensiontId2);
+        installRequest.addNamespace("wiki:wiki");
+        installRequest.setInteractive(true);
+        installRequest.setProperty(ConflictQuestion.REQUEST_CONFLICT_DEFAULTANSWER_MERGE_SUCCESS,
+            ConflictQuestion.GlobalAction.ASK);
+        installRequest.setProperty(ConflictQuestion.REQUEST_CONFLICT_DEFAULTANSWER_CURRENT_DELETED,
+            ConflictQuestion.GlobalAction.ASK);
+
+        Job installJob = this.jobExecutor.execute(InstallJob.JOBTYPE, installRequest);
+        JobStatus status = installJob.getStatus();
+        while (true) {
+            // The question is removed from the status once answered.
+            await().until(() -> status.getQuestion() != null || status.getState() == JobStatus.State.FINISHED);
+            if (status.getState() == JobStatus.State.FINISHED) {
+                return installJob;
+            }
+            if (status.getQuestion() instanceof ConflictQuestion question
+                && question.getNextDocument().getDocumentReference().equals(PAGE_REFERENCE)) {
+                answer.accept(question);
+            }
+            status.answered();
+        }
+    }
+
+    private void savePage(Consumer<XWikiDocument> change)
+    {
+        try {
+            XWikiDocument page = this.oldcore.getSpyXWiki().getDocument(PAGE_REFERENCE, getXWikiContext()).clone();
+            change.accept(page);
+            this.oldcore.getSpyXWiki().saveDocument(page, getXWikiContext());
+        } catch (XWikiException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private void addXObject(XWikiDocument document, LocalDocumentReference classReference)
+    {
+        try {
+            document.newXObject(classReference, getXWikiContext());
+        } catch (XWikiException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private XWikiDocument getPage() throws XWikiException
+    {
+        return this.oldcore.getSpyXWiki().getDocument(PAGE_REFERENCE, getXWikiContext());
+    }
+
+    /**
+     * Installs the first version of the extension and customizes {@code space.page}, so that upgrading it merges it.
+     */
+    private void installAndCustomizePage() throws Throwable
+    {
+        install(this.localXarExtensiontId1, "wiki", this.contextUser);
+        savePage(page -> addXObject(page, CUSTOM_CLASS));
+    }
+
+    @Test
+    void upgradeOnWikiWithSaveWhileAsking() throws Throwable
+    {
+        installAndCustomizePage();
+        List<ConflictQuestion> pageQuestions = new ArrayList<>();
+
+        Job installJob = upgradeAnsweringPageQuestions(question -> {
+            savePage(page -> addXObject(page, CONCURRENT_CLASS));
+            question.setGlobalAction(ConflictQuestion.GlobalAction.MERGED);
+            pageQuestions.add(question);
+        });
+
+        assertEquals(List.of(), installJob.getStatus().getLog().getLogsFrom(LogLevel.WARN));
+        // The answer is kept, and merged with the save made while the question waited for it.
+        assertEquals(1, pageQuestions.size());
+        XWikiDocument page = getPage();
+        assertEquals("content 2", page.getContent());
+        assertNotNull(page.getXObject(CUSTOM_CLASS));
+        assertNotNull(page.getXObject(CONCURRENT_CLASS));
+    }
+
+    @Test
+    void upgradeOnWikiWithSaveWhileAskingAnsweredWithNextVersion() throws Throwable
+    {
+        installAndCustomizePage();
+        List<ConflictQuestion> pageQuestions = new ArrayList<>();
+
+        Job installJob = upgradeAnsweringPageQuestions(question -> {
+            savePage(page -> addXObject(page, CONCURRENT_CLASS));
+            question.setGlobalAction(ConflictQuestion.GlobalAction.NEXT);
+            pageQuestions.add(question);
+        });
+
+        assertEquals(List.of(), installJob.getStatus().getLog().getLogsFrom(LogLevel.WARN));
+        // The new version replaces the version the user saw, not the changes saved since.
+        assertEquals(1, pageQuestions.size());
+        XWikiDocument page = getPage();
+        assertEquals("content 2", page.getContent());
+        assertNull(page.getXObject(CUSTOM_CLASS));
+        assertNotNull(page.getXObject(CONCURRENT_CLASS));
+    }
+
+    @Test
+    void upgradeOnWikiWithConflictingSaveWhileAsking() throws Throwable
+    {
+        installAndCustomizePage();
+        List<ConflictQuestion> pageQuestions = new ArrayList<>();
+
+        upgradeAnsweringPageQuestions(question -> {
+            if (pageQuestions.isEmpty()) {
+                savePage(page -> page.setContent("concurrent content"));
+                question.setGlobalAction(ConflictQuestion.GlobalAction.MERGED);
+            } else {
+                question.setGlobalAction(ConflictQuestion.GlobalAction.CURRENT);
+            }
+            pageQuestions.add(question);
+        });
+
+        // The save made while the question waited conflicts with the answer, so the question is asked again about the
+        // saved version.
+        assertEquals(2, pageQuestions.size());
+        assertEquals("concurrent content", pageQuestions.get(1).getCurrentDocument().getContent());
+        XWikiDocument page = getPage();
+        assertEquals("concurrent content", page.getContent());
+        assertNotNull(page.getXObject(CUSTOM_CLASS));
+    }
+
+    @Test
+    void upgradeOnWikiWithPageCreatedWhileAsking() throws Throwable
+    {
+        install(this.localXarExtensiontId1, "wiki", this.contextUser);
+        this.oldcore.getSpyXWiki().deleteDocument(getPage(), getXWikiContext());
+        List<ConflictQuestion> pageQuestions = new ArrayList<>();
+
+        Job installJob = upgradeAnsweringPageQuestions(question -> {
+            if (question.getCurrentDocument() == null) {
+                // The page is created again while the user is asked whether to restore it, and the answer is to
+                // restore it.
+                savePage(page -> {
+                    page.setSyntax(Syntax.XWIKI_2_0);
+                    page.setContent("content");
+                    addXObject(page, CONCURRENT_CLASS);
+                });
+                question.setGlobalAction(ConflictQuestion.GlobalAction.NEXT);
+            } else {
+                question.setGlobalAction(ConflictQuestion.GlobalAction.MERGED);
+            }
+            pageQuestions.add(question);
+        });
+
+        assertEquals(List.of(), installJob.getStatus().getLog().getLogsFrom(LogLevel.WARN));
+        // The created page is merged with the new version, which is asked again, instead of being replaced.
+        assertEquals(2, pageQuestions.size());
+        assertNotNull(pageQuestions.get(1).getCurrentDocument());
+        XWikiDocument page = getPage();
+        assertEquals("content 2", page.getContent());
+        assertNotNull(page.getXObject(CONCURRENT_CLASS));
+    }
+
+    @Test
+    void upgradeOnWikiWithPageAlwaysSavedWhileAsking() throws Throwable
+    {
+        installAndCustomizePage();
+        List<ConflictQuestion> pageQuestions = new ArrayList<>();
+
+        Job installJob = upgradeAnsweringPageQuestions(question -> {
+            pageQuestions.add(question);
+            savePage(page -> page.setContent("concurrent content " + pageQuestions.size()));
+            question.setGlobalAction(ConflictQuestion.GlobalAction.NEXT);
+        });
+
+        // The page is asked 5 times, then left as saved by the user, and the failure is logged (after the merge
+        // conflicts of the questions asked again).
+        assertEquals(5, pageQuestions.size());
+        List<LogEvent> warnings = installJob.getStatus().getLog().getLogsFrom(LogLevel.WARN);
+        assertEquals("Failed to install document [wiki:space.page()] because it kept being saved concurrently",
+            warnings.get(warnings.size() - 1).getFormattedMessage());
+        assertEquals("concurrent content 5", getPage().getContent());
+    }
+
+    @Test
+    void upgradeOnWikiFailingToLoadPage() throws Throwable
+    {
+        install(this.localXarExtensiontId1, "wiki", this.contextUser);
+
+        XWikiException loadFailure = new XWikiException(XWikiException.MODULE_XWIKI_STORE,
+            XWikiException.ERROR_XWIKI_STORE_HIBERNATE_READING_DOC, "Failed to load");
+        doThrow(loadFailure).when(this.oldcore.getSpyXWiki()).getDocument(
+            argThat((DocumentReference reference) -> reference != null
+                && PAGE_REFERENCE.equals(new DocumentReference(reference, (Locale) null))),
+            any(XWikiContext.class));
+
+        // Failing to load a document fails the whole upgrade instead of silently skipping the document.
+        Throwable failure = assertThrows(Throwable.class, () -> install(this.localXarExtensiontId2, "wiki", null));
+        assertTrue(ExceptionUtils.getThrowableList(failure).contains(loadFailure), failure::toString);
     }
 
     @Test

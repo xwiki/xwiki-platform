@@ -239,11 +239,8 @@ public class DBListClass extends ListClass
         String cacheKey = context.getWikiId() + ":" + getFieldFullName() + ":allowedValues";
         @SuppressWarnings("unchecked")
         Map<DocumentReference, Map<String, Optional<ListItem>>> userCaches =
-            (Map<DocumentReference, Map<String, Optional<ListItem>>>) context.get(cacheKey);
-        if (userCaches == null) {
-            userCaches = new HashMap<>();
-            context.put(cacheKey, userCaches);
-        }
+            (Map<DocumentReference, Map<String, Optional<ListItem>>>) context.computeIfAbsent(cacheKey,
+                key -> new HashMap<>());
         Map<String, Optional<ListItem>> cache =
             userCaches.computeIfAbsent(context.getUserReference(), user -> new HashMap<>());
 

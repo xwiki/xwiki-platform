@@ -103,8 +103,8 @@ class DBListAllowedValueResolverTest
     @Test
     void resolveExactMatches() throws Exception
     {
-        Object[] red = new Object[] { "red", "Red" };
-        Object[] rot = new Object[] { "red", "Rot" };
+        Object[] red = { "red", "Red" };
+        Object[] rot = { "red", "Rot" };
         // The text filter also matches the label and ignores the case, and there can be several rows for the same
         // value, e.g., one per document translation when the label is the document title.
         when(this.query.execute()).thenReturn(List.of(new Object[] { "Red", "Dark red" },
@@ -130,7 +130,7 @@ class DBListAllowedValueResolverTest
     @Test
     void resolveNonStringValue() throws Exception
     {
-        Object[] match = new Object[] { 42L, "Answer" };
+        Object[] match = { 42L, "Answer" };
         when(this.query.execute()).thenReturn(Collections.singletonList(match));
 
         assertEquals(Collections.singletonList(match), this.resolver.resolve(this.dbListClass, "42"));

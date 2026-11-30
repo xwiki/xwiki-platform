@@ -389,7 +389,7 @@ class SaveActionTest
     @Test
     void overrideWithLatestConflictVersion() throws Exception
     {
-        mockConflictDecision("override", "1.3");
+        mockConflictResolution("override", "1.3");
 
         assertFalse(saveAction.save(this.context));
 
@@ -401,7 +401,7 @@ class SaveActionTest
     @Test
     void overrideWithOutdatedConflictVersion() throws Exception
     {
-        mockConflictDecision("override", "1.2");
+        mockConflictResolution("override", "1.2");
         XWikiDocument conflictDocument = mockRevision("1.2");
         MergeDocumentResult mergeResult = mock();
         when(this.mergeManager.mergeDocument(same(conflictDocument), same(mockDocument), same(mockClonedDocument),
@@ -418,7 +418,7 @@ class SaveActionTest
     @Test
     void mergeWithOutdatedConflictVersion() throws Exception
     {
-        mockConflictDecision("merge", "1.2");
+        mockConflictResolution("merge", "1.2");
         when(mockRequest.getParameterValues("mergeChoices")).thenReturn(new String[] {"42=current"});
         XWikiDocument previousDocument = mockRevision("1.1");
         XWikiDocument conflictDocument = mockRevision("1.2");
@@ -450,7 +450,7 @@ class SaveActionTest
     @Test
     void mergeConflictingWithChangesAfterConflictVersion() throws Exception
     {
-        mockConflictDecision("merge", "1.2");
+        mockConflictResolution("merge", "1.2");
         XWikiDocument previousDocument = mockRevision("1.1");
         XWikiDocument conflictDocument = mockRevision("1.2");
         XWikiDocument unmergedDocument = mock();
@@ -484,7 +484,7 @@ class SaveActionTest
     @Test
     void mergeWithDeletedConflictVersion() throws Exception
     {
-        mockConflictDecision("merge", "1.2");
+        mockConflictResolution("merge", "1.2");
         XWikiDocument previousDocument = mockRevision("1.1");
         XWikiDocument unmergedDocument = mock();
         when(mockClonedDocument.clone()).thenReturn(unmergedDocument);
@@ -504,7 +504,7 @@ class SaveActionTest
      * Mocks a request saving the user changes after the user decided how to solve the merge conflicts with the given
      * version, while the latest version of the document is 1.3 and the user started editing version 1.1.
      */
-    private void mockConflictDecision(String forceSave, String conflictVersion)
+    private void mockConflictResolution(String conflictResolution, String conflictVersion)
     {
         when(mockClonedDocument.getDocumentReferenceWithLocale()).thenReturn(DOCUMENT_REFERENCE);
         when(mockClonedDocument.getComment()).thenReturn("My Changes");
@@ -514,7 +514,7 @@ class SaveActionTest
         when(this.propertiesConf.getProperty("edit.conflictChecking.enabled", true)).thenReturn(true);
         when(mockRequest.getParameter("previousVersion")).thenReturn("1.1");
         when(mockRequest.getParameter("editingVersionDate")).thenReturn("1000");
-        when(mockRequest.getParameter("forceSave")).thenReturn(forceSave);
+        when(mockRequest.getParameter("forceSave")).thenReturn(conflictResolution);
         when(mockRequest.getParameter("conflictVersion")).thenReturn(conflictVersion);
         when(mockDocument.getVersion()).thenReturn("1.3");
         when(mockDocument.getRCSVersion()).thenReturn(new Version("1.3"));

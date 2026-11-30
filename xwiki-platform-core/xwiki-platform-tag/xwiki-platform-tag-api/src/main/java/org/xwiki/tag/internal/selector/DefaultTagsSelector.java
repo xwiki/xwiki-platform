@@ -92,6 +92,12 @@ public class DefaultTagsSelector implements TagsSelector, Initializable
     }
 
     @Override
+    public List<String> getAllTags(int offset, int limit) throws TagException
+    {
+        return this.tagsSelector.getAllTags(offset, limit);
+    }
+
+    @Override
     public Map<String, Integer> getTagCountForQuery(String fromHql, String whereHql, List<?> parameterValues)
         throws TagException
     {

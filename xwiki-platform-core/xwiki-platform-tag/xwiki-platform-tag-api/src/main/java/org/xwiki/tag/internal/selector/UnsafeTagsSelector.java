@@ -19,6 +19,7 @@
  */
 package org.xwiki.tag.internal.selector;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,22 +61,41 @@ public class UnsafeTagsSelector extends AbstractTagsSelector
     @Override
     public List<String> getAllTags() throws TagException
     {
-        String hql = "select distinct elements(prop.list) "
-            + "from XWikiDocument as doc, BaseObject as obj, DBStringListProperty as prop "
+        return getAllTags(0, -1);
+    }
+
+    @Override
+    public List<String> getAllTags(int offset, int limit) throws TagException
+    {
+        if (limit == 0 || isViewDeniedToGuest()) {
+            return new ArrayList<>();
+        }
+
+        // Ordering by the lower case variant first sorts the tags ignoring their case, like
+        // String#CASE_INSENSITIVE_ORDER, so that the pagination can be done by the database. It needs to be selected as
+        // databases require the ordered expressions to be part of the selected ones in a distinct query.
+        String hql = "select distinct lower(item), item "
+            + "from XWikiDocument as doc, BaseObject as obj, DBStringListProperty as prop join prop.list item "
             + "where obj.name=doc.fullName "
             + "and obj.className='XWiki.TagClass' "
             + "and obj.id=prop.id.id "
-            + "and prop.id.name='tags'";
+            + "and prop.id.name='tags' "
+            + "order by lower(item), item";
         try {
-            List<String> results = this.contextProvider.get()
+            List<Object[]> results = this.contextProvider.get()
                 .getWiki()
                 .getStore()
                 .getQueryManager()
                 .createQuery(hql, HQL)
                 .addFilter(this.hiddenDocumentQueryFilter)
+                .setOffset(Math.max(offset, 0))
+                .setLimit(limit)
                 .execute();
-            results.sort(String.CASE_INSENSITIVE_ORDER);
-            return results;
+            List<String> tags = new ArrayList<>(results.size());
+            for (Object[] result : results) {
+                tags.add((String) result[1]);
+            }
+            return tags;
         } catch (QueryException e) {
             throw new TagException(String.format("Failed to get all tags for query [%s]", hql), e);
         }
@@ -98,6 +118,10 @@ public class UnsafeTagsSelector extends AbstractTagsSelector
     private Map<String, Integer> internalGetTagCountForQuery(String fromHql, String whereHql, Object parameters)
         throws TagException
     {
+        if (isViewDeniedToGuest()) {
+            return new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        }
+
         List<String> results;
         Map<String, Integer> tagCount = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 

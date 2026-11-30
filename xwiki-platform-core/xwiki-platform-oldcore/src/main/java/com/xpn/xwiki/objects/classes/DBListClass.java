@@ -73,6 +73,10 @@ public class DBListClass extends ListClass
 
     protected static final String DEFAULT_QUERY = "select doc.name from XWikiDocument doc where 1 = 0";
 
+    private static final String SORT_ID = "id";
+
+    private static final String SORT_VALUE = "value";
+
     private List<ListItem> cachedDBList;
 
     public DBListClass(String name, String prettyname, PropertyMetaClass wclass)
@@ -173,9 +177,9 @@ public class DBListClass extends ListClass
 
         String sort = getSort();
 
-        if ("id".equals(sort)) {
+        if (SORT_ID.equals(sort)) {
             Collections.sort(dblist, ListItem.ID_COMPARATOR);
-        } else if ("value".equals(sort)) {
+        } else if (SORT_VALUE.equals(sort)) {
             Collections.sort(dblist, ListItem.VALUE_COMPARATOR);
         }
 
@@ -196,9 +200,9 @@ public class DBListClass extends ListClass
         }
 
         String sort = getSort();
-        if ("id".equals(sort)) {
+        if (SORT_ID.equals(sort)) {
             Collections.sort(list, ListItem.ID_COMPARATOR);
-        } else if ("value".equals(sort)) {
+        } else if (SORT_VALUE.equals(sort)) {
             Collections.sort(list, ListItem.VALUE_COMPARATOR);
         }
 
@@ -236,7 +240,7 @@ public class DBListClass extends ListClass
         // in a list of objects. Cache them per user (the reference is null for guest users) because the allowed values
         // are filtered based on the current user's view right and the current user can change while the same context
         // is used, e.g., when the notification emails of several recipients are generated.
-        String cacheKey = context.getWikiId() + ":" + getFieldFullName() + ":allowedValues";
+        String cacheKey = getContextCacheKey(context) + ":allowedValues";
         @SuppressWarnings("unchecked")
         Map<DocumentReference, Map<String, Optional<ListItem>>> userCaches =
             (Map<DocumentReference, Map<String, Optional<ListItem>>>) context.computeIfAbsent(cacheKey,
@@ -256,7 +260,7 @@ public class DBListClass extends ListClass
             // after sorting, as later items replace earlier ones with the same id. There can be several items for the
             // same value, e.g., one per document translation when the label is the document title (see XWIKI-14804:
             // DBList properties on document with translation are not properly displayed/edited).
-            if ("value".equals(getSort())) {
+            if (SORT_VALUE.equals(getSort())) {
                 items.sort(ListItem.VALUE_COMPARATOR);
             }
             return items.isEmpty() ? Optional.empty() : Optional.of(items.get(items.size() - 1));
@@ -460,7 +464,7 @@ public class DBListClass extends ListClass
         if (isCache()) {
             return this.cachedDBList;
         } else {
-            return (List<ListItem>) context.get(context.getWikiId() + ":" + getFieldFullName());
+            return (List<ListItem>) context.get(getContextCacheKey(context));
         }
     }
 
@@ -469,8 +473,13 @@ public class DBListClass extends ListClass
         if (isCache()) {
             this.cachedDBList = cachedDBList;
         } else {
-            context.put(context.getWikiId() + ":" + getFieldFullName(), cachedDBList);
+            context.put(getContextCacheKey(context), cachedDBList);
         }
+    }
+
+    private String getContextCacheKey(XWikiContext context)
+    {
+        return context.getWikiId() + ":" + getFieldFullName();
     }
 
     @Override

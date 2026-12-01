@@ -39,9 +39,11 @@ import org.xwiki.query.internal.UniqueDocumentFilter;
 import org.xwiki.rendering.internal.macro.message.ErrorMessageMacro;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.rendering.wikimacro.internal.WikiMacroFactoryComponentClass;
+import org.xwiki.security.internal.XWikiBridge;
 import org.xwiki.tag.internal.selector.DefaultTagsSelector;
 import org.xwiki.tag.internal.selector.ExhaustiveCheckTagsSelector;
 import org.xwiki.test.annotation.ComponentList;
+import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
@@ -83,6 +85,9 @@ import static org.xwiki.test.page.WikiMacroSetup.loadWikiMacro;
 @WikiMacroFactoryComponentClass
 class TagCloudPageTest extends PageTest
 {
+    @MockComponent
+    private XWikiBridge xwikiBridge;
+
     private final Query query = mock(Query.class);
 
     @BeforeEach

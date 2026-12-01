@@ -29,7 +29,9 @@ import org.xwiki.test.ui.po.FormContainerElement;
  */
 public class StaticListClassEditElement extends ClassPropertyEditPane
 {
-    /** The display type for inputting to setDisplayType. */
+    /**
+     * The display type for inputting to setDisplayType.
+     */
     public enum DisplayType
     {
         INPUT("input"),

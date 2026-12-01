@@ -27,16 +27,26 @@ package org.xwiki.chart.dataset;
  */
 public enum DatasetType
 {
-    /** Category dataset type. */
+    /**
+     * Category dataset type.
+     */
     CATEGORY("category"),
-    /** Pie dataset type. */
+    /**
+     * Pie dataset type.
+     */
     PIE("pie"),
-    /** XY dataset type. */
+    /**
+     * XY dataset type.
+     */
     XY("xy"),
-    /** Time table xy dataset type. */
+    /**
+     * Time table xy dataset type.
+     */
     TIMETABLE_XY("timetable_xy");
 
-    /** The name. */
+    /**
+     * The name.
+     */
     private final String name;
 
     /**
@@ -47,7 +57,9 @@ public enum DatasetType
         this.name = name;
     }
 
-    /** @return the name. */
+    /**
+     * @return the name.
+     */
     public String getName()
     {
         return name;

@@ -56,7 +56,9 @@ public class GroupsClass extends ListClass
 
     private static final long serialVersionUID = 1L;
 
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(GroupsClass.class);
 
     private static final String COMMA = ",";

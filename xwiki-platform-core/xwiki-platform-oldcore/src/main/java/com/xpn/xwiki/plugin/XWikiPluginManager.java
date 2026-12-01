@@ -35,7 +35,9 @@ import com.xpn.xwiki.doc.XWikiAttachment;
 
 public class XWikiPluginManager
 {
-    /** Log helper for logging messages in this class. */
+    /**
+     * Log helper for logging messages in this class.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(XWikiPluginManager.class);
 
     private Vector<String> plugins = new Vector<>();

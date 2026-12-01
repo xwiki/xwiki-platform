@@ -54,7 +54,9 @@ public class MessageStreamScriptService implements ScriptService
     @Inject
     protected Execution execution;
 
-    /** The wrapped stream that is exposed in this service. */
+    /**
+     * The wrapped stream that is exposed in this service.
+     */
     @Inject
     private MessageStream stream;
 

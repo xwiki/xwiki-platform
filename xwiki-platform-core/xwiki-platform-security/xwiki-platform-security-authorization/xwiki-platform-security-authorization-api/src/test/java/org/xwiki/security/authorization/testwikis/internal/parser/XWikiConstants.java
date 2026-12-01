@@ -28,9 +28,13 @@ package org.xwiki.security.authorization.testwikis.internal.parser;
  */
 public interface XWikiConstants
 {
-    /** Name of the space where user document and global preferences is stored. */
+    /**
+     * Name of the space where user document and global preferences is stored.
+     */
     String XWIKI_SPACE = "XWiki";
 
-    /** Name of the super admin user. */
+    /**
+     * Name of the super admin user.
+     */
     String SUPERADMIN = "SuperAdmin";
 }

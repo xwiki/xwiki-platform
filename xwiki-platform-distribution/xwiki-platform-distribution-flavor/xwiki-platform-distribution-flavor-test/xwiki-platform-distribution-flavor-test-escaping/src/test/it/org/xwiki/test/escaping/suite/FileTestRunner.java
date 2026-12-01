@@ -35,7 +35,9 @@ import org.junit.runners.model.InitializationError;
  */
 public class FileTestRunner extends BlockJUnit4ClassRunner
 {
-    /** The test to run. */
+    /**
+     * The test to run.
+     */
     private final FileTest test;
 
     /**

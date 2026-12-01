@@ -92,16 +92,24 @@ public abstract class AbstractSkinExtensionPlugin extends XWikiDefaultPlugin imp
      */
     static final String PARAMETER_SEPARATOR = "&";
 
-    /** Log object to log messages in this class. */
+    /**
+     * Log object to log messages in this class.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(AbstractSkinExtensionPlugin.class);
 
-    /** Parameter name force skin action. */
+    /**
+     * Parameter name force skin action.
+     */
     private static final String FORCE_SKIN_ACTION = "forceSkinAction";
 
-    /** The name of the context key for the list of pulled extensions. */
+    /**
+     * The name of the context key for the list of pulled extensions.
+     */
     protected final String contextKey = this.getClass().getCanonicalName();
 
-    /** The name of the context key for the additional parameters for pulled extensions. */
+    /**
+     * The name of the context key for the additional parameters for pulled extensions.
+     */
     protected final String parametersContextKey = this.getClass().getCanonicalName() + "_parameters";
 
     /**

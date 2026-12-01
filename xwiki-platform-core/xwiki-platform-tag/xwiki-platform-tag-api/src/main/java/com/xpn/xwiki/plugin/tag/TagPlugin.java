@@ -55,7 +55,9 @@ import com.xpn.xwiki.web.Utils;
  */
 public class TagPlugin extends XWikiDefaultPlugin implements XWikiPluginInterface
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     public static final Logger LOGGER = LoggerFactory.getLogger(TagPlugin.class);
 
     /**

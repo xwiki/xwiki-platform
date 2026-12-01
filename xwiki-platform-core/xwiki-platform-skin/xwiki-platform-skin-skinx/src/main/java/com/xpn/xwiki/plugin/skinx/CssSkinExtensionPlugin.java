@@ -33,10 +33,14 @@ import com.xpn.xwiki.XWikiContext;
  */
 public class CssSkinExtensionPlugin extends AbstractDocumentSkinExtensionPlugin
 {
-    /** The name of the XClass storing the code for this type of extensions. */
+    /**
+     * The name of the XClass storing the code for this type of extensions.
+     */
     public static final String SSX_CLASS_NAME = "XWiki.StyleSheetExtension";
 
-    /** The local reference of the XClass storing the code for this type of extensions. */
+    /**
+     * The local reference of the XClass storing the code for this type of extensions.
+     */
     public static final LocalDocumentReference SSX_CLASS_REFERENCE = new LocalDocumentReference("XWiki",
         "StyleSheetExtension");
 

@@ -43,7 +43,8 @@ public class LogCaptureValidator
 
     /**
      * The content making a log entry fail the validation (unless it's excluded or expected): errors, Velocity
-     * deprecations and the Tomcat resource cache warning. Other warnings and JavaScript errors are not validated, see
+     * deprecations, the Tomcat resource cache warning and abusive modifications of cached documents. Other warnings
+     * and JavaScript errors are not validated, see
      * <a href="https://forum.xwiki.org/t/remove-log-validation-for-functional-tests/6026">this forum thread</a> and
      * <a href="https://forum.xwiki.org/t/enable-back-failing-the-build-on-error-logs-in-the-ci/18999">this one</a>.
      * Some global excludes below are about warnings, and are kept for when warnings are validated.
@@ -55,7 +56,12 @@ public class LogCaptureValidator
         "Deprecated usage of",
         // Tomcat emits this WARN when its resource cache (cacheMaxSize in the WAR's META-INF/context.xml) is too small
         // to hold all XWiki static resources. Fail the build so we raise cacheMaxSize.
-        "because there was insufficient free space available after evicting expired cache entries");
+        "because there was insufficient free space available after evicting expired cache entries",
+        // XWikiDocument#setMetaDataDirty logs this WARN (with a stack trace, when deprecated usage logging is enabled,
+        // which is the default) when a document instance coming from the document cache is modified. Such a
+        // modification is a bug, since the change is visible to every other user of the cached instance even when
+        // it's not saved. Fail the build so that the code modifies a clone of the document instead.
+        "Abusive modification of the cached document");
 
     private static final List<Line> GLOBAL_EXCLUDES = Arrays.asList(
         // See https://jira.xwiki.org/browse/XCOMMONS-1627

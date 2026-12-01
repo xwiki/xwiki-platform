@@ -717,20 +717,17 @@ class VersionIT
             #set ($range = $xwiki.criteriaService.rangeFactory.createRange($startAt, $endAt))
             #set ($discard = $criteria.setRange($range))
             #set ($myDoc = $xwiki.getDocument($oldRef))
-            #set ($xwikiDoc = $myDoc.document)
-            #set ($discard = $myDoc.document.loadArchive($xcontext.context))
+            ## Work on a clone since the document instance comes from the document cache and must not be modified.
+            #set ($xwikiDoc = $myDoc.document.clone())
+            #set ($discard = $xwikiDoc.loadArchive($xcontext.context))
             XWiki Doc: $xwikiDoc
             #set ($revisions = $xwikiDoc.getRevisions($criteria, $xcontext.context))
             Revision: $revisions
             #set ($newRef = $services.model.resolveDocument("%s"))
-            #set ($oldRef = $xwikiDoc.documentReference)
             #set ($discard = $xwikiDoc.setDocumentReference($newRef))
             XWiki Doc: $xwikiDoc
             #set ($revisions = $xwikiDoc.getRevisions($criteria, $xcontext.context))
             Revision: $revisions
-            ## Restore the original document reference on the cached document instance otherwise we can't delete the
-            ## document (without restarting the XWiki instance or clearing the cache).
-            #set ($discard = $xwikiDoc.setDocumentReference($oldRef))
             {{/velocity}}
             """, testReference, targetTestReference);
 

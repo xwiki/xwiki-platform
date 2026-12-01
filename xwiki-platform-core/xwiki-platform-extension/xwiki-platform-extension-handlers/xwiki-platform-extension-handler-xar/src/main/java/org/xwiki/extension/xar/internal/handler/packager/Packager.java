@@ -439,8 +439,8 @@ public class Packager
             if (document != null) {
                 XWikiContext xcontext = this.xcontextProvider.get();
 
-                // Get database document
-                XWikiDocument databaseDocument = xcontext.getWiki().getDocument(documentReference, xcontext);
+                // Get database document, cloned since the stored document can be shared through the document cache
+                XWikiDocument databaseDocument = xcontext.getWiki().getDocument(documentReference, xcontext).clone();
 
                 // Override data of database document with extension document
                 databaseDocument.apply(document);

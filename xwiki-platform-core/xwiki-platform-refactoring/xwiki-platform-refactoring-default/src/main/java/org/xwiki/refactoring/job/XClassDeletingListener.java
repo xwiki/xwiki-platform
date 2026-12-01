@@ -19,12 +19,12 @@
  */
 package org.xwiki.refactoring.job;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -35,8 +35,7 @@ import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.bridge.event.DocumentsDeletingEvent;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.job.Job;
-import org.xwiki.job.event.status.CancelableJobStatus;
-import org.xwiki.job.event.status.JobStatus;
+import org.xwiki.job.JobQuestionManager;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
@@ -79,6 +78,9 @@ public class XClassDeletingListener extends AbstractEventListener
 
     @Inject
     private DocumentAccessBridge documentAccessBridge;
+
+    @Inject
+    private JobQuestionManager questionManager;
 
     /**
      * Construct an XClassDeletingListener.
@@ -123,49 +125,24 @@ public class XClassDeletingListener extends AbstractEventListener
         CancelableEvent cancelableEvent = (CancelableEvent) event;
         XClassBreakingQuestion question = this.buildQuestion(job, cancelableEvent, data);
 
-        if (question == null) {
+        // Ask a confirmation to the user if some pages contain used XClass
+        if (question == null || question.getImpactedObjects().isEmpty()) {
             return;
         }
-        // Ask a confirmation to the user if some pages contain used XClass
-        if (!question.getImpactedObjects().isEmpty()) {
-            JobStatus jobStatus = job.getStatus();
-            try {
-                if (this.documentAccessBridge.isAdvancedUser(job.getRequest().getProperty("user.reference"))) {
-                    // Conservative choice: we let the user enable the pages to delete.
-                    question.unselectAll();
-                    // The user can modify the question so it could disable some EntitySelection.
-                    // We add a timeout because when a refactoring job is running, it prevents others to run.
-                    // 5 minutes is probably enough for the user to decide if the process should go on.
-                    boolean ack = job.getStatus().ask(question, 5, TimeUnit.MINUTES);
-                    if (!ack) {
-                        // Without any confirmation, we must cancel the operation.
-                        String message = "The question has been asked, however no answer has been received.";
-                        this.logger.warn(message);
-                        cancelableEvent.cancel(message);
-                    }
-                } else {
-                    question.setRefactoringForbidden(true);
-                    // we don't want the user to answer the question,
-                    // but we want to display that his action is forbidden.
-                    boolean ack = jobStatus.ask(question, 1, TimeUnit.MINUTES);
-                    if (!ack) {
-                        String message = "The question has been canceled because this refactoring is forbidden.";
-                        cancelableEvent.cancel(message);
-                    }
-                }
-            } catch (InterruptedException e) {
-                this.logger.warn("Confirm question has been interrupted.");
-                cancelableEvent.cancel("Question has been interrupted.");
-            }
-            // we always want the event and the CancelableJobStatus to be consistent
-            if (jobStatus instanceof CancelableJobStatus cancelableJobStatus) {
-                if (cancelableJobStatus.isCanceled()) {
-                    cancelableEvent.cancel();
-                }
-                if (cancelableEvent.isCanceled()) {
-                    cancelableJobStatus.cancel();
-                }
-            }
+
+        if (this.documentAccessBridge.isAdvancedUser(job.getRequest().getProperty("user.reference"))) {
+            // Conservative choice: we let the user enable the pages to delete.
+            question.unselectAll();
+            // The user can modify the question so it could disable some EntitySelection.
+            // We add a timeout because when a refactoring job is running, it prevents others to run.
+            // 5 minutes is probably enough for the user to decide if the process should go on.
+            this.questionManager.askOrCancel(job, question, Duration.ofMinutes(5), cancelableEvent,
+                "The question has been asked, however no answer has been received.");
+        } else {
+            // We don't want the user to answer the question, but we want to display that this action is forbidden.
+            question.setRefactoringForbidden(true);
+            this.questionManager.askOrCancel(job, question, Duration.ofMinutes(1), cancelableEvent,
+                "The question has been canceled because this refactoring is forbidden.");
         }
     }
 

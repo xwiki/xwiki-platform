@@ -114,6 +114,11 @@ public class LogCaptureValidator
         new Line("Caused by: org.hsqldb.HsqlException: integrity constraint violation:"
             + " unique constraint or index violation; SYS_PK_10260 table: XWIKILOCK"),
 
+        // Deprecated Hibernate 5 HQL syntax and text column lengths still used by XWiki, converted with a warning.
+        // TODO: remove once the legacy queries and mappings are migrated (https://jira.xwiki.org/browse/XWIKI-19708)
+        new Line("Deprecated usage of the HQL paths [alias.id.property]"),
+        new Line("] mapped with the type [text]: the column gets the large character type of the database"),
+
         // Solr brings since 8.1.1 jetty dependencies in the classloader, so the upgrade might warn about collisions
         new Line("Collision between core extension [org.eclipse.jetty:jetty-http"),
         new Line("MavenExtensionScanner - [org.eclipse.jetty:jetty-http"),

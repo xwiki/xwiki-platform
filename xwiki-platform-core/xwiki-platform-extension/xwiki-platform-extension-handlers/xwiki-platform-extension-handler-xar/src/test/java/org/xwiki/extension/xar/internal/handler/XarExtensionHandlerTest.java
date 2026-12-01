@@ -731,7 +731,6 @@ class XarExtensionHandlerTest
             .resetWithContextUser(new DocumentReference(pageReference, Locale.ROOT));
 
         assertEquals("modified content", cachedPage.getContent());
-        cachedPage.setCached(false);
     }
 
     @Test

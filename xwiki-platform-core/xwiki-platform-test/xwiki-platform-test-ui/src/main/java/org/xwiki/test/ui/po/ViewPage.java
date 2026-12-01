@@ -232,7 +232,9 @@ public class ViewPage extends BasePage
         return new InformationPane();
     }
 
-    /** @return does this page exist. */
+    /**
+     * @return does this page exist.
+     */
     public boolean exists()
     {
         List<WebElement> messages = getDriver().findElementsWithoutWaiting(By.className("xwikimessage"));

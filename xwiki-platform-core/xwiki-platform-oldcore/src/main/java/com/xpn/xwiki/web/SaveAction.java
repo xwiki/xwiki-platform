@@ -83,12 +83,16 @@ import com.xpn.xwiki.objects.ObjectDiff;
 @Singleton
 public class SaveAction extends EditAction
 {
-    /** The identifier of the save action. */
+    /**
+     * The identifier of the save action.
+     */
     public static final String ACTION_NAME = "save";
 
     protected static final String ASYNC_PARAM = "async";
 
-    /** Logger. */
+    /**
+     * Logger.
+     */
     @Inject
     private Logger logger;
 

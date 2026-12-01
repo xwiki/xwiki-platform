@@ -60,16 +60,24 @@ import com.xpn.xwiki.web.XWikiServletURLFactory;
  */
 public class FileSystemURLFactory extends XWikiServletURLFactory
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(FileSystemURLFactory.class);
 
-    /** Segment separator used in the collision-free key generation. */
+    /**
+     * Segment separator used in the collision-free key generation.
+     */
     private static final char SEPARATOR = '/';
 
-    /** Context key under which the resource-key-to-temporary-file mapping is stored during the export. */
+    /**
+     * Context key under which the resource-key-to-temporary-file mapping is stored during the export.
+     */
     private static final String FILE_MAPPING_KEY = "pdfexport-file-mapping";
 
-    /** Logged when an attachment cannot be copied to the temporary export folder. */
+    /**
+     * Logged when an attachment cannot be copied to the temporary export folder.
+     */
     private static final String SAVE_IMAGE_ERROR = "Failed to save image for PDF export";
 
     private LegacySpaceResolver legacySpaceResolver = Utils.getComponent(LegacySpaceResolver.class);

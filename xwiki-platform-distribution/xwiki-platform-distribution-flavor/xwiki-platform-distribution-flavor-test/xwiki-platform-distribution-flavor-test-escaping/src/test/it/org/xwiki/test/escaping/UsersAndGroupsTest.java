@@ -37,10 +37,14 @@ import org.xwiki.test.escaping.framework.XMLEscapingValidator;
  */
 public class UsersAndGroupsTest extends AbstractManualTest
 {
-    /** Name of the test user. */
+    /**
+     * Name of the test user.
+     */
     private static final String TEST_USER = "User" + XMLEscapingValidator.getTestString();
 
-    /** Name of the test group. */
+    /**
+     * Name of the test group.
+     */
     private static final String TEST_GROUP = "Group" + XMLEscapingValidator.getTestString();
 
     /**

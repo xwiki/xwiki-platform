@@ -33,10 +33,14 @@ import org.xwiki.model.reference.LocalDocumentReference;
 @SuppressWarnings("checkstyle:InterfaceIsType")
 public interface XWikiConstants
 {
-    /** Name of the space where user document and global preferences is stored. */
+    /**
+     * Name of the space where user document and global preferences is stored.
+     */
     String XWIKI_SPACE = "XWiki";
 
-    /** Name of document where wiki rights are stored. */
+    /**
+     * Name of document where wiki rights are stored.
+     */
     String WIKI_DOC = "XWikiPreferences";
 
     /**
@@ -53,10 +57,14 @@ public interface XWikiConstants
      */
     LocalDocumentReference WIKI_DOC_REFERENCE = new LocalDocumentReference(XWIKI_SPACE, WIKI_DOC);
 
-    /** Name of document where space rights are stored. */
+    /**
+     * Name of document where space rights are stored.
+     */
     String SPACE_DOC = "WebPreferences";
 
-    /** Prefix of wiki descriptor documents. */
+    /**
+     * Prefix of wiki descriptor documents.
+     */
     String WIKI_DESCRIPTOR_PREFIX = "XWikiServer";
 
     /**
@@ -66,7 +74,9 @@ public interface XWikiConstants
      */
     String GROUP_CLASS_NAME = "XWikiGroups";
 
-    /** Full name of group class. */
+    /**
+     * Full name of group class.
+     */
     String GROUP_CLASS = XWIKI_SPACE + '.' + GROUP_CLASS_NAME;
 
     /**
@@ -76,7 +86,9 @@ public interface XWikiConstants
      */
     LocalDocumentReference GROUP_CLASS_REFERENCE = new LocalDocumentReference(XWIKI_SPACE, GROUP_CLASS_NAME);
 
-    /** XWiki class for storing global rights. */
+    /**
+     * XWiki class for storing global rights.
+     */
     String GLOBAL_CLASSNAME = "XWikiGlobalRights";
 
     /**
@@ -93,7 +105,9 @@ public interface XWikiConstants
      */
     LocalDocumentReference GLOBAL_CLASS_REFERENCE = new LocalDocumentReference(XWIKI_SPACE, GLOBAL_CLASSNAME);
 
-    /** XWiki class for storing rights. */
+    /**
+     * XWiki class for storing rights.
+     */
     String LOCAL_CLASSNAME = "XWikiRights";
 
     /**
@@ -110,21 +124,33 @@ public interface XWikiConstants
      */
     LocalDocumentReference LOCAL_CLASS_REFERENCE = new LocalDocumentReference(XWIKI_SPACE, LOCAL_CLASSNAME);
 
-    /** Field name for level in xwiki rights object. */
+    /**
+     * Field name for level in xwiki rights object.
+     */
     String LEVELS_FIELD_NAME = "levels";
 
-    /** Field name for group in xwiki rights object. */
+    /**
+     * Field name for group in xwiki rights object.
+     */
     String GROUPS_FIELD_NAME = "groups";
 
-    /** Field name for users in xwiki rights object. */
+    /**
+     * Field name for users in xwiki rights object.
+     */
     String USERS_FIELD_NAME = "users";
 
-    /** Field name for rights in xwiki rights object. */
+    /**
+     * Field name for rights in xwiki rights object.
+     */
     String ALLOW_FIELD_NAME = "allow";
 
-    /** The Guest username. */
+    /**
+     * The Guest username.
+     */
     String GUEST_USER = "XWikiGuest";
 
-    /** The Guest full name. */
+    /**
+     * The Guest full name.
+     */
     String GUEST_USER_FULLNAME = XWIKI_SPACE + '.' + GUEST_USER;
 }

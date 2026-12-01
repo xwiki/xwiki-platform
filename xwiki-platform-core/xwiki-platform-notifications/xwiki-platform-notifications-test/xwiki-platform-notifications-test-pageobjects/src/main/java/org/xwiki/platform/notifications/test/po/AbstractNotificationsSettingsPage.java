@@ -79,10 +79,14 @@ public abstract class AbstractNotificationsSettingsPage extends ViewPage
      */
     public enum EmailDiffType
     {
-        /** Represents the standard diff. */
+        /**
+         * Represents the standard diff.
+         */
         STANDARD,
 
-        /** No diff. */
+        /**
+         * No diff.
+         */
         NOTHING
     }
 
@@ -94,16 +98,24 @@ public abstract class AbstractNotificationsSettingsPage extends ViewPage
      */
     public enum EmailInterval
     {
-        /** An email every hour. */
+        /**
+         * An email every hour.
+         */
         HOURLY,
 
-        /** An email every day. */
+        /**
+         * An email every day.
+         */
         DAILY,
 
-        /** An email every week. */
+        /**
+         * An email every week.
+         */
         WEEKLY,
 
-        /** An email for each event. */
+        /**
+         * An email for each event.
+         */
         LIVE
     }
 
@@ -113,16 +125,24 @@ public abstract class AbstractNotificationsSettingsPage extends ViewPage
      */
     public enum AutowatchMode
     {
-        /** Never autowatch. */
+        /**
+         * Never autowatch.
+         */
         NONE,
 
-        /** Autowatch for any change. */
+        /**
+         * Autowatch for any change.
+         */
         ALL,
 
-        /** Autowatch for major modifications. */
+        /**
+         * Autowatch for major modifications.
+         */
         MAJOR,
 
-        /** Autowatch for created pages. */
+        /**
+         * Autowatch for created pages.
+         */
         NEW
     }
 

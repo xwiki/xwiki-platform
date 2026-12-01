@@ -33,13 +33,19 @@ import java.util.NoSuchElementException;
  */
 public class RightSet extends AbstractSet<Right> implements Cloneable, java.io.Serializable
 {
-    /** Serialization identifier. */
+    /**
+     * Serialization identifier.
+     */
     private static final long serialVersionUID = 1L;
 
-    /** Bit vector representation to store the set. */
+    /**
+     * Bit vector representation to store the set.
+     */
     private long rights;
 
-    /** Default constructor. */
+    /**
+     * Default constructor.
+     */
     public RightSet()
     {
         if (Right.size() > 64) {
@@ -85,13 +91,19 @@ public class RightSet extends AbstractSet<Right> implements Cloneable, java.io.S
     private class RightIterator implements Iterator<Right>
     {
 
-        /** Current index in the set, using a bit mask of remaining rights. */
+        /**
+         * Current index in the set, using a bit mask of remaining rights.
+         */
         private long index;
 
-        /** Last element returned, using a single bit mask of current element. */
+        /**
+         * Last element returned, using a single bit mask of current element.
+         */
         private long lastIndex;
 
-        /** Default constructor. */
+        /**
+         * Default constructor.
+         */
         RightIterator()
         {
             index = rights;

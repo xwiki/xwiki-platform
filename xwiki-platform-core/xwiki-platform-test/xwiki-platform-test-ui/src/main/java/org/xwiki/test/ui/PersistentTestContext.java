@@ -40,12 +40,16 @@ public class PersistentTestContext
      */
     private static final String BROWSER_NAME_SYSTEM_PROPERTY = System.getProperty("browser", "*firefox");
 
-    /** This starts and stops the wiki engine. */
+    /**
+     * This starts and stops the wiki engine.
+     */
     private List<XWikiExecutor> executors;
 
     private XWikiWebDriver driver;
 
-    /** Utility methods which should be available to tests and to pages. */
+    /**
+     * Utility methods which should be available to tests and to pages.
+     */
     private TestUtils util;
 
     private Map<String, Object> properties = new HashMap<>();

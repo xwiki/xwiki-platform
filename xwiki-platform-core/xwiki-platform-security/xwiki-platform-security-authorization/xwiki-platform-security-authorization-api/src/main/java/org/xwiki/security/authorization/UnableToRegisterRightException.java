@@ -27,7 +27,9 @@ package org.xwiki.security.authorization;
  */
 public class UnableToRegisterRightException extends AuthorizationException
 {
-    /** Serialization identifier. */
+    /**
+     * Serialization identifier.
+     */
     private static final long serialVersionUID = 1L;
 
     /**

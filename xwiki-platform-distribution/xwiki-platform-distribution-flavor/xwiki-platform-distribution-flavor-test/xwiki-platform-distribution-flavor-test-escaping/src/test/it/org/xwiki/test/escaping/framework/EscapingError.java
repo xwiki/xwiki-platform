@@ -32,7 +32,9 @@ import org.xwiki.validator.ValidationError;
  */
 public class EscapingError extends AssertionError
 {
-    /** Serial version ID. */
+    /**
+     * Serial version ID.
+     */
     private static final long serialVersionUID = 7784831403359592333L;
 
     /**

@@ -32,7 +32,9 @@ import org.xwiki.model.reference.DocumentReference;
  */
 public class GroupSecurityReference extends UserSecurityReference
 {
-    /** Serialization identifier. */
+    /**
+     * Serialization identifier.
+     */
     private static final long serialVersionUID = 1L;
 
     /**

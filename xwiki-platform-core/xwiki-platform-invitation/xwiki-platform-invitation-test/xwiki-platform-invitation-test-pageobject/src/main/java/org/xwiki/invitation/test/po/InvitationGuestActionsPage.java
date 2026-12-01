@@ -63,7 +63,9 @@ public class InvitationGuestActionsPage extends BasePage
         confirm = new InvitationActionConfirmationElement();
     }
 
-    /** This will fail if the action is accept because the user is redirected to a RegistrationPage. */
+    /**
+     * This will fail if the action is accept because the user is redirected to a RegistrationPage.
+     */
     public void setMemo(String memo)
     {
         confirm.setMemo(memo);
@@ -79,8 +81,12 @@ public class InvitationGuestActionsPage extends BasePage
         return "";
     }
 
-    /** This will fail if the action is accept because the user is redirected to a RegistrationPage. */
-    /** Outputs the message given after clicking the confirm button. */
+    /**
+     * This will fail if the action is accept because the user is redirected to a RegistrationPage.
+     */
+    /**
+     * Outputs the message given after clicking the confirm button.
+     */
     public String confirm()
     {
         confirm.confirm();

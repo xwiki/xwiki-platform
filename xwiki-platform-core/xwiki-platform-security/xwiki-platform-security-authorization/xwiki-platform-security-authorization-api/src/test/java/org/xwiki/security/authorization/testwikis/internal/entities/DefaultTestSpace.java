@@ -38,10 +38,14 @@ import org.xwiki.security.authorization.testwikis.TestSpace;
  */
 public class DefaultTestSpace extends AbstractSecureTestEntity implements TestSpace
 {
-    /** The type of reference used by this class. */
+    /**
+     * The type of reference used by this class.
+     */
     public static final EntityType TYPE = EntityType.SPACE;
 
-    /** The alternate description of this entity. */
+    /**
+     * The alternate description of this entity.
+     */
     private final String description;
 
     /**

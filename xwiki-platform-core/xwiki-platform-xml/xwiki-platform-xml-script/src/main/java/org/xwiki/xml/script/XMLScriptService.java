@@ -60,7 +60,9 @@ public class XMLScriptService implements ScriptService, Initializable
     @Inject
     private Logger logger;
 
-    /** Helper object for manipulating DOM Level 3 Load and Save APIs. */
+    /**
+     * Helper object for manipulating DOM Level 3 Load and Save APIs.
+     */
     private DOMImplementationLS lsImpl;
 
     @Override

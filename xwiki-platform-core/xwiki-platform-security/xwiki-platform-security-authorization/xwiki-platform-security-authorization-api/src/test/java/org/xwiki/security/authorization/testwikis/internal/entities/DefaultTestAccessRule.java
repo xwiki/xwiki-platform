@@ -37,19 +37,29 @@ import org.xwiki.security.authorization.testwikis.TestEntity;
  */
 public class DefaultTestAccessRule extends AbstractTestEntity implements TestAccessRule
 {
-    /** The type of reference used by this class. */
+    /**
+     * The type of reference used by this class.
+     */
     public static final EntityType TYPE = EntityType.OBJECT;
 
-    /** The reference to the user/group concerned by this access rule entity. */
+    /**
+     * The reference to the user/group concerned by this access rule entity.
+     */
     private final DocumentReference userReference;
 
-    /** The right defined by this access rule entity. */
+    /**
+     * The right defined by this access rule entity.
+     */
     private final Right right;
 
-    /** The state defined by this access rule entity. */
+    /**
+     * The state defined by this access rule entity.
+     */
     private final RuleState state;
 
-    /** True for a user access rule, and false for a group access rule. */
+    /**
+     * True for a user access rule, and false for a group access rule.
+     */
     private final boolean isUser;
 
     /**

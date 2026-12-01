@@ -100,7 +100,9 @@ class AttachmentsResourceIT extends AbstractHttpIT
         putAttachmentFilename("%percent.txt");
         putAttachmentFilename("{brace}.txt");
         putAttachmentFilename("[bracket].txt");
-        /** Causes XWIKI-7874 **/
+        /**
+         * Causes XWIKI-7874 *
+         */
         putAttachmentFilename("plus+plus.txt");
 
         // Now get all the attachments.

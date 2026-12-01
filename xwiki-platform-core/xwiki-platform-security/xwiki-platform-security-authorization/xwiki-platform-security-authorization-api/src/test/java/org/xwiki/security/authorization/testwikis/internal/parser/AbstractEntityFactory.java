@@ -34,10 +34,14 @@ import org.xwiki.security.authorization.testwikis.TestEntity;
  */
 public abstract class AbstractEntityFactory<T extends TestEntity> implements EntityFactory
 {
-    /** Parent entity to be used for all entities created by this factory. */
+    /**
+     * Parent entity to be used for all entities created by this factory.
+     */
     private TestEntity parent;
 
-    /** Create a factory for the root element (no parent). */
+    /**
+     * Create a factory for the root element (no parent).
+     */
     AbstractEntityFactory() {
     }
 

@@ -44,18 +44,26 @@ import org.xwiki.observation.remote.RemoteObservationManagerConfiguration;
 @Singleton
 public class DefaultEventFactory implements EventFactory
 {
-    /** The key used to store the current event group ID in the execution context. */
+    /**
+     * The key used to store the current event group ID in the execution context.
+     */
     private static final String EVENT_GROUP_ID = Event.class.getCanonicalName().concat("_groupId");
 
-    /** Needed for storing the current event group ID. */
+    /**
+     * Needed for storing the current event group ID.
+     */
     @Inject
     private Execution execution;
 
-    /** Needed for converting the current username into a proper reference. */
+    /**
+     * Needed for converting the current username into a proper reference.
+     */
     @Inject
     private EntityReferenceResolver<String> resolver;
 
-    /** Needed for retrieving the current user. */
+    /**
+     * Needed for retrieving the current user.
+     */
     @Inject
     private DocumentAccessBridge bridge;
 

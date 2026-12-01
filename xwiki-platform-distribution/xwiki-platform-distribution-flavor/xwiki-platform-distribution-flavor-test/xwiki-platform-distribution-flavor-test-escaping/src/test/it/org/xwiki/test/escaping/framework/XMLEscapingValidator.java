@@ -39,33 +39,51 @@ import org.xwiki.validator.Validator;
  */
 public class XMLEscapingValidator implements Validator
 {
-    /** Unescaped test string containing XML significant characters. */
+    /**
+     * Unescaped test string containing XML significant characters.
+     */
     private static final String INPUT_STRING = "aaa\"bbb'ccc>ddd<eee";
 
-    /** Test for unescaped apostrophe. */
+    /**
+     * Test for unescaped apostrophe.
+     */
     private static final String TEST_APOS = "bbb'ccc";
 
-    /** Test for unescaped quote. */
+    /**
+     * Test for unescaped quote.
+     */
     private static final String TEST_QUOT = "aaa\"bbb";
 
     private static final String TEST_QUOT_ESCAPED = "aaa&quot;bbb";
 
-    /** Test for unescaped tag start. */
+    /**
+     * Test for unescaped tag start.
+     */
     private static final String TEST_LT = "ddd<eee";
 
-    /** Test for unescaped tag end. */
+    /**
+     * Test for unescaped tag end.
+     */
     private static final String TEST_GT = "ccc>ddd";
 
-    /** JavaScript-escaped TEST_APOS. */
+    /**
+     * JavaScript-escaped TEST_APOS.
+     */
     private static final String TEST_JS_APOS = "bbb\\'ccc";
 
-    /** JavaScript-escaped TEST_QUOT. */
+    /**
+     * JavaScript-escaped TEST_QUOT.
+     */
     private static final String TEST_JS_QUOT = "aaa\\\"bbb";
 
-    /** Source of the XML document to validate. */
+    /**
+     * Source of the XML document to validate.
+     */
     private List<String> document = new ArrayList<String>();
 
-    /** List of validation errors. */
+    /**
+     * List of validation errors.
+     */
     private List<ValidationError> errors = new ArrayList<ValidationError>();
 
     /**

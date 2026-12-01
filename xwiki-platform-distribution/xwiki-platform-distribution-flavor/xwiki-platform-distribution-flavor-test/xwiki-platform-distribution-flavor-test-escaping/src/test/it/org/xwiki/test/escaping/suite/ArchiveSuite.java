@@ -141,10 +141,14 @@ public class ArchiveSuite extends ParentRunner<Runner>
         // no attributes
     }
 
-    /** List of test runners build, one for each matching file found in the archive. */
+    /**
+     * List of test runners build, one for each matching file found in the archive.
+     */
     private final List<Runner> runners;
 
-    /** Path to the archive. */
+    /**
+     * Path to the archive.
+     */
     private final String archivePath;
 
     /**

@@ -1493,7 +1493,9 @@ class XWikiDocumentMockitoTest
         assertEquals(2, targetDoc.getXObjectSize(classReference));
     }
 
-    /** Check that a new empty document has empty content (used to have a new line before 2.5). */
+    /**
+     * Check that a new empty document has empty content (used to have a new line before 2.5).
+     */
     @Test
     void testInitialContent()
     {

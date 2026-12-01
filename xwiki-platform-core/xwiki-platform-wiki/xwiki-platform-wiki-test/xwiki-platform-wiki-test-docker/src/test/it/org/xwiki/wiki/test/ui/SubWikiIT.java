@@ -20,6 +20,7 @@
 package org.xwiki.wiki.test.ui;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.AfterAll;
@@ -58,6 +59,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.xwiki.platform.notifications.test.po.NotificationsTrayPage.waitOnNotifications;
 
 /**
  * Dedicated scenario to perform various tests that needs a subwiki.
@@ -355,15 +357,18 @@ class SubWikiIT
         String userName = "JoinWikiUser";
         String pageTitle = "Wiki activity page";
         setup.login(userName, "JoinWikiUserPassword");
-        // Edit the page twice so that the activity groups the two edits in one entry.
+        // Create the page and edit it twice so that the activity groups the two edits in one entry.
         DocumentReference pageReference =
             testReference.replaceParent(testReference.getWikiReference(), new WikiReference(SUBWIKI_NAME));
         setup.createPage(pageReference, "first", pageTitle);
         setup.createPage(pageReference, "second", pageTitle);
         setup.createPage(pageReference, "third", pageTitle);
 
-        NotificationsContainerElement activity = WikisUserProfilePage.gotoPage(userName).showActivity(SUBWIKI_NAME,
-            element -> getNotificationIndexes(element, pageTitle).size() == 2);
+        // The events are recorded asynchronously: wait for the creation and the grouped updates.
+        waitOnNotifications(Map.of("userId", "xwiki:XWiki." + userName, "useUserPreferences", "false",
+            "displayOwnEvents", "true", "pages", setup.serializeReference(pageReference)), 2);
+
+        NotificationsContainerElement activity = WikisUserProfilePage.gotoPage(userName).showActivity(SUBWIKI_NAME);
         List<Integer> indexes = getNotificationIndexes(activity, pageTitle);
         assertEquals(List.of("update", "create"),
             indexes.stream().map(activity::getNotificationType).toList());

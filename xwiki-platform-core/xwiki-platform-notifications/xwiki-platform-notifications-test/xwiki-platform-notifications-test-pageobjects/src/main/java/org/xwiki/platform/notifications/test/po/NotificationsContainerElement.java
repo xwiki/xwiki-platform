@@ -300,7 +300,7 @@ public class NotificationsContainerElement extends BaseElement
     /**
      * @param notificationNumber index of the notification in the list
      * @return {@code true} if the details of the notification (the list of the events it groups) are displayed
-     * @since 18.10.0
+     * @since 18.10.1
      */
     public boolean isNotificationDetailsDisplayed(int notificationNumber)
     {
@@ -314,7 +314,7 @@ public class NotificationsContainerElement extends BaseElement
      * hidden.
      *
      * @param notificationNumber index of the notification in the list
-     * @since 18.10.0
+     * @since 18.10.1
      */
     public void toggleNotificationDetails(int notificationNumber)
     {

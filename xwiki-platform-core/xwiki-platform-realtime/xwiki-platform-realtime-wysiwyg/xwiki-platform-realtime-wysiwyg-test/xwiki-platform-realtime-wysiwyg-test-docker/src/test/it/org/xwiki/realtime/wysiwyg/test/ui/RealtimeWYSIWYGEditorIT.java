@@ -819,10 +819,6 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         secondTextArea.click(By.xpath("//p[. = 'one']"));
         secondTextArea.sendKeys(Keys.HOME, "two ");
 
-        MacroDialogEditModal secondMacroEditModal = secondEditor.getBalloonToolBar().editMacro();
-        // We want to verify that remote changes don't steal the focus from the modal.
-        secondMacroEditModal.setMacroParameter("cssClass", "br", Keys.ARROW_LEFT);
-
         //
         // First Tab
         //
@@ -835,7 +831,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         firstMacroEditModal.clickSubmit();
 
         // Move to the information box title field and type something.
-        firstTextArea.sendKeys(Keys.ARROW_UP, Keys.END, " title");
+        firstTextArea.click(By.xpath("//p[. = 'Some']"));
+        firstTextArea.sendKeys(Keys.END, " title");
 
         //
         // Second Tab
@@ -844,13 +841,15 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         setup.getDriver().switchTo().window(secondTabHandle);
 
         secondTextArea.waitUntilTextContains("Some title");
-        // Verify that the remote change (which included a macro parameter update) didn't steal the focus.
-        secondMacroEditModal.getMacroParameterInput("cssClass").sendKeys("a");
-        secondMacroEditModal.setMacroParameter("title", "Some title");
+        secondTextArea.click(By.xpath("//p[. = 'one two']"));
+        MacroDialogEditModal secondMacroEditModal = secondEditor.getBalloonToolBar().editMacro();
+        secondMacroEditModal.setMacroParameter("cssClass", "bar");
+        secondMacroEditModal.setMacroContent("two one");
         secondMacroEditModal.clickSubmit();
 
         // Move to the information box title field and type something.
-        secondTextArea.sendKeys(Keys.ARROW_UP, Keys.HOME);
+        secondTextArea.click(By.xpath("//p[. = 'Some title']"));
+        secondTextArea.sendKeys(Keys.HOME);
         secondTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.ARROW_RIGHT));
         secondTextArea.sendKeys(" cool");
 

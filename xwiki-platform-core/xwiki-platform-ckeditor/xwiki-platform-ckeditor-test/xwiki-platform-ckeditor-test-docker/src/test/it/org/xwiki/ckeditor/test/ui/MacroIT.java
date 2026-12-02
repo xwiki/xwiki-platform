@@ -27,6 +27,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.By;
 import org.openqa.selenium.Keys;
 import org.xwiki.flamingo.skin.test.po.CompactLocationPickerElement;
 import org.xwiki.http.internal.XWikiCredentials;
@@ -188,9 +189,11 @@ class MacroIT extends AbstractCKEditorIT
             //three//""").clickSubmit();
 
         // Modify again the tile parameter and the macro content inline.
-        this.textArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.SHIFT, Keys.RIGHT));
+        this.textArea.click(By.xpath("//p[. = 'Modified Parent Info']"));
+        this.textArea.sendKeys(Keys.HOME, Keys.chord(Keys.CONTROL, Keys.SHIFT, Keys.RIGHT));
         this.textArea.sendKeys("Final");
-        this.textArea.sendKeys(Keys.PAGE_UP, Keys.UP, Keys.DOWN, Keys.DOWN, Keys.HOME, "zero ");
+        this.textArea.click(By.xpath("//strong[. = 'one.1']"));
+        this.textArea.sendKeys(Keys.HOME, "zero ");
 
         assertSourceEquals("""
             before

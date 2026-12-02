@@ -25,6 +25,7 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.xwiki.test.ui.po.BaseElement;
 import org.xwiki.wysiwyg.test.po.MacroDialogSelectModal;
+import org.xwiki.wysiwyg.test.po.OfficeImporterDialog;
 import org.xwiki.wysiwyg.test.po.image.ImageDialogEditModal;
 import org.xwiki.wysiwyg.test.po.image.ImageDialogSelectModal;
 

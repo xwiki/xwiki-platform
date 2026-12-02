@@ -36,7 +36,10 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>wysiwyg.officeImporter.filePath.label=Путь к файлу
+  <content>wysiwyg.officeImporter.title=Импортировать файл Office
+wysiwyg.officeImporter.import=Импорт
+wysiwyg.officeImporter.failedToLoadForm=Не удалось загрузить форму.
+wysiwyg.officeImporter.filePath.label=Путь к файлу
 wysiwyg.officeImporter.filePath.hint=Выберите файл для импорта. Файл будет загружен и прикреплен к этой странице, а его содержимое будет вставлено в содержимое страницы.
 wysiwyg.officeImporter.filterStyles.label=Фильтр Стилей
 wysiwyg.officeImporter.filterStyles.hint=Фильтруйте стили текста, такие как шрифт, цвет, выравнивание, поля. Структура содержимого, включая уровни заголовков, абзацы, списки и таблицы, сохраняется.

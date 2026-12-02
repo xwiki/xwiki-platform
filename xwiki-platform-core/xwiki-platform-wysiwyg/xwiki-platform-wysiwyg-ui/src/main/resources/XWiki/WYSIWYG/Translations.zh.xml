@@ -36,7 +36,8 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>wysiwyg.officeImporter.filePath.label=文件路径
+  <content>wysiwyg.officeImporter.failedToLoadForm=加载表单失败。
+wysiwyg.officeImporter.filePath.label=文件路径
 wysiwyg.officeImporter.filePath.hint=选择要导入的 office 文件。该文件将被上传并附加到本页，其内容将插入本页的内容中。
 wysiwyg.officeImporter.filterStyles.label=过滤器风格
 wysiwyg.officeImporter.filterStyles.hint=过滤文本样式，如字体，颜色，对齐，边距。内容结构包括标题级别、段落、列表和表格。

@@ -36,7 +36,10 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>wysiwyg.officeImporter.filePath.label=Ruta del fichero
+  <content>wysiwyg.officeImporter.title=Importar fichero de Office
+wysiwyg.officeImporter.import=Importar
+wysiwyg.officeImporter.failedToLoadForm=Error al cargar el formulario.
+wysiwyg.officeImporter.filePath.label=Ruta del fichero
 wysiwyg.officeImporter.filePath.hint=Escoge el fichero Office a importar. Se subirá y adjuntará el fichero esta página y su contenido será insertado en el contenido de la página.
 wysiwyg.officeImporter.filterStyles.label=Filtrar estilos
 wysiwyg.officeImporter.filterStyles.hint=Filtrar estilos de texto como fuente, color, alineación, márgenes. La estructura del contenido incluyendo niveles de cabecera, párrafos, listas y tables se mantiene.

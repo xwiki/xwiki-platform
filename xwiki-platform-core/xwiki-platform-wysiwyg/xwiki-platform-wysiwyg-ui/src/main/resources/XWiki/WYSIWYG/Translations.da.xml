@@ -36,7 +36,10 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>wysiwyg.officeImporter.filePath.label=Filsti
+  <content>wysiwyg.officeImporter.title=Importér Office-fil
+wysiwyg.officeImporter.import=Importér
+wysiwyg.officeImporter.failedToLoadForm=Formularen kunne ikke indlæses.
+wysiwyg.officeImporter.filePath.label=Filsti
 wysiwyg.officeImporter.filePath.hint=Vælg den Office-fil, der skal importeres. Filen overføres og vedhæftes denne side som bilag, og dens indhold indsættes i sidens indhold.
 wysiwyg.officeImporter.filterStyles.label=Filtrer typografier
 wysiwyg.officeImporter.filterStyles.hint=Fjern tekstformatering som skrifttype, farve, justering og margener. Indholdets struktur, herunder overskriftsniveauer, afsnit, lister og tabeller, bevares.

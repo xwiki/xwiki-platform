@@ -36,7 +36,10 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>wysiwyg.officeImporter.filePath.label=Шлях до файлу
+  <content>wysiwyg.officeImporter.title=Імпорт файлу Office
+wysiwyg.officeImporter.import=Імпорт
+wysiwyg.officeImporter.failedToLoadForm=Не вдалося завантажити форму.
+wysiwyg.officeImporter.filePath.label=Шлях до файлу
 wysiwyg.officeImporter.filePath.hint=Виберіть файл Office для імпорту. Цей файл буде завантажено, додано як вкладення до сторінки, а його вміст буде додано як вміст на сторінку.
 wysiwyg.officeImporter.filterStyles.label=Стилі фільтрів
 wysiwyg.officeImporter.filterStyles.hint=Фільтруйте стилі тексту, такі як шрифти, вирівнювання, колір або відступи. Зберігається структура рівнів заголовків, списків або абзаців.

@@ -36,7 +36,10 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>wysiwyg.officeImporter.filePath.label=ファイルのパス
+  <content>wysiwyg.officeImporter.title=Officeファイルをインポート
+wysiwyg.officeImporter.import=インポート
+wysiwyg.officeImporter.failedToLoadForm=フォームを読み込めませんでした。
+wysiwyg.officeImporter.filePath.label=ファイルのパス
 wysiwyg.officeImporter.filePath.hint=インポートするOfficeファイルを選択してください。ファイルをアップロードしてページに添付し、ファイルの内容をページのコンテンツに挿入します。
 wysiwyg.officeImporter.filterStyles.label=スタイルをフィルタリング
 wysiwyg.officeImporter.filterStyles.hint=フォント、色、並べ方、マージンなどに関するテキストのスタイルをフィルタリング。ヘッダーのレベル、段落、リスト、表など内容の構造は保存されます。

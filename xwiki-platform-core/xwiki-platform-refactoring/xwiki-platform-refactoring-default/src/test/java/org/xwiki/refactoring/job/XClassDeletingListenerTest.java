@@ -190,7 +190,7 @@ class XClassDeletingListenerTest
                 assertFalse(selection.isSelected(), selection.getEntityReference() + " should not be selected");
             }
             return null;
-        }).when(this.questionManager).askOrCancel(any(), any(), any(), any(), any());
+        }).when(this.questionManager).askOrCancel(any(), any(), any(), any());
 
         // Test
         DocumentsDeletingEvent event = new DocumentsDeletingEvent();
@@ -198,8 +198,7 @@ class XClassDeletingListenerTest
 
         // Check
         verify(this.questionManager).askOrCancel(same(job), any(XClassBreakingQuestion.class),
-            eq(Duration.ofMinutes(5)), same(event),
-            eq("The question has been asked, however no answer has been received."));
+            eq(Duration.ofMinutes(5)), same(event));
     }
 
     @Test

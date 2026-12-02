@@ -136,8 +136,7 @@ public class XClassDeletingListener extends AbstractEventListener
             // The user can modify the question so it could disable some EntitySelection.
             // We add a timeout because when a refactoring job is running, it prevents others to run.
             // 5 minutes is probably enough for the user to decide if the process should go on.
-            this.questionManager.askOrCancel(job, question, Duration.ofMinutes(5), cancelableEvent,
-                "The question has been asked, however no answer has been received.");
+            this.questionManager.askOrCancel(job, question, Duration.ofMinutes(5), cancelableEvent);
         } else {
             // We don't want the user to answer the question, but we want to display that this action is forbidden.
             question.setRefactoringForbidden(true);

@@ -163,6 +163,9 @@ public class HistoryPane extends BaseElement
      * edits are shown.
      *
      * @return the new history pane that excludes the minor edits
+     * @since 17.10.16
+     * @since 18.4.9
+     * @since 18.10.1
      * @since 19.0.0RC1
      */
     public HistoryPane hideMinorEdits()

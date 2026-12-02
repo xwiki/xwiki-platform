@@ -536,7 +536,8 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
             // Same format as AbstractCollection#toString(), but applied recursively to the elements
             return collection.stream().map(this::toIdString)
                 .collect(Collectors.joining(", ", "[", "]"));
-        } else if (value instanceof Serializable serializable && OBJECT_TOSTRING.get(serializable.getClass())) {
+        } else if (value instanceof Serializable serializable
+            && Boolean.TRUE.equals(OBJECT_TOSTRING.get(serializable.getClass()))) {
             // The default toString() implementation is based on the identity of the object, so rely on its serialized
             // form instead
             return URLEncoder.encode(toSerializedString(serializable), StandardCharsets.UTF_8);

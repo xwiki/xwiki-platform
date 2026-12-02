@@ -21,6 +21,7 @@ package org.xwiki.index.test.po;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
+import org.xwiki.test.ui.po.ConfirmationBox;
 import org.xwiki.test.ui.po.LiveTableElement;
 import org.xwiki.test.ui.po.ViewPage;
 
@@ -101,6 +102,22 @@ public class DeletedDocsPage extends ViewPage
     public boolean hasDoc(String docName)
     {
         return this.documentsTrashLivetable.hasRow("Page", docName);
+    }
+
+    /**
+     * Permanently deletes a deleted page, using the "Delete" action of its row and confirming, and waits for its row
+     * to be removed from the table.
+     *
+     * @param docName the full name of the deleted page, as displayed in the "Page" column; its row must be displayed
+     * @since 19.0.0RC1
+     */
+    public void deletePermanently(String docName)
+    {
+        By row = By.xpath(String.format("//tbody[@id = 'documentsTrash-display']/tr[td[1]/a[. = '%s']]", docName));
+        getDriver().findElement(row).findElement(By.cssSelector("td.actions a.actiondelete")).click();
+        new ConfirmationBox().clickYes();
+        getDriver().waitUntilElementDisappears(row);
+        this.documentsTrashLivetable.waitUntilReady();
     }
 
     public RestoreDocumentConfirmationModal tryReplaceDoc(String docName)

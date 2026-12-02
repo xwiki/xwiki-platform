@@ -158,6 +158,21 @@ public class HistoryPane extends BaseElement
         return new HistoryPane();
     }
 
+    /**
+     * Clicks on the 'Hide Minor Edits' button, which is displayed instead of the 'Show Minor Edits' one once the minor
+     * edits are shown.
+     *
+     * @return the new history pane that excludes the minor edits
+     * @since 19.0.0RC1
+     */
+    public HistoryPane hideMinorEdits()
+    {
+        // Same as for showMinorEdits(): the form is submitted through JavaScript (see history.js).
+        getDriver().addPageNotYetReloadedMarker();
+        getDriver().findElementWithoutWaiting(pane, By.name("hideMinorVersions")).click();
+        getDriver().waitUntilPageIsReloaded();
+        return new HistoryPane();
+    }
 
     private void selectVersions(String fromVersion, String toVersion)
     {

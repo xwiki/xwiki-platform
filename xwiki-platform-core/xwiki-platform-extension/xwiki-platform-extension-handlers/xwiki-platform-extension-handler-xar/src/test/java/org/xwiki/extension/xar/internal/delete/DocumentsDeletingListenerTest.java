@@ -19,10 +19,10 @@
  */
 package org.xwiki.extension.xar.internal.delete;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -33,8 +33,8 @@ import org.xwiki.extension.xar.internal.delete.question.ExtensionBreakingQuestio
 import org.xwiki.extension.xar.internal.repository.XarInstalledExtension;
 import org.xwiki.extension.xar.internal.repository.XarInstalledExtensionRepository;
 import org.xwiki.job.Job;
+import org.xwiki.job.JobQuestionManager;
 import org.xwiki.job.Request;
-import org.xwiki.job.event.status.JobStatus;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
 import org.xwiki.refactoring.job.question.EntitySelection;
@@ -44,16 +44,16 @@ import org.xwiki.test.annotation.BeforeComponent;
 import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
+import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -68,6 +68,9 @@ class DocumentsDeletingListenerTest
     @InjectMockComponents
     private DocumentsDeletingListener listener;
 
+    @MockComponent
+    private JobQuestionManager questionManager;
+
     private XarInstalledExtensionRepository repository;
 
     @RegisterExtension
@@ -81,14 +84,12 @@ class DocumentsDeletingListenerTest
     }
 
     @Test
-    void onEvent() throws Exception
+    void onEvent()
     {
         Request request = mock(Request.class);
         Job job = mock(Job.class);
-        JobStatus status = mock(JobStatus.class);
         when(job.getRequest()).thenReturn(request);
         when(request.isInteractive()).thenReturn(true);
-        when(job.getStatus()).thenReturn(status);
 
         Map<EntityReference, EntitySelection> concernedEntities = new HashMap<>();
 
@@ -116,7 +117,7 @@ class DocumentsDeletingListenerTest
         when(this.repository.isAllowed(doc4, Right.DELETE)).thenReturn(true);
 
         doAnswer(invocationOnMock -> {
-            ExtensionBreakingQuestion question = invocationOnMock.getArgument(0);
+            ExtensionBreakingQuestion question = invocationOnMock.getArgument(1);
             assertEquals(concernedEntities, question.getConcernedEntities());
             // Ext 1
             assertEquals(1, question.getExtension("ext1").getPages().size());
@@ -143,17 +144,16 @@ class DocumentsDeletingListenerTest
                 assertFalse(selection.isSelected());
             }
             return null;
-        }).when(status).ask(any(), anyLong(), any());
+        }).when(this.questionManager).askOrCancel(any(), any(), any(), any(), any());
 
         // Test
         DocumentsDeletingEvent event = new DocumentsDeletingEvent();
         this.listener.onEvent(event, job, concernedEntities);
 
         // Check
-        verify(status).ask(any(), eq(5L), eq(TimeUnit.MINUTES));
-        assertEquals(1, this.logCapture.size());
-        assertEquals("The question has been asked, however no answer has been received.",
-            this.logCapture.getMessage(0));
+        verify(this.questionManager).askOrCancel(same(job), any(ExtensionBreakingQuestion.class),
+            eq(Duration.ofMinutes(5)), same(event),
+            eq("The question has been asked, however no answer has been received."));
     }
 
     @Test
@@ -163,8 +163,6 @@ class DocumentsDeletingListenerTest
         Job job = mock(Job.class);
         when(job.getRequest()).thenReturn(request);
         when(request.isInteractive()).thenReturn(false);
-        JobStatus status = mock(JobStatus.class);
-        when(job.getStatus()).thenReturn(status);
 
         // Test
         DocumentsDeletingEvent event = new DocumentsDeletingEvent();
@@ -174,39 +172,27 @@ class DocumentsDeletingListenerTest
         assertEquals(1, this.logCapture.size());
         assertEquals("XAR Extension Documents Deleting Listener will not check the document in non-interactive mode.",
             this.logCapture.getMessage(0));
-        verifyNoInteractions(status);
+        verifyNoInteractions(this.questionManager);
         verifyNoInteractions(this.repository);
     }
 
     @Test
-    void onEventWhenCancelled() throws Exception
+    void onEventWhenNoPageBelongsToAnExtension()
     {
         Request request = mock(Request.class);
         Job job = mock(Job.class);
-        JobStatus status = mock(JobStatus.class);
         when(job.getRequest()).thenReturn(request);
         when(request.isInteractive()).thenReturn(true);
-        when(job.getStatus()).thenReturn(status);
 
         Map<EntityReference, EntitySelection> concernedEntities = new HashMap<>();
         DocumentReference doc1 = new DocumentReference("a", "b", "c1");
         concernedEntities.put(doc1, new EntitySelection(doc1));
-
-        XarInstalledExtension ext1 = mock(XarInstalledExtension.class);
-        when(ext1.getId()).thenReturn(new ExtensionId("ext1"));
-        when(this.repository.getXarInstalledExtensions(doc1)).thenReturn(List.of(ext1));
-
-        InterruptedException e = new InterruptedException();
-        doThrow(e).when(status).ask(any(), anyLong(), any());
+        when(this.repository.isAllowed(doc1, Right.DELETE)).thenReturn(true);
 
         // Test
-        DocumentsDeletingEvent event = mock(DocumentsDeletingEvent.class);
-        this.listener.onEvent(event, job, concernedEntities);
+        this.listener.onEvent(new DocumentsDeletingEvent(), job, concernedEntities);
 
         // Check
-        verify(status).ask(any(), eq(5L), eq(TimeUnit.MINUTES));
-        verify(event).cancel("Question has been interrupted.");
-        assertEquals(1, this.logCapture.size());
-        assertEquals("Confirm question has been interrupted.", this.logCapture.getMessage(0));
+        verifyNoInteractions(this.questionManager);
     }
 }

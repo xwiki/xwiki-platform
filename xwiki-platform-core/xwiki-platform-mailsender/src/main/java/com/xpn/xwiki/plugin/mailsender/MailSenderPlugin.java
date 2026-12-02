@@ -90,7 +90,9 @@ import com.xpn.xwiki.web.XWikiURLFactory;
  */
 public class MailSenderPlugin extends XWikiDefaultPlugin
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(MailSenderPlugin.class);
 
     /**
@@ -112,24 +114,36 @@ public class MailSenderPlugin extends XWikiDefaultPlugin
      */
     public static int ERROR_TEMPLATE_EMAIL_OBJECT_NOT_FOUND = -2;
 
-    /** Generic error code for plugin failures. */
+    /**
+     * Generic error code for plugin failures.
+     */
     public static int ERROR = -1;
 
-    /** The name of the Object Type holding mail templates. */
+    /**
+     * The name of the Object Type holding mail templates.
+     */
     public static final String EMAIL_XWIKI_CLASS_NAME = "XWiki.Mail";
 
-    /** The name of the plugin, used for accessing it from scripting environments. */
+    /**
+     * The name of the plugin, used for accessing it from scripting environments.
+     */
     public static final String ID = "mailsender";
 
     protected static final String URL_SEPARATOR = "/";
 
-    /** A pattern for determining if a line represents a SMTP header, conforming to RFC 2822. */
+    /**
+     * A pattern for determining if a line represents a SMTP header, conforming to RFC 2822.
+     */
     private static final Pattern SMTP_HEADER = Pattern.compile("^([\\x21-\\x7E&&[^\\x3A]]++):(.*+)$");
 
-    /** The name of the header that specifies the subject of the mail. */
+    /**
+     * The name of the header that specifies the subject of the mail.
+     */
     private static final String SUBJECT = "Subject";
 
-    /** The name of the header that specifies the sender of the mail. */
+    /**
+     * The name of the header that specifies the sender of the mail.
+     */
     private static final String FROM = "From";
 
     private final Environment environment = Utils.getComponent((Type) Environment.class);

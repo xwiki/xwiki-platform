@@ -59,10 +59,14 @@ import com.xpn.xwiki.user.api.XWikiRightService;
 @Singleton
 public class CommentAddAction extends XWikiAction
 {
-    /** The name of the XWikiComments property identifying the author. */
+    /**
+     * The name of the XWikiComments property identifying the author.
+     */
     private static final String AUTHOR_PROPERTY_NAME = "author";
 
-    /** The name of the space where user profiles are kept. */
+    /**
+     * The name of the space where user profiles are kept.
+     */
     private static final String USER_SPACE_PREFIX = "XWiki.";
 
     @Inject

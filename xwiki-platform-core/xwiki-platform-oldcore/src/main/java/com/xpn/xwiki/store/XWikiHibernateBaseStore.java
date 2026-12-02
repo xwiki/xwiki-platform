@@ -64,7 +64,9 @@ public class XWikiHibernateBaseStore extends AbstractXWikiStore
 
     private static final Logger LOGGER = LoggerFactory.getLogger(XWikiHibernateBaseStore.class);
 
-    /** LoggerManager to suspend logging during normal faulty SQL operation. */
+    /**
+     * LoggerManager to suspend logging during normal faulty SQL operation.
+     */
     @Inject
     protected LoggerManager loggerManager;
 
@@ -78,7 +80,9 @@ public class XWikiHibernateBaseStore extends AbstractXWikiStore
     @Named(HINT)
     private DataMigrationManager dataMigrationManager;
 
-    /** Need to get the xcontext to get the path to the hibernate.cfg.xml. */
+    /**
+     * Need to get the xcontext to get the path to the hibernate.cfg.xml.
+     */
     @Inject
     private Execution execution;
 

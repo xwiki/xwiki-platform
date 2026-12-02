@@ -52,7 +52,9 @@ import com.xpn.xwiki.web.Utils;
  */
 public class OfficeExporter extends PdfExportImpl
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(OfficeExporter.class);
 
     /**

@@ -272,13 +272,19 @@ import com.xpn.xwiki.web.XWikiURLFactoryServiceImpl;
 @Serializable(false)
 public class XWiki implements EventListener
 {
-    /** Name of the default wiki. */
+    /**
+     * Name of the default wiki.
+     */
     public static final String DEFAULT_MAIN_WIKI = "xwiki";
 
-    /** Name of the default home space. */
+    /**
+     * Name of the default home space.
+     */
     public static final String DEFAULT_HOME_SPACE = "Main";
 
-    /** Name of the default system space. */
+    /**
+     * Name of the default system space.
+     */
     public static final String SYSTEM_SPACE = "XWiki";
 
     /**
@@ -288,7 +294,9 @@ public class XWiki implements EventListener
      */
     public static final EntityReference SYSTEM_SPACE_REFERENCE = new EntityReference(SYSTEM_SPACE, EntityType.SPACE);
 
-    /** Name of the default space homepage. */
+    /**
+     * Name of the default space homepage.
+     */
     public static final String DEFAULT_SPACE_HOMEPAGE = "WebHome";
 
     public static final String CKEY_SKIN = InternalSkinManager.CKEY_SKIN;
@@ -302,17 +310,25 @@ public class XWiki implements EventListener
      */
     public static final String CACHE_VERSION = "cache-version";
 
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     protected static final Logger LOGGER = LoggerFactory.getLogger(XWiki.class);
 
-    /** Frequently used Document reference, the class which holds virtual wiki definitions. */
+    /**
+     * Frequently used Document reference, the class which holds virtual wiki definitions.
+     */
     private static final DocumentReference VIRTUAL_WIKI_DEFINITION_CLASS_REFERENCE =
         new DocumentReference(DEFAULT_MAIN_WIKI, SYSTEM_SPACE, "XWikiServerClass");
 
-    /** The default encoding, and the internally used encoding when dealing with byte representation of strings. */
+    /**
+     * The default encoding, and the internally used encoding when dealing with byte representation of strings.
+     */
     public static final String DEFAULT_ENCODING = "UTF-8";
 
-    /** Represents no value (ie the default value will be used) in xproperties */
+    /**
+     * Represents no value (ie the default value will be used) in xproperties
+     */
     private static final String NO_VALUE = "---";
 
     private static final String DEFAULT = "default";
@@ -349,19 +365,29 @@ public class XWiki implements EventListener
      */
     private static final List<String> SKIN_RESOURCE_SPACE_NAMES = Arrays.asList("skins", "resources");
 
-    /** The main document storage. */
+    /**
+     * The main document storage.
+     */
     private XWikiStoreInterface store;
 
-    /** The attachment content storage. */
+    /**
+     * The attachment content storage.
+     */
     private XWikiAttachmentStoreInterface defaultAttachmentContentStore;
 
-    /** The attachment archive storage. */
+    /**
+     * The attachment archive storage.
+     */
     private AttachmentVersioningStore defaultAttachmentArchiveStore;
 
-    /** Document versioning storage. */
+    /**
+     * Document versioning storage.
+     */
     private XWikiVersioningStoreInterface versioningStore;
 
-    /** Deleted documents storage. */
+    /**
+     * Deleted documents storage.
+     */
     private XWikiRecycleBinStoreInterface recycleBinStore;
 
     private AttachmentRecycleBinStore attachmentRecycleBinStore;
@@ -388,16 +414,24 @@ public class XWiki implements EventListener
 
     private Environment environment;
 
-    /** Lock object used for the lazy initialization of the authentication service. */
+    /**
+     * Lock object used for the lazy initialization of the authentication service.
+     */
     private final Object authServiceLock = new Object();
 
-    /** Lock object used for the lazy initialization of the authorization service. */
+    /**
+     * Lock object used for the lazy initialization of the authorization service.
+     */
     private final Object rightServiceLock = new Object();
 
-    /** Lock object used for the lazy initialization of the group management service. */
+    /**
+     * Lock object used for the lazy initialization of the group management service.
+     */
     private final Object groupServiceLock = new Object();
 
-    /** Lock object used for the lazy initialization of the statistics service. */
+    /**
+     * Lock object used for the lazy initialization of the statistics service.
+     */
     private final Object statsServiceLock = new Object();
 
 
@@ -438,7 +472,9 @@ public class XWiki implements EventListener
 
     private static XWikiInitializerJob job;
 
-    /** Used to convert a proper Document Reference to string (standard form). */
+    /**
+     * Used to convert a proper Document Reference to string (standard form).
+     */
     private EntityReferenceSerializer<String> defaultEntityReferenceSerializer;
 
     /**

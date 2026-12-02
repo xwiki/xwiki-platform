@@ -37,15 +37,25 @@ public interface RecordableEventDescriptor
      */
     enum EventFilter
     {
-        /** There is no filter (except the event type) on this kind of events. */
+        /**
+         * There is no filter (except the event type) on this kind of events.
+         */
         NO_FILTER,
-        /** There is a custom filter on this kind of events. */
+        /**
+         * There is a custom filter on this kind of events.
+         */
         CUSTOM_FILTER,
-        /** There is a filter to enable the event on some wikis. */
+        /**
+         * There is a filter to enable the event on some wikis.
+         */
         WIKI_FILTER,
-        /** There is a filter to enable the event on some wikis and some spaces. */
+        /**
+         * There is a filter to enable the event on some wikis and some spaces.
+         */
         WIKI_AND_SPACE_FILTER,
-        /** There is a filter to enable the event on some wikis, some spaces and/or some pages. */
+        /**
+         * There is a filter to enable the event on some wikis, some spaces and/or some pages.
+         */
         WIKI_SPACE_AND_DOCUMENT_FILTER
     }
 

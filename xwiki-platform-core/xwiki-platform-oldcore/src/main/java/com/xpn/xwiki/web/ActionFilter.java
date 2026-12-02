@@ -66,13 +66,19 @@ import com.xpn.xwiki.internal.XWikiCfgConfigurationSource;
  */
 public class ActionFilter implements Filter
 {
-    /** Logging helper. */
+    /**
+     * Logging helper.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(ActionFilter.class);
 
-    /** The query property name prefix that indicates the target action. */
+    /**
+     * The query property name prefix that indicates the target action.
+     */
     private static final String ACTION_PREFIX = "action_";
 
-    /** URL path separator. */
+    /**
+     * URL path separator.
+     */
     private static final String PATH_SEPARATOR = "/";
 
     /**

@@ -19,21 +19,21 @@
  */
 package org.xwiki.refactoring.job;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.bridge.event.DocumentsDeletingEvent;
 import org.xwiki.job.Job;
+import org.xwiki.job.JobQuestionManager;
 import org.xwiki.job.Request;
-import org.xwiki.job.event.status.JobStatus;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.internal.reference.DefaultSymbolScheme;
 import org.xwiki.model.internal.reference.LocalStringEntityReferenceSerializer;
@@ -55,10 +55,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -88,6 +87,9 @@ class XClassDeletingListenerTest
     @MockComponent
     private DocumentAccessBridge documentAccessBridge;
 
+    @MockComponent
+    private JobQuestionManager questionManager;
+
     @RegisterExtension
     private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
 
@@ -99,10 +101,8 @@ class XClassDeletingListenerTest
     {
         Request request = mock(Request.class);
         Job job = mock(Job.class);
-        JobStatus status = mock(JobStatus.class);
         when(job.getRequest()).thenReturn(request);
         when(request.isInteractive()).thenReturn(true);
-        when(job.getStatus()).thenReturn(status);
 
         Map<EntityReference, EntitySelection> concernedEntities = new HashMap<>();
 
@@ -157,7 +157,7 @@ class XClassDeletingListenerTest
         when(documentAccessBridge.isAdvancedUser(any())).thenReturn(true);
 
         doAnswer(invocationOnMock -> {
-            XClassBreakingQuestion question = invocationOnMock.getArgument(0);
+            XClassBreakingQuestion question = invocationOnMock.getArgument(1);
             assertEquals(concernedEntities, question.getConcernedEntities());
 
             Set<EntitySelection> expectedFreePages = new HashSet<>();
@@ -190,15 +190,16 @@ class XClassDeletingListenerTest
                 assertFalse(selection.isSelected(), selection.getEntityReference() + " should not be selected");
             }
             return null;
-        }).when(status).ask(any(), anyLong(), any());
+        }).when(this.questionManager).askOrCancel(any(), any(), any(), any(), any());
 
         // Test
         DocumentsDeletingEvent event = new DocumentsDeletingEvent();
         this.deletingListener.onEvent(event, job, concernedEntities);
 
         // Check
-        verify(status).ask(any(), eq(5L), eq(TimeUnit.MINUTES));
-        this.logCapture.ignoreAllMessages();
+        verify(this.questionManager).askOrCancel(same(job), any(XClassBreakingQuestion.class),
+            eq(Duration.ofMinutes(5)), same(event),
+            eq("The question has been asked, however no answer has been received."));
     }
 
     @Test
@@ -208,8 +209,6 @@ class XClassDeletingListenerTest
         Job job = mock(Job.class);
         when(job.getRequest()).thenReturn(request);
         when(request.isInteractive()).thenReturn(false);
-        JobStatus status = mock(JobStatus.class);
-        when(job.getStatus()).thenReturn(status);
 
         // Test
         DocumentsDeletingEvent event = new DocumentsDeletingEvent();
@@ -218,46 +217,7 @@ class XClassDeletingListenerTest
         // Verify
         assertEquals("XClass deleting listener will not check the document in non-interactive mode.",
             logCapture.getMessage(0));
-        verifyNoInteractions(status);
-    }
-
-    @Test
-    void cancel() throws Exception
-    {
-        Request request = mock(Request.class);
-        Job job = mock(Job.class);
-        JobStatus status = mock(JobStatus.class);
-        when(job.getRequest()).thenReturn(request);
-        when(request.isInteractive()).thenReturn(true);
-        when(job.getStatus()).thenReturn(status);
-
-        Map<EntityReference, EntitySelection> concernedEntities = new HashMap<>();
-        DocumentReference doc1 = new DocumentReference("a", "b", "c1");
-        concernedEntities.put(doc1, new EntitySelection(doc1));
-
-        Query query = mock(Query.class);
-        when(queryManager.createQuery(any(),any())).thenReturn(query);
-        when(query.setLimit(anyInt())).thenReturn(query);
-        when(query.bindValue(any(), any())).thenReturn(query);
-        when(query.setWiki(any())).thenReturn(query);
-        when(query.execute()).thenReturn(Arrays.asList("space.document"));
-
-        when(resolver.resolve("space.document", EntityType.DOCUMENT))
-            .thenReturn(new DocumentReference("wiki", "space", "document"));
-
-        InterruptedException e = new InterruptedException();
-        doThrow(e).when(status).ask(any(), anyLong(), any());
-
-        when(this.documentAccessBridge.isAdvancedUser(any())).thenReturn(true);
-
-        // Test
-        DocumentsDeletingEvent event = mock(DocumentsDeletingEvent.class);
-        this.deletingListener.onEvent(event, job, concernedEntities);
-
-        // Check
-        verify(status).ask(any(), eq(5L), eq(TimeUnit.MINUTES));
-        verify(event).cancel("Question has been interrupted.");
-        assertEquals("Confirm question has been interrupted.", this.logCapture.getMessage(0));
+        verifyNoInteractions(this.questionManager);
     }
 
     @Test
@@ -265,10 +225,8 @@ class XClassDeletingListenerTest
     {
         Request request = mock(Request.class);
         Job job = mock(Job.class);
-        JobStatus status = mock(JobStatus.class);
         when(job.getRequest()).thenReturn(request);
         when(request.isInteractive()).thenReturn(true);
-        when(job.getStatus()).thenReturn(status);
 
         Map<EntityReference, EntitySelection> concernedEntities = new HashMap<>();
         DocumentReference doc1 = new DocumentReference("a", "b", "c1");
@@ -287,7 +245,7 @@ class XClassDeletingListenerTest
         when(this.documentAccessBridge.isAdvancedUser(any())).thenReturn(false);
 
         doAnswer(invocationOnMock -> {
-            XClassBreakingQuestion question = invocationOnMock.getArgument(0);
+            XClassBreakingQuestion question = invocationOnMock.getArgument(1);
             assertEquals(concernedEntities, question.getConcernedEntities());
 
             assertTrue(question.getFreePages().isEmpty());
@@ -295,15 +253,15 @@ class XClassDeletingListenerTest
             assertEquals(1, question.getImpactedObjects().size());
             assertTrue(question.isRefactoringForbidden());
             return null;
-        }).when(status).ask(any(), anyLong(), any());
-
+        }).when(this.questionManager).askOrCancel(any(), any(), any(), any(), any());
 
         // Test
-        DocumentsDeletingEvent event = mock(DocumentsDeletingEvent.class);
+        DocumentsDeletingEvent event = new DocumentsDeletingEvent();
         this.deletingListener.onEvent(event, job, concernedEntities);
 
         // Check
-        verify(status).ask(any(), eq(1L), eq(TimeUnit.MINUTES));
-        verify(event).cancel("The question has been canceled because this refactoring is forbidden.");
+        verify(this.questionManager).askOrCancel(same(job), any(XClassBreakingQuestion.class),
+            eq(Duration.ofMinutes(1)), same(event),
+            eq("The question has been canceled because this refactoring is forbidden."));
     }
 }

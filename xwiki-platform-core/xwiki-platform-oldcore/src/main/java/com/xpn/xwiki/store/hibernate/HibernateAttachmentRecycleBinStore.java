@@ -64,10 +64,14 @@ import com.xpn.xwiki.store.XWikiHibernateBaseStore;
 @Singleton
 public class HibernateAttachmentRecycleBinStore extends XWikiHibernateBaseStore implements AttachmentRecycleBinStore
 {
-    /** Constant string used to refer Document ID. */
+    /**
+     * Constant string used to refer Document ID.
+     */
     private static final String DOC_ID = "docId";
 
-    /** Constant string used to refer date. */
+    /**
+     * Constant string used to refer date.
+     */
     private static final String DATE = "date";
 
     @Inject

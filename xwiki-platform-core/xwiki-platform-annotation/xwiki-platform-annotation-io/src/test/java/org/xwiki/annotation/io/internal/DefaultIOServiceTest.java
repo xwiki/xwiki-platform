@@ -111,10 +111,14 @@ class DefaultIOServiceTest
 
     private static final String TARGET = "xwiki:Space.Page";
 
-    /** The user performing the annotation operation, as resolved from the context. */
+    /**
+     * The user performing the annotation operation, as resolved from the context.
+     */
     private static final UserReference ANNOTATOR = mock(UserReference.class, "annotator");
 
-    /** The author of the annotated document. */
+    /**
+     * The author of the annotated document.
+     */
     private static final UserReference PAGE_AUTHOR = mock(UserReference.class, "pageAuthor");
 
     private static final LocalDocumentReference COMMENTS_DOCUMENT_REFERENCE =

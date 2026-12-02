@@ -119,7 +119,9 @@ class PropertyClassTest
         when(this.renderingContext.getTargetSyntax()).thenReturn(Syntax.HTML_5_0);
     }
 
-    /** Test the {@link PropertyClass#compareTo(PropertyClass)} method. */
+    /**
+     * Test the {@link PropertyClass#compareTo(PropertyClass)} method.
+     */
     @Test
     void testCompareTo()
     {

@@ -37,7 +37,9 @@ public class ScriptAuthorChange implements Comparable<ScriptAuthorChange>
      */
     public enum ScriptLevel
     {
-        /** Don't execute the scripts that are included in the content synchronized by the Yjs collaboration room. */
+        /**
+         * Don't execute the scripts that are included in the content synchronized by the Yjs collaboration room.
+         */
         NO_SCRIPT,
 
         /**
@@ -46,7 +48,9 @@ public class ScriptAuthorChange implements Comparable<ScriptAuthorChange>
          */
         SCRIPT,
 
-        /** Execute any type of script that are included in the content synchronized by the Yjs collaboration room. */
+        /**
+         * Execute any type of script that are included in the content synchronized by the Yjs collaboration room.
+         */
         PROGRAMMING
     }
 

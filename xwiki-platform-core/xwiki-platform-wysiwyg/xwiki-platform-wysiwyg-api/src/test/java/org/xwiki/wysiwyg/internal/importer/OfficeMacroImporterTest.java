@@ -21,8 +21,8 @@ package org.xwiki.wysiwyg.internal.importer;
 
 import java.util.List;
 
-import javax.inject.Named;
-import javax.inject.Provider;
+import jakarta.inject.Named;
+import jakarta.inject.Provider;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

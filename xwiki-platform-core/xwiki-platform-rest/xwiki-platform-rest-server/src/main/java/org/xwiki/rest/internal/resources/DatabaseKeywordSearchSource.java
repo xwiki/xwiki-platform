@@ -27,6 +27,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import javax.ws.rs.core.UriBuilderException;
 
@@ -36,6 +37,7 @@ import jakarta.inject.Provider;
 import jakarta.inject.Singleton;
 
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.localization.LocalizationContext;
 import org.xwiki.model.EntityType;
@@ -83,6 +85,16 @@ import static org.xwiki.rest.internal.resources.KeywordSearchScope.TITLE;
 @Named("database")
 public class DatabaseKeywordSearchSource implements KeywordSearchSource
 {
+    /**
+     * The alias of the document table in the queries, as a prefix of the document fields.
+     */
+    private static final String DOCUMENT_PREFIX = "doc.";
+
+    /**
+     * A document field name, the only kind of order field supported.
+     */
+    private static final Pattern ORDER_FIELD_PATTERN = Pattern.compile("[A-Za-z][A-Za-z0-9_]*");
+
     @Inject
     protected ContextualAuthorizationManager authorizationManager;
 
@@ -107,11 +119,10 @@ public class DatabaseKeywordSearchSource implements KeywordSearchSource
     private QueryManager queryManager;
 
     @Inject
-    @Named("secure")
-    private QueryManager secureQueryManager;
+    private Provider<XWikiContext> contextProvider;
 
     @Inject
-    private Provider<XWikiContext> contextProvider;
+    private Logger logger;
 
     @Override
     public List<SearchResult> search(String keywords, KeywordSearchOptions options, URI baseURI)
@@ -127,14 +138,16 @@ public class DatabaseKeywordSearchSource implements KeywordSearchSource
 
             boolean hasProgrammingRights = this.authorizationManager.hasAccess(Right.PROGRAM);
 
-            List<SearchResult> result = new ArrayList<>(searchPages(options, keywords, baseURI));
+            String orderField = getSafeOrderField(options.orderField());
+
+            List<SearchResult> result = new ArrayList<>(searchPages(options, orderField, keywords, baseURI));
 
             if (options.searchScopes().contains(KeywordSearchScope.SPACES)) {
                 result.addAll(searchSpaces(keywords, options.wikiName(), options.number(), options.start(), baseURI));
             }
 
             if (options.searchScopes().contains(KeywordSearchScope.OBJECTS)) {
-                result.addAll(searchObjects(keywords, options, hasProgrammingRights, baseURI));
+                result.addAll(searchObjects(keywords, options, orderField, hasProgrammingRights, baseURI));
             }
 
             return result;
@@ -146,14 +159,69 @@ public class DatabaseKeywordSearchSource implements KeywordSearchSource
     }
 
     /**
+     * The order field is inserted in the statement, both in the select and in the order by clauses, so it must be a
+     * plain document field name: anything else (e.g. a function call, another table or quotes) could change the
+     * meaning of the statement.
+     *
+     * @param orderField the order field requested by the user
+     * @return the order field when it's a plain document field name, {@code null} otherwise (so that the default order
+     *     is used, as when no order field is requested)
+     */
+    private String getSafeOrderField(String orderField)
+    {
+        if (StringUtils.isBlank(orderField)) {
+            return null;
+        }
+
+        if (!ORDER_FIELD_PATTERN.matcher(orderField).matches()) {
+            this.logger.debug("Ignoring the unsupported order field [{}]: it's not a document field name.",
+                orderField);
+            return null;
+        }
+
+        return orderField;
+    }
+
+    /**
+     * @param orderField a safe order field, or {@code null}
+     * @return the column to add to the select clause to be able to order on the order field, or an empty string when
+     *     the order field is already one of the fields of the base query
+     */
+    private String getAddedColumn(String orderField)
+    {
+        if (orderField == null || "fullName".equals(orderField) || "name".equals(orderField)
+            || "space".equals(orderField)) {
+            return "";
+        }
+
+        return ", " + DOCUMENT_PREFIX + orderField;
+    }
+
+    /**
+     * @param orderField a safe order field, or {@code null}
+     * @param order the requested order direction
+     * @return the order by clause
+     */
+    private String getOrderClause(String orderField, String order)
+    {
+        if (orderField == null) {
+            return "doc.fullName asc";
+        }
+
+        return String.format("%s%s %s", DOCUMENT_PREFIX, orderField, HqlQueryUtils.getValidQueryOrder(order, "asc"));
+    }
+
+    /**
      * Search for keyword in the given scopes. Limit the search only to Pages. Search for keyword
      *
      * @param options the options for the keyword search
+     * @param orderField the order field, already checked with {@link #getSafeOrderField(String)}, or {@code null}
      * @param keywords the string that will be used in a "like" XWQL clause.
      * @param baseURI the base URI to use for building links
      * @return the results.
      */
-    private List<SearchResult> searchPages(KeywordSearchOptions options, String keywords, URI baseURI)
+    private List<SearchResult> searchPages(KeywordSearchOptions options, String orderField, String keywords,
+        URI baseURI)
         throws QueryException, IllegalArgumentException,
         UriBuilderException, XWikiException
     {
@@ -165,19 +233,7 @@ public class DatabaseKeywordSearchSource implements KeywordSearchSource
                 return new ArrayList<>();
             }
 
-            QueryManager finalQueryManager = this.queryManager;
-
-            String orderField = options.orderField();
-            /*
-             * If the order field is already one of the field hard coded in the base query, then do not add it to the
-             * select clause.
-             */
-            String addColumn = "";
-            if (!StringUtils.isBlank(orderField)) {
-                addColumn =
-                    (orderField.isEmpty() || "fullName".equals(orderField) || "name".equals(orderField) || "space"
-                        .equals(orderField)) ? "" : ", doc." + orderField;
-            }
+            String addColumn = getAddedColumn(orderField);
 
             String addSpace = "";
             if (options.searchScopes().contains(NAME)) {
@@ -245,23 +301,13 @@ public class DatabaseKeywordSearchSource implements KeywordSearchSource
             }
 
             /* Build the order clause. */
-            String orderClause;
-            if (StringUtils.isBlank(orderField)) {
-                orderClause = "doc.fullName asc";
-            } else {
-                orderClause =
-                    String.format("doc.%s %s", orderField, HqlQueryUtils.getValidQueryOrder(options.order(), "asc"));
-
-                if (!StringUtils.isAlphanumeric(orderField)) {
-                    finalQueryManager = this.secureQueryManager;
-                }
-            }
+            String orderClause = getOrderClause(orderField, options.order());
 
             // Add ordering
             f.format(") order by %s", orderClause);
             String queryString = f.toString();
 
-            Query query = finalQueryManager.createQuery(queryString, Query.HQL)
+            Query query = this.queryManager.createQuery(queryString, Query.HQL)
                 .bindValue("keywords", String.format("%%%s%%", keywords.toUpperCase()))
                 .addFilter(this.hiddenDocumentFilterProvider.get()).setOffset(options.start())
                 // Worst case scenario when making the locale aware query:
@@ -455,9 +501,10 @@ public class DatabaseKeywordSearchSource implements KeywordSearchSource
     /**
      * Search for keyword in the given scopes. Limit the search only to Objects.
      *
+     * @param orderField the order field, already checked with {@link #getSafeOrderField(String)}, or {@code null}
      * @return the results
      */
-    private List<SearchResult> searchObjects(String keywords, KeywordSearchOptions options,
+    private List<SearchResult> searchObjects(String keywords, KeywordSearchOptions options, String orderField,
         boolean hasProgrammingRights, URI baseURI)
         throws QueryException, IllegalArgumentException, UriBuilderException, XWikiException
     {
@@ -470,16 +517,7 @@ public class DatabaseKeywordSearchSource implements KeywordSearchSource
                 return new ArrayList<>();
             }
 
-            QueryManager finalQueryManager = this.queryManager;
-
-            String orderField = options.orderField();
-            /*
-             * If the order field is already one of the field hard coded in the base query, then do not add it to the
-             * select clause.
-             */
-            String addColumn =
-                (orderField.isEmpty() || "fullName".equals(orderField) || "name".equals(orderField) || "space"
-                    .equals(orderField)) ? "" : ", doc." + orderField;
+            String addColumn = getAddedColumn(orderField);
 
             if (options.space() != null) {
                 f.format("select distinct doc.fullName, doc.space, doc.name, obj.className, obj.number");
@@ -498,17 +536,7 @@ public class DatabaseKeywordSearchSource implements KeywordSearchSource
             }
 
             /* Build the order clause. */
-            String orderClause;
-            if (StringUtils.isBlank(orderField)) {
-                orderClause = "doc.fullName asc";
-            } else {
-                orderClause =
-                    String.format("doc.%s %s", orderField, HqlQueryUtils.getValidQueryOrder(options.order(), "asc"));
-
-                if (!StringUtils.isAlphanumeric(orderField)) {
-                    finalQueryManager = this.secureQueryManager;
-                }
-            }
+            String orderClause = getOrderClause(orderField, options.order());
 
             /* Add some filters if the user doesn't have programming rights. */
             if (hasProgrammingRights) {
@@ -527,12 +555,12 @@ public class DatabaseKeywordSearchSource implements KeywordSearchSource
             exception */
             if (options.space() != null) {
                 queryResult =
-                    finalQueryManager.createQuery(query, Query.XWQL)
+                    this.queryManager.createQuery(query, Query.XWQL)
                         .bindValue("keywords", String.format("%%%s%%", keywords.toUpperCase()))
                         .bindValue("space", options.space()).setLimit(options.number()).execute();
             } else {
                 queryResult =
-                    finalQueryManager.createQuery(query, Query.XWQL)
+                    this.queryManager.createQuery(query, Query.XWQL)
                         .bindValue("keywords", String.format("%%%s%%", keywords.toUpperCase()))
                         .setLimit(options.number())
                         .execute();

@@ -19,7 +19,10 @@
  */
 package org.xwiki.flamingo.skin.test.po;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.openqa.selenium.By;
@@ -106,9 +109,28 @@ public class ExportTreeModal extends BaseModal
         return getValues(getForm().findElements(By.cssSelector("input[type=hidden][name=excludes]")));
     }
 
+    /**
+     * @return the parameters the export form submits (the selected pages, the excluded pages and the tree filter), by
+     *     name, in the order of the form; to be called after {@link #export()}
+     * @since 19.0.0RC1
+     */
+    public Map<String, List<String>> getFormParameters()
+    {
+        Map<String, List<String>> parameters = new LinkedHashMap<>();
+        for (WebElement input : getForm().findElements(By.cssSelector("input[name]"))) {
+            parameters.computeIfAbsent(input.getAttribute("name"), key -> new ArrayList<>()).add(getValue(input));
+        }
+        return parameters;
+    }
+
     private List<String> getValues(List<WebElement> webElements)
     {
-        return webElements.stream().map(webElement -> webElement.getAttribute("value")).collect(Collectors.toList());
+        return webElements.stream().map(this::getValue).collect(Collectors.toList());
+    }
+
+    private String getValue(WebElement input)
+    {
+        return input.getAttribute("value");
     }
 
     /**

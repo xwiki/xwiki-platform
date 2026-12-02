@@ -17,7 +17,7 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-package org.xwiki.ckeditor.test.po;
+package org.xwiki.wysiwyg.test.po;
 
 import java.io.File;
 
@@ -35,6 +35,8 @@ import org.xwiki.test.ui.po.BaseElement;
  */
 public class OfficeImporterDialog extends BaseElement
 {
+    private static final String FILE_INPUT_NAME = "filePath";
+
     private final WebElement container;
 
     /**
@@ -43,7 +45,7 @@ public class OfficeImporterDialog extends BaseElement
     public OfficeImporterDialog()
     {
         this.container = getDriver().findElement(By.className("office-importer-modal"));
-        getDriver().waitUntilElementIsVisible(this.container, By.name("filePath"));
+        getDriver().waitUntilElementIsVisible(this.container, By.name(FILE_INPUT_NAME));
     }
 
     /**
@@ -52,7 +54,7 @@ public class OfficeImporterDialog extends BaseElement
      */
     public OfficeImporterDialog setFile(File file)
     {
-        this.container.findElement(By.name("filePath")).sendKeys(file.getAbsolutePath());
+        this.container.findElement(By.name(FILE_INPUT_NAME)).sendKeys(file.getAbsolutePath());
         return this;
     }
 

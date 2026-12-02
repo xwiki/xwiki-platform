@@ -33,8 +33,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.administration.test.po.AdministrationPage;
 import org.xwiki.administration.test.po.LocalizationAdministrationSectionPage;
+import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.SpaceReference;
+import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.repository.test.SolrTestUtils;
 import org.xwiki.search.test.po.QuickSearchElement;
 import org.xwiki.search.test.po.QuickSearchResult;
@@ -65,10 +68,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @UITest(properties = {
     // Exclude the Groovy script below from the PR checker.
-    "xwikiPropertiesAdditionalProperties=test.prchecker.excludePattern=.*Test\\.Execute\\..*"
+    "xwikiPropertiesAdditionalProperties=test.prchecker.excludePattern=.*Test\\.Execute\\..*",
+    // The date facets of the Solr search page compute their date intervals with the JodaTime plugin. Without it every
+    // date matches every interval.
+    "xwikiCfgPlugins=com.xpn.xwiki.plugin.jodatime.JodaTimePlugin"
 }, extraJARs = {
     // Solr initialization isn't reliable when it's not part of the WAR.
-    "org.xwiki.platform:xwiki-platform-search-solr-query"
+    "org.xwiki.platform:xwiki-platform-search-solr-query",
+    // Plugins cannot be installed as extensions, they need to be part of the WAR.
+    "org.xwiki.platform:xwiki-platform-jodatime"
 })
 class SolrSearchIT
 {
@@ -80,6 +88,16 @@ class SolrSearchIT
     private static final String NB_PARAMETER = "nb";
 
     private static final String GET_ACTION = "get";
+
+    private static final String FACETED_SEARCH_USER = "FacetedSearchUser";
+
+    private static final String FACETED_SEARCH_USER_PASSWORD = "FacetedSearchPassword";
+
+    private static final String LOCATION_FACET = "Location";
+
+    private static final String CREATOR_FACET = "Creator";
+
+    private static final String DATE_FACET = "Last modification date";
 
     @Test
     @Order(1)
@@ -443,6 +461,111 @@ class SolrSearchIT
         String specialSyntaxResults = getSuggestResults(setup, query, "{!" + matchedWord);
         assertThat(specialSyntaxResults, containsString("Apple"));
         assertThat(specialSyntaxResults, containsString("Banana"));
+    }
+
+    /**
+     * Searches from the quick search field of the page header and filters the search results with the Location, the
+     * Creator and the Last modification date facets, as a simple user and as an administrator. Automates the
+     * <a href="https://test.xwiki.org/xwiki/bin/view/Search%20Tests/Faceted%20Search">Faceted Search</a> manual test.
+     */
+    @Test
+    @Order(9)
+    void facetedSearch(TestUtils setup, TestReference testReference) throws Exception
+    {
+        setup.loginAsSuperAdmin();
+        setup.createUser(FACETED_SEARCH_USER, FACETED_SEARCH_USER_PASSWORD, null);
+        // Creates the Admin user (member of XWikiAdminGroup, which gets the admin right) and logs in as Admin.
+        setup.createAdminUser();
+
+        // Pages matching the same word, in two locations, created by two different users: the simple user creates a
+        // page in each location and the administrator creates a second page in the first location.
+        String matchedWord = "flibbertigibbet";
+        SpaceReference alphaSpace = new SpaceReference("Alpha", testReference.getLastSpaceReference());
+        SpaceReference betaSpace = new SpaceReference("Beta", testReference.getLastSpaceReference());
+        setup.rest().savePage(new DocumentReference("AdminPage", alphaSpace), matchedWord, "Admin Page");
+        setup.login(FACETED_SEARCH_USER, FACETED_SEARCH_USER_PASSWORD);
+        setup.rest().savePage(new DocumentReference("WebHome", alphaSpace), matchedWord, "Alpha Page");
+        DocumentReference betaPage = new DocumentReference("WebHome", betaSpace);
+        setup.rest().savePage(betaPage, matchedWord, "Beta Page");
+
+        // Move the last modification date of "Beta Page" more than 30 days back, so that the date facet has a page to
+        // filter out. The date is kept by the save only if the document isn't marked as modified, hence the reset of
+        // the dirty flags and the comment and minor edit flag passed unchanged.
+        setup.loginAsSuperAdmin();
+        setup.executeWiki("""
+            {{groovy}}
+            def document = xcontext.context.wiki.getDocument(services.model.resolveDocument('%s'), xcontext.context)
+                .clone()
+            def date = new Date(System.currentTimeMillis() - 40L * 24 * 60 * 60 * 1000)
+            document.setDate(date)
+            document.setContentUpdateDate(date)
+            document.setMetaDataDirty(false)
+            document.setContentDirty(false)
+            xcontext.context.wiki.saveDocument(document, document.comment, document.minorEdit, false, xcontext.context)
+            {{/groovy}}
+            """.formatted(betaPage), Syntax.XWIKI_2_1);
+
+        new SolrTestUtils(setup).waitEmptyQueue();
+
+        // The manual test is run both as a simple user and as an administrator.
+        setup.login(FACETED_SEARCH_USER, FACETED_SEARCH_USER_PASSWORD);
+        searchWithFacets(setup, testReference, matchedWord);
+        setup.loginAsAdmin();
+        searchWithFacets(setup, testReference, matchedWord);
+    }
+
+    private void searchWithFacets(TestUtils setup, TestReference testReference, String matchedWord)
+    {
+        // Step 1: Enter some text in the top right corner field and press Enter.
+        setup.gotoPage("Main", "WebHome");
+        SolrSearchPage searchPage = new QuickSearchElement().submit(matchedWord);
+        assertThat(getResultTitles(searchPage), containsInAnyOrder("Alpha Page", "Admin Page", "Beta Page"));
+
+        // Step 2: Select some facets like location, creator and date.
+        // Location: drill down to the space holding the test pages, then select one of the two locations. The
+        // locations above the test pages hold all of them, so selecting them keeps all the results.
+        for (EntityReference space : testReference.getLastSpaceReference().getReversedReferenceChain()) {
+            if (space.getType() == EntityType.SPACE) {
+                assertEquals(Map.of(space.getName(), 3), searchPage.getFacetValues(LOCATION_FACET));
+                searchPage.toggleFacetValue(LOCATION_FACET, space.getName());
+                assertThat(getResultTitles(searchPage), containsInAnyOrder("Alpha Page", "Admin Page", "Beta Page"));
+            }
+        }
+        assertEquals(Map.of("Alpha Page", 2, "Beta Page", 1), searchPage.getFacetValues(LOCATION_FACET));
+        searchPage.toggleFacetValue(LOCATION_FACET, "Alpha Page");
+        assertThat("Only the pages in the selected location should be listed.", getResultTitles(searchPage),
+            containsInAnyOrder("Alpha Page", "Admin Page"));
+
+        // Resetting the facets lists all the results again.
+        searchPage.resetFacets();
+        assertThat(getResultTitles(searchPage), containsInAnyOrder("Alpha Page", "Admin Page", "Beta Page"));
+
+        // Creator.
+        assertEquals(Map.of(FACETED_SEARCH_USER, 2, "Admin", 1), searchPage.getFacetValues(CREATOR_FACET));
+        searchPage.toggleFacetValue(CREATOR_FACET, FACETED_SEARCH_USER);
+        assertEquals(List.of(FACETED_SEARCH_USER), searchPage.getSelectedFacetValues(CREATOR_FACET));
+        assertThat("Only the pages created by the selected user should be listed.", getResultTitles(searchPage),
+            containsInAnyOrder("Alpha Page", "Beta Page"));
+
+        // Date, combined with the creator: of the pages of the selected creator, "Alpha Page" was modified today and
+        // "Beta Page" more than 30 days ago.
+        assertEquals(Map.of("Today", 1, "Last 7 days", 1, "Last 30 days", 1, "Older than 30 days", 1),
+            searchPage.getFacetValues(DATE_FACET));
+        searchPage.toggleFacetValue(DATE_FACET, "Today");
+        assertEquals(List.of("Today"), searchPage.getSelectedFacetValues(DATE_FACET));
+        assertEquals(List.of("Alpha Page"), getResultTitles(searchPage),
+            "Only the page matching both the selected creator and date should be listed.");
+
+        // Unselecting the creator lists the pages of the other creator matching the selected date.
+        searchPage.toggleFacetValue(CREATOR_FACET, FACETED_SEARCH_USER);
+        assertEquals(List.of(), searchPage.getSelectedFacetValues(CREATOR_FACET));
+        assertThat("Only the pages modified today should be listed.", getResultTitles(searchPage),
+            containsInAnyOrder("Alpha Page", "Admin Page"));
+    }
+
+    private List<String> getResultTitles(SolrSearchPage searchPage)
+    {
+        return searchPage.getSearchResults().stream().map(SolrSearchResult::getTitle).toList();
     }
 
     private String getSuggestResults(TestUtils setup, String query, String input) throws Exception

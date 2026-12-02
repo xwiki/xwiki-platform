@@ -522,13 +522,13 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
             }
 
             return elements.toString();
-        } else if (value instanceof Map<?, ?> map && ABSTRACTMAP_TOSTRING.get(map.getClass())) {
+        } else if (value instanceof Map<?, ?> map && Boolean.TRUE.equals(ABSTRACTMAP_TOSTRING.get(map.getClass()))) {
             // Same format as AbstractMap#toString(), but applied recursively to the keys and values
             return map.entrySet().stream()
                 .map(entry -> toIdString(entry.getKey()) + '=' + toIdString(entry.getValue()))
                 .collect(Collectors.joining(", ", "{", "}"));
         } else if (value instanceof Collection<?> collection
-            && ABSTRACTCOLLECTION_TOSTRING.get(collection.getClass())) {
+            && Boolean.TRUE.equals(ABSTRACTCOLLECTION_TOSTRING.get(collection.getClass()))) {
             // Same format as AbstractCollection#toString(), but applied recursively to the elements
             return collection.stream().map(this::toIdString)
                 .collect(Collectors.joining(", ", "[", "]"));

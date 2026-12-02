@@ -19,8 +19,9 @@
 -->
 <template>
   <div class="xwiki-blocknote" v-if="!isLoading">
-    <!-- Only used to disable the form fields that macros output in the edited content, when the form is submitted. -->
-    <fieldset class="xwiki-blocknote-content">
+    <!-- Wraps the form fields that macros output in the edited content, so that they are disabled when the form is
+      submitted and skipped when looking for the fields of the edit form. -->
+    <fieldset class="xwiki-blocknote-content xwiki-form-ignore">
       <suspense>
         <BlocknoteEditor
           v-if="editorContent && editorOptions"

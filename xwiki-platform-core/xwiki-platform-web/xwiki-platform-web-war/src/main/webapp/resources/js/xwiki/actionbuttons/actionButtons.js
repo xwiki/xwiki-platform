@@ -122,10 +122,10 @@ var XWiki = (function(XWiki) {
         return false;
       }
 
-      // The edited content can have form fields with the same name or id (e.g. output by macros), which are disabled
-      // before the form is validated, so that they are not submitted.
+      // Skip the form fields inside an element with the xwiki-form-ignore class: they belong to the edited content
+      // (e.g. output by macros) and can have the same name as the version summary field.
       const commentField = [...(form?.elements || [])]
-        .find(field => field.name === 'comment' && !field.matches(':disabled')) || $('commentinput');
+        .find(field => field.name === 'comment' && !field.closest('.xwiki-form-ignore')) || $('commentinput');
       const commentIsSuggested = commentField?.getAttribute('data-xwiki-edit-comment-suggested') === 'true';
       const commentIsMandatory = commentField?.getAttribute('data-xwiki-edit-comment-mandatory') === 'true';
       if (commentIsSuggested || commentIsMandatory) {

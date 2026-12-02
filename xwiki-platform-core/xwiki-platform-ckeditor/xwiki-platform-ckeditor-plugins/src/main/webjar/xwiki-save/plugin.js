@@ -59,7 +59,7 @@
     disableFormFieldsInContentOnSubmit: function(editor) {
       const textArea = editor.element.$;
       const fieldSet = document.createElement('fieldset');
-      fieldSet.className = 'ckeditor-content';
+      fieldSet.className = 'ckeditor-content xwiki-form-ignore';
       const wrap = function(element) {
         element.before(fieldSet);
         fieldSet.append(element);

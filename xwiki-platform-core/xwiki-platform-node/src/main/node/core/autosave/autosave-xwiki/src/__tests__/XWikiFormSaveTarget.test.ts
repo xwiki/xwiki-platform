@@ -66,17 +66,16 @@ function getVersionSummaryField(): HTMLInputElement {
 
 /**
  * Add a form field with the same name as the version summary field to the edited content, which comes first in the
- * form, like the form fields that macros output, and disable it when the save starts, like the editors do.
+ * form, like the form fields that macros output, inside a field set with the class the editors use to mark the
+ * fields to ignore.
  *
  * @returns the added form field
  */
 function addVersionSummaryFieldToContent(): HTMLInputElement {
   const fieldSet = document.createElement("fieldset");
+  fieldSet.className = "xwiki-form-ignore";
   fieldSet.innerHTML = '<input name="comment" value="from macro" />';
   document.getElementById("edit")!.prepend(fieldSet);
-  jquery(document).one("xwiki:actions:beforeSave", () => {
-    fieldSet.disabled = true;
-  });
   return fieldSet.querySelector("input")!;
 }
 
@@ -455,7 +454,7 @@ describe("XWikiFormSaveTarget", () => {
       expect(comment.value).toBe("user summary");
     });
 
-    it("records the auto-save version summary in the version summary field that is not disabled", async () => {
+    it("records the auto-save version summary in the version summary field outside the edited content", async () => {
       target = await createTarget();
       // The saver submits while it's saving.
       vi.mocked(saver.isSaving).mockReturnValue(true);

@@ -841,7 +841,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         setup.getDriver().switchTo().window(secondTabHandle);
 
         secondTextArea.waitUntilTextContains("Some title");
-        secondTextArea.click(By.xpath("//p[. = 'one two']"));
+        secondTextArea.click(By.xpath("//p[. = 'Some title']"));
         MacroDialogEditModal secondMacroEditModal = secondEditor.getBalloonToolBar().editMacro();
         secondMacroEditModal.setMacroParameter("cssClass", "bar");
         secondMacroEditModal.setMacroContent("two one");

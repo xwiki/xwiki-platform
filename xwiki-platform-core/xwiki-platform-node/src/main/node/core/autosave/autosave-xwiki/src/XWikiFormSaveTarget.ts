@@ -457,18 +457,10 @@ class XWikiFormSaveTarget extends SaveTarget<XWikiFormSaveContext> {
       savePrevented = event.isDefaultPrevented();
     });
 
-    let restoreVersionSummary: (() => void) | undefined;
-    if (isAutoSave) {
-      // The version summary field is the first enabled form field named comment. Form fields output by macros in the
-      // edited content can have the same name and come before it, so we can only find it once the editors have
-      // disabled the form fields of the edited content, which they do on beforeSave.
-      this.$(document).on("xwiki:actions:beforeSave.realtime-saver", () => {
-        restoreVersionSummary = this.maybeSetAutoSaveVersionSummary();
-      });
-    }
+    const restoreVersionSummary =
+      this.maybeSetAutoSaveVersionSummary(isAutoSave);
     button.click();
     this.$(button).off("xwiki:actions:save.realtime-saver");
-    this.$(document).off("xwiki:actions:beforeSave.realtime-saver");
     restoreVersionSummary?.();
 
     return savePrevented;
@@ -477,14 +469,18 @@ class XWikiFormSaveTarget extends SaveTarget<XWikiFormSaveContext> {
   /**
    * @returns a function restoring the version summary the user had typed, when it was replaced
    */
-  private maybeSetAutoSaveVersionSummary(): (() => void) | undefined {
+  private maybeSetAutoSaveVersionSummary(
+    isAutoSave: boolean,
+  ): (() => void) | undefined {
+    // Skip the form fields inside an element with the xwiki-form-ignore class: they belong to the edited content (e.g.
+    // output by macros) and can have the same name as the version summary field.
     const commentInput = [...this.getForm().elements].find(
       (field): field is HTMLInputElement =>
         field instanceof HTMLInputElement &&
         field.name === "comment" &&
-        !field.matches(":disabled"),
+        !field.closest(".xwiki-form-ignore"),
     );
-    if (commentInput && this.autoSaveVersionSummary) {
+    if (commentInput && isAutoSave && this.autoSaveVersionSummary) {
       // Backup the version summary before setting the auto-save value.
       const versionSummary = commentInput.value;
       commentInput.value = this.autoSaveVersionSummary;

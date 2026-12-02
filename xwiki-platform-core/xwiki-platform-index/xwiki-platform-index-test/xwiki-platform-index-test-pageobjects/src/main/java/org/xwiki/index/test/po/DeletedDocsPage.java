@@ -109,6 +109,9 @@ public class DeletedDocsPage extends ViewPage
      * to be removed from the table.
      *
      * @param docName the full name of the deleted page, as displayed in the "Page" column; its row must be displayed
+     * @since 17.10.16
+     * @since 18.4.9
+     * @since 18.10.1
      * @since 19.0.0RC1
      */
     public void deletePermanently(String docName)

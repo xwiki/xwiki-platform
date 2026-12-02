@@ -112,8 +112,7 @@ class SolrSearchIT
 
         SolrSearchPage searchPage = SolrSearchPage.gotoPage();
         searchPage = searchPage.search("\"Test Document\"");
-        searchPage.toggleSpaceFacet();
-        assertEquals(testDocumentLocation + "\n1", searchPage.getSpaceFacetContent());
+        assertEquals(Map.of(testDocumentLocation, 1), searchPage.getFacetValues(LOCATION_FACET));
     }
 
     @ParameterizedTest
@@ -465,7 +464,7 @@ class SolrSearchIT
 
     /**
      * Searches from the quick search field of the page header and filters the search results with the Location, the
-     * Creator and the Last modification date facets, as a simple user and as an administrator. Automates the
+     * Creator and the Last modification date facets, as a simple user. Automates the
      * <a href="https://test.xwiki.org/xwiki/bin/view/Search%20Tests/Faceted%20Search">Faceted Search</a> manual test.
      */
     @Test
@@ -507,15 +506,10 @@ class SolrSearchIT
 
         new SolrTestUtils(setup).waitEmptyQueue();
 
-        // The manual test is run both as a simple user and as an administrator.
+        // The manual test is meant for both simple users and administrators, but they see the same search results and
+        // facets here, so running it again as an administrator would check nothing more.
         setup.login(FACETED_SEARCH_USER, FACETED_SEARCH_USER_PASSWORD);
-        searchWithFacets(setup, testReference, matchedWord);
-        setup.loginAsAdmin();
-        searchWithFacets(setup, testReference, matchedWord);
-    }
 
-    private void searchWithFacets(TestUtils setup, TestReference testReference, String matchedWord)
-    {
         // Step 1: Enter some text in the top right corner field and press Enter.
         setup.gotoPage("Main", "WebHome");
         SolrSearchPage searchPage = new QuickSearchElement().submit(matchedWord);

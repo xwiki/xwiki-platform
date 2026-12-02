@@ -132,7 +132,10 @@ public class SolrSearchPage extends ViewPage
      *
      * @since 17.10.3
      * @since 18.1.0RC1
+     * @deprecated use {@link #getFacetValues(String)} or {@link #toggleFacetValue(String, String)} with the
+     *     {@code Location} facet, which expand the facet when needed
      */
+    @Deprecated(since = "17.10.16,18.10.1,19.0.0RC1")
     public void toggleSpaceFacet()
     {
         this.spaceFacetDropdownButton.click();
@@ -147,7 +150,9 @@ public class SolrSearchPage extends ViewPage
      *
      * @since 17.10.3
      * @since 18.1.0RC1
+     * @deprecated use {@link #getFacetValues(String)} with the {@code Location} facet
      */
+    @Deprecated(since = "17.10.16,18.10.1,19.0.0RC1")
     public String getSpaceFacetContent()
     {
         return this.spaceFacetDropdownContent.getText();

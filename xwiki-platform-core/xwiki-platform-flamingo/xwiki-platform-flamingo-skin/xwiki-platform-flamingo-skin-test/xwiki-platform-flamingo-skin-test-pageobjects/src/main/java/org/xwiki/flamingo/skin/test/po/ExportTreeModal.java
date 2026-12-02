@@ -112,6 +112,9 @@ public class ExportTreeModal extends BaseModal
     /**
      * @return the parameters the export form submits (the selected pages, the excluded pages and the tree filter), by
      *     name, in the order of the form; to be called after {@link #export()}
+     * @since 17.10.16
+     * @since 18.4.9
+     * @since 18.10.1
      * @since 19.0.0RC1
      */
     public Map<String, List<String>> getFormParameters()

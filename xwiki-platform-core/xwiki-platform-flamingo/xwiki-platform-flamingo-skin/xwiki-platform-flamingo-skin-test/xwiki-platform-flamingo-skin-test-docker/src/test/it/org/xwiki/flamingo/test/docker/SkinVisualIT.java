@@ -175,4 +175,24 @@ class SkinVisualIT
         DocumentTreeElement tree = BreadcrumbTree.open(LONG_TITLE);
         screenshots.assertMatches("breadcrumbTree", tree.getElement());
     }
+
+    /**
+     * Verify the layout of the grid classes {@code full}, {@code half} and {@code third}, alone and combined with
+     * {@code column}: on a large screen the halves and thirds take their share of the width and the columns are
+     * displayed side by side, while on a small screen they all take the full width.
+     */
+    @Test
+    @Order(6)
+    void grid(TestUtils setup, ScreenshotComparator screenshots) throws IOException
+    {
+        ViewPage viewPage = setup.gotoPage(new LocalDocumentReference(SPACE, "Grid"));
+        screenshots.assertMatches("grid", viewPage.getContentContainer());
+
+        setup.setBrowserWindowWidth(700);
+        try {
+            screenshots.assertMatches("gridSmallScreen", viewPage.getContentContainer());
+        } finally {
+            setup.maximizeBrowserWindow();
+        }
+    }
 }

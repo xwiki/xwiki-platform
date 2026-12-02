@@ -27,6 +27,9 @@ import jakarta.inject.Provider;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.localization.LocalizationContext;
 import org.xwiki.model.reference.EntityReferenceProvider;
 import org.xwiki.query.Query;
@@ -34,21 +37,24 @@ import org.xwiki.query.QueryFilter;
 import org.xwiki.query.QueryManager;
 import org.xwiki.rest.internal.ModelFactory;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
+import org.xwiki.test.LogLevel;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 
 import com.xpn.xwiki.XWikiContext;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.xwiki.rest.internal.resources.KeywordSearchScope.CONTENT;
+import static org.xwiki.rest.internal.resources.KeywordSearchScope.OBJECTS;
 
 /**
  * Unit tests for {@link DatabaseKeywordSearchSource}, focusing on the order-field HQL injection guard and the
@@ -59,6 +65,9 @@ import static org.xwiki.rest.internal.resources.KeywordSearchScope.CONTENT;
 @ComponentTest
 class DatabaseKeywordSearchSourceTest
 {
+    @RegisterExtension
+    private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.DEBUG);
+
     @InjectMockComponents
     private DatabaseKeywordSearchSource source;
 
@@ -86,10 +95,6 @@ class DatabaseKeywordSearchSourceTest
     private QueryManager queryManager;
 
     @MockComponent
-    @Named("secure")
-    private QueryManager secureQueryManager;
-
-    @MockComponent
     private Provider<XWikiContext> contextProvider;
 
     private Query query;
@@ -105,15 +110,26 @@ class DatabaseKeywordSearchSourceTest
         this.query = mock(Query.class, RETURNS_SELF);
         when(this.query.execute()).thenReturn(List.of());
         when(this.queryManager.createQuery(any(), any())).thenReturn(this.query);
-        when(this.secureQueryManager.createQuery(any(), any())).thenReturn(this.query);
     }
 
-    private KeywordSearchOptions options(String orderField)
+    private static final URI BASE_URI = URI.create("http://localhost");
+
+    private static final String PAGES_STATEMENT_START =
+        "select distinct doc.fullName, doc.space, doc.name, doc.language%s from XWikiDocument as doc  where ( "
+            + "upper(doc.content) like :keywords ) order by %s";
+
+    private static final String OBJECTS_STATEMENT = "select distinct doc.fullName, doc.space, doc.name, "
+        + "obj.className, obj.number%s from XWikiDocument as doc, BaseObject as obj, StringProperty as sp, "
+        + "LargeStringProperty as lsp where obj.name=doc.fullName and sp.id.id = obj.id and lsp.id.id = obj.id "
+        + "and (upper(sp.value) like :keywords or upper(lsp.value) like :keywords)  and doc.space<>'XWiki' "
+        + "and doc.space<>'Admin' and doc.space<>'Panels' and doc.name<>'WebPreferences' order by %s";
+
+    private KeywordSearchOptions options(String orderField, KeywordSearchScope... scopes)
     {
         return KeywordSearchOptions.builder()
-            .searchScopes(List.of(CONTENT))
+            .searchScopes(List.of(scopes))
             .orderField(orderField)
-            .order("asc")
+            .order("desc")
             .number(10)
             .start(0)
             .withPrettyNames(false)
@@ -122,32 +138,75 @@ class DatabaseKeywordSearchSourceTest
     }
 
     @Test
-    void alphanumericOrderFieldUsesPlainQueryManager() throws Exception
+    void searchPagesOrderedByField() throws Exception
     {
-        this.source.search("hello", options("title"), URI.create("http://localhost"));
+        this.source.search("hello", options("title", CONTENT), BASE_URI);
 
-        verify(this.queryManager).createQuery(any(), eq(Query.HQL));
-        verify(this.secureQueryManager, never()).createQuery(any(), any());
+        verify(this.queryManager).createQuery(String.format(PAGES_STATEMENT_START, ", doc.title", "doc.title desc"),
+            Query.HQL);
     }
 
     @Test
-    void nonAlphanumericOrderFieldUsesSecureQueryManager() throws Exception
+    void searchPagesOrderedByFieldOfBaseQuery() throws Exception
     {
-        // A non-alphanumeric order field (here containing a dot) must be routed through the secure query manager,
-        // which validates the HQL -- this is the injection defense.
-        this.source.search("hello", options("doc.creationDate"), URI.create("http://localhost"));
+        this.source.search("hello", options("name", CONTENT), BASE_URI);
 
-        verify(this.secureQueryManager).createQuery(any(), eq(Query.HQL));
-        verify(this.queryManager, never()).createQuery(any(), any());
+        verify(this.queryManager).createQuery(String.format(PAGES_STATEMENT_START, "", "doc.name desc"), Query.HQL);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "", " ", "doc.title", "title desc", "title, doc.name", "title ASC, doc.fullName DESC",
+        "upper(title)", "title'", "titl\u00e9", "1title",
+        "fullName from XWikiDocument as doc join StringProperty as p on upper(p.value) like :keywords "
+            + "and doc.fullName <> ' order by doc.fullName" })
+    void searchPagesWithUnsupportedOrderField(String orderField) throws Exception
+    {
+        this.source.search("hello", options(orderField, CONTENT), BASE_URI);
+
+        verify(this.queryManager).createQuery(String.format(PAGES_STATEMENT_START, "", "doc.fullName asc"),
+            Query.HQL);
+        assertIgnoredOrderFieldLogged(orderField);
+    }
+
+    @Test
+    void searchObjectsOrderedByField() throws Exception
+    {
+        this.source.search("hello", options("title", OBJECTS), BASE_URI);
+
+        verify(this.queryManager).createQuery(String.format(OBJECTS_STATEMENT, ", doc.title", "doc.title desc"),
+            Query.XWQL);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "", "doc.title", "title'",
+        "fullName from XWikiDocument as doc where doc.fullName <> ' order by doc.fullName" })
+    void searchObjectsWithUnsupportedOrderField(String orderField) throws Exception
+    {
+        this.source.search("hello", options(orderField, OBJECTS), BASE_URI);
+
+        verify(this.queryManager).createQuery(String.format(OBJECTS_STATEMENT, "", "doc.fullName asc"),
+            Query.XWQL);
+        assertIgnoredOrderFieldLogged(orderField);
+    }
+
+    private void assertIgnoredOrderFieldLogged(String orderField)
+    {
+        if (orderField.isBlank()) {
+            // No order field requested: nothing to ignore.
+            assertEquals(0, this.logCapture.size());
+        } else {
+            assertEquals(1, this.logCapture.size());
+            assertEquals(String.format("Ignoring the unsupported order field [%s]: it's not a document field name.",
+                orderField), this.logCapture.getMessage(0));
+        }
     }
 
     @Test
     void nullKeywordsReturnsNoResultsAndRunsNoQuery() throws Exception
     {
-        List<?> results = this.source.search(null, options("title"), URI.create("http://localhost"));
+        List<?> results = this.source.search(null, options("title", CONTENT, OBJECTS), BASE_URI);
 
         assertTrue(results.isEmpty());
         verify(this.queryManager, never()).createQuery(any(), any());
-        verify(this.secureQueryManager, never()).createQuery(any(), any());
     }
 }

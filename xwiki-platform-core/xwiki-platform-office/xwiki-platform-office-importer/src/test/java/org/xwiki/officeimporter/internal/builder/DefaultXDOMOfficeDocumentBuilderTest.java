@@ -27,8 +27,8 @@ import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.inject.Named;
-import javax.inject.Provider;
+import jakarta.inject.Named;
+import jakarta.inject.Provider;
 
 import org.apache.commons.io.IOUtils;
 import org.htmlcleaner.HtmlCleaner;
@@ -36,6 +36,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.AdditionalAnswers;
 import org.xwiki.component.manager.ComponentManager;
+import org.xwiki.component.util.DefaultParameterizedType;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.officeimporter.builder.XDOMOfficeDocumentBuilder;
 import org.xwiki.officeimporter.converter.OfficeConverter;
@@ -85,8 +86,6 @@ class DefaultXDOMOfficeDocumentBuilderTest extends AbstractOfficeImporterTest
     @Named("openoffice")
     private HtmlCleaner htmlCleaner;
 
-    @MockComponent
-    @Named("context")
     private Provider<ComponentManager> contextComponentManagerProvider;
 
     /**
@@ -97,8 +96,15 @@ class DefaultXDOMOfficeDocumentBuilderTest extends AbstractOfficeImporterTest
     @BeforeEach
     void setUp() throws Exception
     {
-        this.xdomOfficeDocumentBuilder = this.componentManager.getInstance(XDOMOfficeDocumentBuilder.class);
+        // @AllComponents already registers the real ContextComponentManagerProvider under this role, so override it
+        // here rather than declaring a second component for it with @MockComponent.
+        this.contextComponentManagerProvider = this.componentManager
+            .registerMockComponent(new DefaultParameterizedType(null, Provider.class, ComponentManager.class),
+                "context");
         when(this.contextComponentManagerProvider.get()).thenReturn(this.componentManager);
+
+        // After the override, so that the builder is injected with the mock.
+        this.xdomOfficeDocumentBuilder = this.componentManager.getInstance(XDOMOfficeDocumentBuilder.class);
     }
 
     /**

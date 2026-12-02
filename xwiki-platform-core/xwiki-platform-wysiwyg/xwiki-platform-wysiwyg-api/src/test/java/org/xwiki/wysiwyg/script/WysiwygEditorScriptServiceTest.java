@@ -19,6 +19,7 @@
  */
 package org.xwiki.wysiwyg.script;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
@@ -28,9 +29,16 @@ import javax.inject.Named;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.xwiki.component.util.DefaultParameterizedType;
+import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.ObjectPropertyReference;
 import org.xwiki.model.reference.ObjectReference;
+import org.xwiki.platform.security.requiredrights.RequiredRight;
+import org.xwiki.platform.security.requiredrights.RequiredRightAnalysisResult;
+import org.xwiki.platform.security.requiredrights.RequiredRightAnalyzer;
+import org.xwiki.platform.security.requiredrights.RequiredRightsException;
+import org.xwiki.rendering.block.MacroBlock;
 import org.xwiki.rendering.macro.Macro;
 import org.xwiki.rendering.macro.MacroId;
 import org.xwiki.rendering.macro.MacroIdFactory;
@@ -41,6 +49,7 @@ import org.xwiki.rendering.parser.ParseException;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.security.authorization.AccessDeniedException;
 import org.xwiki.security.authorization.AuthorExecutor;
+import org.xwiki.security.authorization.AuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.test.LogLevel;
 import org.xwiki.test.junit5.LogCaptureExtension;
@@ -67,9 +76,12 @@ import com.xpn.xwiki.web.XWikiRequest;
 import com.xpn.xwiki.web.XWikiServletRequestStub;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -96,6 +108,8 @@ class WysiwygEditorScriptServiceTest
 
     private static final DocumentReference DOCUMENT_REFERENCE = new DocumentReference("xwiki", "Sandbox", "MyPage");
 
+    private static final MacroId GROOVY_MACRO_ID = new MacroId("groovy");
+
     private static final DocumentReference CLASS_REFERENCE = new DocumentReference("xwiki", "Sandbox", "MyClass");
 
     @InjectMockComponents
@@ -112,6 +126,9 @@ class WysiwygEditorScriptServiceTest
 
     @MockComponent
     private MacroDescriptorUIFactory macroDescriptorUIFactory;
+
+    @MockComponent
+    private RequiredRightAnalyzer<MacroBlock> macroBlockRequiredRightAnalyzer;
 
     @MockComponent
     @Named("document")
@@ -165,6 +182,79 @@ class WysiwygEditorScriptServiceTest
         MacroDescriptorUI macroDescriptorUI = mock();
         when(this.macroDescriptorUIFactory.buildMacroDescriptorUI(macroDescriptor)).thenReturn(macroDescriptorUI);
         assertEquals(macroDescriptorUI, this.editorScriptService.getMacroDescriptorUI(macroIdString));
+    }
+
+    @Test
+    void canInsertMacroWithoutDocument()
+    {
+        assertTrue(this.editorScriptService.canInsertMacro(GROOVY_MACRO_ID, null));
+        assertTrue(this.editorScriptService.canInsertMacro(null, DOCUMENT_REFERENCE));
+        verifyNoInteractions(this.macroBlockRequiredRightAnalyzer);
+    }
+
+    @Test
+    void canInsertMacro() throws Exception
+    {
+        DocumentReference userReference = new DocumentReference("xwiki", "XWiki", "Alice");
+        this.oldcore.getXWikiContext().setUserReference(userReference);
+        AuthorizationManager authorizationManager = this.oldcore.getMockAuthorizationManager();
+
+        // Programming right is checked on the farm, so without an entity reference.
+        mockMacroAnalysis(RequiredRight.PROGRAM);
+        assertFalse(this.editorScriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
+        when(authorizationManager.hasAccess(Right.PROGRAM, userReference, null)).thenReturn(true);
+        assertTrue(this.editorScriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
+
+        // Script right is checked on the edited document.
+        mockMacroAnalysis(RequiredRight.SCRIPT);
+        assertFalse(this.editorScriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
+        when(authorizationManager.hasAccess(Right.SCRIPT, userReference, DOCUMENT_REFERENCE)).thenReturn(true);
+        assertTrue(this.editorScriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
+    }
+
+    @Test
+    void canInsertMacroIgnoresManualReviewRights() throws Exception
+    {
+        mockMacroAnalysis(RequiredRight.MAYBE_PROGRAM);
+        assertTrue(this.editorScriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
+    }
+
+    @Test
+    void canInsertMacroIgnoresEnforcedRequiredRights() throws Exception
+    {
+        DocumentReference userReference = new DocumentReference("xwiki", "XWiki", "Alice");
+        this.oldcore.getXWikiContext().setUserReference(userReference);
+        mockMacroAnalysis(RequiredRight.SCRIPT);
+        when(this.oldcore.getMockAuthorizationManager().hasAccess(Right.SCRIPT, userReference, DOCUMENT_REFERENCE))
+            .thenReturn(true);
+        // The edited document enforces required rights that don't include script right. The macro is still listed, so
+        // that the user can insert it and then add script right to the required rights of the document.
+        when(this.oldcore.getMockDocumentAuthorizationManager().hasAccess(Right.SCRIPT, EntityType.DOCUMENT,
+            userReference, DOCUMENT_REFERENCE)).thenReturn(false);
+
+        assertTrue(this.editorScriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
+    }
+
+    @Test
+    void canInsertMacroWhenRequiredRightsAreUnknown() throws Exception
+    {
+        when(this.macroBlockRequiredRightAnalyzer.analyze(any()))
+            .thenThrow(new RequiredRightsException("Analysis failed", null));
+        assertTrue(this.editorScriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
+
+        this.oldcore.getMocker().unregisterComponent(
+            new DefaultParameterizedType(null, RequiredRightAnalyzer.class, MacroBlock.class), "default");
+        assertTrue(this.editorScriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
+    }
+
+    private void mockMacroAnalysis(RequiredRight requiredRight) throws RequiredRightsException
+    {
+        RequiredRightAnalysisResult result = mock();
+        when(result.getRequiredRights()).thenReturn(List.of(requiredRight));
+        // The analyzed macro call has no parameters and an empty content.
+        when(this.macroBlockRequiredRightAnalyzer.analyze(argThat(macroBlock -> macroBlock != null
+            && GROOVY_MACRO_ID.getId().equals(macroBlock.getId()) && macroBlock.getParameters().isEmpty()
+            && "".equals(macroBlock.getContent())))).thenReturn(List.of(result));
     }
 
     @Test

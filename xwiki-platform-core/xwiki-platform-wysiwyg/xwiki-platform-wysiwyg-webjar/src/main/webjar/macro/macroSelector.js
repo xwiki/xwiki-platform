@@ -304,13 +304,16 @@ define('xwiki-wysiwyg-macro-selector', [
           return $(this).attr('data-macroId') === macroId;
         }).click();
       },
-      update: function(syntaxId, force) {
+      update: function(syntaxId, force, sourceDocumentReference) {
         syntaxId = syntaxId || macroSelector.attr('data-syntaxId');
+        sourceDocumentReference = sourceDocumentReference || macroSelector.data('sourceDocumentReference');
         var requestNumber = (macroSelector.prop('requestNumber') || 0) + 1;
         macroSelector.empty().addClass('loading')
           .attr('data-syntaxId', syntaxId)
+          .data('sourceDocumentReference', sourceDocumentReference)
           .prop('requestNumber', requestNumber);
-        macroService.getMacros(syntaxId, force).done(maybeDisplayMacros.bind(macroSelector, requestNumber))
+        macroService.getMacros(syntaxId, force, sourceDocumentReference)
+          .done(maybeDisplayMacros.bind(macroSelector, requestNumber))
           .fail(maybeShowError.bind(macroSelector, requestNumber));
       }
     };
@@ -353,11 +356,12 @@ define('xwiki-wysiwyg-macro-selector', [
             selectButton.prop('disabled', buttonDisabled);
           }).on('xwiki:macro:selected', function(event, macroIds) {
             selectButton.click();
-          }).attr('data-syntaxId', input.syntaxId);
+          }).attr('data-syntaxId', input.syntaxId)
+            .data('sourceDocumentReference', input.sourceDocumentReference);
           macroSelectorAPI = macroSelector.xwikiMacroSelector();
         } else {
           // Always update the list of macros since macros might have been installed or uninstalled in the meantime
-          macroSelectorAPI.update(input.syntaxId, true);
+          macroSelectorAPI.update(input.syntaxId, true, input.sourceDocumentReference);
         }
       });
       selectButton.on('click', function() {

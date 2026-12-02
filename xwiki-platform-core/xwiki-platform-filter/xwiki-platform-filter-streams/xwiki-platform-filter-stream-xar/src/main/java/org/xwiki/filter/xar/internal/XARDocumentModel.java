@@ -98,5 +98,5 @@ public class XARDocumentModel extends XarDocumentModel
             new EventParameter(XWikiWikiDocumentFilter.PARAMETER_TITLE));
         DOCUMENTREVISION_PARAMETERS.put(ELEMENT_VALIDATIONSCRIPT,
             new EventParameter(XWikiWikiDocumentFilter.PARAMETER_VALIDATIONSCRIPT));
-    };
+    }
 }

@@ -59,7 +59,7 @@ public class CustomNotificationFilterModal extends BaseModal
          * For notification sent by mail.
          */
         EMAIL
-    };
+    }
 
     /**
      * Default constructor.

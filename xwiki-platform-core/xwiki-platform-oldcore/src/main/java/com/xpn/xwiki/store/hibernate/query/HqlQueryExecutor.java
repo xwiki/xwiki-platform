@@ -365,7 +365,11 @@ public class HqlQueryExecutor extends AbstractQueryExecutor implements Initializ
             // the execution.
             boolean isNative = hQuery instanceof NativeQuery;
             String language = isNative ? "sql" : Query.HQL;
-            final String statement = hQuery.getQueryString();
+            NamedNativeQueryDefinition<?> definition = isNative
+                ? this.hibernate.getConfigurationMetadata().getNamedNativeQueryMapping(query.getStatement()) : null;
+            // The query string of a native query has its named parameters replaced by JDBC ones ("?"), so the filters
+            // (which can add named parameters) are applied to the SQL of the named query definition.
+            final String statement = isNative ? definition.getSqlQueryString() : hQuery.getQueryString();
 
             // Run filters
             filteredQuery = filterQuery(new WrappingQuery(filteredQuery)
@@ -379,8 +383,6 @@ public class HqlQueryExecutor extends AbstractQueryExecutor implements Initializ
 
             if (isNative) {
                 // Copy the information about the return column types, if possible.
-                NamedNativeQueryDefinition<?> definition =
-                    this.hibernate.getConfigurationMetadata().getNamedNativeQueryMapping(query.getStatement());
                 if (!StringUtils.isEmpty(definition.getResultSetMappingName())) {
                     hQuery = untyped(session.createNativeQuery(filteredQuery.getStatement(),
                         definition.getResultSetMappingName(), Object.class));

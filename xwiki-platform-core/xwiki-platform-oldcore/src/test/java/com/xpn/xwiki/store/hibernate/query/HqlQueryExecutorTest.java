@@ -312,18 +312,20 @@ class HqlQueryExecutorTest
         Session session = mock(Session.class);
         NativeQuery sqlQuery = mock(NativeQuery.class);
         when(session.createNamedQuery(query.getStatement(), Object.class)).thenReturn(sqlQuery);
-        when(sqlQuery.getQueryString()).thenReturn("foo");
+        // The query string of a native query has its named parameters replaced by JDBC ones
+        when(sqlQuery.getQueryString()).thenReturn("select foo from bar where name = ?");
 
-        // Add a Query Filter to verify it's called and can change the statement
+        // Add a Query Filter to verify it's called with the SQL of the named query and can change the statement
         QueryFilter filter = mock(QueryFilter.class);
         query.addFilter(filter);
-        when(filter.filterStatement("foo", "sql")).thenReturn("bar");
+        when(filter.filterStatement("select foo from bar where name = :name", "sql")).thenReturn("bar");
         when(filter.filterQuery(any(Query.class))).then(returnsFirstArg());
 
         NativeQuery finalQuery = mock(NativeQuery.class);
         when(session.createNativeQuery("bar", "someResultSet", Object.class)).thenReturn(finalQuery);
 
         NamedNativeQueryDefinition<?> definition = mock(NamedNativeQueryDefinition.class);
+        when(definition.getSqlQueryString()).thenReturn("select foo from bar where name = :name");
         when(definition.getResultSetMappingName()).thenReturn("someResultSet");
         when(definition.getRegistrationName()).thenReturn(query.getStatement());
 

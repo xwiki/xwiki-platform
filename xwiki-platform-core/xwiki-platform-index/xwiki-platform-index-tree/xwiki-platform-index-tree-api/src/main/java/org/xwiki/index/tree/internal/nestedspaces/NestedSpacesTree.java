@@ -21,6 +21,7 @@ package org.xwiki.index.tree.internal.nestedspaces;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 
 import org.xwiki.component.annotation.Component;
 import org.xwiki.component.annotation.InstantiationStrategy;
@@ -44,23 +45,25 @@ public class NestedSpacesTree extends NestedPagesTree
 {
     @Inject
     @Named("wiki/nestedSpaces")
-    private TreeNode wikiNode;
+    private TreeNode nestedSpacesWikiNode;
 
     @Inject
     @Named("space")
-    private TreeNode spaceNode;
+    private Provider<TreeNode> spaceNodeProvider;
 
     @Inject
     @Named("document/nestedSpaces")
-    private TreeNode documentNode;
+    private Provider<TreeNode> nestedSpacesDocumentNodeProvider;
 
     @Override
     public void initialize() throws InitializationException
     {
-        super.initialize();
+        this.treeNodeByNodeType.put("wiki", this.nestedSpacesWikiNode);
+        // Subclasses replace these nodes before calling this method: look them up only when they didn't, as they are
+        // created for each tree.
+        this.treeNodeByNodeType.computeIfAbsent("space", type -> this.spaceNodeProvider.get());
+        this.treeNodeByNodeType.computeIfAbsent("document", type -> this.nestedSpacesDocumentNodeProvider.get());
 
-        this.treeNodeByNodeType.put("wiki", this.wikiNode);
-        this.treeNodeByNodeType.put("space", this.spaceNode);
-        this.treeNodeByNodeType.put("document", this.documentNode);
+        super.initialize();
     }
 }

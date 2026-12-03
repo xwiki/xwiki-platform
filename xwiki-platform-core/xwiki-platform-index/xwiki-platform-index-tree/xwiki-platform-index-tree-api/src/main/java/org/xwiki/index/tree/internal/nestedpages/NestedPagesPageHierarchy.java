@@ -117,10 +117,10 @@ public class NestedPagesPageHierarchy implements PageHierarchy
             }
             if (StringUtils.isNotEmpty(this.text)) {
                 if (this.parentReference.getType() == EntityType.WIKI) {
-                    statement += " AND LOWER(space.name) LIKE :text";
+                    statement += " AND (LOWER(space.name) LIKE :text OR LOWER(doc.title) LIKE :text)";
                 } else {
                     statement += " AND ((doc.name <> 'WebHome' AND LOWER(doc.name) LIKE :text) OR"
-                        + " (doc.name = 'WebHome' AND LOWER(space.name) LIKE :text))";
+                        + " (doc.name = 'WebHome' AND LOWER(space.name) LIKE :text) OR LOWER(doc.title) LIKE :text)";
                 }
             }
             if (ordered) {

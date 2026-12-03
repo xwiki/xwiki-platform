@@ -77,11 +77,11 @@ public class DatabaseContainerExecutor extends AbstractContainerExecutor
     private static final String DBPASSWORD = DBUSERNAME;
 
     /**
-     * The SQL executed as {@code SYS} once the Oracle container is started, to make the database usable by XWiki:
+     * The SQL executed as {@code SYS} once the Oracle container is started, to make the database usable by XWiki.
      * <ul>
-     * <li>give enough open cursors to avoid {@code ORA-01000: maximum open cursors exceeded} errors</li>
-     * <li>allow the XWiki user to create and drop users, since XWiki stores each subwiki in its own Oracle user
-     * (schema)</li>
+     * <li>Give enough open cursors to avoid {@code ORA-01000: maximum open cursors exceeded} errors.</li>
+     * <li>Allow the XWiki user to create and drop users, since XWiki stores each subwiki in its own Oracle user
+     * (schema).</li>
      * </ul>
      */
     private static final String ORACLE_SETUP_SQL = String.join("\n",

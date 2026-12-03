@@ -42,8 +42,11 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 
 import com.xpn.xwiki.internal.store.hibernate.HibernateConfiguration;
 import com.xpn.xwiki.internal.store.hibernate.HibernateStore;
+import com.xpn.xwiki.internal.store.hibernate.OracleTemporaryTableInsertStrategy;
+import com.xpn.xwiki.internal.store.hibernate.OracleTemporaryTableMutationStrategy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -152,5 +155,27 @@ class HibernateStoreTest
         // Byte[] and Character[] properties (wrapper-binary and wrapper-characters types) are stored like byte[] and
         // char[]
         assertEquals("LEGACY", this.store.getConfiguration().getProperty("hibernate.type.wrapper_array_handling"));
+    }
+
+    @Test
+    void initializeUsesTheOracleTemporaryTableStrategiesOnOracle() throws Exception
+    {
+        when(this.environment.getResource("/WEB-INF/hibernate.cfg.xml"))
+            .thenReturn(getClass().getResource("/hibernate-oracle.cfg.xml"));
+        this.store.initialize();
+
+        // The temporary tables must be found from the schema of any wiki
+        assertEquals(OracleTemporaryTableMutationStrategy.class.getName(),
+            this.store.getConfiguration().getProperty("hibernate.query.mutation_strategy"));
+        assertEquals(OracleTemporaryTableInsertStrategy.class.getName(),
+            this.store.getConfiguration().getProperty("hibernate.query.insert_strategy"));
+    }
+
+    @Test
+    void initializeKeepsTheDefaultMutationStrategiesOnOtherDatabases()
+    {
+        // The test configuration uses HSQLDB, whose default strategies create their temporary tables when needed
+        assertNull(this.store.getConfiguration().getProperty("hibernate.query.mutation_strategy"));
+        assertNull(this.store.getConfiguration().getProperty("hibernate.query.insert_strategy"));
     }
 }

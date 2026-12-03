@@ -65,6 +65,7 @@ import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.cfg.Configuration;
 import org.hibernate.cfg.MappingSettings;
+import org.hibernate.cfg.QuerySettings;
 import org.hibernate.dialect.Dialect;
 import org.hibernate.engine.jdbc.Size;
 import org.hibernate.engine.jdbc.connections.spi.JdbcConnectionAccess;
@@ -155,6 +156,19 @@ public class HibernateStore implements Disposable, Initializable
      * rejects these mappings.
      */
     private static final String DEFAULT_WRAPPER_ARRAY_HANDLING = WrapperArrayHandling.LEGACY.name();
+
+    /**
+     * The strategy used on Oracle to execute the HQL update and delete statements targeting an entity stored in several
+     * tables when the Hibernate configuration doesn't set one. Hibernate's default strategy refers to its temporary
+     * tables with an unqualified name, which doesn't resolve in the schema of a wiki other than the main one.
+     */
+    private static final String ORACLE_MUTATION_STRATEGY = OracleTemporaryTableMutationStrategy.class.getName();
+
+    /**
+     * The strategy used on Oracle to execute the HQL insert statements targeting an entity stored in several tables
+     * when the Hibernate configuration doesn't set one, for the same reason as {@link #ORACLE_MUTATION_STRATEGY}.
+     */
+    private static final String ORACLE_INSERT_STRATEGY = OracleTemporaryTableInsertStrategy.class.getName();
 
     @Inject
     private Logger logger;
@@ -394,9 +408,10 @@ public class HibernateStore implements Disposable, Initializable
     }
 
     /**
-     * Set the strategy used to name the sequences of the identifier generators to {@link #DEFAULT_ID_NAMING_STRATEGY}
-     * and the handling of the wrapper arrays to {@link #DEFAULT_WRAPPER_ARRAY_HANDLING}, unless the configuration
-     * already sets them.
+     * Set the strategy used to name the sequences of the identifier generators to {@link #DEFAULT_ID_NAMING_STRATEGY},
+     * the handling of the wrapper arrays to {@link #DEFAULT_WRAPPER_ARRAY_HANDLING} and, on Oracle, the strategies used
+     * to execute the statements targeting several tables to {@link #ORACLE_MUTATION_STRATEGY} and
+     * {@link #ORACLE_INSERT_STRATEGY}, unless the configuration already sets them.
      *
      * @param settings the Hibernate settings to complete
      */
@@ -404,6 +419,14 @@ public class HibernateStore implements Disposable, Initializable
     {
         setDefaultSetting(settings, MappingSettings.ID_DB_STRUCTURE_NAMING_STRATEGY, DEFAULT_ID_NAMING_STRATEGY);
         setDefaultSetting(settings, MappingSettings.WRAPPER_ARRAY_HANDLING, DEFAULT_WRAPPER_ARRAY_HANDLING);
+
+        String connectionURL = HibernateConnectionSetting.URL.getValue(settings);
+        if (StringUtils.startsWith(connectionURL, "jdbc:")
+            && DatabaseProduct.toProduct(extractJDBCConnectionURLScheme(connectionURL)) == DatabaseProduct.ORACLE)
+        {
+            setDefaultSetting(settings, QuerySettings.QUERY_MULTI_TABLE_MUTATION_STRATEGY, ORACLE_MUTATION_STRATEGY);
+            setDefaultSetting(settings, QuerySettings.QUERY_MULTI_TABLE_INSERT_STRATEGY, ORACLE_INSERT_STRATEGY);
+        }
     }
 
     private void setDefaultSetting(Map<? super String, Object> settings, String name, String defaultValue)

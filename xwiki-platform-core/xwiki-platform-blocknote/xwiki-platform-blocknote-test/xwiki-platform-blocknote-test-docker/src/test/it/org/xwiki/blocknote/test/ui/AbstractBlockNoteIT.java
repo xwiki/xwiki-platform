@@ -21,6 +21,8 @@ package org.xwiki.blocknote.test.ui;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.xwiki.blocknote.test.po.BlockNoteInplaceEditPage;
+import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.test.docker.junit5.MultiUserTestUtils;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
@@ -123,5 +125,15 @@ abstract class AbstractBlockNoteIT
     protected void loginAsAlice(TestUtils setup)
     {
         setup.createUserAndLogin("Alice", "pass", "editor", "Wysiwyg");
+    }
+
+    /**
+     * Edit an empty page in place, deleting whatever a previous test left there.
+     */
+    protected BlockNoteInplaceEditPage editFreshPageInplace(TestUtils setup, DocumentReference page)
+    {
+        setup.deletePage(page);
+        setup.createPage(page, "", "");
+        return new BlockNoteInplaceEditPage().editInplace();
     }
 }

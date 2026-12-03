@@ -128,7 +128,7 @@ interface EditorFeatures {
    *
    * @since 19.0.0RC1
    */
-  mentions?: object | false;
+  mentions?: false;
 
   /**
    * The content pasted (or dropped) in the editor is filtered when this is missing: the metadata entries it holds are

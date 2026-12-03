@@ -41,7 +41,7 @@
       'order by lower(doc.name), doc.name')
   #end
   #set ($wikiReferences = [])
-  #resolveSuggestedWikis($wikiReferences)
+  #resolveWikisToQuery($wikiReferences)
   #getAndValidateQueryLimitFromRequest('limit', 10, $limit)
   #set ($results = [])
   #set ($wikisWithResults = 0)
@@ -82,7 +82,7 @@
  * @param $wikiReferences - List - the references of the wikis to query are added to this list, in the order in which
  *                          they fill the suggestions
  *#
-#macro (resolveSuggestedWikis $wikiReferences)
+#macro (resolveWikisToQuery $wikiReferences)
   #set ($mainWikiReference = $services.model.createWikiReference($xcontext.mainWikiName))
   #set ($currentWikiReference = $doc.documentReference.wikiReference)
   #if ($request.wiki == 'global')

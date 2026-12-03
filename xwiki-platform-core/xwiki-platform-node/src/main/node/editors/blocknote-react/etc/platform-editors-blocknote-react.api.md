@@ -124,7 +124,7 @@ export interface EditorFeatures {
     images?: false;
     links?: object | false;
     macros?: MacroFeatureOptions | false;
-    mentions?: object | false;
+    mentions?: false;
     pasteFilter?: false;
     textStyles?: false;
     xwikiRendering?: false;

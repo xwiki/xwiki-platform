@@ -100,7 +100,7 @@ class MentionIT extends AbstractBlockNoteIT
     @Order(1)
     void insertMention(TestUtils setup, TestReference testReference)
     {
-        BlockNoteInplaceEditPage page = editFreshPage(setup, testReference);
+        BlockNoteInplaceEditPage page = editFreshPageInplace(setup, testReference);
         SlashMenu mentionMenu = startMention(page);
         mentionMenu.waitForItemTitles(List.of(GLOBAL_USER));
 
@@ -143,7 +143,7 @@ class MentionIT extends AbstractBlockNoteIT
     @Order(4)
     void keepTypingAfterMention(TestUtils setup, TestReference testReference)
     {
-        BlockNoteInplaceEditPage page = editFreshPage(setup, testReference);
+        BlockNoteInplaceEditPage page = editFreshPageInplace(setup, testReference);
         submitMention(page, startMention(page), GLOBAL_USER);
 
         // A mention in the middle of a sentence has to read like one, so the caret is left after the space the
@@ -159,7 +159,7 @@ class MentionIT extends AbstractBlockNoteIT
     @Order(5)
     void mentionBeforeAnExistingSpace(TestUtils setup, TestReference testReference)
     {
-        BlockNoteInplaceEditPage page = editFreshPage(setup, testReference);
+        BlockNoteInplaceEditPage page = editFreshPageInplace(setup, testReference);
         BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea().click();
         // Put the caret before a space the sentence already has, which is the case the mention doesn't add one in.
         textArea.sendKeys(TEXT_BEFORE + " ");
@@ -176,7 +176,7 @@ class MentionIT extends AbstractBlockNoteIT
     @Order(6)
     void keepLoneMentionInline(TestUtils setup, TestReference testReference)
     {
-        BlockNoteInplaceEditPage page = editFreshPage(setup, testReference);
+        BlockNoteInplaceEditPage page = editFreshPageInplace(setup, testReference);
         // A mention alone in its paragraph is the case the trailing space is there for.
         submitMention(page, startMention(page, ""), GLOBAL_USER);
         page.save();
@@ -202,7 +202,7 @@ class MentionIT extends AbstractBlockNoteIT
     @Order(7)
     void insertMentionFromSlashMenu(TestUtils setup, TestReference testReference)
     {
-        BlockNoteInplaceEditPage page = editFreshPage(setup, testReference);
+        BlockNoteInplaceEditPage page = editFreshPageInplace(setup, testReference);
         BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea().click();
         textArea.sendKeys(TEXT_BEFORE);
         // Same reason as in startMention(): the trigger has to reach the editor as a text input of its own.
@@ -223,16 +223,6 @@ class MentionIT extends AbstractBlockNoteIT
     }
 
     /**
-     * Edit a fresh page of the main wiki, in place.
-     */
-    private BlockNoteInplaceEditPage editFreshPage(TestUtils setup, TestReference testReference)
-    {
-        setup.deletePage(testReference);
-        setup.createPage(testReference, "", "");
-        return new BlockNoteInplaceEditPage().editInplace();
-    }
-
-    /**
      * Set the user scope of the subwiki, then edit a fresh page of that subwiki as the global user.
      */
     private BlockNoteInplaceEditPage editSubWikiPage(TestUtils setup, SubWikiTestUtils subWikiSetup,
@@ -242,10 +232,7 @@ class MentionIT extends AbstractBlockNoteIT
         subWikiSetup.setUserScope(SUBWIKI, userScope);
         backToMainWiki(setup);
 
-        DocumentReference page = new DocumentReference(testReference, new WikiReference(SUBWIKI));
-        setup.deletePage(page);
-        setup.createPage(page, "", "");
-        return new BlockNoteInplaceEditPage().editInplace();
+        return editFreshPageInplace(setup, new DocumentReference(testReference, new WikiReference(SUBWIKI)));
     }
 
     /**

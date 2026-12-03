@@ -24,6 +24,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
+import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
@@ -84,6 +85,7 @@ public abstract class AbstractSxAction extends XWikiAction
 
     private DebugConfiguration debugConfiguration;
 
+    @Inject
     private SkinExtensionMinifier minifier;
 
     /**
@@ -148,7 +150,7 @@ public abstract class AbstractSxAction extends XWikiAction
      * @deprecated {@link #renderExtension(SxSource, Extension, XWikiContext)} calls
      *             {@link #compress(String, Extension, XWikiContext)} instead, which caches the minified code
      */
-    @Deprecated(since = "19.0.0RC1")
+    @Deprecated(since = "18.10.1,19.0.0RC1")
     protected String compress(String source, SxCompressor compressor, XWikiContext context)
     {
         return compressor.compress(source);
@@ -193,12 +195,13 @@ public abstract class AbstractSxAction extends XWikiAction
         return null;
     }
 
-    private SkinExtensionMinifier getMinifier()
+    /**
+     * @return the component that minifies and caches the skin extension code
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    protected SkinExtensionMinifier getMinifier()
     {
-        if (this.minifier == null) {
-            this.minifier = Utils.getComponent(SkinExtensionMinifier.class);
-        }
-
         return this.minifier;
     }
 

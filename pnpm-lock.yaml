@@ -347,7 +347,6 @@ overrides:
   chainpad>nthen: '-'
   chainpad>xmhell: '-'
   eslint-plugin-tsdoc>@typescript-eslint/utils: 8.74.0
-  npm-package-json-lint>minimatch: 11.0.8
 
 importers:
 
@@ -7525,6 +7524,10 @@ packages:
     resolution: {integrity: sha512-nFQuYSTVrGvysVBps5Ih+0BdnYFN/Cj3C816r6+p7yK+FHrVLGE4O4N9AFwykrlNlvM2HYt+Rad1Uiro6h88Ig==}
     engines: {node: 20 || >=22}
 
+  minimatch@11.0.9:
+    resolution: {integrity: sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==}
+    engines: {node: 20 || >=22}
+
   minimatch@3.1.5:
     resolution: {integrity: sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==}
 
@@ -12032,6 +12035,11 @@ snapshots:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.12
 
+  minimatch@11.0.9:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.0
+      brace-expansion: 5.0.12
+
   minimatch@3.1.5:
     dependencies:
       brace-expansion: 1.1.21
@@ -12104,7 +12112,7 @@ snapshots:
       ignore: 7.0.16
       jsonc-parser: 3.3.1
       meow: 9.0.0
-      minimatch: 11.0.8
+      minimatch: 11.0.9
       semver: 7.8.6
       strip-json-comments: 3.1.1
       type-fest: 6.0.3

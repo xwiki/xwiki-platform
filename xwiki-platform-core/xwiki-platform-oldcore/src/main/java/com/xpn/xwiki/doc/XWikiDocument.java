@@ -3055,6 +3055,10 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * Retrieve and returns all objects corresponding to the class reference corresponding to the resolution of the
      * given entity reference, or an empty list if there's none. Be aware that some elements of this list might be null
      * since all objects are in the list at their real index.
+     * <p>
+     * The class reference can be either a {@link EntityType#DOCUMENT} or a {@link EntityType#PAGE} reference; as for
+     * any page reference, a page class reference targets the nested document, unless only the terminal document
+     * exists, and its missing parts are taken from this document's reference.
      *
      * @param reference the reference that is resolved to an xclass for retrieving the corresponding xobjects
      * @return a list of xobjects and null elements (for deleted xobjects) corresponding to the given xclass or an empty
@@ -3114,7 +3118,8 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * unless only the terminal document exists</li>
      * <li>an object reference ({@link EntityType#OBJECT} or {@link EntityType#PAGE_OBJECT})</li>
      * </ul>
-     * The document part of an object reference is ignored: the object is always searched in this document.
+     * Missing parts of a class reference are taken from this document's reference. The document part of an object
+     * reference is ignored: the object is always searched in this document.
      *
      * @param reference the reference of the object or of its class
      * @return the object, or {@code null} if it can't be found or the type of the reference is not supported

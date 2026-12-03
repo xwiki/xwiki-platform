@@ -49,6 +49,7 @@ define('xwiki-wysiwyg-macro-selector', [
         'data-extensionId="" data-extensionVersion="" data-extensionInstallAllowed="">' +
       '<div>' +
         '<span class="macro-name"></span>' +
+        '<span class="macro-id"></span>' +
         '<span class="macro-extension"></span>' +
         '<span class="macro-categories-badges"></span>' +
       '</div>' +
@@ -77,6 +78,7 @@ define('xwiki-wysiwyg-macro-selector', [
         'data-macroCategories': macroCategories.map(function(category) { return category.id; }).join(',')
       }).appendTo(list);
       macroListItem.find('.macro-name').text(macro.name);
+      macroListItem.find('.macro-id').text(macro.id.id);
       if (macro.extensionName) {
         var extensionName = ' - ' + macro.extensionName + ' ' + macro.extensionVersion;
         macroListItem.find('.macro-extension').text(extensionName);
@@ -162,10 +164,11 @@ define('xwiki-wysiwyg-macro-selector', [
     macroSelector.find('.macro-list').scrollTop(0).children().each(function () {
       var name = $(this).find('.macro-name').text().toLowerCase();
       var description = $(this).find('.macro-description').text().toLowerCase();
+      var id = $(this).attr('data-macroId').toLowerCase();
       var categories = $(this).attr('data-macroCategories').split(',');
-      // Hide all the macro that does not include the searched text in the name or the description.
+      // Hide all the macro that does not include the searched text in the name, the description or the id.
       // Also hide all macros that don't have all of the selected categories (if a selection exists).
-      var hide = text && text && name.indexOf(text) < 0 && description.indexOf(text) < 0 ||
+      var hide = text && name.indexOf(text) < 0 && description.indexOf(text) < 0 && id.indexOf(text) < 0 ||
         selectedCategories.length > 0 && selectedCategories.filter(function (category) {
           return !categories.includes(category);
         }).length > 0;

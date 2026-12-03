@@ -17,25 +17,19 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-import { userSuggesterProviderName } from "@xwiki/platform-user-suggest-api";
-import type {
-  UserSuggester,
-  UserSuggesterProvider,
-} from "@xwiki/platform-user-suggest-api";
+import { userSuggesterName } from "@xwiki/platform-user-suggest-api";
+import type { UserSuggester } from "@xwiki/platform-user-suggest-api";
 import type { Container } from "inversify";
 
 /**
  * @param serviceContainer - the service container of the editor instance
- * @returns the user suggester of the backend, none when the host application doesn't look users up at all or when
- *   its backend can't
+ * @returns the user suggester of the backend, none when the host application can't look users up
  */
 function getUserSuggester(
   serviceContainer: Container,
 ): UserSuggester | undefined {
-  return serviceContainer.isBound(userSuggesterProviderName)
-    ? serviceContainer
-        .get<UserSuggesterProvider>(userSuggesterProviderName)
-        .get()
+  return serviceContainer.isBound(userSuggesterName)
+    ? serviceContainer.get<UserSuggester>(userSuggesterName)
     : undefined;
 }
 

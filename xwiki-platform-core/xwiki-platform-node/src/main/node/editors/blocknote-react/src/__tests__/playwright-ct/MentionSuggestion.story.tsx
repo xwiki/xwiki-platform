@@ -22,19 +22,19 @@ import { FULL_SYNTAX } from "./syntax.mock";
 import { BlockNoteViewWrapper } from "../../components/BlockNoteViewWrapper";
 import { createMacro } from "../../misc/macroInvocation";
 import { mentionFactoryName } from "../../services/mentionFactory";
-import { userSuggesterProviderName } from "@xwiki/platform-user-suggest-api";
+import { userSuggesterName } from "@xwiki/platform-user-suggest-api";
 import { useMemo, useState } from "react";
 import type { EditorType } from "../../blocknote";
 import type { MentionFactory } from "../../services/mentionFactory";
 import type {
   SuggestedUser,
-  UserSuggesterProvider,
+  UserSuggester,
 } from "@xwiki/platform-user-suggest-api";
 
 export type MentionSuggestionForTestProps = {
   // The users the user suggester returns, whatever the query (none when not set).
   users?: SuggestedUser[];
-  // When set, the backend has no user suggester, as with one that can't look up users.
+  // When set, no user suggester is bound, as with a backend that can't look up users.
   noUserSuggester?: boolean;
   // When set, no mention factory is bound, as with a backend that has no way to represent a mention.
   noMentionFactory?: boolean;
@@ -69,24 +69,18 @@ export const MentionSuggestionForTest: React.FC<
     const syntax = structuredClone(FULL_SYNTAX);
     syntax.features.inlineContents.mentions = !syntaxWithoutMentions;
     const container = serviceContainerMock([syntax]);
-    container
-      .bind<UserSuggesterProvider>(userSuggesterProviderName)
-      .toConstantValue({
-        get: () =>
-          noUserSuggester
-            ? undefined
-            : {
-                async suggestUsers(query) {
-                  if (failingSuggestions) {
-                    throw new Error("Failed to reach the backend");
-                  }
-                  // Matched on the user name, like the user suggestion template of XWiki does.
-                  return (users ?? []).filter((user) =>
-                    user.name.toLowerCase().includes(query.toLowerCase()),
-                  );
-                },
-              },
+    if (!noUserSuggester) {
+      container.bind<UserSuggester>(userSuggesterName).toConstantValue({
+        async suggestUsers(query) {
+          if (failingSuggestions) {
+            throw new Error("Failed to reach the backend");
+          }
+          return (users ?? []).filter((user) =>
+            user.name.toLowerCase().includes(query.toLowerCase()),
+          );
+        },
       });
+    }
     if (!noMentionFactory) {
       container.bind<MentionFactory>(mentionFactoryName).toConstantValue({
         createMention: (user) =>

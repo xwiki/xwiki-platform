@@ -8,7 +8,7 @@ import { Container } from 'inversify';
 
 // @beta
 export class ComponentInit {
-    constructor(container: Container);
+    constructor(container: Container, name?: string);
 }
 
 // (No @packageDocumentation comment for this package)

@@ -4,14 +4,8 @@
 
 ```ts
 
-import { Container } from 'inversify';
 import { DocumentReference } from '@xwiki/platform-model-api';
 import { IconMetadata } from '@xwiki/platform-icons';
-
-// @beta
-export class ComponentInit {
-    constructor(container: Container);
-}
 
 // @beta
 export type SuggestedUser = {
@@ -28,14 +22,6 @@ export interface UserSuggester {
 
 // @beta
 export const userSuggesterName = "UserSuggester";
-
-// @beta
-export interface UserSuggesterProvider {
-    get(type?: string): UserSuggester | undefined;
-}
-
-// @beta
-export const userSuggesterProviderName = "UserSuggesterProvider";
 
 // @beta
 export type UserSuggestOptions = {

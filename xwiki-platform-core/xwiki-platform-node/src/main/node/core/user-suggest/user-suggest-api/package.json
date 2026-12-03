@@ -38,13 +38,8 @@
   },
   "types": "./dist/index.d.ts",
   "dependencies": {
-    "@xwiki/platform-api": "workspace:*",
     "@xwiki/platform-icons": "workspace:*",
     "@xwiki/platform-model-api": "workspace:*"
-  },
-  "peerDependencies": {
-    "inversify": "8.x",
-    "reflect-metadata": "0.x"
   },
   "devDependencies": {
     "@microsoft/api-extractor": "catalog:",
@@ -54,8 +49,6 @@
     "@xwiki/platform-tool-tsdocconfig": "workspace:*",
     "@xwiki/platform-tool-viteconfig": "workspace:*",
     "eslint": "catalog:",
-    "inversify": "catalog:",
-    "reflect-metadata": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

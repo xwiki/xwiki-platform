@@ -18,17 +18,9 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 
-import { ComponentInit } from "./componentInit";
 import { userSuggesterName } from "./userSuggester";
-import { userSuggesterProviderName } from "./userSuggesterProvider";
 import type { SuggestedUser } from "./suggestedUser";
 import type { UserSuggestOptions, UserSuggester } from "./userSuggester";
-import type { UserSuggesterProvider } from "./userSuggesterProvider";
 
-export { ComponentInit, userSuggesterName, userSuggesterProviderName };
-export type {
-  SuggestedUser,
-  UserSuggestOptions,
-  UserSuggester,
-  UserSuggesterProvider,
-};
+export { userSuggesterName };
+export type { SuggestedUser, UserSuggestOptions, UserSuggester };

@@ -148,12 +148,19 @@ class XWikiUserSuggester implements UserSuggester {
  * @beta
  */
 class ComponentInit {
-  constructor(container: Container) {
-    container
+  /**
+   * @param container - the container to register the user suggester in
+   * @param name - the name to register it under, needed only by an application configured with several backends at
+   *   once, which then resolves the suggester of the backend it means
+   */
+  constructor(container: Container, name?: string) {
+    const binding = container
       .bind<UserSuggester>(userSuggesterName)
       .to(XWikiUserSuggester)
-      .inSingletonScope()
-      .whenNamed("XWiki");
+      .inSingletonScope();
+    if (name) {
+      binding.whenNamed(name);
+    }
   }
 }
 

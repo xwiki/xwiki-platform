@@ -32,7 +32,7 @@ import { mentionsFeature } from "../../features/mentions/mentions";
 import { mentionFactoryName } from "../../services/mentionFactory";
 import { FULL_SYNTAX } from "../playwright-ct/syntax.mock";
 import { BlockNoteEditor } from "@blocknote/core";
-import { userSuggesterProviderName } from "@xwiki/platform-user-suggest-api";
+import { userSuggesterName } from "@xwiki/platform-user-suggest-api";
 import { Container } from "inversify";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import type { InlineContentType } from "../../blocknote";
@@ -42,7 +42,6 @@ import type { MentionFactory } from "../../services/mentionFactory";
 import type {
   SuggestedUser,
   UserSuggester,
-  UserSuggesterProvider,
 } from "@xwiki/platform-user-suggest-api";
 
 const user: SuggestedUser = {
@@ -75,7 +74,7 @@ beforeAll(() => {
 });
 
 /**
- * @param suggester - whether the backend can look users up
+ * @param suggester - whether a user suggester is bound, as a host application that can look users up does
  * @param factory - whether a mention factory is bound, as a host application that can represent mentions does
  * @param mentions - whether the syntax of the edited content can save a mention
  * @returns the context the mentions feature contributes to
@@ -86,9 +85,11 @@ function context({
   mentions = true,
 }: { suggester?: boolean; factory?: boolean; mentions?: boolean } = {}) {
   const serviceContainer = new Container();
-  serviceContainer
-    .bind<UserSuggesterProvider>(userSuggesterProviderName)
-    .toConstantValue({ get: () => (suggester ? userSuggester : undefined) });
+  if (suggester) {
+    serviceContainer
+      .bind<UserSuggester>(userSuggesterName)
+      .toConstantValue(userSuggester);
+  }
   if (factory) {
     serviceContainer
       .bind<MentionFactory>(mentionFactoryName)

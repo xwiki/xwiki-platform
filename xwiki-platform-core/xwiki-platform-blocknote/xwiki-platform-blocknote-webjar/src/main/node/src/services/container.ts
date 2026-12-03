@@ -56,7 +56,6 @@ import { ComponentInit as ModelReferenceXWikiComponentList } from "@xwiki/platfo
 import { ComponentInit as ModelRemoteURLComponentList } from "@xwiki/platform-model-remote-url-api";
 import { ComponentInit as ModelRemoteURLXWikiComponentList } from "@xwiki/platform-model-remote-url-xwiki";
 import { DefaultResourceReferenceParser } from "@xwiki/platform-rendering-api";
-import { ComponentInit as UserSuggestComponentList } from "@xwiki/platform-user-suggest-api";
 import { ComponentInit as UserSuggestXWikiComponentList } from "@xwiki/platform-user-suggest-xwiki";
 import { ComponentInit as XWikiSyntaxConfig } from "@xwiki/platform-xwiki-syntax-config";
 import { Container } from "inversify";
@@ -95,7 +94,6 @@ new LinkSuggestXWikiComponentList(container);
 new LinkTypeComponentInit(container);
 new LinkTypeDefaultComponentInit(container);
 new LinkTypeUIComponentInit(container);
-new UserSuggestComponentList(container);
 new UserSuggestXWikiComponentList(container);
 
 // The generic editing features of the BlockNote editor, then the block types and text styles of the content converted

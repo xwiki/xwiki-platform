@@ -86,7 +86,7 @@
     </dependency>
     <dependency>
       <groupId>org.testcontainers</groupId>
-      <artifactId>testcontainers-oracle-xe</artifactId>
+      <artifactId>testcontainers-oracle-free</artifactId>
       <version>${testcontainers.version}</version>
     </dependency>
     <dependency>

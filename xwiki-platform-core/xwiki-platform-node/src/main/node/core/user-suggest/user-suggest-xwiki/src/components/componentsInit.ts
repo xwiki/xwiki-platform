@@ -20,8 +20,9 @@
 
 import { userSuggesterName } from "@xwiki/platform-user-suggest-api";
 import { inject, injectable } from "inversify";
-import type { CristalApp } from "@xwiki/platform-api";
 import type { AuthenticationManagerProvider } from "@xwiki/platform-authentication-api";
+import type { DocumentService } from "@xwiki/platform-document-api";
+import type { RemoteURLSerializerProvider } from "@xwiki/platform-model-remote-url-api";
 import type {
   SuggestedUser,
   UserSuggestOptions,
@@ -31,11 +32,6 @@ import type { Container } from "inversify";
 
 // As many suggestions as the CKEditor mentions show.
 const DEFAULT_LIMIT = 6;
-
-// The user suggestion template renders against a document, and the wiki of that document is the wiki whose users are
-// suggested. The wiki home page is the one page that exists on every wiki, and the one the caller is the most likely
-// to be allowed to view.
-const SUGGEST_PAGE = "Main/WebHome";
 
 /**
  * A user suggestion as returned by the user suggestion template.
@@ -59,7 +55,10 @@ type UserSuggestion = {
 @injectable()
 class XWikiUserSuggester implements UserSuggester {
   constructor(
-    @inject("CristalApp") private readonly cristalApp: CristalApp,
+    @inject("RemoteURLSerializerProvider")
+    private readonly remoteURLSerializerProvider: RemoteURLSerializerProvider,
+    @inject("DocumentService")
+    private readonly documentService: DocumentService,
     @inject("AuthenticationManagerProvider")
     private readonly authenticationManagerProvider: AuthenticationManagerProvider,
   ) {}
@@ -68,21 +67,9 @@ class XWikiUserSuggester implements UserSuggester {
     query: string,
     options?: UserSuggestOptions,
   ): Promise<SuggestedUser[]> {
-    const parameters = new URLSearchParams({
-      xpage: "uorgsuggest",
-      media: "json",
-      uorg: "user",
-      // Let the wiki decide which users can be suggested, rather than applying its user scope here.
-      wiki: "auto",
-      input: query,
-      limit: `${options?.limit ?? DEFAULT_LIMIT}`,
+    const response = await fetch(this.getSuggestionsURL(query, options), {
+      headers: await this.getCredentials(),
     });
-    const wikiConfig = this.cristalApp.getWikiConfig();
-    const basePageURL = wikiConfig.basePageURL ?? `${wikiConfig.baseURL}/bin/`;
-    const response = await fetch(
-      `${basePageURL}get/${SUGGEST_PAGE}?${parameters}`,
-      { headers: await this.getCredentials() },
-    );
     if (!response.ok) {
       throw new Error(`Unexpected response status [${response.status}].`);
     }
@@ -96,6 +83,38 @@ class XWikiUserSuggester implements UserSuggester {
       hint: suggestion.hint ?? undefined,
       icon: suggestion.icon,
     }));
+  }
+
+  /**
+   * @param query - the text the suggested users have to match
+   * @param options - how to look the users up
+   * @returns the URL rendering the user suggestion template against the document the users are looked up for, whose
+   *   wiki is then the wiki whose users are suggested
+   */
+  private getSuggestionsURL(
+    query: string,
+    options?: UserSuggestOptions,
+  ): string {
+    const parameters = new URLSearchParams({
+      xpage: "uorgsuggest",
+      media: "json",
+      uorg: "user",
+      // Let the wiki decide which users can be suggested, rather than applying its user scope here.
+      wiki: "auto",
+      input: query,
+      limit: `${options?.limit ?? DEFAULT_LIMIT}`,
+    });
+    const url = this.remoteURLSerializerProvider
+      .get()
+      ?.serialize(
+        options?.contextDocumentReference ??
+          this.documentService.getCurrentDocumentReference().value,
+        { action: "get", queryString: parameters },
+      );
+    if (!url) {
+      throw new Error("Failed to resolve the user suggestion URL.");
+    }
+    return url;
   }
 
   private async getCredentials(): Promise<{ Authorization?: string }> {

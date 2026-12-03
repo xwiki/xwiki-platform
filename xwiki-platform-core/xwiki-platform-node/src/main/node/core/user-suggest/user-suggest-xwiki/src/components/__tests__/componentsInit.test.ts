@@ -19,26 +19,48 @@
  */
 
 import { ComponentInit } from "../componentsInit";
+import {
+  DocumentReference,
+  SpaceReference,
+  WikiReference,
+} from "@xwiki/platform-model-api";
 import { userSuggesterName } from "@xwiki/platform-user-suggest-api";
 import { Container } from "inversify";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserSuggester } from "@xwiki/platform-user-suggest-api";
 
+const SUGGESTIONS_URL = "http://localhost/xwiki/wiki/subwiki/get/Main/WebHome";
+
+/**
+ * @param wiki - the wiki the page belongs to
+ * @returns the reference of the home page of the given wiki
+ */
+function homePage(wiki: string): DocumentReference {
+  return new DocumentReference(
+    "WebHome",
+    new SpaceReference(new WikiReference(wiki), "Main"),
+  );
+}
+
+const currentDocument = homePage("subwiki");
+
+const serialize = vi.fn(() => SUGGESTIONS_URL);
+
 /**
  * @param authorizationHeader - the credentials of the current user, none when they are a guest
- * @param basePageURL - the URL the wiki serves its pages from, none when it serves them from its base URL
+ * @param serializer - whether the backend can serialize a reference to a URL
  * @returns the user suggester resolved from a container holding just what it needs
  */
 function userSuggester({
   authorizationHeader,
-  basePageURL,
-}: { authorizationHeader?: string; basePageURL?: string } = {}): UserSuggester {
+  serializer = true,
+}: { authorizationHeader?: string; serializer?: boolean } = {}): UserSuggester {
   const container = new Container();
-  container.bind("CristalApp").toConstantValue({
-    getWikiConfig: () => ({
-      baseURL: "http://localhost/xwiki",
-      basePageURL,
-    }),
+  container.bind("RemoteURLSerializerProvider").toConstantValue({
+    get: () => (serializer ? { serialize } : undefined),
+  });
+  container.bind("DocumentService").toConstantValue({
+    getCurrentDocumentReference: () => ({ value: currentDocument }),
   });
   container.bind("AuthenticationManagerProvider").toConstantValue({
     get: () => ({ getAuthorizationHeader: async () => authorizationHeader }),
@@ -55,15 +77,24 @@ function mockSuggestions(suggestions: unknown[]): void {
 }
 
 /**
- * @returns the URL the suggestion request was sent to
+ * @returns the reference and the URL parts the suggestion URL was built from
  */
-function requestURL(): URL {
-  return new URL(vi.mocked(fetch).mock.calls[0][0] as string);
+function suggestionRequest() {
+  const [reference, options] = serialize.mock.calls[0] as unknown as [
+    DocumentReference,
+    { action?: string; queryString?: URLSearchParams },
+  ];
+  return {
+    reference,
+    action: options?.action,
+    parameters: Object.fromEntries(options?.queryString ?? []),
+  };
 }
 
 describe("XWikiUserSuggester", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
+    vi.clearAllMocks();
   });
 
   it("maps the suggestions of the user suggestion template", async () => {
@@ -95,40 +126,52 @@ describe("XWikiUserSuggester", () => {
     );
   });
 
-  it("asks the wiki to apply its own user scope", async () => {
-    mockSuggestions([]);
+  describe("the suggestion URL", () => {
+    it("asks the wiki to apply its own user scope", async () => {
+      mockSuggestions([]);
 
-    await userSuggester().suggestUsers("admin");
+      await userSuggester().suggestUsers("admin");
 
-    const url = requestURL();
-    expect(url.pathname).toBe("/xwiki/bin/get/Main/WebHome");
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      xpage: "uorgsuggest",
-      media: "json",
-      uorg: "user",
-      wiki: "auto",
-      input: "admin",
-      limit: "6",
+      const { action, parameters } = suggestionRequest();
+      expect(action).toBe("get");
+      expect(parameters).toEqual({
+        xpage: "uorgsuggest",
+        media: "json",
+        uorg: "user",
+        wiki: "auto",
+        input: "admin",
+        limit: "6",
+      });
+      expect(vi.mocked(fetch).mock.calls[0][0]).toBe(SUGGESTIONS_URL);
     });
-  });
 
-  it("queries the wiki the application talks to", async () => {
-    mockSuggestions([]);
+    it("looks the users up for the document the caller works on", async () => {
+      mockSuggestions([]);
+      // The wiki of that document is the wiki whose users are suggested, which is why the request targets it.
+      const edited = homePage("another");
 
-    // A subwiki reached through a path serves its pages from its own URL, not from the one of the main wiki.
-    await userSuggester({
-      basePageURL: "http://localhost/xwiki/wiki/subwiki/",
-    }).suggestUsers("admin");
+      await userSuggester().suggestUsers("admin", {
+        contextDocumentReference: edited,
+      });
 
-    expect(requestURL().pathname).toBe("/xwiki/wiki/subwiki/get/Main/WebHome");
-  });
+      expect(suggestionRequest().reference).toBe(edited);
+    });
 
-  it("asks for as many users as the caller wants", async () => {
-    mockSuggestions([]);
+    it("falls back on the current document", async () => {
+      mockSuggestions([]);
 
-    await userSuggester().suggestUsers("admin", { limit: 20 });
+      await userSuggester().suggestUsers("admin");
 
-    expect(requestURL().searchParams.get("limit")).toBe("20");
+      expect(suggestionRequest().reference).toBe(currentDocument);
+    });
+
+    it("asks for as many users as the caller wants", async () => {
+      mockSuggestions([]);
+
+      await userSuggester().suggestUsers("admin", { limit: 20 });
+
+      expect(suggestionRequest().parameters.limit).toBe("20");
+    });
   });
 
   it("sends the credentials of the current user", async () => {
@@ -149,6 +192,14 @@ describe("XWikiUserSuggester", () => {
     await userSuggester().suggestUsers("admin");
 
     expect(vi.mocked(fetch).mock.calls[0][1]).toEqual({ headers: {} });
+  });
+
+  it("fails when the backend can't serialize a reference to a URL", async () => {
+    mockSuggestions([]);
+
+    await expect(
+      userSuggester({ serializer: false }).suggestUsers("admin"),
+    ).rejects.toThrow("Failed to resolve the user suggestion URL.");
   });
 
   it("fails when the request is rejected", async () => {

@@ -3890,6 +3890,9 @@ importers:
       '@xwiki/platform-api':
         specifier: workspace:*
         version: link:../../../api
+      '@xwiki/platform-model-api':
+        specifier: workspace:*
+        version: link:../../model/model-api
     devDependencies:
       '@microsoft/api-extractor':
         specifier: 'catalog:'
@@ -3930,12 +3933,18 @@ importers:
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/user-suggest/user-suggest-xwiki:
     dependencies:
-      '@xwiki/platform-api':
-        specifier: workspace:*
-        version: link:../../../api
       '@xwiki/platform-authentication-api':
         specifier: workspace:*
         version: link:../../authentication/authentication-api
+      '@xwiki/platform-document-api':
+        specifier: workspace:*
+        version: link:../../document/document-api
+      '@xwiki/platform-model-api':
+        specifier: workspace:*
+        version: link:../../model/model-api
+      '@xwiki/platform-model-remote-url-api':
+        specifier: workspace:*
+        version: link:../../model/model-remote-url/model-remote-url-api
       '@xwiki/platform-user-suggest-api':
         specifier: workspace:*
         version: link:../user-suggest-api

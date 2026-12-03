@@ -21,14 +21,45 @@
 import type { EntityReference } from "@xwiki/platform-model-api";
 
 /**
+ * The parts of a URL that the serialized reference doesn't carry.
+ *
+ * @since 19.0.0RC1
+ * @beta
+ */
+type RemoteURLOptions = {
+  /**
+   * The action to perform on the referenced entity, e.g. `view` or `edit`. The backend decides which actions it
+   * supports and which one it serializes to when this is missing. It doesn't apply to an attachment, whose URL
+   * downloads it.
+   */
+  action?: string;
+
+  /**
+   * The query string parameters to add to the URL, without the leading `?`.
+   */
+  queryString?: string | URLSearchParams;
+
+  /**
+   * The fragment identifier to add to the URL, without the leading `#`.
+   */
+  fragment?: string;
+};
+
+/**
  * @since 18.0.0RC1
  * @beta
  */
 interface RemoteURLSerializer {
   /**
    * @param reference - the reference to serialize
+   * @param options - the parts of the URL the reference doesn't carry
+   *
+   * @since 19.0.0RC1 for the `options` parameter
    */
-  serialize(reference?: EntityReference): string | undefined;
+  serialize(
+    reference?: EntityReference,
+    options?: RemoteURLOptions,
+  ): string | undefined;
 }
 
-export { type RemoteURLSerializer };
+export type { RemoteURLOptions, RemoteURLSerializer };

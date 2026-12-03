@@ -52,7 +52,9 @@ export function MentionSuggestionController() {
       instance.serviceContainer.get<MentionFactory>(mentionFactoryName);
     return debounceAsync(async (query: string) => {
       const users = await tryFalliblePromiseOrError(() =>
-        userSuggester.suggestUsers(query),
+        userSuggester.suggestUsers(query, {
+          contextDocumentReference: instance.options.sourceDocumentReference,
+        }),
       );
       if (users instanceof Error) {
         console.warn(

@@ -38,7 +38,8 @@
   },
   "types": "./dist/index.d.ts",
   "dependencies": {
-    "@xwiki/platform-api": "workspace:*"
+    "@xwiki/platform-api": "workspace:*",
+    "@xwiki/platform-model-api": "workspace:*"
   },
   "peerDependencies": {
     "inversify": "8.x",

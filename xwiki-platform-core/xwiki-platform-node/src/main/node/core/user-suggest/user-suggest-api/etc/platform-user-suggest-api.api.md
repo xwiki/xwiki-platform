@@ -5,6 +5,7 @@
 ```ts
 
 import { Container } from 'inversify';
+import { DocumentReference } from '@xwiki/platform-model-api';
 
 // @beta
 export class ComponentInit {
@@ -41,6 +42,7 @@ export const userSuggesterProviderName = "UserSuggesterProvider";
 // @beta
 export type UserSuggestOptions = {
     limit?: number;
+    contextDocumentReference?: DocumentReference;
 };
 
 // (No @packageDocumentation comment for this package)

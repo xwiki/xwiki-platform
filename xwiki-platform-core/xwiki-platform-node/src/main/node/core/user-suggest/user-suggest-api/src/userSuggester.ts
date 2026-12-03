@@ -19,6 +19,7 @@
  */
 
 import type { SuggestedUser } from "./suggestedUser";
+import type { DocumentReference } from "@xwiki/platform-model-api";
 
 /**
  * The name under which a {@link UserSuggester} is bound in the service container, under the name of its backend.
@@ -39,6 +40,13 @@ type UserSuggestOptions = {
    * How many users to suggest at most. The implementation decides when not specified.
    */
   limit?: number;
+
+  /**
+   * The document the users are looked up for, e.g. the one being edited. Which users it makes available is the
+   * backend's business: XWiki suggests those the wiki of that document allows. The implementation falls back on the
+   * current document when it is not specified.
+   */
+  contextDocumentReference?: DocumentReference;
 };
 
 /**

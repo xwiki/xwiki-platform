@@ -38,8 +38,10 @@
   },
   "types": "./dist/index.d.ts",
   "dependencies": {
-    "@xwiki/platform-api": "workspace:*",
     "@xwiki/platform-authentication-api": "workspace:*",
+    "@xwiki/platform-document-api": "workspace:*",
+    "@xwiki/platform-model-api": "workspace:*",
+    "@xwiki/platform-model-remote-url-api": "workspace:*",
     "@xwiki/platform-user-suggest-api": "workspace:*"
   },
   "peerDependencies": {

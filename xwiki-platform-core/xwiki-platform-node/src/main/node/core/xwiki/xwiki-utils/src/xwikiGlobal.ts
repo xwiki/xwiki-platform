@@ -56,7 +56,12 @@ interface LegacyXWikiDocument {
  * @beta
  */
 interface LegacyXWikiAttachment {
-  getURL(): string;
+  /**
+   * @param parameters - the query string parameters to add to the URL
+   * @param fragment - the fragment identifier to add to the URL, without the leading `#`
+   * @returns the URL that downloads this attachment
+   */
+  getURL(parameters?: URLSearchParams, fragment?: string): string;
 }
 
 /**
@@ -195,14 +200,6 @@ interface XWikiGlobal {
    * The path the XWiki instance is served from, e.g. `/xwiki`.
    */
   contextPath: string;
-
-  /**
-   * The path the current wiki serves its pages from, relative to the context path and ending with a separator, e.g.
-   * `bin/` or `wiki/<subwiki>/` for a subwiki reached through a path.
-   *
-   * @since 19.0.0RC1
-   */
-  servletpath: string;
 
   /**
    * The syntax identifier of the current document, e.g. `xwiki/2.1`.

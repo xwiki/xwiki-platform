@@ -38,7 +38,7 @@ export type LegacyNotificationType = "plain" | "info" | "warning" | "error" | "i
 // @beta
 export interface LegacyXWikiAttachment {
     // (undocumented)
-    getURL(): string;
+    getURL(parameters?: URLSearchParams, fragment?: string): string;
 }
 
 // @beta
@@ -70,7 +70,6 @@ export interface XWikiGlobal {
     // (undocumented)
     Document: new (reference: EntityReference) => LegacyXWikiDocument;
     editor?: string;
-    servletpath: string;
     widgets: {
         Notification: (new (text: string, type?: LegacyNotificationType) => LegacyNotification) & {
             show(text: string, type?: LegacyNotificationType): LegacyNotification;

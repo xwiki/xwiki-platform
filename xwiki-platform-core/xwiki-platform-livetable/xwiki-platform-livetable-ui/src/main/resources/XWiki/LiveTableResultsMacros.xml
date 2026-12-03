@@ -741,20 +741,46 @@
             #set ($discard = $whereParams.add($booleanValue))
           #end
         #else
-          #set ($safeColName = $colName.replaceAll('[^a-zA-Z0-9_.]', '').replace('_', '.'))
-          #if ($whereParams.entrySet())
-            #set ($whereSql = "${whereSql} and upper(str($safeColName)) like upper(:${safeColName.replace('.', '_')}_filter)")
-            #set ($discard = $whereParams.put("${safeColName.replace('.', '_')}_filter", "%$filterValue%"))
-          #else
-            #set ($whereSql = "${whereSql} and upper(str($safeColName)) like upper(?)")
-            #set ($discard = $whereParams.add("%$filterValue%"))
-          #end
+          #livetable_filterDocumentField($colName)
         #end
       #else
         #livetable_filterProperty($colName)
       #end
     #end
   #end
+#end
+
+
+#**
+ * Filters on a document field such as doc.fullName or doc.title, using the match types of the request ("partial" when
+ * none is given), the same way as String object properties.
+ *
+ * @param colname the name of the column, starting with "doc."
+ *#
+#macro (livetable_filterDocumentField $colname)
+  #set ($safeColName = $colname.replaceAll('[^a-zA-Z0-9_.]', '').replace('_', '.'))
+  #livetable_getMatchTypes($colname $filterValues.size() 'partial')
+  ## Group the filter values by match type so that we can optimize the query.
+  #livetable_groupFilterValuesByMatchType($matchTypes $filterValues)
+  #if ($whereParams.entrySet())
+    #set ($paramPrefix = "${safeColName.replace('.', '_')}_filter_")
+  #else
+    #set ($paramPrefix = $NULL)
+  #end
+  #set ($constraints = [])
+  #set ($paramOffset = 1)
+  #foreach ($entry in $filterValuesByMatchType.entrySet())
+    #set ($matchType = $entry.key)
+    #set ($filterValues = $entry.value)
+    #set ($constraint = "#livetable_getFilterQuery(""str($safeColName)"" $matchType false $filterValues.size() $paramPrefix $paramOffset)")
+    #set ($discard = $constraints.add($constraint.trim()))
+    #foreach ($filterValue in $filterValues)
+      #livetable_addFilterParam($filterValue $matchType $whereParams
+        "${paramPrefix}${mathtool.add($paramOffset, $foreach.index)}")
+    #end
+    #set ($paramOffset = $paramOffset + $filterValues.size())
+  #end
+  #set ($whereSql = "${whereSql} and ($stringtool.join($constraints, "" $joinOperator ""))")
 #end
 
 

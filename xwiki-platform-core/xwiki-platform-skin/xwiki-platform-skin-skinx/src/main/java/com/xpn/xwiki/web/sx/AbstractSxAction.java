@@ -83,10 +83,16 @@ public abstract class AbstractSxAction extends XWikiAction
      */
     private static final String JAR_RESOURCE_REQUEST_PARAMETER = "resource";
 
-    private DebugConfiguration debugConfiguration;
-
+    /**
+     * Minifies and caches the skin extension code.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
     @Inject
-    private SkinExtensionMinifier minifier;
+    protected SkinExtensionMinifier minifier;
+
+    private DebugConfiguration debugConfiguration;
 
     /**
      * @return the logging object of the concrete subclass.
@@ -168,7 +174,7 @@ public abstract class AbstractSxAction extends XWikiAction
      */
     protected String compress(String source, Extension sxType, XWikiContext context)
     {
-        return getMinifier().minify(source, sxType).code();
+        return this.minifier.minify(source, sxType).code();
     }
 
     @Override
@@ -193,16 +199,6 @@ public abstract class AbstractSxAction extends XWikiAction
             context.getResponse().setStatus(HttpServletResponse.SC_NOT_FOUND);
         }
         return null;
-    }
-
-    /**
-     * @return the component that minifies and caches the skin extension code
-     * @since 19.0.0RC1
-     * @since 18.10.1
-     */
-    protected SkinExtensionMinifier getMinifier()
-    {
-        return this.minifier;
     }
 
     protected DebugConfiguration getDebugConfiguration()

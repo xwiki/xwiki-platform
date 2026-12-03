@@ -1512,7 +1512,7 @@ public privileged aspect XWikiCompatibilityAspect
      * @since 10.6RC1
      * @deprecated use {@link XWiki#getDocumentReference(EntityReference)} instead
      */
-    @Deprecated(since = "19.0.0RC1")
+    @Deprecated(since = "18.10.1,19.0.0RC1")
     public DocumentReference XWiki.getDocumentReference(EntityReference reference, XWikiContext context)
     {
         return getDocumentReference(reference);

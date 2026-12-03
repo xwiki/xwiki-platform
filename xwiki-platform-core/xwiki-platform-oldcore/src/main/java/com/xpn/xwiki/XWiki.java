@@ -2369,6 +2369,7 @@ public class XWiki implements EventListener
      * @param parameters optional parameters passed to the reference resolvers, the first one being, when it's an
      *            {@link EntityReference}, the reference used to resolve the parts missing in the passed reference
      * @return the document reference
+     * @since 18.10.1
      * @since 19.0.0RC1
      */
     @Unstable

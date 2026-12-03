@@ -31,6 +31,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.xwiki.context.Execution;
 import org.xwiki.observation.ObservationManager;
 import org.xwiki.rendering.block.Block;
+import org.xwiki.rendering.internal.macro.script.ScriptMacroRawOutputFactory;
 import org.xwiki.rendering.macro.AbstractSignableMacro;
 import org.xwiki.rendering.macro.MacroContentParser;
 import org.xwiki.rendering.macro.MacroExecutionException;
@@ -97,6 +98,12 @@ public abstract class AbstractScriptMacro<P extends ScriptMacroParameters> exten
      */
     @Inject
     private ObservationManager observation;
+
+    /**
+     * Used to insert the script output as raw content when requested.
+     */
+    @Inject
+    private ScriptMacroRawOutputFactory rawOutputFactory;
 
     /**
      * Utility to remove the top level paragraph.
@@ -170,6 +177,9 @@ public abstract class AbstractScriptMacro<P extends ScriptMacroParameters> exten
         List<Block> result = Collections.emptyList();
 
         if (StringUtils.isNotEmpty(content)) {
+            // Check the parameters before executing the script, so that an invalid value has no side effects.
+            this.rawOutputFactory.checkRawSyntax(parameters.getRawSyntax());
+
             try {
                 // send evaluation starts event
                 ScriptEvaluatingEvent event = new ScriptEvaluatingEvent(getDescriptor().getId().getId());
@@ -206,6 +216,10 @@ public abstract class AbstractScriptMacro<P extends ScriptMacroParameters> exten
     protected List<Block> parseScriptResult(String content, P parameters, MacroTransformationContext context)
         throws MacroExecutionException
     {
+        if (parameters.getRawSyntax() != null) {
+            return List.of(this.rawOutputFactory.createRawBlock(content, parameters.getRawSyntax(), context));
+        }
+
         List<Block> result;
 
         if (parameters.isWiki()) {

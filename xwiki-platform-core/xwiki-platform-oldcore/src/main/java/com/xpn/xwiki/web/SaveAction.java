@@ -118,8 +118,10 @@ public class SaveAction extends EditAction
 
     /**
      * The request parameter holding how the user decided to solve the merge conflicts in the conflict modal:
-     * {@value #CONFLICT_RESOLUTION_MERGE} or {@value #CONFLICT_RESOLUTION_OVERRIDE}. It is sent by the edit form
-     * (actionButtons.js) only after a conflict was reported.
+     * {@value #CONFLICT_RESOLUTION_MERGE}, {@value #CONFLICT_RESOLUTION_OVERRIDE} or {@code custom}. With
+     * {@code custom} (or any other value), the conflict decisions sent with the request must solve all the conflicts,
+     * otherwise the conflicts are reported again. It is sent by the edit form (actionButtons.js) only after a conflict
+     * was reported.
      */
     private static final String CONFLICT_RESOLUTION_PARAMETER = "forceSave";
 

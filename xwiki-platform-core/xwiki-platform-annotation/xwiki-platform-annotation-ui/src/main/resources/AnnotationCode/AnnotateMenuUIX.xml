@@ -228,7 +228,9 @@
       #if ("$!configObj.getValue('annotationClass')" == 'XWiki.XWikiComments')
         #set ($linkURL = '#Comments')
       #end
-      #submenuitem($linkURL, $services.localization.render('annotations.title'), 'tmAnnotationsTrigger', 'tme', 'edit')
+      #set ($canAddAnnotation = $services.annotations.canAddAnnotation($doc.documentReference))
+      #submenuitem($linkURL, $services.localization.render('annotations.title'), 'tmAnnotationsTrigger', 'tme', 'edit',
+        "data-can-add-annotation='$canAddAnnotation'")
     #end
   #end
 {{/html}}{{/velocity}}

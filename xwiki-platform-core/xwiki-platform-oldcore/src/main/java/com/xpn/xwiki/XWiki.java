@@ -2366,19 +2366,21 @@ public class XWiki implements EventListener
      * reference can means two different documents for example).
      *
      * @param reference the reference to resolve
+     * @param parameters optional parameters passed to the reference resolvers, the first one being, when it's an
+     *            {@link EntityReference}, the reference used to resolve the parts missing in the passed reference
      * @return the document reference
      * @since 19.0.0RC1
      */
     @Unstable
-    public DocumentReference getDocumentReference(EntityReference reference)
+    public DocumentReference getDocumentReference(EntityReference reference, Object... parameters)
     {
         DocumentReference documentReference;
 
         if (reference.getType() == EntityType.PAGE || reference.getType().isAllowedAncestor(EntityType.PAGE)) {
-            documentReference =
-                getCurrentPageDocumentResolver().resolve(getCurrentGetPageResolver().resolve(reference));
+            documentReference = getCurrentPageDocumentResolver()
+                .resolve(getCurrentGetPageResolver().resolve(reference, parameters));
         } else {
-            documentReference = getCurrentGetDocumentResolver().resolve(reference);
+            documentReference = getCurrentGetDocumentResolver().resolve(reference, parameters);
         }
 
         return documentReference;

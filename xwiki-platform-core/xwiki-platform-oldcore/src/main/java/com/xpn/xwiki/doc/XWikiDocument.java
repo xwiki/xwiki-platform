@@ -914,27 +914,19 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
         return this.explicitReferenceDocumentReferenceResolver;
     }
 
-    private static PageReferenceResolver<EntityReference> getCurrentReferencePageReferenceResolver()
-    {
-        return Utils.getComponent(PageReferenceResolver.TYPE_REFERENCE, CURRENT);
-    }
-
     /**
      * Resolve a class reference of type {@link EntityType#PAGE} the way any page reference is resolved: to the nested
      * document, unless only the terminal document exists. Missing parts are taken from this document's reference.
      */
     private DocumentReference resolvePageClassReference(EntityReference reference)
     {
-        PageReference pageReference =
-            getCurrentReferencePageReferenceResolver().resolve(reference, getDocumentReference());
-
         XWikiContext xcontext = getXWikiContext();
         if (xcontext != null && xcontext.getWiki() != null) {
-            return xcontext.getWiki().getDocumentReference(pageReference);
+            return xcontext.getWiki().getDocumentReference(reference, getDocumentReference());
         }
 
         // Without a wiki to check what exists, fall back on the nested document.
-        return getCurrentReferenceDocumentReferenceResolver().resolve(pageReference);
+        return getCurrentReferenceDocumentReferenceResolver().resolve(reference, getDocumentReference());
     }
 
     private PageReferenceResolver<EntityReference> getPageReferenceResolver()

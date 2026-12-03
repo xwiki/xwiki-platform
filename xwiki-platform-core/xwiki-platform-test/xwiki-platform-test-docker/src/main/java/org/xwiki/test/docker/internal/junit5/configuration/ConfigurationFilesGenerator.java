@@ -51,6 +51,8 @@ import org.xwiki.test.docker.junit5.database.Database;
 import org.xwiki.test.integration.maven.ArtifactResolver;
 import org.xwiki.test.integration.maven.RepositoryResolver;
 
+import static org.xwiki.test.docker.internal.junit5.database.DatabaseContainerExecutor.ORACLE_DATABASE;
+
 /**
  * Generate XWiki config files for a given database and a given version of XWiki.
  *
@@ -324,7 +326,7 @@ public class ConfigurationFilesGenerator
         } else if (this.testConfiguration.getDatabase().equals(Database.ORACLE)) {
             props.putAll(getDBProperties(Arrays.asList(
                 "oracle",
-                String.format("jdbc:oracle:thin:@%s:%s/XWIKI", ipAddress, port),
+                String.format("jdbc:oracle:thin:@%s:%s/%s", ipAddress, port, ORACLE_DATABASE),
                 DB_USERNAME,
                 DB_PASSWORD,
                 "oracle.jdbc.driver.OracleDriver",

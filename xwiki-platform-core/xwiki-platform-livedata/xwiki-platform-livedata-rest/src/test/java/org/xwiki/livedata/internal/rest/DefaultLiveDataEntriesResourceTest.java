@@ -34,6 +34,7 @@ import javax.ws.rs.core.UriInfo;
 import org.apache.commons.lang3.reflect.FieldUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -46,6 +47,7 @@ import org.xwiki.livedata.LiveDataConfiguration;
 import org.xwiki.livedata.LiveDataConfigurationResolver;
 import org.xwiki.livedata.LiveDataEntryDescriptor;
 import org.xwiki.livedata.LiveDataEntryStore;
+import org.xwiki.livedata.LiveDataException;
 import org.xwiki.livedata.LiveDataMeta;
 import org.xwiki.livedata.LiveDataQuery;
 import org.xwiki.livedata.LiveDataSource;
@@ -54,7 +56,9 @@ import org.xwiki.livedata.rest.model.jaxb.Entries;
 import org.xwiki.livedata.rest.model.jaxb.Entry;
 import org.xwiki.livedata.rest.model.jaxb.StringMap;
 import org.xwiki.security.SecurityConfiguration;
+import org.xwiki.test.LogLevel;
 import org.xwiki.test.annotation.BeforeComponent;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
@@ -67,6 +71,7 @@ import com.xpn.xwiki.XWikiContext;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonMap;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -86,6 +91,9 @@ import static org.mockito.Mockito.when;
 @ComponentTest
 class DefaultLiveDataEntriesResourceTest
 {
+    @RegisterExtension
+    private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @InjectMockComponents
@@ -299,6 +307,24 @@ class DefaultLiveDataEntriesResourceTest
                 + "\"type\":null,\"hrefLang\":null}],\"values\":{\"age\":\"42\"}}",
             this.objectMapper.writeValueAsString(response.getEntity()));
         verify(this.liveDataEntryStore).save(entry.getValues());
+    }
+
+    @Test
+    void addEntryReadBackFails() throws Exception
+    {
+        Entry entry = new Entry();
+        entry.setValues(new StringMap());
+
+        when(this.liveDataSourceManager.get(any(LiveDataQuery.Source.class), isNull()))
+            .thenReturn(Optional.of(this.liveDataSource));
+        when(this.liveDataSource.getEntries()).thenReturn(this.liveDataEntryStore);
+        when(this.liveDataEntryStore.save(entry.getValues())).thenReturn(Optional.of("entryId"));
+        when(this.liveDataEntryStore.get("entryId")).thenThrow(new LiveDataException("Query failed"));
+
+        // No content: the entry is created but there is no entry to return.
+        assertNull(this.resource.addEntry("sourceId", null, entry));
+        assertEquals("Failed to read the saved Live Data entry [entryId]. Root cause: [LiveDataException: Query failed]",
+            this.logCapture.getMessage(0));
     }
 
     private LiveDataConfiguration defaultConfig(LiveDataQuery.Source source)

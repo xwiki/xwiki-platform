@@ -53,6 +53,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.component.manager.ComponentLookupException;
+import org.xwiki.internal.model.reference.CurrentPageReferenceDocumentReferenceResolver;
 import org.xwiki.link.LinkException;
 import org.xwiki.link.LinkStore;
 import org.xwiki.model.EntityType;
@@ -74,6 +75,7 @@ import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.rendering.transformation.Transformation;
 import org.xwiki.security.authorization.AccessDeniedException;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
 import org.xwiki.user.UserConfiguration;
@@ -127,6 +129,7 @@ import static org.mockito.Mockito.when;
 @OldcoreTest
 @ReferenceComponentList
 @XWikiDocumentFilterUtilsComponentList
+@ComponentList(CurrentPageReferenceDocumentReferenceResolver.class)
 class XWikiDocumentMockitoTest
 {
     private static final String DOCWIKI = "wiki";
@@ -789,15 +792,31 @@ class XWikiDocumentMockitoTest
     }
 
     @Test
-    void getXObjectWithPageReferences() throws XWikiException
+    void getXObjectWithPageReferences() throws Exception
     {
-        // A page reference always targets a nested document.
+        // A page class reference targets the nested document when it exists, or when the terminal one doesn't.
         BaseObject nestedObject = this.document.newXObject(
             new DocumentReference(DOCWIKI, List.of(DOCSPACE, "Class"), "WebHome"), this.oldcore.getXWikiContext());
         PageReference nestedClassReference = new PageReference(DOCWIKI, DOCSPACE, "Class");
 
         assertSame(nestedObject, this.document.getXObject(nestedClassReference));
         assertEquals(List.of(nestedObject), this.document.getXObjects(nestedClassReference));
+
+        // It targets the terminal document when only that one exists.
+        DocumentReference terminalClassDocumentReference = new DocumentReference(DOCWIKI, DOCSPACE, "TerminalClass");
+        when(this.oldcore.getDocumentAccessBridge().exists(terminalClassDocumentReference)).thenReturn(true);
+        BaseObject terminalObject =
+            this.document.newXObject(terminalClassDocumentReference, this.oldcore.getXWikiContext());
+        PageReference terminalClassReference = new PageReference(DOCWIKI, DOCSPACE, "TerminalClass");
+
+        assertSame(terminalObject, this.document.getXObject(terminalClassReference));
+        assertEquals(List.of(terminalObject), this.document.getXObjects(terminalClassReference));
+
+        // A relative page class reference is resolved against the document reference.
+        EntityReference relativeClassReference = new EntityReference("TerminalClass", EntityType.PAGE,
+            new EntityReference(DOCSPACE, EntityType.PAGE));
+        assertSame(terminalObject, this.document.getXObject(relativeClassReference));
+        assertEquals(List.of(terminalObject), this.document.getXObjects(relativeClassReference));
 
         // The page part of a page object reference is ignored, only the object name (class and number) matters.
         PageReference pageReference = new PageReference(DOCWIKI, DOCSPACE, DOCNAME);

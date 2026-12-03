@@ -914,6 +914,29 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
         return this.explicitReferenceDocumentReferenceResolver;
     }
 
+    private static PageReferenceResolver<EntityReference> getCurrentReferencePageReferenceResolver()
+    {
+        return Utils.getComponent(PageReferenceResolver.TYPE_REFERENCE, CURRENT);
+    }
+
+    /**
+     * Resolve a class reference of type {@link EntityType#PAGE} the way any page reference is resolved: to the nested
+     * document, unless only the terminal document exists. Missing parts are taken from this document's reference.
+     */
+    private DocumentReference resolvePageClassReference(EntityReference reference)
+    {
+        PageReference pageReference =
+            getCurrentReferencePageReferenceResolver().resolve(reference, getDocumentReference());
+
+        XWikiContext xcontext = getXWikiContext();
+        if (xcontext != null && xcontext.getWiki() != null) {
+            return xcontext.getWiki().getDocumentReference(pageReference);
+        }
+
+        // Without a wiki to check what exists, fall back on the nested document.
+        return getCurrentReferenceDocumentReferenceResolver().resolve(pageReference);
+    }
+
     private PageReferenceResolver<EntityReference> getPageReferenceResolver()
     {
         if (this.pageReferenceResolver == null) {
@@ -3048,9 +3071,12 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      */
     public List<BaseObject> getXObjects(EntityReference reference)
     {
-        if (reference.getType() == EntityType.DOCUMENT || reference.getType() == EntityType.PAGE) {
+        if (reference.getType() == EntityType.DOCUMENT) {
             // class reference
             return getXObjects(resolveClassReference(reference));
+        } else if (reference.getType() == EntityType.PAGE) {
+            // page class reference
+            return getXObjects(resolvePageClassReference(reference));
         }
 
         return Collections.emptyList();
@@ -3092,7 +3118,8 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * Get the object matching the passed reference, which can be either:
      * <ul>
      * <li>a class reference ({@link EntityType#DOCUMENT} or {@link EntityType#PAGE}), in which case the first object
-     * of that class is returned</li>
+     * of that class is returned; as for any page reference, a page class reference targets the nested document,
+     * unless only the terminal document exists</li>
      * <li>an object reference ({@link EntityType#OBJECT} or {@link EntityType#PAGE_OBJECT})</li>
      * </ul>
      * The document part of an object reference is ignored: the object is always searched in this document.
@@ -3105,10 +3132,13 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
     {
         if (reference instanceof DocumentReference docReference) {
             return getXObject(docReference);
-        } else if (reference.getType() == EntityType.DOCUMENT || reference.getType() == EntityType.PAGE) {
+        } else if (reference.getType() == EntityType.DOCUMENT) {
             // class reference
             return getXObject(
                 getCurrentReferenceDocumentReferenceResolver().resolve(reference, getDocumentReference()));
+        } else if (reference.getType() == EntityType.PAGE) {
+            // page class reference
+            return getXObject(resolvePageClassReference(reference));
         } else if (reference.getType() == EntityType.OBJECT || reference.getType() == EntityType.PAGE_OBJECT) {
             // object reference (the resolver converts page object references)
             return getXObject(getCurrentReferenceObjectReferenceResolver().resolve(reference, getDocumentReference()));
@@ -5718,7 +5748,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
         Set<DocumentReference> documentReferences = HashSet.newHashSet(references.size());
         for (EntityReference entityReference : references) {
             // Resolve the DOCUMENT reference
-            DocumentReference linkReference = context.getWiki().getDocumentReference(entityReference, context);
+            DocumentReference linkReference = context.getWiki().getDocumentReference(entityReference);
 
             // Retro compatibility: remove the locale as it's what is expected of #getBackLinkedReferences(XWikicontext)
             if (linkReference.getLocale() != null) {
@@ -5996,7 +6026,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
 
             for (EntityReference reference : references) {
                 // Get the reference of the document
-                DocumentReference linkDocumentReference = context.getWiki().getDocumentReference(reference, context);
+                DocumentReference linkDocumentReference = context.getWiki().getDocumentReference(reference);
 
                 // Serialize the reference
                 documentNames.add(serializer.serialize(linkDocumentReference));

@@ -2369,8 +2369,24 @@ public class XWiki implements EventListener
      * @param context the XWiki context
      * @return the document reference
      * @since 10.6RC1
+     * @deprecated use {@link #getDocumentReference(EntityReference)} instead
      */
+    @Deprecated(since = "19.0.0RC1")
     public DocumentReference getDocumentReference(EntityReference reference, XWikiContext context)
+    {
+        return getDocumentReference(reference);
+    }
+
+    /**
+     * Find the document reference corresponding to the entity reference based on what exist in the database (page
+     * reference can means two different documents for example).
+     *
+     * @param reference the reference to resolve
+     * @return the document reference
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public DocumentReference getDocumentReference(EntityReference reference)
     {
         DocumentReference documentReference;
 
@@ -2396,7 +2412,7 @@ public class XWiki implements EventListener
      */
     public DocumentReference getDocumentReference(String reference, EntityType type, XWikiContext context)
     {
-        return getDocumentReference(getRelativeEntityReferenceResolver().resolve(reference, type), context);
+        return getDocumentReference(getRelativeEntityReferenceResolver().resolve(reference, type));
     }
 
     /**
@@ -5780,7 +5796,7 @@ public class XWiki implements EventListener
         }
 
         // For all other types, we return the URL of the default corresponding document.
-        DocumentReference documentReference = getDocumentReference(entityReference, context);
+        DocumentReference documentReference = getDocumentReference(entityReference);
         return getURL(documentReference, action, queryString, anchor, context);
     }
 

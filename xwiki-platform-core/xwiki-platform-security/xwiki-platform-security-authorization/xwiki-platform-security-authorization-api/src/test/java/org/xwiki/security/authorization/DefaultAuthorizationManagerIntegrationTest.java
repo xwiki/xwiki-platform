@@ -130,32 +130,44 @@ class DefaultAuthorizationManagerIntegrationTest extends AbstractAuthorizationTe
     @RegisterExtension
     private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
 
-    /** Mocked xWikiBridge */
+    /**
+     * Mocked xWikiBridge
+     */
     @MockComponent
     private XWikiBridge xWikiBridge;
 
-    /** Mocked userBridge */
+    /**
+     * Mocked userBridge
+     */
     @MockComponent
     private UserBridge userBridge;
 
     @MockComponent
     private ModelContext modelContext;
 
-    /** Mocked securityEntryReader */
+    /**
+     * Mocked securityEntryReader
+     */
     @MockComponent
     private SecurityEntryReader securityEntryReader;
 
-    /** Mocked securityCacheRulesInvalidator */
+    /**
+     * Mocked securityCacheRulesInvalidator
+     */
     @MockComponent
     private SecurityCacheRulesInvalidator securityCacheRulesInvalidator;
 
     @MockComponent
     private DocumentRequiredRightsManager documentRequiredRightsManager;
 
-    /** Mocked cache */
+    /**
+     * Mocked cache
+     */
     private TestCache<Object> cache;
 
-    /** Factory for security reference */
+    /**
+     * Factory for security reference
+     */
     private SecurityReferenceFactory securityReferenceFactory;
 
     private DocumentReference currentEntityReference = new DocumentReference("xwiki", "Page", "Space");
@@ -933,7 +945,9 @@ class DefaultAuthorizationManagerIntegrationTest extends AbstractAuthorizationTe
         assertAccess(ALL_RIGHTS_EXCEPT_ADMIN_AND_CREATE_WIKI, getXUser("userA"),
             getDoc("docAllowGroupC", "any space", "subwiki"));
 
-        /** Test XWIKI-13574 **/
+        /**
+         * Test XWIKI-13574 *
+         */
         assertAccess(ALL_RIGHTS_EXCEPT_ADMIN_AND_CREATE_WIKI, getXUser("userD"),
             getXDoc("docAllowGroupB", "any space"));
         assertAccess(ALL_RIGHTS_EXCEPT_ADMIN_AND_CREATE_WIKI, getXUser("userC"),

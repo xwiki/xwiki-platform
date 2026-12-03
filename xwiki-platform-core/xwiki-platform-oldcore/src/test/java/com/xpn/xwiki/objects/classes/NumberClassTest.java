@@ -59,7 +59,9 @@ class NumberClassTest
     @MockComponent
     private ContextualLocalizationManager contextualLocalizationManager;
 
-    /** Test the fromString method. */
+    /**
+     * Test the fromString method.
+     */
     @Test
     void fromString() throws XWikiException
     {
@@ -125,7 +127,9 @@ class NumberClassTest
             Arguments.of(NumberClass.TYPE_DOUBLE, "any", null, null));
     }
 
-    /** Test that displayEdit() sets the HTML5 validation attributes matching the number type. */
+    /**
+     * Test that displayEdit() sets the HTML5 validation attributes matching the number type.
+     */
     @ParameterizedTest
     @MethodSource("numberTypes")
     void displayEdit(String numberType, String expectedStep, String expectedMin, String expectedMax)

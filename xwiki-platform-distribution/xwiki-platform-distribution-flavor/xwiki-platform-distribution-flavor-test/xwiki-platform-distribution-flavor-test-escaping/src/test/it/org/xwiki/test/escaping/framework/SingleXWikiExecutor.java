@@ -33,10 +33,14 @@ import org.xwiki.test.integration.XWikiWatchdog;
  */
 public final class SingleXWikiExecutor extends XWikiExecutor
 {
-    /** Singleton instance. */
+    /**
+     * Singleton instance.
+     */
     private static SingleXWikiExecutor executor = null;
 
-    /** Call counter. */
+    /**
+     * Call counter.
+     */
     private static int counter = 0;
 
     private XWikiWatchdog watchdog = new XWikiWatchdog();

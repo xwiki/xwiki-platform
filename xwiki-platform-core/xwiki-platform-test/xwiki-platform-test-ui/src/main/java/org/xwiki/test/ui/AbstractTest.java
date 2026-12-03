@@ -75,7 +75,9 @@ public abstract class AbstractTest
 
     protected static EmbeddableComponentManager componentManager;
 
-    /** Used so that AllTests can set the persistent test context. */
+    /**
+     * Used so that AllTests can set the persistent test context.
+     */
     public static void initializeSystem(PersistentTestContext context) throws Exception
     {
         AbstractTest.setContext(context);

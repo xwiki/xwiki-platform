@@ -50,22 +50,30 @@ import org.xwiki.url.ExtendedURL;
 public class ContextAndActionURLNormalizer extends org.xwiki.url.internal.container.ContextAndActionURLNormalizer
     implements Initializable
 {
-    /** This will be removed from the context and servlet paths. */
+    /**
+     * This will be removed from the context and servlet paths.
+     */
     private static final String URL_SEGMENT_DELIMITER = "/";
 
-    /** The old configuration, where the context path can be configured. */
+    /**
+     * The old configuration, where the context path can be configured.
+     */
     @Inject
     @Named("xwikicfg")
     private ConfigurationSource configurationSource;
 
-    /** The new configuration for URLs. */
+    /**
+     * The new configuration for URLs.
+     */
     @Inject
     private StandardURLConfiguration urlConfiguration;
 
     @Inject
     private ModelContext context;
 
-    /** The mapping used for virtual wikis in path-based wiki access. */
+    /**
+     * The mapping used for virtual wikis in path-based wiki access.
+     */
     private String virtualWikiServletMapping;
 
     @Override

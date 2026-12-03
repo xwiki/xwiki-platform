@@ -59,7 +59,9 @@ import com.xpn.xwiki.web.sx.SxSource;
 @Singleton
 public class JsxAction extends AbstractSxAction
 {
-    /** The extension type of this action. */
+    /**
+     * The extension type of this action.
+     */
     public static final JsExtension JSX = new JsExtension();
 
     private static final String SOURCE_MAPS_SESSION_ATTRIBUTE = JsxAction.class.getName() + ".sourceMaps";
@@ -69,7 +71,9 @@ public class JsxAction extends AbstractSxAction
      */
     private static final String SOURCE_MAP_PARAMS = "sourceMap=true&minify=false";
 
-    /** Logging helper. */
+    /**
+     * Logging helper.
+     */
     @Inject
     private Logger logger;
 

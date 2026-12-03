@@ -717,20 +717,17 @@ class VersionIT
             #set ($range = $xwiki.criteriaService.rangeFactory.createRange($startAt, $endAt))
             #set ($discard = $criteria.setRange($range))
             #set ($myDoc = $xwiki.getDocument($oldRef))
-            #set ($xwikiDoc = $myDoc.document)
-            #set ($discard = $myDoc.document.loadArchive($xcontext.context))
+            ## Work on a clone since the document instance comes from the document cache and must not be modified.
+            #set ($xwikiDoc = $myDoc.document.clone())
+            #set ($discard = $xwikiDoc.loadArchive($xcontext.context))
             XWiki Doc: $xwikiDoc
             #set ($revisions = $xwikiDoc.getRevisions($criteria, $xcontext.context))
             Revision: $revisions
             #set ($newRef = $services.model.resolveDocument("%s"))
-            #set ($oldRef = $xwikiDoc.documentReference)
             #set ($discard = $xwikiDoc.setDocumentReference($newRef))
             XWiki Doc: $xwikiDoc
             #set ($revisions = $xwikiDoc.getRevisions($criteria, $xcontext.context))
             Revision: $revisions
-            ## Restore the original document reference on the cached document instance otherwise we can't delete the
-            ## document (without restarting the XWiki instance or clearing the cache).
-            #set ($discard = $xwikiDoc.setDocumentReference($oldRef))
             {{/velocity}}
             """, testReference, targetTestReference);
 
@@ -1479,6 +1476,66 @@ class VersionIT
         setup.gotoPage(testReference, "reset", "confirm=1");
         historyTab = openHistoryTab(setup, testReference);
         assertEquals("3.1", historyTab.getCurrentVersion());
+    }
+
+    /**
+     * Verify that a simple user sees only the last version of each major version in the History tab by default, and
+     * can show and hide the minor edits.
+     * <p>
+     * Automates the manual test
+     * <a href="https://test.xwiki.org/xwiki/bin/view/Web%20Tests/Show%20And%20Hide%20Minor%20Edits%20In%20History%20Tab">
+     * Show And Hide Minor Edits In History Tab</a>.
+     */
+    @Test
+    @Order(14)
+    void showAndHideMinorEdits(TestUtils setup, TestReference testReference) throws Exception
+    {
+        setup.rest().delete(testReference);
+
+        // Create a page with the versions 1.1, 1.2 (minor edit), 1.3 (minor edit), 2.1 and 2.2 (minor edit).
+        setup.rest().savePage(testReference, CONTENT1, TITLE);
+        saveMinorEdit(setup, testReference, CONTENT1 + " (minor edit 1)");
+        saveMinorEdit(setup, testReference, CONTENT1 + " (minor edit 2)");
+        setup.rest().savePage(testReference, CONTENT2, TITLE);
+        saveMinorEdit(setup, testReference, CONTENT2 + " (minor edit)");
+
+        // The manual test is done as a simple user.
+        String userName = "MinorEditsTestUser";
+        setup.rest().delete(new DocumentReference("xwiki", "XWiki", userName));
+        setup.createUserAndLogin(userName, userName);
+
+        // Step 1: Click History.
+        // By default, only the last version of each major version is listed: the minor edits before it are hidden.
+        HistoryPane historyPane = openHistoryTab(setup, testReference);
+        assertMinorEditsHidden(historyPane);
+
+        // Step 2: Click "Show Minor Edits".
+        historyPane = historyPane.showMinorEdits();
+        assertEquals(5, historyPane.getNumberOfVersions());
+        assertEquals("2.2", historyPane.getCurrentVersion());
+        for (String version : List.of("1.1", "1.2", "1.3", "2.1", "2.2")) {
+            assertTrue(historyPane.hasVersion(version), "Version " + version + " should be listed");
+        }
+
+        // Step 3: Click "Hide Minor Edits".
+        historyPane = historyPane.hideMinorEdits();
+        assertMinorEditsHidden(historyPane);
+    }
+
+    private void saveMinorEdit(TestUtils setup, TestReference testReference, String content)
+    {
+        setup.gotoPage(testReference, "save", Map.of("content", content, "minorEdit", "1"));
+    }
+
+    private void assertMinorEditsHidden(HistoryPane historyPane)
+    {
+        assertEquals(2, historyPane.getNumberOfVersions());
+        assertEquals("2.2", historyPane.getCurrentVersion());
+        assertTrue(historyPane.hasVersion("1.3"));
+        assertTrue(historyPane.hasVersion("2.2"));
+        for (String version : List.of("1.1", "1.2", "2.1")) {
+            assertFalse(historyPane.hasVersion(version), "Version " + version + " should be hidden");
+        }
     }
 
     private HistoryPane openHistoryTab(TestUtils setup, TestReference testReference)

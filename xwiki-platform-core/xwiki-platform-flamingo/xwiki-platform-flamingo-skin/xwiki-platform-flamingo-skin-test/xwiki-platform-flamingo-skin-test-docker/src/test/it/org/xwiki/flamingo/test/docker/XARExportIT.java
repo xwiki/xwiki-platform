@@ -19,9 +19,23 @@
  */
 package org.xwiki.flamingo.test.docker;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
+import org.apache.hc.client5.http.classic.methods.HttpPost;
+import org.apache.hc.client5.http.entity.UrlEncodedFormEntity;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
+import org.apache.hc.core5.http.HttpStatus;
+import org.apache.hc.core5.http.NameValuePair;
+import org.apache.hc.core5.http.message.BasicNameValuePair;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -35,6 +49,7 @@ import org.xwiki.tree.test.po.TreeElement;
 import org.xwiki.tree.test.po.TreeNodeElement;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Verify that the XAR export features works fine.
@@ -67,22 +82,35 @@ public class XARExportIT
             DocumentReference documentReference =
                 new DocumentReference("xwiki", List.of("Foo", "Foo_10", name), "WebHome");
             if (!testUtils.rest().exists(documentReference)) {
-                testUtils.rest().savePage(documentReference);
+                // The last one is hidden, to check that the XAR export doesn't leave hidden pages out.
+                testUtils.rest().savePage(documentReference, null, null, null, null, i == 19);
             }
         }
     }
 
     /**
      * Scenario: export a XAR after opening the export window and selecting "Other Format". Don't change anything in the
-     * tree of export.
+     * tree of export, and check that the exported package holds every page of the hierarchy, the hidden one included.
+     * <p>
+     * Automates the manual test <a href=
+     * "https://test.xwiki.org/xwiki/bin/view/Export/Export%20a%20large%20number%20of%20pages%20as%20XAR">Export a
+     * large number of pages as XAR</a>, on the 71 pages of the {@code Foo} hierarchy rather than on the wiki home page,
+     * whose content depends on the distribution.
      */
     @Test
     @Order(1)
     void exportXARAll(TestUtils testUtils) throws Exception
     {
+        // Precondition: an Admin user with "Display Hidden Pages" set to Yes in the profile preferences.
         testUtils.loginAsSuperAdmin();
+        testUtils.createAdminUser();
+        testUtils.updateObject("XWiki", TestUtils.ADMIN_CREDENTIALS.getUserName(), "XWiki.XWikiUsers", 0,
+            "displayHiddenDocuments", 1);
 
-        ViewPage viewPage = testUtils.gotoPage("Foo", "WebHome");
+        // Step 1: Go to the top page of a large hierarchy.
+        DocumentReference fooReference = new DocumentReference("xwiki", "Foo", "WebHome");
+        ViewPage viewPage = testUtils.gotoPage(fooReference);
+        // Step 2: More Actions > Export > under "Other Formats" click on XAR > Export, keeping the default selection.
         ExportTreeModal exportTreeModal = ExportTreeModal.open(viewPage, "XAR");
 
         TreeElement treeElement = exportTreeModal.getPageTree();
@@ -96,6 +124,26 @@ public class XARExportIT
 
         assertEquals(List.of("xwiki:Foo.%"), exportTreeModal.getPagesValues());
         assertEquals(List.of(""), exportTreeModal.getExcludesValues());
+
+        // Step 3: Save the XAR.
+        byte[] xar = exportXAR(testUtils, fooReference, exportTreeModal);
+
+        // Step 4: Open the XAR to see the pages exported. Expected result: all the pages were exported properly.
+        List<String> expectedEntries = new ArrayList<>();
+        expectedEntries.add("package.xml");
+        expectedEntries.add("Foo/WebHome.xml");
+        for (int i = 0; i < 50; i++) {
+            expectedEntries.add("Foo/Foo_" + i + "/WebHome.xml");
+        }
+        for (int i = 0; i < 20; i++) {
+            expectedEntries.add("Foo/Foo_10/Foo_10_" + i + "/WebHome.xml");
+        }
+        Map<String, String> entries = getEntries(xar);
+        expectedEntries.sort(null);
+        assertEquals(expectedEntries, new ArrayList<>(entries.keySet()));
+        // The hidden page is exported as a hidden page.
+        assertTrue(entries.get("Foo/Foo_10/Foo_10_19/WebHome.xml").contains("<hidden>true</hidden>"));
+
         testUtils.forceGuestUser();
     }
 
@@ -217,5 +265,41 @@ public class XARExportIT
         assertEquals(expectedExcludes, exportTreeModal.getExcludesValues());
 
         testUtils.forceGuestUser();
+    }
+
+    /**
+     * Send the export request of the modal directly: the browser saves the exported package in its download
+     * directory, which the test cannot read. The export action only exports on POST requests, so the parameters are
+     * sent as a form, to the URL of the modal form as seen from the test.
+     */
+    private byte[] exportXAR(TestUtils testUtils, DocumentReference reference, ExportTreeModal exportTreeModal)
+        throws Exception
+    {
+        List<NameValuePair> formParameters = new ArrayList<>();
+        exportTreeModal.getFormParameters().forEach((name, values) -> values
+            .forEach(value -> formParameters.add(new BasicNameValuePair(name, value))));
+        String queryString = URI.create(exportTreeModal.getAction()).getRawQuery();
+        HttpPost request = new HttpPost(testUtils.getCurrentExecutor().getHttpClientBaseURL()
+            + testUtils.getPath(reference, "export", queryString));
+        request.setEntity(new UrlEncodedFormEntity(formParameters, StandardCharsets.UTF_8));
+        try (CloseableHttpResponse response =
+            TestUtils.assertStatusCodes(testUtils.execute(request), false, HttpStatus.SC_OK);
+            InputStream content = response.getEntity().getContent()) {
+            return content.readAllBytes();
+        }
+    }
+
+    /**
+     * @return the content of each entry of the given package, by entry name, sorted by name
+     */
+    private Map<String, String> getEntries(byte[] xar) throws Exception
+    {
+        Map<String, String> entries = new TreeMap<>();
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(xar))) {
+            for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                entries.put(entry.getName(), new String(zip.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        }
+        return entries;
     }
 }

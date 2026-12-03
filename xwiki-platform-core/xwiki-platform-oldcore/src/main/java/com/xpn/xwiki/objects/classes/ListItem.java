@@ -30,25 +30,37 @@ import org.apache.commons.collections4.ComparatorUtils;
  */
 public class ListItem
 {
-    /** Comparator that orders two strings in their natural order, keeping nulls at the end. */
+    /**
+     * Comparator that orders two strings in their natural order, keeping nulls at the end.
+     */
     private static final Comparator<String> BASE_COMPARATOR =
         ComparatorUtils.nullHighComparator(String::compareToIgnoreCase);
 
-    /** Comparator that orders list items on their identifiers, keeping null items at the end. */
+    /**
+     * Comparator that orders list items on their identifiers, keeping null items at the end.
+     */
     protected static final Comparator<ListItem> ID_COMPARATOR =
         ComparatorUtils.nullHighComparator((o1, o2) -> BASE_COMPARATOR.compare(o1.getId(), o2.getId()));
 
-    /** Comparator that orders list items on their values, keeping null items at the end. */
+    /**
+     * Comparator that orders list items on their values, keeping null items at the end.
+     */
     protected static final Comparator<ListItem> VALUE_COMPARATOR =
         ComparatorUtils.nullHighComparator((o1, o2) -> BASE_COMPARATOR.compare(o1.getValue(), o2.getValue()));
 
-    /** A unique identifier of this item, the actual value stored in the database when selecting items from a list. */
+    /**
+     * A unique identifier of this item, the actual value stored in the database when selecting items from a list.
+     */
     private String id = "";
 
-    /** A user-friendly value that gets displayed in the user interface, representing this item. */
+    /**
+     * A user-friendly value that gets displayed in the user interface, representing this item.
+     */
     private String value = "";
 
-    /** An optional reference to another item that allows to build parent-child relations, forming a tree. */
+    /**
+     * An optional reference to another item that allows to build parent-child relations, forming a tree.
+     */
     private String parent = "";
 
     /**

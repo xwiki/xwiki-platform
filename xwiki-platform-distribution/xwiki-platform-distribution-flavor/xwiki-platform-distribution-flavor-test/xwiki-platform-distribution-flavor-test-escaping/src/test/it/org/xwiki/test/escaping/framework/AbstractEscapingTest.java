@@ -78,33 +78,51 @@ import org.xwiki.validator.ValidationError;
  */
 public abstract class AbstractEscapingTest implements FileTest
 {
-    /** Static part of the test URL. */
+    /**
+     * Static part of the test URL.
+     */
     private static final String URL_START = "http://127.0.0.1:8080/xwiki/bin/";
 
-    /** Language parameter name. */
+    /**
+     * Language parameter name.
+     */
     private static final String LANGUAGE = "language";
 
-    /** Secret token parameter name. */
+    /**
+     * Secret token parameter name.
+     */
     private static final String SECRET_TOKEN = "form_token";
 
-    /** HTTP client shared between all subclasses. */
+    /**
+     * HTTP client shared between all subclasses.
+     */
     private static XWikiHTTPClient client;
 
-    /** A flag controlling login. If true, administrator credentials are used. */
+    /**
+     * A flag controlling login. If true, administrator credentials are used.
+     */
     private static boolean loggedIn = true;
 
-    /** Stores two cached tokens, one for each value of loggedIn (false -> 0, true -> 1). */
+    /**
+     * Stores two cached tokens, one for each value of loggedIn (false -> 0, true -> 1).
+     */
     private static String[] secretTokens = new String[2];
 
     private static Set<String> XML_MIMETYPES = new HashSet<>(Arrays.asList("text/html", "text/xml", "application/xml"));
 
-    /** File name of the template to use. */
+    /**
+     * File name of the template to use.
+     */
     protected String name;
 
-    /** User provided data found in the file. */
+    /**
+     * User provided data found in the file.
+     */
     protected Set<String> userInput;
 
-    /** Pattern used to match files by name. */
+    /**
+     * Pattern used to match files by name.
+     */
     private Pattern namePattern;
 
     /**

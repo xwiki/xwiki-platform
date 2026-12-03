@@ -104,7 +104,7 @@ catalog:
   "@jridgewell/remapping": 2.3.5
   "@mantine/core": 9.8.2
   "@mantine/hooks": 9.8.2
-  "@microsoft/api-extractor": 7.60.1
+  "@microsoft/api-extractor": 7.60.2
   "@oxc-project/runtime": 0.160.0
   "@playwright/experimental-ct-react": 1.62.1
   "@playwright/experimental-ct-vue": 1.62.1
@@ -114,8 +114,8 @@ catalog:
   "@types/jsdom": 30.0.0
   "@types/lodash-es": 4.17.12
   "@types/mdast": 4.0.4
-  "@types/node": 26.6.6
-  "@types/react": 19.3.0
+  "@types/node": 26.6.11
+  "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
   "@types/requirejs": 2.1.37
   "@types/sinon": 22.0.2
@@ -148,7 +148,7 @@ catalog:
   eventemitter3: 5.0.4
   flush-promises: 1.0.2
   globals: 17.14.0
-  i18next: 27.2.9
+  i18next: 27.2.10
   inversify: 8.2.4
   jiti: 2.7.0
   jquery: 4.1.0
@@ -167,7 +167,7 @@ catalog:
   npm-run-all2: 9.1.0
   nx: 24.0.6
   pinia: 4.1.0
-  postcss: 8.5.33
+  postcss: 8.5.34
   postcss-preset-mantine: 1.18.0
   postcss-simple-vars: 7.0.1
   prosemirror-model: 1.25.13
@@ -197,7 +197,7 @@ catalog:
   vitest-mock-extended: 6.0.1
   vue: 3.5.45
   vue-eslint-parser: 10.4.2
-  vue-i18n: 11.4.23
+  vue-i18n: 11.4.24
   vue-router: 5.3.1
   vue-tippy: 6.8.0
   vue-tsc: 3.3.14
@@ -224,5 +224,8 @@ overrides:
   # eslint-plugin-tsdoc pins @typescript-eslint/utils ~8.56.0, which does not accept TypeScript 6. Align it with the
   # typescript-eslint version of the catalog. Remove this override once eslint-plugin-tsdoc supports TypeScript 6.
   eslint-plugin-tsdoc>@typescript-eslint/utils: 8.70.1
+  # npm-package-json-lint pins minimatch 11.0.2, which is affected by GHSA-cf2h-pxjq-68xw (fixed in 11.0.7). Remove this
+  # override once npm-package-json-lint depends on a fixed minimatch version.
+  npm-package-json-lint>minimatch: 11.0.8
 minimumReleaseAgeExclude:
   - chainpad@5.3.2

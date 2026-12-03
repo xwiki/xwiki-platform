@@ -211,22 +211,34 @@ public interface Event
      */
     String FIELD_PREFILTERING_DATE = "preFilteringDate";
 
-    /** The importance of an event. */
+    /**
+     * The importance of an event.
+     */
     enum Importance
     {
-        /** An event of very low importance in the current event group, usually a side effect of another event. */
+        /**
+         * An event of very low importance in the current event group, usually a side effect of another event.
+         */
         BACKGROUND,
 
-        /** An event of little importance, not relevant for most users. */
+        /**
+         * An event of little importance, not relevant for most users.
+         */
         MINOR,
 
-        /** The default priority for events. */
+        /**
+         * The default priority for events.
+         */
         MEDIUM,
 
-        /** An important event that stands out in the event stream. */
+        /**
+         * An important event that stands out in the event stream.
+         */
         MAJOR,
 
-        /** A critical event that signals a major change or problem in the wiki. */
+        /**
+         * A critical event that signals a major change or problem in the wiki.
+         */
         CRITICAL
     }
 

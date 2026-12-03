@@ -47,32 +47,48 @@ import com.xpn.xwiki.web.sx.SxSource.CachePolicy;
  */
 public abstract class AbstractSxAction extends XWikiAction
 {
-    /** How many milliseconds a file should be cached for if it sets CachePolicy to LONG, hardcoded to 30 days. */
+    /**
+     * How many milliseconds a file should be cached for if it sets CachePolicy to LONG, hardcoded to 30 days.
+     */
     private static final long LONG_CACHE_DURATION = 30 * 24 * 3600 * 1000L;
 
-    /** How many milliseconds a file should be cached for if it sets CachePolicy to SHORT, hardcoded to 1 day. */
+    /**
+     * How many milliseconds a file should be cached for if it sets CachePolicy to SHORT, hardcoded to 1 day.
+     */
     private static final long SHORT_CACHE_DURATION = 1 * 24 * 3600 * 1000L;
 
-    /** What http header parameter is used to specify when a file was last modified. */
+    /**
+     * What http header parameter is used to specify when a file was last modified.
+     */
     private static final String LAST_MODIFIED_HEADER = "Last-Modified";
 
-    /** What http header parameter is used to specify cache control. */
+    /**
+     * What http header parameter is used to specify cache control.
+     */
     private static final String CACHE_CONTROL_HEADER = "Cache-Control";
 
-    /** What http header parameter is used to specify when the cache should expire. */
+    /**
+     * What http header parameter is used to specify when the cache should expire.
+     */
     private static final String CACHE_EXPIRES_HEADER = "Expires";
 
-    /** The response will be sent to the browser as a byte array in this character set. */
+    /**
+     * The response will be sent to the browser as a byte array in this character set.
+     */
     private static final Charset RESPONSE_CHARACTER_SET = StandardCharsets.UTF_8;
 
-    /** If the user passes this parameter in the URL, we will look for the script in the jar files. */
+    /**
+     * If the user passes this parameter in the URL, we will look for the script in the jar files.
+     */
     private static final String JAR_RESOURCE_REQUEST_PARAMETER = "resource";
 
     private DebugConfiguration debugConfiguration;
 
     private SkinExtensionMinifier minifier;
 
-    /** @return the logging object of the concrete subclass. */
+    /**
+     * @return the logging object of the concrete subclass.
+     */
     protected abstract Logger getLogger();
 
     /**

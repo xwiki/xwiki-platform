@@ -35,7 +35,9 @@ public class BufferedResponse extends HttpServletResponseWrapper
 
     protected PrintWriter writer;
 
-    /** Creates a new instance of BufferedResponse */
+    /**
+     * Creates a new instance of BufferedResponse
+     */
     public BufferedResponse(HttpServletResponse internalResponse)
     {
         super(internalResponse);

@@ -35,7 +35,9 @@ import java.util.ListIterator;
 public abstract class AbstractNotifyOnUpdateList<E> implements List<E>
 {
 
-    /** The list to wrap. */
+    /**
+     * The list to wrap.
+     */
     private final List<E> list;
 
     /**
@@ -46,7 +48,9 @@ public abstract class AbstractNotifyOnUpdateList<E> implements List<E>
         this.list = list;
     }
 
-    /** Called when the list is updated. The method will be called at least once, but may be called several times. */
+    /**
+     * Called when the list is updated. The method will be called at least once, but may be called several times.
+     */
     protected abstract void onUpdate();
 
     /**
@@ -277,7 +281,9 @@ public abstract class AbstractNotifyOnUpdateList<E> implements List<E>
     private class Itr implements Iterator<E>
     {
 
-        /** Wrapped iterator. */
+        /**
+         * Wrapped iterator.
+         */
         private final Iterator<E> iterator;
 
         /**
@@ -315,7 +321,9 @@ public abstract class AbstractNotifyOnUpdateList<E> implements List<E>
     private class ListItr extends Itr implements ListIterator<E>
     {
 
-        /** The wrapped iterator. */
+        /**
+         * The wrapped iterator.
+         */
         private final ListIterator<E> iterator;
 
         /**

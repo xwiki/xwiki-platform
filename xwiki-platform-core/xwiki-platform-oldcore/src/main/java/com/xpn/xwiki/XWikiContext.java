@@ -112,7 +112,9 @@ public class XWikiContext extends Hashtable<Object, Object>
      */
     public static final String INACTIVE_USER_REFERENCE = "inactiveUserReference";
 
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     protected static final Logger LOGGER = LoggerFactory.getLogger(XWikiContext.class);
 
     private static final String WIKI_KEY = "wiki";
@@ -141,7 +143,9 @@ public class XWikiContext extends Hashtable<Object, Object>
      */
     private EntityReferenceSerializer<String> compactWikiEntityReferenceSerializer;
 
-    /** The Execution so that we can check if permissions were dropped there. */
+    /**
+     * The Execution so that we can check if permissions were dropped there.
+     */
     private Execution execution;
 
     private boolean finished = false;

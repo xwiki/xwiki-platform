@@ -1,0 +1,19 @@
+.runTransformations
+.#-----------------------------------------------------
+.input|xwiki/2.0
+.# Validate that only syntaxes of the HTML family are accepted as raw syntax
+.#-----------------------------------------------------
+{{script rawSyntax="plain/1.0"}}content{{/script}}
+.#-----------------------------------------------------
+.expect|event/1.0
+.#-----------------------------------------------------
+beginDocument
+beginMacroMarkerStandalone [script] [rawSyntax=plain/1.0] [content]
+beginGroup [[class]=[xwikirenderingerror]]
+onWord [Failed to execute the [script] macro. Cause: [The raw syntax [plain/1.0] isn't supported, only syntaxes of the HTML family are.]. Click on this message for details.]
+endGroup [[class]=[xwikirenderingerror]]
+beginGroup [[class]=[xwikirenderingerrordescription hidden]]
+onVerbatim [org.xwiki.rendering.macro.MacroExecutionException: The raw syntax [plain/1.0] isn't supported, only syntaxes of the HTML family are.${{{regex:.*}}}] [false]
+endGroup [[class]=[xwikirenderingerrordescription hidden]]
+endMacroMarkerStandalone [script] [rawSyntax=plain/1.0] [content]
+endDocument

@@ -1,0 +1,20 @@
+.runTransformations
+.#-----------------------------------------------------
+.input|xwiki/2.0
+.# Validate that the rawSyntax parameter inserts the Velocity output as raw HTML, so that a value containing wiki
+.# syntax isn't parsed
+.#-----------------------------------------------------
+{{velocity rawSyntax="html/5.0"}}
+#set ($value = '{{velocity}}**not bold**{{/velocity}}')
+<div>$value</div>
+{{/velocity}}
+.#-----------------------------------------------------
+.expect|event/1.0
+.#-----------------------------------------------------
+beginDocument
+beginMacroMarkerStandalone [velocity] [rawSyntax=html/5.0] [#set ($value = '{{velocity}}**not bold**{{/velocity}}')
+<div>$value</div>]
+onRawText [<div>{{velocity}}**not bold**{{/velocity}}</div>] [html/5.0]
+endMacroMarkerStandalone [velocity] [rawSyntax=html/5.0] [#set ($value = '{{velocity}}**not bold**{{/velocity}}')
+<div>$value</div>]
+endDocument

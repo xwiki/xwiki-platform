@@ -52,6 +52,15 @@ $response.setContentType("application/json")
 #addLocationFilter($whereQueryPart, $queryParams, $!request.get('doc.location'))
 #addLocationFilter($whereQueryPart, $queryParams, $!request.get('doc.title'))
 ##
+## author filter: partial match so that a user name typed in the filter (e.g. "Admin") matches the stored reference
+## (e.g. "XWiki.Admin")
+##
+#set ($authorFilter = $request.get('doc.author'))
+#if ("$!authorFilter" != '')
+  #set ($discard = $queryParams.add("%${authorFilter}%"))
+  #set ($whereQueryPart = "${whereQueryPart} AND upper(doc.author) like upper(?${queryParams.size()})")
+#end
+##
 ## date filter
 ##
 #set ($dateFilter = $request.get("doc.date"))

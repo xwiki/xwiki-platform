@@ -193,6 +193,22 @@ class GetdocumentsPageTest extends PageTest
     }
 
     @Test
+    void authorFilter() throws Exception
+    {
+        initDefaultQueryMocks(0);
+
+        this.request.put("childrenOf", "Sandbox");
+        this.request.put("doc.author", "XWiki.Admin");
+        this.request.put("doc.author_match", "exact");
+        this.templateManager.render(GETDOCUMENTS);
+        verify(this.queryService).hql(
+            "WHERE 1=1 AND doc.fullName LIKE ?1 AND doc.fullName <> ?2 AND upper(doc.author) like upper(?3) ");
+        List<Object> queryParams = (List<Object>) this.velocityManager.getVelocityContext().get("queryParams");
+        assertEquals("Sandbox.WebHome", queryParams.get(1));
+        assertEquals("%XWiki.Admin%", queryParams.get(2));
+    }
+
+    @Test
     void preventDOSAttackOnQueryItemsReturned() throws Exception
     {
         this.request.put("limit", "2000");

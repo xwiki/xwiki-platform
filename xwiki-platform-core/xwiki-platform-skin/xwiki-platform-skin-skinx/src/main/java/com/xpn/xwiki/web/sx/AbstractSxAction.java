@@ -83,14 +83,8 @@ public abstract class AbstractSxAction extends XWikiAction
      */
     private static final String JAR_RESOURCE_REQUEST_PARAMETER = "resource";
 
-    /**
-     * Minifies and caches the skin extension code.
-     *
-     * @since 19.0.0RC1
-     * @since 18.10.1
-     */
     @Inject
-    protected SkinExtensionMinifier minifier;
+    private SkinExtensionMinifier minifier;
 
     private DebugConfiguration debugConfiguration;
 

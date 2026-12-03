@@ -342,7 +342,7 @@ public class XWiki extends Api
      */
     public Document getDocument(EntityReference reference) throws XWikiException
     {
-        return getDocument(this.xwiki.getDocumentReference(reference, getXWikiContext()));
+        return getDocument(this.xwiki.getDocumentReference(reference));
     }
 
     /**

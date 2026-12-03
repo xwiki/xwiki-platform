@@ -204,7 +204,7 @@ class XWikiDocumentTest
         when(this.xWiki.getStore()).thenReturn(xWikiStoreInterface);
         when(this.xWiki.getDocument(any(DocumentReference.class), any())).thenReturn(this.document);
         when(this.xWiki.getDocumentReference(any(XWikiRequest.class), any())).thenReturn(documentReference);
-        when(this.xWiki.getDocumentReference(any(EntityReference.class), any()))
+        when(this.xWiki.getDocumentReference(any(EntityReference.class)))
             .then(i -> new DocumentReference(i.getArgument(0)));
         when(this.xWiki.getLanguagePreference(any())).thenReturn("en");
         when(this.xWiki.getSectionEditingDepth()).thenReturn(2L);
@@ -301,7 +301,7 @@ class XWikiDocumentTest
 
         // Simulate that "OtherPage.WebHome" exists
         doReturn(new DocumentReference("Wiki", "OtherPage", "WebHome")).when(this.xWiki)
-            .getDocumentReference(new PageReference("Wiki", "OtherPage"), this.oldcore.getXWikiContext());
+            .getDocumentReference(new PageReference("Wiki", "OtherPage"));
 
         Set<String> linkedPages = this.document.getUniqueLinkedPages(this.oldcore.getXWikiContext());
 

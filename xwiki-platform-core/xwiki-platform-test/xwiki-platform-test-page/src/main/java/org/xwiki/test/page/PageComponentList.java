@@ -63,6 +63,7 @@ import org.xwiki.rendering.internal.macro.html.HTMLMacroXHTMLRendererFactory;
 import org.xwiki.rendering.internal.macro.include.IncludeMacro;
 import org.xwiki.rendering.internal.macro.message.MacroIconPrettyNameProvider;
 import org.xwiki.rendering.internal.macro.script.DefaultScriptMacroTools;
+import org.xwiki.rendering.internal.macro.script.ScriptMacroRawOutputFactory;
 import org.xwiki.rendering.internal.macro.velocity.DefaultVelocityMacroConfiguration;
 import org.xwiki.rendering.internal.macro.velocity.VelocityMacro;
 import org.xwiki.rendering.internal.macro.velocity.filter.IndentVelocityMacroFilter;
@@ -238,6 +239,7 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
     VelocityMacro.class,
     DefaultVelocityMacroConfiguration.class,
     IndentVelocityMacroFilter.class,
+    ScriptMacroRawOutputFactory.class,
 
     // HTML Macro
     HTMLMacro.class,

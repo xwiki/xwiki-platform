@@ -187,7 +187,7 @@ export type {
   MacroInsertionEditorPrefillData,
 } from "./services/macroEditor";
 
-export { createInlineMacro } from "./misc/macroInvocation";
+export { createMacro } from "./misc/macroInvocation";
 
 export type { MacroCall } from "./misc/macroInvocation";
 

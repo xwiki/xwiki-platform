@@ -47,8 +47,8 @@ import type {
 
 const user: SuggestedUser = {
   reference: "XWiki.Admin",
-  label: "Administrator",
-  hint: "admin@example.com",
+  name: "Administrator",
+  qualifier: "admin@example.com",
 };
 
 const userSuggester: UserSuggester = {
@@ -200,7 +200,7 @@ describe("shouldOpenMentionMenu", () => {
 describe("toSuggestions", () => {
   const factory: MentionFactory = { createMention: vi.fn(() => mention) };
 
-  test("labels the item with the user name and its hint", () => {
+  test("labels the item with the user name and its qualifier", () => {
     const items = toSuggestions(editor, factory, [user], "Users");
 
     expect(items[0].title).toBe("Administrator");

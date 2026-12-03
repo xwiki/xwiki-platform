@@ -39,6 +39,7 @@
   "types": "./dist/index.d.ts",
   "dependencies": {
     "@xwiki/platform-api": "workspace:*",
+    "@xwiki/platform-icons": "workspace:*",
     "@xwiki/platform-model-api": "workspace:*"
   },
   "peerDependencies": {

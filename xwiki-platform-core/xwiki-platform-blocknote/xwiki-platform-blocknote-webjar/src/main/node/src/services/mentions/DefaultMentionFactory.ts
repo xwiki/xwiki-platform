@@ -18,7 +18,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import {
-  createInlineMacro,
+  createMacro,
   mentionFactoryName,
 } from "@xwiki/platform-editors-blocknote-react";
 import { injectable } from "inversify";
@@ -60,7 +60,8 @@ class DefaultMentionFactory implements MentionFactory {
   }
 
   public createMention(user: SuggestedUser): InlineContentType {
-    return createInlineMacro({
+    return createMacro({
+      kind: "inline",
       id: "mention",
       params: {
         reference: user.reference,

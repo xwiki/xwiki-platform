@@ -22,8 +22,8 @@ import { expect, test } from "@playwright/experimental-ct-react";
 import type { Locator, Page } from "@playwright/test";
 
 const USERS = [
-  { reference: "XWiki.Admin", label: "Administrator", hint: "admin" },
-  { reference: "XWiki.Alice", label: "Alice", hint: "alice@example.com" },
+  { reference: "XWiki.Admin", name: "Administrator", qualifier: "admin" },
+  { reference: "XWiki.Alice", name: "Alice", qualifier: "alice@example.com" },
 ];
 
 // The rest of the sentence the mention is inserted in front of, starting with the space that is already there.

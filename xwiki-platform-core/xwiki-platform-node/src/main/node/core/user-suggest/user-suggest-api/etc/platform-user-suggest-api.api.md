@@ -6,6 +6,7 @@
 
 import { Container } from 'inversify';
 import { DocumentReference } from '@xwiki/platform-model-api';
+import { IconMetadata } from '@xwiki/platform-icons';
 
 // @beta
 export class ComponentInit {
@@ -15,12 +16,9 @@ export class ComponentInit {
 // @beta
 export type SuggestedUser = {
     reference: string;
-    label: string;
-    hint?: string;
-    icon?: {
-        url?: string;
-        cssClass?: string;
-    };
+    name: string;
+    qualifier?: string;
+    avatar?: IconMetadata;
 };
 
 // @beta

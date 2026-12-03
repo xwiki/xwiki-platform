@@ -56,6 +56,7 @@
     "@xwiki/platform-collaboration-api": "workspace:*",
     "@xwiki/platform-document-api": "workspace:*",
     "@xwiki/platform-fn-utils": "workspace:*",
+    "@xwiki/platform-icons": "workspace:*",
     "@xwiki/platform-link-suggest-api": "workspace:*",
     "@xwiki/platform-macros-api": "workspace:*",
     "@xwiki/platform-minimal-syntax-config": "workspace:*",

@@ -3890,6 +3890,9 @@ importers:
       '@xwiki/platform-api':
         specifier: workspace:*
         version: link:../../../api
+      '@xwiki/platform-icons':
+        specifier: workspace:*
+        version: link:../../icons
       '@xwiki/platform-model-api':
         specifier: workspace:*
         version: link:../../model/model-api
@@ -3939,6 +3942,9 @@ importers:
       '@xwiki/platform-document-api':
         specifier: workspace:*
         version: link:../../document/document-api
+      '@xwiki/platform-icons':
+        specifier: workspace:*
+        version: link:../../icons
       '@xwiki/platform-model-api':
         specifier: workspace:*
         version: link:../../model/model-api
@@ -4236,6 +4242,9 @@ importers:
       '@xwiki/platform-fn-utils':
         specifier: workspace:*
         version: link:../../core/fn-utils
+      '@xwiki/platform-icons':
+        specifier: workspace:*
+        version: link:../../core/icons
       '@xwiki/platform-link-suggest-api':
         specifier: workspace:*
         version: link:../../core/link-suggest/link-suggest-api

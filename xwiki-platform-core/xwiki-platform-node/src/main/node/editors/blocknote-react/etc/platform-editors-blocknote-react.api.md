@@ -95,7 +95,10 @@ export class ComponentInit {
 export type ContributedBlockNoteOptions = Partial<Pick<BlockNoteEditorOptions<EditorBlockSchema, EditorInlineContentSchema, EditorStyleSchema>, "uploadFile">>;
 
 // @beta
-export function createInlineMacro(invocation: Omit<InlineMacroInvocation, "kind">): InlineContentType;
+export function createMacro(invocation: MacroBlockInvocation): BlockType;
+
+// @beta
+export function createMacro(invocation: InlineMacroInvocation): InlineContentType;
 
 // @beta
 export type EditorAppearance = {

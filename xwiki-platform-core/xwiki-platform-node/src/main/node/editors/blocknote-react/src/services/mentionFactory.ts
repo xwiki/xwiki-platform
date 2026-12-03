@@ -31,7 +31,7 @@ const mentionFactoryName = "MentionFactory";
 /**
  * Builds the inline content standing for a mention of a user, which the mentions feature then inserts into the edited
  * content. What a mention is depends on the backend that has to save and render it, e.g. XWiki builds a call to its
- * mention macro with `createInlineMacro`. The mention menu is available only when this is bound in the service
+ * mention macro with `createMacro`. The mention menu is available only when this is bound in the service
  * container, see {@link mentionFactoryName}.
  *
  * @since 19.0.0RC1

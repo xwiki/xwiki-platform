@@ -22,6 +22,7 @@ import { userSuggesterName } from "@xwiki/platform-user-suggest-api";
 import { inject, injectable } from "inversify";
 import type { AuthenticationManagerProvider } from "@xwiki/platform-authentication-api";
 import type { DocumentService } from "@xwiki/platform-document-api";
+import type { IconMetadata } from "@xwiki/platform-icons";
 import type { RemoteURLSerializerProvider } from "@xwiki/platform-model-remote-url-api";
 import type {
   SuggestedUser,
@@ -42,6 +43,20 @@ type UserSuggestion = {
   hint?: string | null;
   icon?: { url?: string; cssClass?: string };
 };
+
+/**
+ * @param icon - the icon metadata of a suggestion, which the template fills with the avatar of the user or with the
+ *   icon standing for a user
+ * @returns where the icon comes from, none when the template gave neither a URL nor a CSS class
+ */
+function toIconMetadata(
+  icon: UserSuggestion["icon"],
+): IconMetadata | undefined {
+  if (icon?.url) {
+    return { url: icon.url };
+  }
+  return icon?.cssClass ? { cssClass: icon.cssClass } : undefined;
+}
 
 /**
  * Suggests the users of an XWiki instance, using the same user suggestion template as the CKEditor mentions and the
@@ -79,9 +94,9 @@ class XWikiUserSuggester implements UserSuggester {
       // The suggestion value is the user reference serialized relative to the wiki the request was sent to, so a
       // user of another wiki carries its wiki prefix.
       reference: suggestion.value,
-      label: suggestion.label,
-      hint: suggestion.hint ?? undefined,
-      icon: suggestion.icon,
+      name: suggestion.label,
+      qualifier: suggestion.hint ?? undefined,
+      avatar: toIconMetadata(suggestion.icon),
     }));
   }
 

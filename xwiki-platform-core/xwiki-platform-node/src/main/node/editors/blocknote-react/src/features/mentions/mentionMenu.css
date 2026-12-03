@@ -22,7 +22,7 @@
  * The avatar shown by the mention menu. The suggestion menu sizes its icon slot from the icon itself, so the avatar
  * has to carry its own size.
  */
-.xwiki-mention-avatar {
+img.xwiki-mention-avatar {
   width: 1.5em;
   height: 1.5em;
   border-radius: 50%;

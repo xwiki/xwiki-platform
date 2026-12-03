@@ -18,6 +18,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import {
+  createMacro,
   insertMacroInvocation,
   invocationToMacroCall,
   macroCallToInvocation,
@@ -104,6 +105,36 @@ describe("invocationToMacroCall / macroCallToInvocation", () => {
     });
 
     expect(invocationToMacroCall(invocation)).toEqual(call);
+  });
+});
+
+describe("createMacro", () => {
+  test("a block invocation becomes an xwikiMacroBlock carrying the call", () => {
+    const invocation: MacroBlockInvocation = {
+      kind: "block",
+      id: "info",
+      params: { cssClass: "warning" },
+      body: { type: "none" },
+    };
+
+    expect(createMacro(invocation)).toEqual({
+      type: "xwikiMacroBlock",
+      props: { call: JSON.stringify(invocationToMacroCall(invocation)) },
+    });
+  });
+
+  test("an inline invocation becomes an xwikiInlineMacro carrying the call", () => {
+    const invocation: InlineMacroInvocation = {
+      kind: "inline",
+      id: "mention",
+      params: { reference: "XWiki.Admin" },
+      body: { type: "none" },
+    };
+
+    expect(createMacro(invocation)).toEqual({
+      type: "xwikiInlineMacro",
+      props: { call: JSON.stringify(invocationToMacroCall(invocation)) },
+    });
   });
 });
 

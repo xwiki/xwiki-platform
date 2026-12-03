@@ -18,7 +18,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { insertOrUpdateBlockForSlashMenu } from "@blocknote/core/extensions";
-import type { InlineContentType } from "../blocknote";
+import type { BlockType, InlineContentType } from "../blocknote";
 import type {
   InlineMacroInvocation,
   MacroBlockInvocation,
@@ -47,9 +47,7 @@ type MacroCall = {
  * inline distinction is carried by the content type rather than by the call, so the kind isn't needed here.
  */
 function invocationToMacroCall(
-  invocation:
-    | Omit<MacroBlockInvocation, "kind">
-    | Omit<InlineMacroInvocation, "kind">,
+  invocation: MacroBlockInvocation | InlineMacroInvocation,
 ): MacroCall {
   const call: MacroCall = {
     name: invocation.id,
@@ -99,9 +97,21 @@ function macroCallToInvocation(
 }
 
 /**
- * Build a server-rendered macro call as the `xwikiInlineMacro` inline content the macro feature adds to the schema,
- * without inserting it. The call is stored as the JSON `call` prop, and the macro has no output (it is displayed as a
+ * Build a server-rendered macro call as the `xwikiMacroBlock` block the macro feature adds to the schema, without
+ * inserting it. The call is stored as the JSON `call` prop, and the macro has no output (it is displayed as a
  * placeholder) until it is rendered server-side.
+ *
+ * @param invocation - the macro call to build
+ * @returns the block holding the given macro call
+ *
+ * @since 19.0.0RC1
+ * @beta
+ */
+function createMacro(invocation: MacroBlockInvocation): BlockType;
+
+/**
+ * Build a server-rendered macro call as the `xwikiInlineMacro` inline content the macro feature adds to the schema,
+ * without inserting it, the inline counterpart of the block overload.
  *
  * @param invocation - the macro call to build
  * @returns the inline content holding the given macro call
@@ -109,13 +119,16 @@ function macroCallToInvocation(
  * @since 19.0.0RC1
  * @beta
  */
-function createInlineMacro(
-  invocation: Omit<InlineMacroInvocation, "kind">,
-): InlineContentType {
+function createMacro(invocation: InlineMacroInvocation): InlineContentType;
+function createMacro(
+  invocation: MacroBlockInvocation | InlineMacroInvocation,
+): BlockType | InlineContentType {
   const props = { call: JSON.stringify(invocationToMacroCall(invocation)) };
+  const type =
+    invocation.kind === "block" ? "xwikiMacroBlock" : "xwikiInlineMacro";
   // NOTE: the schema is dynamically typed with macros, so the types are incorrect here.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return { type: "xwikiInlineMacro", props } as any;
+  return { type, props } as any;
 }
 
 /**
@@ -124,7 +137,7 @@ function createInlineMacro(
  * as the JSON `call` prop. The inserted macro has no output (it is displayed as a placeholder) until it is rendered
  * server-side.
  *
- * @since 19.0.0RC1
+ * @since 18.6.0RC1
  * @beta
  */
 function insertMacroInvocation(
@@ -135,10 +148,7 @@ function insertMacroInvocation(
   selectedBlock?: any,
 ): void {
   if (invocation.kind === "block") {
-    const props = { call: JSON.stringify(invocationToMacroCall(invocation)) };
-    // NOTE: the schema is dynamically typed with macros, so the types are incorrect here.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const block = { type: "xwikiMacroBlock", props } as any;
+    const block = createMacro(invocation);
     if (selectedBlock) {
       editor.replaceBlocks([selectedBlock], [block]);
     } else {
@@ -146,14 +156,14 @@ function insertMacroInvocation(
     }
   } else {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    editor.insertInlineContent([createInlineMacro(invocation) as any], {
+    editor.insertInlineContent([createMacro(invocation) as any], {
       updateSelection: true,
     });
   }
 }
 
 export {
-  createInlineMacro,
+  createMacro,
   insertMacroInvocation,
   invocationToMacroCall,
   macroCallToInvocation,

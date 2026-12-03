@@ -18,6 +18,8 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 
+import type { IconMetadata } from "@xwiki/platform-icons";
+
 /**
  * A user returned by a user lookup, e.g. to mention them in a content or to pick them in a user picker. Not the
  * `UserDetails` of the authentication API, which describes the logged in user and holds no reference to designate
@@ -35,17 +37,17 @@ type SuggestedUser = {
   /**
    * The user name to display.
    */
-  label: string;
+  name: string;
 
   /**
    * Additional information telling apart two users with the same name, e.g. an email address.
    */
-  hint?: string;
+  qualifier?: string;
 
   /**
    * The user avatar, or the icon standing for it when the user has no avatar.
    */
-  icon?: { url?: string; cssClass?: string };
+  avatar?: IconMetadata;
 };
 
 export type { SuggestedUser };

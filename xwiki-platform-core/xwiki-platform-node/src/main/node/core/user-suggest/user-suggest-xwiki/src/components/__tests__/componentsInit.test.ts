@@ -111,19 +111,33 @@ describe("XWikiUserSuggester", () => {
     expect(await userSuggester().suggestUsers("admin")).toEqual([
       {
         reference: "XWiki.Admin",
-        label: "Administrator",
-        hint: "admin@example.com",
-        icon: { url: "/avatar.png" },
+        name: "Administrator",
+        qualifier: "admin@example.com",
+        avatar: { url: "/avatar.png" },
       },
     ]);
   });
 
-  it("drops the hint of a user that has none", async () => {
+  it("takes the icon of a user who has no avatar from its CSS class", async () => {
+    mockSuggestions([
+      {
+        value: "XWiki.Admin",
+        label: "Administrator",
+        icon: { iconSetType: "FONT", cssClass: "fa fa-user" },
+      },
+    ]);
+
+    expect((await userSuggester().suggestUsers("admin"))[0].avatar).toEqual({
+      cssClass: "fa fa-user",
+    });
+  });
+
+  it("drops the qualifier and the avatar of a user that has neither", async () => {
     mockSuggestions([{ value: "XWiki.Admin", label: "Administrator" }]);
 
-    expect((await userSuggester().suggestUsers("admin"))[0].hint).toBe(
-      undefined,
-    );
+    const [user] = await userSuggester().suggestUsers("admin");
+    expect(user.qualifier).toBe(undefined);
+    expect(user.avatar).toBe(undefined);
   });
 
   describe("the suggestion URL", () => {

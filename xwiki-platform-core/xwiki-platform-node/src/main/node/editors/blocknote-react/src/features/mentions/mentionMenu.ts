@@ -19,6 +19,7 @@
  */
 import "./mentionMenu.css";
 import { insertMention } from "./mentionInsertion";
+import { IconMetadataView } from "../../components/IconMetadataView";
 import { SuggestionMenu } from "@blocknote/core/extensions";
 import { createElement } from "react";
 import type { EditorType } from "../../blocknote";
@@ -75,16 +76,13 @@ function toSuggestions(
   group: string,
 ): DefaultReactSuggestionItem[] {
   return users.map((user) => ({
-    title: user.label,
-    subtext: user.hint,
+    title: user.name,
+    subtext: user.qualifier,
     group,
-    icon: user.icon?.url
-      ? createElement("img", {
-          src: user.icon.url,
-          alt: "",
-          className: "xwiki-mention-avatar",
-        })
-      : createElement("span", { className: user.icon?.cssClass }),
+    icon: createElement(IconMetadataView, {
+      icon: user.avatar,
+      className: "xwiki-mention-avatar",
+    }),
     onItemClick: () => insertMention(editor, factory, user),
   }));
 }

@@ -20,7 +20,7 @@
 import { serviceContainerMock } from "./serviceContainer.mock";
 import { FULL_SYNTAX } from "./syntax.mock";
 import { BlockNoteViewWrapper } from "../../components/BlockNoteViewWrapper";
-import { createInlineMacro } from "../../misc/macroInvocation";
+import { createMacro } from "../../misc/macroInvocation";
 import { mentionFactoryName } from "../../services/mentionFactory";
 import { userSuggesterProviderName } from "@xwiki/platform-user-suggest-api";
 import { useMemo, useState } from "react";
@@ -82,7 +82,7 @@ export const MentionSuggestionForTest: React.FC<
                   }
                   // Matched on the user name, like the user suggestion template of XWiki does.
                   return (users ?? []).filter((user) =>
-                    user.label.toLowerCase().includes(query.toLowerCase()),
+                    user.name.toLowerCase().includes(query.toLowerCase()),
                   );
                 },
               },
@@ -90,7 +90,7 @@ export const MentionSuggestionForTest: React.FC<
     if (!noMentionFactory) {
       container.bind<MentionFactory>(mentionFactoryName).toConstantValue({
         createMention: (user) =>
-          createInlineMacro({
+          createMacro({
             kind: "inline",
             id: "mention",
             params: { reference: user.reference },

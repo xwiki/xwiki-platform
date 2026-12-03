@@ -104,7 +104,8 @@ class XWikiUserSuggester implements UserSuggester {
    * @param query - the text the suggested users have to match
    * @param options - how to look the users up
    * @returns the URL rendering the user suggestion template against the document the users are looked up for, whose
-   *   wiki is then the wiki whose users are suggested
+   *   wiki is then the wiki whose users are suggested. The URL is built from the template the server rendered for the
+   *   current wiki, so a document of another wiki still reaches the current one, see XWIKI-20623.
    */
   private getSuggestionsURL(
     query: string,

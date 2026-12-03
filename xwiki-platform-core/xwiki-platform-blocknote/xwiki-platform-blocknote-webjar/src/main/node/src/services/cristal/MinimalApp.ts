@@ -31,7 +31,6 @@ export class MinimalApp {
     getType: () => string;
     realtimeHint: string;
     baseURL: string;
-    basePageURL: string;
     readonly storage: Storage;
   };
 

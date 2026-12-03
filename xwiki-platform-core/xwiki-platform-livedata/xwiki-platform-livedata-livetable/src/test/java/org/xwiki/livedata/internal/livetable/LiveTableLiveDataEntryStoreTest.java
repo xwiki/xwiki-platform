@@ -148,6 +148,7 @@ class LiveTableLiveDataEntryStoreTest
         assertEquals(1, query.getFilters().size());
         assertEquals("doc.fullName", query.getFilters().get(0).getProperty());
         assertEquals("testEntry", query.getFilters().get(0).getConstraints().get(0).getValue());
+        assertEquals("equals", query.getFilters().get(0).getConstraints().get(0).getOperator());
     }
 
     @Test
@@ -178,6 +179,7 @@ class LiveTableLiveDataEntryStoreTest
         assertEquals(1, query.getFilters().size());
         assertEquals("doc.fullName", query.getFilters().get(0).getProperty());
         assertEquals("testEntry", query.getFilters().get(0).getConstraints().get(0).getValue());
+        assertEquals("equals", query.getFilters().get(0).getConstraints().get(0).getOperator());
     }
 
     @Test

@@ -970,11 +970,11 @@
   #else
     ## String matching (contains).
     #if ($whereParams.entrySet())
-      #set ($whereSql = "${whereSql} and upper(str($dateProperty)) like upper(:$safeDateProperty)")
-      #set ($discard = $whereParams.put($safeDateProperty, "%$filterValue%"))
+      #set ($whereSql = "${whereSql} and upper(str($dateProperty)) like upper(:$safeDateProperty) escape '!'")
+      #set ($discard = $whereParams.put($safeDateProperty, "%#livetable_escapeLike($filterValue)%"))
     #else
-      #set ($whereSql = "${whereSql} and upper(str($dateProperty)) like upper(?)")
-      #set ($discard = $whereParams.add("%$filterValue%"))
+      #set ($whereSql = "${whereSql} and upper(str($dateProperty)) like upper(?) escape '!'")
+      #set ($discard = $whereParams.add("%#livetable_escapeLike($filterValue)%"))
     #end
   #end
 #end
@@ -1085,7 +1085,8 @@
       #set ($filterValue = '')
     #end
     ## As noted above, we can only perform exact matching due to the way the values are stored (concatenated).
-    #livetable_addFilterParam("%|$filterValue|%" 'exact' $whereParams "${paramPrefix}${foreach.count}")
+    #livetable_addFilterParam("%|#livetable_escapeLike($filterValue)|%" 'exact' $whereParams
+      "${paramPrefix}${foreach.count}")
   #end
 #end
 
@@ -1127,7 +1128,8 @@
     #set ($paramOffset = 1)
   #end
   #if ($matchType == 'partial' || $matchType == 'prefix')
-    #livetable_repeatParams("upper($column) like upper(?)", " $joinOperator ", $valueCount, $paramPrefix, $paramOffset)
+    #livetable_repeatParams("upper($column) like upper(?) escape '!'", " $joinOperator ", $valueCount, $paramPrefix,
+      $paramOffset)
   #elseif($matchType == 'empty')
     ## Check if the value of the column is like the empty parameter (which is often the empty string), or if the value
     ## of the column is null (to be compliant with Oracle which stores the empty string as a NULL value).
@@ -1157,18 +1159,30 @@
   #end
 #end
 
+#**
+ * Outputs the given value escaped for a LIKE pattern that uses "!" as escape character (with the "escape '!'" clause),
+ * so that "%" and "_" in the value match themselves instead of acting as wildcards. The backslash, which some
+ * databases use as default escape character, has no special meaning with an explicit escape clause.
+ *
+ * @param value the value to escape
+ *#
+#macro (livetable_escapeLike $value)
+$!{value.replaceAll('([%_!])', '!$1')}##
+#end
+
+
 #macro (livetable_addFilterParam $filterValue $matchType $params $paramName)
   #if ($matchType == 'partial')
     #if ($params.entrySet())
-      #set ($discard = $params.put($paramName, "%$!filterValue%"))
+      #set ($discard = $params.put($paramName, "%#livetable_escapeLike($filterValue)%"))
     #else
-      #set ($discard = $params.add("%$!filterValue%"))
+      #set ($discard = $params.add("%#livetable_escapeLike($filterValue)%"))
     #end
   #elseif ($matchType == 'prefix')
     #if ($params.entrySet())
-      #set ($discard = $params.put($paramName, "$!filterValue%"))
+      #set ($discard = $params.put($paramName, "#livetable_escapeLike($filterValue)%"))
     #else
-      #set ($discard = $params.add("$!filterValue%"))
+      #set ($discard = $params.add("#livetable_escapeLike($filterValue)%"))
     #end
   #elseif ($matchType == 'empty')
     #if ($params.entrySet())

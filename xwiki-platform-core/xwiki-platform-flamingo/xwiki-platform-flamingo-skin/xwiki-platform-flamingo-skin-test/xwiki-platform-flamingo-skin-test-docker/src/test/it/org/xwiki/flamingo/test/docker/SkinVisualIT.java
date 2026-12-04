@@ -143,4 +143,24 @@ class SkinVisualIT
         ViewPage viewPage = setup.gotoPage(new LocalDocumentReference(SPACE, "Figures"));
         screenshots.assertMatches("figures", viewPage.getContentContainer());
     }
+
+    /**
+     * Verify the layout of the grid classes {@code full}, {@code half} and {@code third}, alone and combined with
+     * {@code column}: on a large screen the halves and thirds take their share of the width and the columns are
+     * displayed side by side, while on a small screen they all take the full width.
+     */
+    @Test
+    @Order(5)
+    void grid(TestUtils setup, ScreenshotComparator screenshots) throws IOException
+    {
+        ViewPage viewPage = setup.gotoPage(new LocalDocumentReference(SPACE, "Grid"));
+        screenshots.assertMatches("grid", viewPage.getContentContainer());
+
+        setup.setBrowserWindowWidth(700);
+        try {
+            screenshots.assertMatches("gridSmallScreen", viewPage.getContentContainer());
+        } finally {
+            setup.maximizeBrowserWindow();
+        }
+    }
 }

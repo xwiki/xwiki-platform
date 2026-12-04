@@ -240,6 +240,20 @@ class GetdocumentsPageTest extends PageTest
     }
 
     @Test
+    void authorFilterEmpty() throws Exception
+    {
+        initDefaultQueryMocks(0);
+
+        // Live Data sends a placeholder value with the "empty" operator.
+        this.request.put("doc.author", "-");
+        this.request.put("doc.author_match", "empty");
+        this.templateManager.render(GETDOCUMENTS);
+        verify(this.queryService).hql("WHERE 1=1 AND (doc.author like ?1 or doc.author is null) ");
+        List<Object> queryParams = (List<Object>) this.velocityManager.getVelocityContext().get("queryParams");
+        assertEquals(List.of(""), queryParams);
+    }
+
+    @Test
     void authorFilterMatchesWildcardCharactersLiterally() throws Exception
     {
         initDefaultQueryMocks(0);

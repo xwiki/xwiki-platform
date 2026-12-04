@@ -30,9 +30,11 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import javax.inject.Inject;
+import javax.inject.Named;
 import javax.inject.Provider;
 import javax.inject.Singleton;
 
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.model.internal.reference.EntityReferenceFactory;
@@ -81,6 +83,10 @@ public class DefaultGroupManager implements GroupManager
 
     @Inject
     private DocumentReferenceResolver<String> resolver;
+
+    @Inject
+    @Named("user")
+    private DocumentReferenceResolver<String> userResolver;
 
     @Inject
     private EntityReferenceFactory referenceFactory;
@@ -536,7 +542,13 @@ public class DefaultGroupManager implements GroupManager
         Set<DocumentReference> members = new LinkedHashSet<>();
 
         for (String memberString : memberStrings) {
-            members.add(this.referenceFactory.getReference(this.resolver.resolve(memberString, reference)));
+            // An empty member value doesn't designate any user or group.
+            if (StringUtils.isNotEmpty(memberString)) {
+                // Only pass the wiki of the group, so that a member stored as a page name alone is in the XWiki space,
+                // the same way as when looking for the groups of a member.
+                DocumentReference member = this.userResolver.resolve(memberString, reference.getWikiReference());
+                members.add(this.referenceFactory.getReference(member));
+            }
         }
 
         return members;

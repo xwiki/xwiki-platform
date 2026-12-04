@@ -193,9 +193,14 @@ class DefaultGroupManagerTest
 
     private void mockMembers(DocumentReference group, List<DocumentReference> groups)
     {
+        mockMemberNames(group, groups.stream().map(DocumentReference::toString).toList());
+    }
+
+    private void mockMemberNames(DocumentReference group, List<String> memberNames)
+    {
         try {
             when(this.groupService.getAllMembersNamesForGroup(eq(group.toString()), anyInt(), anyInt(), any()))
-                .thenReturn(groups.stream().map(DocumentReference::toString).toList());
+                .thenReturn(memberNames);
         } catch (XWikiException e) {
             // Cannot happen
         }
@@ -508,6 +513,26 @@ class DefaultGroupManagerTest
         assertGetMembers(GLOBAL_GROUP_2, GLOBAL_GROUP_1, false);
         assertGetMembers(GLOBAL_GROUP_1, GLOBAL_GROUP_2, true);
         assertGetMembers(GLOBAL_GROUP_2, GLOBAL_GROUP_1, true);
+    }
+
+    @Test
+    void getMembersWhenPageNameAlone() throws GroupException
+    {
+        DocumentReference group = new DocumentReference("wiki", "Foo", "group");
+        mockGroups(group.getWikiReference(), List.of("XWiki.group1", "XWiki.group2", "Foo.group"));
+        mockMemberNames(group, List.of("user1", "Foo.user2", "xwiki:XWiki.user1"));
+
+        assertGetMembers(List.of(new DocumentReference("wiki", "XWiki", "user1"),
+            new DocumentReference("wiki", "Foo", "user2"), GLOBAL_USER_1), group, false);
+    }
+
+    @Test
+    void getMembersIgnoresEmptyMember() throws GroupException
+    {
+        mockMemberNames(GLOBAL_GROUP_1, List.of("XWiki.user1", ""));
+
+        assertGetMembers(GLOBAL_USER_1, GLOBAL_GROUP_1, false);
+        assertGetMembers(GLOBAL_USER_1, GLOBAL_GROUP_1, true);
     }
 
     /**

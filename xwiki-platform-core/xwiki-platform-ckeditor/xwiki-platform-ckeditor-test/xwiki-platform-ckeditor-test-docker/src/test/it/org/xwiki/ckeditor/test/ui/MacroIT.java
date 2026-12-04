@@ -22,6 +22,7 @@ package org.xwiki.ckeditor.test.ui;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -44,6 +45,7 @@ import org.xwiki.test.ui.po.SuggestInputElement;
 import org.xwiki.test.ui.po.ViewPage;
 import org.xwiki.test.ui.po.editor.WYSIWYGEditPage;
 import org.xwiki.wysiwyg.test.po.MacroDialogEditModal;
+import org.xwiki.wysiwyg.test.po.MacroDialogSelectModal;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -250,8 +252,15 @@ class MacroIT extends AbstractCKEditorIT
         WYSIWYGEditPage editPage = edit(setup, testReference, true);
         this.textArea.sendKeys("before", Keys.ENTER);
 
-        MacroDialogEditModal macroEditModal =
-            this.editor.getToolBar().insertOtherMacro().filterByText("Info Message", 1).clickSelect();
+        // The Page Tree macro is found by its id, which is displayed next to its name.
+        MacroDialogSelectModal macroSelectModal =
+            this.editor.getToolBar().insertOtherMacro().filterByText("documentTree", 1);
+        assertEquals(Optional.of("documentTree"), macroSelectModal.getFirstMacroId());
+        MacroDialogEditModal macroEditModal = macroSelectModal.clickSelect();
+        assertEquals("Page Tree", macroEditModal.getMacroName());
+        macroEditModal.clickCancel();
+
+        macroEditModal = this.editor.getToolBar().insertOtherMacro().filterByText("Info Message", 1).clickSelect();
         macroEditModal.setMacroParameter("title", "This is a title!");
         macroEditModal.setMacroContent("This is an info macro!");
         macroEditModal.clickSubmit();

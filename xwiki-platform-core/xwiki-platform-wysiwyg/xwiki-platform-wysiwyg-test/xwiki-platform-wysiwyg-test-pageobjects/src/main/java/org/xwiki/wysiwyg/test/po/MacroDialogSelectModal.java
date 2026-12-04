@@ -103,6 +103,19 @@ public class MacroDialogSelectModal extends BaseElement
     }
 
     /**
+     * @return the id displayed next to the name of the first listed macro, empty when the list is empty
+     * @since 18.10.1
+     */
+    public Optional<String> getFirstMacroId()
+    {
+        return getDriver().findElements(By.cssSelector(".macro-list > li"))
+            .stream()
+            .filter(WebElement::isDisplayed)
+            .findFirst()
+            .map(macro -> macro.findElement(By.cssSelector(".macro-id")).getText());
+    }
+
+    /**
      * Click on the macro selection button.
      *
      * @return the page object for the macro dialog edition modal

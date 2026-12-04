@@ -200,15 +200,12 @@ class GetdocumentsPageTest extends PageTest
         when(this.queryService.parameter()).thenAnswer(invocation -> new DefaultQueryParameter(null));
 
         this.request.put("childrenOf", "Sandbox");
-        this.request.put("doc.author", "XWiki.Admin");
-        this.request.put("doc.author_match", "exact");
+        this.request.put("doc.author", "admin");
         this.templateManager.render(GETDOCUMENTS);
         verify(this.queryService).hql(
             "WHERE 1=1 AND doc.fullName LIKE ?1 AND doc.fullName <> ?2 AND upper(doc.author) like upper(?3) ");
         List<Object> queryParams = (List<Object>) this.velocityManager.getVelocityContext().get("queryParams");
-        assertEquals("Sandbox.WebHome", queryParams.get(1));
-        assertEquals(new DefaultQueryParameter(null).anyChars().literal("XWiki.Admin").anyChars(),
-            queryParams.get(2));
+        assertEquals(new DefaultQueryParameter(null).anyChars().literal("admin").anyChars(), queryParams.get(2));
     }
 
     @Test

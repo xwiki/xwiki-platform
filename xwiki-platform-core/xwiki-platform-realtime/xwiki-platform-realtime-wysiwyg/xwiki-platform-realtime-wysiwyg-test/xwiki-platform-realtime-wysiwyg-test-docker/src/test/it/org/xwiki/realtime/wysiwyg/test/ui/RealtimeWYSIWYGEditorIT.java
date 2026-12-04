@@ -1276,11 +1276,10 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         firstTextArea.waitForContentRefresh();
         firstTextArea.waitUntilTextContains("lunch");
 
-        // Try to inject a script macro.
-        firstTextArea.sendKeys(Keys.HOME);
-        firstTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.ARROW_RIGHT));
-        firstTextArea.sendKeys(Keys.ENTER, Keys.ENTER, Keys.ARROW_UP);
-        firstTextArea.insertMacroWithRequiredParameters("/velo", "Velocity").setMacroContent("injected").clickSubmit();
+        // Try to inject a script by editing the Velocity macro inserted by the second user. The Velocity macro is not
+        // offered to John, who doesn't have script right, but he can still edit an existing one.
+        firstTextArea.sendKeys(Keys.END, Keys.ARROW_RIGHT);
+        firstTextArea.editSelectedMacro().setMacroContent("injected").clickSubmit();
         text = firstTextArea.getText();
         assertFalse(text.contains("injected"), "Unexpected text content: " + text);
         String firstRefreshCounter = firstTextArea.getRefreshCounter();
@@ -1294,10 +1293,11 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
 
         multiUserSetup.switchToBrowserTab(secondTabHandle);
 
-        // The content is re-rendered twice because the first user has inserted and modified the Velocity macro.
+        // The content is re-rendered because the first user has modified the Velocity macro.
         secondTextArea.waitForContentRefresh(firstRefreshCounter);
         text = secondTextArea.getText();
-        assertTrue(text.contains("before\nFailed to execute the [velocity] macro."));
+        assertTrue(text.contains("before lunch\nFailed to execute the [velocity] macro."),
+            "Unexpected text content: " + text);
         assertFalse(text.contains("injected"), "Unexpected text content: " + text);
 
         // Edit again the macro to see that the script level doesn't change.
@@ -1367,10 +1367,10 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
 
         multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
 
-        // Try to insert a script macro. The current user doesn't have script right.
-        firstTextArea.sendKeys(Keys.ENTER);
-        firstTextArea.insertMacroWithRequiredParameters("/velo", "Velocity").setMacroContent(" ").clickSubmit();
-        assertTrue(firstTextArea.getText().contains("default content\nFailed to execute the [velocity] macro."));
+        // Modify the default translation. The current user doesn't have script right, so the script macros of the
+        // French translation would stop being executed if both translations shared the same script author.
+        firstTextArea.sendKeys(Keys.ENTER, "edited by John");
+        firstTextArea.waitUntilLocalChangesArePushed();
 
         // Verify that we're editing alone.
         assertTrue(firstEditPage.getToolbar().isEditingAlone());
@@ -1403,8 +1403,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         firstTextArea.sendKeys("English");
 
         String content = firstEditPage.clickDone().getContent();
-        assertTrue(content.startsWith("English content\nFailed to execute the [velocity] macro."),
-            "Unexpected content: " + content);
+        assertEquals("English content\nedited by John", content);
 
         // Now edit the same (German) translation.
         setup.gotoPage(testReference, "view", "language=de");

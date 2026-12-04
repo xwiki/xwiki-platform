@@ -514,8 +514,19 @@ class QuickActionsIT extends AbstractCKEditorIT
 
     @Test
     @Order(27)
-    void velocityInline()
+    void velocityInline(TestUtils setup, TestReference testReference)
     {
+        // The Velocity macro is not offered to a user without script right.
+        this.editor.getToolBar().insertOtherMacro().filterByText("Velocity", 0);
+
+        // Grant script right on the edited page, without deleting it afterwards, to be able to insert the Velocity
+        // macro. The rights are saved on the page, so it has to exist.
+        setup.loginAsSuperAdmin();
+        setup.createPage(testReference, "");
+        setup.setRights(testReference, null, "XWiki.alice", "script", true);
+        loginStandardUser(setup);
+        edit(setup, testReference, false);
+
         // Type some text in a paragraph.
         textArea.sendKeys("one two");
         // Place the caret between the typed words.

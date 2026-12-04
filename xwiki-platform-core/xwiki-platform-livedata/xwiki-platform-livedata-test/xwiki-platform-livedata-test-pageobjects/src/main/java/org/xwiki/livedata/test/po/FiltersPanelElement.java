@@ -61,6 +61,8 @@ public class FiltersPanelElement extends AbstractLiveDataAdvancedPanelElement
      * @param operatorName the name of the operator, as displayed in the panel, for example {@code Starts with}
      * @throws IllegalArgumentException if the panel has no filter for the given property
      * @since 18.10.1
+     * @since 18.4.10
+     * @since 17.10.16
      */
     public void setOperator(String propertyName, int constraintIndex, String operatorName)
     {

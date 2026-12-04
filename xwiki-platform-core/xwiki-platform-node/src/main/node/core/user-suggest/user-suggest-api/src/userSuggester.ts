@@ -25,6 +25,7 @@ import type { DocumentReference } from "@xwiki/platform-model-api";
  * The name under which a {@link UserSuggester} is bound in the service container, under the name of its backend.
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  * @beta
  */
 const userSuggesterName = "UserSuggester";
@@ -33,6 +34,7 @@ const userSuggesterName = "UserSuggester";
  * How to look the users up.
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  * @beta
  */
 type UserSuggestOptions = {
@@ -54,6 +56,7 @@ type UserSuggestOptions = {
  * can be looked up, and how they are matched, is the backend's business.
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  * @beta
  */
 interface UserSuggester {

@@ -23,6 +23,7 @@
  * it.
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  * @beta
  */
 type IconMetadata = { url: string } | { cssClass: string };

@@ -24,6 +24,7 @@ import type { EntityReference } from "@xwiki/platform-model-api";
  * The parts of a URL that the serialized reference doesn't carry.
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  * @beta
  */
 type RemoteURLOptions = {
@@ -55,6 +56,7 @@ interface RemoteURLSerializer {
    * @param options - the parts of the URL the reference doesn't carry
    *
    * @since 19.0.0RC1 for the `options` parameter
+   * @since 18.10.1 for the `options` parameter
    */
   serialize(
     reference?: EntityReference,

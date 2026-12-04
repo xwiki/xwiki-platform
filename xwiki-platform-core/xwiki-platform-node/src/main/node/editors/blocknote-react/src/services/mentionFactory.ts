@@ -24,6 +24,7 @@ import type { SuggestedUser } from "@xwiki/platform-user-suggest-api";
  * The name under which the {@link MentionFactory} is bound in the service container.
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  * @beta
  */
 const mentionFactoryName = "MentionFactory";
@@ -35,6 +36,7 @@ const mentionFactoryName = "MentionFactory";
  * container, see {@link mentionFactoryName}.
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  * @beta
  */
 interface MentionFactory {

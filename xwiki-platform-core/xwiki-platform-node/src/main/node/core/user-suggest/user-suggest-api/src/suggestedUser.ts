@@ -26,6 +26,7 @@ import type { IconMetadata } from "@xwiki/platform-icons";
  * them with.
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  * @beta
  */
 type SuggestedUser = {

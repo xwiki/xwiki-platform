@@ -95,6 +95,7 @@ public class SlashMenu extends BaseElement
      * @param titles the expected menu item titles, in the order they are displayed
      * @return this menu
      * @since 19.0.0RC1
+     * @since 18.10.1
      */
     public SlashMenu waitForItemTitles(List<String> titles)
     {
@@ -112,6 +113,7 @@ public class SlashMenu extends BaseElement
     /**
      * @return the titles of the menu items, in the order they are displayed
      * @since 19.0.0RC1
+     * @since 18.10.1
      */
     public List<String> getItemTitles()
     {

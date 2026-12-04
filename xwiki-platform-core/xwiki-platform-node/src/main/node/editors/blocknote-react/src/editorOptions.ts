@@ -127,6 +127,7 @@ interface EditorFeatures {
    * needs are bound. The mentions already in the content are still displayed. The feature has no option of its own.
    *
    * @since 19.0.0RC1
+   * @since 18.10.1
    */
   mentions?: false;
 

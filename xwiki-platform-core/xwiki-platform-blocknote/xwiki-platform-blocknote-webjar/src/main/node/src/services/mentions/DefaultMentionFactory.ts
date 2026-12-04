@@ -49,6 +49,7 @@ function getMentionAnchor(reference: string): string {
  * other server-rendered macro.
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  */
 @injectable("Singleton")
 class DefaultMentionFactory implements MentionFactory {

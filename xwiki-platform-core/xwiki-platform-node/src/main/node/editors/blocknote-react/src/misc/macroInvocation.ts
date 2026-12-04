@@ -105,6 +105,7 @@ function macroCallToInvocation(
  * @returns the block holding the given macro call
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  * @beta
  */
 function createMacro(invocation: MacroBlockInvocation): BlockType;
@@ -117,9 +118,11 @@ function createMacro(invocation: MacroBlockInvocation): BlockType;
  * @returns the inline content holding the given macro call
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  * @beta
  */
 function createMacro(invocation: InlineMacroInvocation): InlineContentType;
+
 function createMacro(
   invocation: MacroBlockInvocation | InlineMacroInvocation,
 ): BlockType | InlineContentType {

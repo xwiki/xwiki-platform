@@ -65,6 +65,7 @@ function toIconMetadata(
  * users of the main wiki, or both can be suggested.
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  * @beta
  */
 @injectable()
@@ -145,6 +146,7 @@ class XWikiUserSuggester implements UserSuggester {
  * Registers the XWiki implementation of the user suggester.
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  * @beta
  */
 class ComponentInit {

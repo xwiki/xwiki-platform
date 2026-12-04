@@ -59,6 +59,7 @@ function mentionSlashMenuItem(
  * the host application provides both and the syntax of the edited content can save a mention.
  *
  * @since 19.0.0RC1
+ * @since 18.10.1
  * @beta
  */
 const mentionsFeature: EditorFeature = {

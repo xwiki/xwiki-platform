@@ -48,6 +48,7 @@ import static org.hamcrest.Matchers.matchesPattern;
  *
  * @version $Id$
  * @since 19.0.0RC1
+ * @since 18.10.1
  */
 class MentionIT extends AbstractBlockNoteIT
 {

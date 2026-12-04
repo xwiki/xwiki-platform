@@ -46,6 +46,7 @@ import org.suigeneris.jrcs.diff.delta.Delta;
 import org.suigeneris.jrcs.rcs.Version;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.configuration.ConfigurationSource;
+import org.xwiki.container.Request;
 import org.xwiki.diff.ConflictDecision;
 import org.xwiki.job.Job;
 import org.xwiki.model.reference.DocumentReference;
@@ -647,7 +648,9 @@ public class SaveAction extends EditAction
 
     private String getParameter(String name)
     {
-        return Objects.toString(this.container.getRequest().getParameter(name), null);
+        // The request is set on the container before the action is executed.
+        Request request = Objects.requireNonNull(this.container.getRequest());
+        return Objects.toString(request.getParameter(name), null);
     }
 
     private Date getEditingVersionDate(XWikiDocument loadedDoc)

@@ -40,11 +40,9 @@ import org.xwiki.rendering.syntax.SyntaxType;
 import org.xwiki.rendering.transformation.RenderingContext;
 import org.xwiki.rendering.transformation.Transformation;
 import org.xwiki.rendering.transformation.TransformationContext;
-import org.xwiki.test.annotation.BeforeComponent;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
-import org.xwiki.test.mockito.MockitoComponentManager;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 
@@ -80,14 +78,8 @@ class OfficeMacroImporterTest
     @Named("context")
     private Provider<ComponentManager> contextComponentManagerProvider;
 
-    private MutableRenderingContext renderingContext;
-
-    @BeforeComponent
-    void beforeComponent(MockitoComponentManager componentManager) throws Exception
-    {
-        this.renderingContext = mock(MutableRenderingContext.class);
-        componentManager.registerComponent(RenderingContext.class, this.renderingContext);
-    }
+    @MockComponent(classToMock = MutableRenderingContext.class)
+    private RenderingContext renderingContext;
 
     @Test
     void buildXDOM() throws Exception
@@ -126,7 +118,8 @@ class OfficeMacroImporterTest
 
         // A macro runs before the renderer and can render differently per target syntax, so it needs both.
         ArgumentCaptor<TransformationContext> txContext = ArgumentCaptor.captor();
-        verify(this.renderingContext).transformInContext(eq(this.macroTransformation), txContext.capture(), eq(xdom));
+        verify((MutableRenderingContext) this.renderingContext).transformInContext(eq(this.macroTransformation),
+            txContext.capture(), eq(xdom));
         assertEquals(blockNote, txContext.getValue().getTargetSyntax());
     }
 }

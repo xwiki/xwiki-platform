@@ -52,7 +52,7 @@
     ## A version on its own resolves to nothing, so answer the caller rather than fall back to annotated XHTML.
     $response.sendError(400, "The outputSyntaxVersion request parameter requires outputSyntax.")
   #elseif ("$!request.outputSyntax" != '' &amp;&amp; !$outputSyntax)
-    #set ($outputSyntaxId = "$request.outputSyntax")
+    #set ($outputSyntaxId = $request.outputSyntax)
     #if ("$!request.outputSyntaxVersion" != '')
       #set ($outputSyntaxId = "${outputSyntaxId}/${request.outputSyntaxVersion}")
     #end

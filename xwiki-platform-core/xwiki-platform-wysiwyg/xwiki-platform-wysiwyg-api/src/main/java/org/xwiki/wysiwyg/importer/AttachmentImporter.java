@@ -56,6 +56,30 @@ public interface AttachmentImporter
     String toHTML(AttachmentReference attachmentReference, Map<String, Object> parameters) throws Exception;
 
     /**
+     * Reads the {@link #OUTPUT_SYNTAX} import parameter. The interface defines the parameter, so it also defines how
+     * the parameter is read, and every importer reports the same mistake the same way.
+     *
+     * @param parameters the import parameters
+     * @return the syntax the attachment content is converted to, {@link Syntax#ANNOTATED_XHTML_1_0} when the parameter
+     *     is not set
+     * @throws IllegalArgumentException if the parameter is set to something other than a {@link Syntax}
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    static Syntax getOutputSyntax(Map<String, Object> parameters)
+    {
+        Object outputSyntax = parameters.get(OUTPUT_SYNTAX);
+        if (outputSyntax == null) {
+            return Syntax.ANNOTATED_XHTML_1_0;
+        } else if (outputSyntax instanceof Syntax syntax) {
+            return syntax;
+        }
+        // Script callers build the map by hand, so name the parameter rather than let the cast fail.
+        throw new IllegalArgumentException(String.format("The [%s] import parameter must be a [%s] but was [%s].",
+            OUTPUT_SYNTAX, Syntax.class.getName(), outputSyntax.getClass().getName()));
+    }
+
+    /**
      * Generates the content needed to import the specified attachment, in the syntax asked for by the
      * {@link #OUTPUT_SYNTAX} parameter.
      *
@@ -64,6 +88,7 @@ public interface AttachmentImporter
      *     content to, {@link Syntax#ANNOTATED_XHTML_1_0} by default
      * @return the content to insert into the content of the WYSIWYG editor
      * @throws Exception if importing the specified attachment fails
+     * @throws IllegalArgumentException if {@link #OUTPUT_SYNTAX} is set to something other than a {@link Syntax}
      * @throws UnsupportedOperationException if this importer cannot produce the requested syntax
      * @since 19.0.0RC1
      */
@@ -71,14 +96,11 @@ public interface AttachmentImporter
     default String importAttachment(AttachmentReference attachmentReference, Map<String, Object> parameters)
         throws Exception
     {
-        Object outputSyntax = parameters.get(OUTPUT_SYNTAX);
-        if (outputSyntax == null || Syntax.ANNOTATED_XHTML_1_0.equals(outputSyntax)) {
+        Syntax outputSyntax = getOutputSyntax(parameters);
+        if (Syntax.ANNOTATED_XHTML_1_0.equals(outputSyntax)) {
             return toHTML(attachmentReference, parameters);
         }
-        // Syntax#toString gives the display name rather than the identifier a caller passes.
-        String outputSyntaxId =
-            outputSyntax instanceof Syntax syntax ? syntax.toIdString() : String.valueOf(outputSyntax);
         throw new UnsupportedOperationException(
-            String.format("This importer doesn't support the [%s] output syntax.", outputSyntaxId));
+            String.format("This importer doesn't support the [%s] output syntax.", outputSyntax.toIdString()));
     }
 }

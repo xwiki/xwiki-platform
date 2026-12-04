@@ -114,26 +114,13 @@ public class OfficeAttachmentImporter implements AttachmentImporter
         throws Exception
     {
         boolean filterStyles = Boolean.parseBoolean(String.valueOf(parameters.get("filterStyles")));
-        Syntax outputSyntax = getOutputSyntax(parameters);
+        Syntax outputSyntax = AttachmentImporter.getOutputSyntax(parameters);
         if (Boolean.parseBoolean(String.valueOf(parameters.get("useOfficeViewer")))) {
             return this.officeMacroImporter
                 .render(this.officeMacroImporter.buildXDOM(attachmentReference, filterStyles), outputSyntax);
         } else {
             return maybeConvertAttachmentContent(attachmentReference, filterStyles, outputSyntax);
         }
-    }
-
-    private static Syntax getOutputSyntax(Map<String, Object> parameters)
-    {
-        Object outputSyntax = parameters.get(OUTPUT_SYNTAX);
-        if (outputSyntax == null) {
-            return Syntax.ANNOTATED_XHTML_1_0;
-        } else if (outputSyntax instanceof Syntax syntax) {
-            return syntax;
-        }
-        // Script callers build the map by hand, so name the parameter rather than let the cast fail.
-        throw new IllegalArgumentException(String.format("The [%s] import parameter must be a [%s] but was [%s].",
-            OUTPUT_SYNTAX, Syntax.class.getName(), outputSyntax.getClass().getName()));
     }
 
     private String maybeConvertAttachmentContent(AttachmentReference attachmentReference, boolean filterStyles,
@@ -173,6 +160,13 @@ public class OfficeAttachmentImporter implements AttachmentImporter
         DocumentReference targetDocRef = attachmentReference.getDocumentReference();
 
         try (XDOMOfficeDocument xdomOfficeDocument = getXDOMOfficeDocument(attachmentReference, filterStyles)) {
+            // Render before attaching anything, so that a failed import doesn't leave the extracted images behind.
+            String content = xdomOfficeDocument.getContentAsString(outputSyntax.toIdString());
+            if (content == null) {
+                throw new OfficeImporterException(
+                    String.format("Failed to render the imported content in syntax [%s].", outputSyntax.toIdString()));
+            }
+
             // Attach the images extracted from the imported office document to the target wiki document.
             for (Map.Entry<String, OfficeDocumentArtifact> entry : xdomOfficeDocument.getArtifactsMap().entrySet()) {
                 String filename = entry.getKey();
@@ -183,7 +177,7 @@ public class OfficeAttachmentImporter implements AttachmentImporter
                 }
             }
 
-            return xdomOfficeDocument.getContentAsString(outputSyntax.toIdString());
+            return content;
         }
     }
 

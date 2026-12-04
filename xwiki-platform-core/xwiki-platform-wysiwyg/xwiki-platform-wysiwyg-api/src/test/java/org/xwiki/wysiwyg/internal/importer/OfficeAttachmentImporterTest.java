@@ -31,7 +31,9 @@ import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.model.reference.AttachmentReference;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReferenceSerializer;
+import org.xwiki.officeimporter.OfficeImporterException;
 import org.xwiki.officeimporter.builder.XDOMOfficeDocumentBuilder;
+import org.xwiki.officeimporter.document.OfficeDocumentArtifact;
 import org.xwiki.officeimporter.document.XDOMOfficeDocument;
 import org.xwiki.officeimporter.server.OfficeServer;
 import org.xwiki.officeimporter.server.OfficeServer.ServerState;
@@ -51,7 +53,10 @@ import com.xpn.xwiki.doc.XWikiAttachment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -183,14 +188,20 @@ class OfficeAttachmentImporterTest
     }
 
     @Test
-    void importAttachmentWithNonSyntaxOutputSyntax()
+    void importAttachmentWithFailedRendering() throws Exception
     {
-        // Script callers build the parameters map by hand, so the value can be anything.
-        Map<String, Object> parameters = Map.of("filterStyles", "true", AttachmentImporter.OUTPUT_SYNTAX, "[]");
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+        XDOMOfficeDocument xdomOfficeDocument = mockConvertibleAttachment();
+        OfficeDocumentArtifact artifact = mock(OfficeDocumentArtifact.class);
+        when(xdomOfficeDocument.getArtifactsMap()).thenReturn(Map.of("image.png", artifact));
+        when(xdomOfficeDocument.getContentAsString(ANNOTATED_XHTML_ID)).thenReturn(null);
+
+        Map<String, Object> parameters = Map.of("filterStyles", "true");
+        OfficeImporterException exception = assertThrows(OfficeImporterException.class,
             () -> officeAttachmentImporter.importAttachment(ATTACHMENT_REFERENCE, parameters));
-        assertEquals("The [outputSyntax] import parameter must be a [org.xwiki.rendering.syntax.Syntax] but was "
-            + "[java.lang.String].", exception.getMessage());
+        assertEquals("Failed to render the imported content in syntax [annotatedxhtml/1.0].", exception.getMessage());
+        // The import failed, so the target document is left as it was.
+        verify(this.documentAccessBridge, never()).setAttachmentContent(any(AttachmentReference.class),
+            any(InputStream.class));
     }
 
     @Test

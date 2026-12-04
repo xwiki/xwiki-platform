@@ -28,6 +28,7 @@ import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.xwiki.test.junit5.FailingTestDebuggingTestExecutionListener;
 
 /**
  * Validate logs against default excludes/expected lines and those registered by the tests.
@@ -223,7 +224,30 @@ public class LogCaptureValidator
      */
     public void validate(String logContent, LogCaptureConfiguration configuration, boolean displayMissing)
     {
-        validate(LOG_PARSER.parse(logContent).stream(), configuration, displayMissing, false);
+        validate(LOG_PARSER.parse(removeDebuggingInformation(logContent)).stream(), configuration, displayMissing,
+            false);
+    }
+
+    /**
+     * Remove the environment debugging information displayed in the CI when a test fails, since it's not produced by
+     * the tested code and it can contain anything (e.g. the command line of processes or Docker containers).
+     *
+     * @see FailingTestDebuggingTestExecutionListener
+     */
+    private String removeDebuggingInformation(String logContent)
+    {
+        List<String> lines = new ArrayList<>();
+        boolean insideDebuggingInformation = false;
+        for (String line : logContent.split(NL)) {
+            if (insideDebuggingInformation) {
+                insideDebuggingInformation = !line.contains(FailingTestDebuggingTestExecutionListener.STOP_MESSAGE);
+            } else if (line.contains(FailingTestDebuggingTestExecutionListener.START_MESSAGE)) {
+                insideDebuggingInformation = true;
+            } else {
+                lines.add(line);
+            }
+        }
+        return String.join(NL, lines);
     }
 
     /**

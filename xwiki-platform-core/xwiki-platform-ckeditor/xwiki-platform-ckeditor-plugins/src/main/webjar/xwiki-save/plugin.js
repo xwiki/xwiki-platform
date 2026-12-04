@@ -36,6 +36,15 @@
       if (editor._.xwikiCache[contentTypeField.attr('name')] === false || contentTypeField.prop('disabled')) {
         contentTypeField.prop('disabled', true);
         editor.config.startupMode = 'source';
+        // The in-line editor ignores the startup mode, so it would load the wiki syntax from the text area as HTML.
+        if (editor.elementMode === CKEDITOR.ELEMENT_MODE_INLINE && editor.element.is('textarea') &&
+            editor.plugins['xwiki-source']) {
+          CKEDITOR.plugins.xwikiSource.startInMode(editor, 'source', editor.element.getValue());
+        }
+      }
+
+      if (editor.elementMode === CKEDITOR.ELEMENT_MODE_INLINE && editor.element.is('textarea')) {
+        this.disableFormFieldsInContentOnSubmit(editor);
       }
 
       // Keyboard shortcuts for the edit form.
@@ -43,6 +52,58 @@
       this.addEditFormShortcutKey(editor, 'preview', CKEDITOR.ALT + 80 /*P*/);
       this.addEditFormShortcutKey(editor, 'saveAndContinue', CKEDITOR.ALT + CKEDITOR.SHIFT + 83 /*S*/);
       this.addEditFormShortcutKey(editor, 'save', CKEDITOR.ALT + 83 /*S*/);
+    },
+
+    // The edited content is inside the form, so the form fields that macros output in it (e.g. Live Data filters) would
+    // be submitted with the form. A disabled field set disables all the form fields it contains.
+    disableFormFieldsInContentOnSubmit: function(editor) {
+      const textArea = editor.element.$;
+      const fieldSet = document.createElement('fieldset');
+      fieldSet.className = 'ckeditor-content xwiki-form-ignore';
+      const wrap = function(element) {
+        element.before(fieldSet);
+        fieldSet.append(element);
+      };
+      wrap($(textArea).next('.cke_textarea_inline')[0]);
+      // The WYSIWYG editing area is put back where the other modes (e.g. Source) were shown.
+      editor.on('contentDom', function() {
+        if (editor.container.$.parentNode !== fieldSet) {
+          wrap(editor.container.$);
+        }
+      });
+      // The other modes have no such form fields, so show them outside the field set, which keeps the hidden WYSIWYG
+      // editing area. Priority 20 runs this after the WYSIWYG editing area is replaced, when leaving the WYSIWYG mode.
+      editor.on('beforeModeUnload', function() {
+        if (editor.mode === 'wysiwyg') {
+          fieldSet.after(editor.container.$);
+        }
+      }, null, null, 20);
+      const disableFormFields = function(event, data) {
+        // Some code fires these events without the form (e.g. when switching editors), or on the whole document.
+        const form = data?.form || $(event.target).closest('form')[0];
+        if (!form || form === textArea.form) {
+          fieldSet.disabled = true;
+          // The form data is collected right after these events, whether the form is submitted or not.
+          setTimeout(function() {
+            fieldSet.disabled = false;
+          }, 0);
+        }
+      };
+      const events = 'xwiki:actions:beforeSave xwiki:actions:beforePreview';
+      $(document).on(events, disableFormFields);
+      // The buttons in the edited content (e.g. output by macros) would submit the whole form, i.e. save the page.
+      const preventSubmitFromContent = function(event) {
+        if (event.target === textArea.form && fieldSet.contains(event.submitter)) {
+          event.preventDefault();
+        }
+      };
+      textArea.form?.addEventListener('submit', preventSubmitFromContent);
+      editor.once('destroy', function() {
+        $(document).off(events, disableFormFields);
+        textArea.form?.removeEventListener('submit', preventSubmitFromContent);
+        // CKEditor removes the editing area but not the field set we added around it.
+        fieldSet.remove();
+      });
     },
 
     onLoad: function() {
@@ -111,7 +172,8 @@
       var success = true;
       fullData = fullData === true;
       this.getEditors().forEach(function(editor) {
-        if (editor.elementMode === CKEDITOR.ELEMENT_MODE_REPLACE && !this.updateContent(editor, fullData)) {
+        if ((editor.elementMode === CKEDITOR.ELEMENT_MODE_REPLACE || editor.element.is('textarea')) &&
+            !this.updateContent(editor, fullData)) {
           success = false;
         }
         this.updateContentType(editor);

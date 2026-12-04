@@ -37,7 +37,7 @@
   <syntaxId>xwiki/2.1</syntaxId>
   <hidden>true</hidden>
   <content>{{velocity output="false"}}
-#macro (ckeditor_convert $text $toHTML $fromHTML $stripHTMLEnvelope)
+#macro (ckeditor_convert $text $toHTML $fromHTML)
   #set ($sourceSyntax = $request.sourceSyntax)
   #if ("$!sourceSyntax" != '')
     #set ($sourceSyntax = $services.rendering.resolveSyntax($sourceSyntax))
@@ -56,21 +56,14 @@
     #else
       #set ($source.content = $text)
     #end
-    #if ($stripHTMLEnvelope)
-      ## Don't wrap the rendered content with the HTML and BODY tags. This is needed when the HTML fragment is injected
-      ## directly in the current page, e.g. when CKEditor is used in-line (no iframe). We still need to send back the
-      ## required style sheets and JavaScript files because some of them might not be available in the target page, e.g.
-      ## when a macro is inserted and it needs resource files not available on every page.
-      #template('display_macros.vm')
-      #initRequiredSkinExtensions()
-      #set ($output = "#ckeditor_getRenderedContent($source)$!html")
-      #sendRequiredSkinExtensions()
-    #else
-      ## Returns a full HTML page, including the HEAD tag with the style sheets and possibly the JavaScript includes.
-      ## This is needed when the edited content is loaded in an iframe, which is the case when CKEditor replaces a text
-      ## area (classical editor).
-      #set ($output = "#ckeditor_renderContentSheet($source)")
-    #end
+    ## The rendered content is injected directly in the current page (CKEditor is used in-line, without an iframe). We
+    ## still need to send back the required style sheets and JavaScript files because some of them might not be
+    ## available in the target page, e.g. when a macro is inserted and it needs resource files not available on every
+    ## page.
+    #template('display_macros.vm')
+    #initRequiredSkinExtensions()
+    #set ($output = "#ckeditor_getRenderedContent($source)$!html")
+    #sendRequiredSkinExtensions()
   #else
     #set ($output = $services.wysiwyg.fromAnnotatedXHTML($text, $sourceSyntax.toIdString()))
   #end
@@ -82,13 +75,15 @@
   #end
 #end
 
-#macro (ckeditor_renderContentSheet $source)
-  ## The $source variable is used inside the content sheet.
-  #set ($output = $services.wysiwyg.render('CKEditor.ContentSheet'))
-  ## Unescape {{ which happened in CKEditor.ContentSheet for protecting the {{html}} macro.
-  $!output.replace('&amp;amp;#123;&amp;amp;#123;', '{{')##
-#end
-
+#**
+ * Renders the edited content as the HTML fragment edited by CKEditor, and puts it in the $html variable.
+ *
+ * @param source a map describing the edited content: 'documentReferenceWithLocale' (the edited document, used as the
+ *     context for rendering), 'syntax' (the syntax of the edited content), either 'content' (the edited content in
+ *     that syntax) or 'html' (the edited content as HTML, which may contain macro markers to render),
+ *     'sourceReference' (optional, the object property reference when editing an object property, used to determine
+ *     the author whose rights are used to render the content) and 'restricted' ('true' to render in restricted mode)
+ *###
 #macro (ckeditor_getRenderedContent $source)
   ## Make sure the edited content is rendered for view because this is a WYSIWYG editor.
   #set ($macro.previousDisplayMode = $xcontext.displayMode)
@@ -122,6 +117,8 @@
 
 #macro (importCKEditorResources)
   #set ($discard = $xwiki.ssx.use('CKEditor.EditSheet'))
+  ## Custom styles for the edited content.
+  #set ($discard = $xwiki.ssx.use('CKEditor.ContentSheet'))
   ## Add the version of each JavaScript dependency of CKEditor Integration to the URL used to load the CKEditor in order
   ## to make sure the browser cache is invalidated when one of these versions changes (e.g. when we upgrade XWiki or one
   ## of these dependencies but the CKEditor version remains the same).
@@ -206,9 +203,9 @@
     #foreach ($entry in $parameters.attributes.entrySet())
       $entry.key="$!escapetool.xml($entry.value)"
     #end
-  ## We render the content sheet at the end because the edited content can overwrite the variables used by this macro.
-  #set ($content = "#ckeditor_renderContentSheet($source)")
-  &gt;$!escapetool.xml($content)&lt;/textarea&gt;
+  ## We render the edited content at the end because it can overwrite the variables used by this macro.
+  #ckeditor_getRenderedContent($source)
+  &gt;$!escapetool.xml($html)&lt;/textarea&gt;
 #end
 
 #macro (displayCKEditorConfigProperty $configDoc $propName $action)
@@ -243,7 +240,6 @@
     #displayCKEditorConfigProperty($configDoc 'removeButtons' $action)
     #displayCKEditorConfigBooleanProperty($configDoc 'linkShowAdvancedTab' $action)
     #displayCKEditorConfigBooleanProperty($configDoc 'linkShowTargetTab' $action)
-    #displayCKEditorConfigBooleanProperty($configDoc 'loadJavaScriptSkinExtensions' $action)
     &lt;dt&gt;
       &lt;label&gt;$configDoc.displayPrettyName('advanced')&lt;/label&gt;
       #set ($advancedHint = $escapetool.xml(

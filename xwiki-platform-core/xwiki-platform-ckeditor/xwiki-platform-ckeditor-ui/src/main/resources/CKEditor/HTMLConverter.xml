@@ -43,8 +43,7 @@
 #set ($fromHTML = $request.fromHTML == 'true')
 #if (($toHTML || $fromHTML) &amp;&amp; $services.csrf.isTokenValid($request.formToken))
   #set ($text = "$!request.text")
-  #set ($stripHTMLEnvelope = $request.stripHTMLEnvelope == 'true')
-  #set ($output = "#ckeditor_convert($text $toHTML $fromHTML $stripHTMLEnvelope)")
+  #set ($output = "#ckeditor_convert($text $toHTML $fromHTML)")
   #rawResponse($output)
 #else
   The service used by the CKEditor source plugin to convert between HTML and wiki syntax.

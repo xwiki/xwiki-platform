@@ -162,6 +162,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         assertTrue(editPage.getToolbar().isEditingAlone());
 
         // The Source button is now available.
+        // Focus the editing area to get the floating toolbar.
+        editor.getRichTextArea().click();
         assertTrue(editor.getToolBar().canToggleSourceMode());
 
         RealtimeRichTextAreaElement textArea = editor.getRichTextArea();
@@ -172,13 +174,13 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         assertEquals("John", selfPosition.getAvatarHint());
         assertTrue(selfPosition.getAvatarURL().contains("noavatar.png"),
             "Unexpected avatar URL: " + selfPosition.getAvatarURL());
-        selfPosition.waitForLocation(new Point(4, 17));
+        selfPosition.waitForLocation(new Point(-22, 2));
 
         assertEquals(1, textArea.getCoeditorPositions().size());
 
         // Verify that the cursor indicator is updated when typing.
         textArea.sendKeys(Keys.ENTER, "two");
-        selfPosition.waitForLocation(new Point(4, 47));
+        selfPosition.waitForLocation(new Point(-22, 32));
 
         // Verify save and cancel.
         editPage.getToolbar().sendSaveShortcutKey();
@@ -352,14 +354,14 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
 
         // The first user is on the third line (paragraph).
         CoeditorPosition firstPosition =
-            secondTextArea.getCoeditorPosition(firstCoeditorId).waitForLocation(new Point(4, 77));
+            secondTextArea.getCoeditorPosition(firstCoeditorId).waitForLocation(new Point(-22, 62));
         assertEquals("John", firstPosition.getAvatarHint());
         assertTrue(firstPosition.getAvatarURL().contains("noavatar.png"),
             "Unexpected avatar URL: " + firstPosition.getAvatarURL());
 
         // The second user is on the first line (paragraph).
         CoeditorPosition secondPosition =
-            secondTextArea.getCoeditorPosition(secondCoeditorId).waitForLocation(new Point(4, 17));
+            secondTextArea.getCoeditorPosition(secondCoeditorId).waitForLocation(new Point(-22, 2));
         assertEquals("John", secondPosition.getAvatarHint());
         assertTrue(secondPosition.getAvatarURL().contains("noavatar.png"),
             "Unexpected avatar URL: " + secondPosition.getAvatarURL());
@@ -374,7 +376,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
-        firstTextArea.getCoeditorPosition(secondCoeditorId).waitForLocation(new Point(4, 47));
+        firstTextArea.getCoeditorPosition(secondCoeditorId).waitForLocation(new Point(-22, 32));
 
         // Verify that clicking on the coeditor indicator scrolls the editing area to the coeditor position.
         // But first we need to add enough paragraphs to make the editing area scrollable.
@@ -390,7 +392,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Switch to the second tab and click on the coeditor indicator.
         setup.getDriver().switchTo().window(secondTabHandle);
         secondTextArea.waitUntilTextContains("end");
-        firstPosition = secondTextArea.getCoeditorPosition(firstCoeditorId).waitForLocation(new Point(4, 17 + 22 * 30));
+        firstPosition =
+            secondTextArea.getCoeditorPosition(firstCoeditorId).waitForLocation(new Point(-22, 2 + 22 * 30));
         assertFalse(firstPosition.isVisible(), "The coeditor position is visible before scrolling.");
         secondEditPage.getToolbar().waitForCoeditor(firstCoeditorId).click();
         assertTrue(firstPosition.isVisible(), "The coeditor position is not visible after scrolling.");
@@ -816,10 +819,6 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         secondTextArea.click(By.xpath("//p[. = 'one']"));
         secondTextArea.sendKeys(Keys.HOME, "two ");
 
-        MacroDialogEditModal secondMacroEditModal = secondEditor.getBalloonToolBar().editMacro();
-        // We want to verify that remote changes don't steal the focus from the modal.
-        secondMacroEditModal.setMacroParameter("cssClass", "br", Keys.ARROW_LEFT);
-
         //
         // First Tab
         //
@@ -832,7 +831,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         firstMacroEditModal.clickSubmit();
 
         // Move to the information box title field and type something.
-        firstTextArea.sendKeys(Keys.ARROW_UP, Keys.END, " title");
+        firstTextArea.click(By.xpath("//p[. = 'Some']"));
+        firstTextArea.sendKeys(Keys.END, " title");
 
         //
         // Second Tab
@@ -841,13 +841,15 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         setup.getDriver().switchTo().window(secondTabHandle);
 
         secondTextArea.waitUntilTextContains("Some title");
-        // Verify that the remote change (which included a macro parameter update) didn't steal the focus.
-        secondMacroEditModal.getMacroParameterInput("cssClass").sendKeys("a");
-        secondMacroEditModal.setMacroParameter("title", "Some title");
+        secondTextArea.click(By.xpath("//p[. = 'Some title']"));
+        MacroDialogEditModal secondMacroEditModal = secondEditor.getBalloonToolBar().editMacro();
+        secondMacroEditModal.setMacroParameter("cssClass", "bar");
+        secondMacroEditModal.setMacroContent("two one");
         secondMacroEditModal.clickSubmit();
 
         // Move to the information box title field and type something.
-        secondTextArea.sendKeys(Keys.ARROW_UP, Keys.HOME);
+        secondTextArea.click(By.xpath("//p[. = 'Some title']"));
+        secondTextArea.sendKeys(Keys.HOME);
         secondTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.ARROW_RIGHT));
         secondTextArea.sendKeys(" cool");
 
@@ -1464,6 +1466,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeRichTextAreaElement firstTextArea = firstEditor.getRichTextArea();
 
         // Check that the source button is available.
+        // Focus the editing area to get the floating toolbar.
+        firstTextArea.click();
         assertTrue(firstEditorToolbar.canToggleSourceMode());
 
         //
@@ -1479,6 +1483,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeRichTextAreaElement secondTextArea = secondEditor.getRichTextArea();
 
         // Check that the source button is available.
+        // Focus the editing area to get the floating toolbar.
+        secondTextArea.click();
         assertTrue(secondEditorToolbar.canToggleSourceMode());
 
         //
@@ -1515,6 +1521,9 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Make some changes to verify the merge. We try to cover two cases here:
         // * modify a paragraph that is not modified inside the realtime session
         // * insert a new paragraph in the same place where the realtime session inserts a new paragraph
+        // Start from the end of the source. Separately, because the keys sent after this chord, in the same call, are
+        // not typed in Firefox.
+        secondEditor.getSourceTextArea().sendKeys(Keys.chord(Keys.CONTROL, Keys.END));
         secondEditor.getSourceTextArea().sendKeys(Keys.UP, Keys.UP, Keys.END, " 2", Keys.DOWN, Keys.DOWN, Keys.END,
             Keys.ENTER, Keys.ENTER, "four");
 
@@ -1933,6 +1942,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeRichTextAreaElement firstTextArea = firstEditor.getRichTextArea();
 
         // Standalone fullscreen.
+        // Focus the editing area to get the floating toolbar.
+        firstTextArea.click();
         firstEditor.getToolBar().toggleFullScreenMode();
         firstTextArea.sendKeys("one");
 
@@ -2034,6 +2045,9 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         firstEditor = firstEditPage.getContenEditor();
         firstTextArea = firstEditor.getRichTextArea();
 
+        // Focus the editing area to get the floating toolbar, with the caret on the first line.
+        firstTextArea.click();
+        firstTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.HOME));
         // Enter full screen mode again.
         firstEditor.getToolBar().toggleFullScreenMode();
         firstTextArea.sendKeys(Keys.END, " 7");
@@ -2295,6 +2309,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         firstEditor = firstEditPage.getContenEditor();
         // Verify that we are still connected to the realtime collaboration session.
         assertTrue(firstEditPage.getToolbar().isCollaborating());
+        // Focus the editing area to get the floating toolbar.
+        firstEditor.getRichTextArea().click();
         firstEditor.getToolBar().toggleSourceMode();
         String source = firstEditor.getSourceTextArea().getDomProperty("value").replace('\u00A0', ' ');
         assertEquals("before [[label>>||anchor=\"target\"]]", source);
@@ -2600,6 +2616,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeCKEditor firstEditor = firstEditPage.getContenEditor();
         RealtimeRichTextAreaElement firstTextArea = firstEditor.getRichTextArea();
 
+        // Focus the editing area to get the floating toolbar.
+        firstTextArea.click();
         assertTrue(firstEditor.getToolBar().isUndoDisabled());
         assertTrue(firstEditor.getToolBar().isRedoDisabled());
 

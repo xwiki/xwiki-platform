@@ -145,7 +145,9 @@
         // When using the iframed editor, switching to source destroys the iframe, preventing the realtime framework
         // from applying new patches. We need to leave the realtime session when switching to source mode in order to
         // avoid unexpected behaviour.
-        if (editor._realtime.rejoin) {
+        // We didn't join from the transient mode the editor starts in (e.g. before switching to its Source startup
+        // mode), so there's nothing to leave.
+        if (editor._realtime.rejoin && !CKEDITOR.plugins.xwikiSource.isTransientMode(editor, previousMode)) {
           // Notify the user that we're leaving the realtime collaboration.
           editor.showNotification(editor.localization.get('xwiki-realtime.leavingCollaboration'));
 
@@ -249,7 +251,7 @@
       return await new Promise((resolve, reject) => {
         require(['xwiki-realtime-wysiwyg'], asyncRequireCallback(RealtimeWysiwygEditor => {
           editor._realtime.connect = async () => {
-            if (editor.mode !== 'wysiwyg') {
+            if (editor.mode !== 'wysiwyg' || CKEDITOR.plugins.xwikiSource?.isTransientMode(editor)) {
               // Realtime collaboration is supported, but we can't join until the user switches to WYSIWYG mode.
               return true;
             }

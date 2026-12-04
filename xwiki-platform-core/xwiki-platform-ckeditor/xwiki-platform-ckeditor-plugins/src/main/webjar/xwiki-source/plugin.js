@@ -39,10 +39,7 @@
         // rather than the default wiki syntax.
         sourceSyntax: editor.config.sourceSyntax,
         // Indicate if the content is supposed to be executed in a restricted context
-        wysiwygRestricted: editor.element.getAttribute('data-restricted') === 'true',
-        // Don't wrap the returned HTML with the BODY tag and don't include the HEAD tag when the editor is used
-        // in-line (because the returned HTML will be inserted directly into the main page).
-        stripHTMLEnvelope: editor.elementMode === CKEDITOR.ELEMENT_MODE_INLINE
+        wysiwygRestricted: editor.element.getAttribute('data-restricted') === 'true'
       };
       var postParams = $.extend(extendedParams, $.extend(localParams, params));
       return $.post(editor.config['xwiki-source'].htmlConverter, postParams);
@@ -68,6 +65,69 @@
       editable?.after(...contentAfterBody);
       editor.config.fullData = isFullData;
       return fullData;
+    },
+
+    /**
+     * Switches the editor to the given mode, using the given content as is in that mode, without converting the content
+     * of the current mode (e.g. from HTML to wiki syntax).
+     *
+     * @param {CKEDITOR.editor} editor the editor whose mode to set
+     * @param {string} mode the mode to set, e.g. 'wysiwyg' or 'source'
+     * @param {string} content the content to edit in the given mode, e.g. wiki syntax in 'source' mode; ignored if the
+     *   editor is already in the given mode
+     * @return {Promise} a promise that resolves with the editor when the mode is set
+     * @since 18.10.1
+     */
+    setModeWithoutConversion: function(editor, mode, content) {
+      return new Promise(resolve => {
+        // We need this check because CKEditor doesn't call the callback if the given mode is already set.
+        if (mode === editor.mode) {
+          resolve(editor);
+        } else {
+          // Avoid any conversion when switching modes.
+          const previousMode = editor._.modes[editor.mode];
+          previousMode.data = CKEDITOR.plugins.xwikiSource.getFullData(editor);
+          editor._.modes[mode].data = content;
+          editor.setMode(mode, () => {
+            // Force a conversion on the next mode switch.
+            delete previousMode.data;
+            // The mode change handlers have seen the mode being left as transient, so it's a normal mode from now on.
+            delete previousMode.transient;
+            resolve(editor);
+          });
+        }
+      });
+    },
+
+    /**
+     * Starts the editor in the given mode, with the given content. The editor is first loaded in the WYSIWYG mode,
+     * which is marked as transient because it's loaded empty and left right away.
+     *
+     * @param {CKEDITOR.editor} editor the editor being created
+     * @param {string} mode the mode to start in, e.g. 'source'
+     * @param {string} content the content to edit in the given mode, e.g. wiki syntax in 'source' mode
+     * @since 18.10.1
+     */
+    startInMode: function(editor, mode, content) {
+      // The modes are added when the plugins are initialized.
+      editor.once('loaded', () => {
+        editor._.modes.wysiwyg.transient = true;
+      });
+      editor.setData('', null, true);
+      editor.once('instanceReady', () => this.setModeWithoutConversion(editor, mode, content));
+    },
+
+    /**
+     * A transient mode is loaded empty and left right away, so the plugins shouldn't do expensive or asynchronous work
+     * in it (e.g. join the realtime session).
+     *
+     * @param {CKEDITOR.editor} editor the editor whose mode to check
+     * @param {string} mode the mode to check, the current mode by default
+     * @return {boolean} true if the given mode is transient, false otherwise
+     * @since 18.10.1
+     */
+    isTransientMode: function(editor, mode = editor.mode) {
+      return !!editor._.modes?.[mode]?.transient;
     },
 
     addModeChangeHandler: function(editor, handler, priority = 0) {

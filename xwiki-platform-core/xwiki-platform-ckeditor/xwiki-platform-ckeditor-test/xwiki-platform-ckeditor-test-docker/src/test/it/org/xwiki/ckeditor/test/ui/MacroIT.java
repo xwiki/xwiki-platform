@@ -316,7 +316,9 @@ class MacroIT extends AbstractCKEditorIT
     /**
      * Verify that a macro parameter whose type has a dedicated picker (e.g. a list of space references) is edited with
      * that picker rather than with a plain text input, and that its value is properly loaded and saved. See
-     * XWIKI-23834: Add pickers for the notification macro.
+     * XWIKI-23834: Add pickers for the notification macro. Also verify that the default value of a mandatory parameter
+     * or feature is kept in the macro call, see XWIKI-16467: Default value of mandatory macro parameter cannot be used
+     * in WYSIWYG editor.
      */
     @Test
     @Order(8)
@@ -350,6 +352,17 @@ class MacroIT extends AbstractCKEditorIT
                 "name", parameterType.getKey(),
                 "type", parameterType.getValue());
         }
+        // A mandatory parameter and the parameter of a mandatory feature, both with a default value and missing from
+        // the macro call we edit below.
+        setup.addObject(macroReference, "XWiki.WikiMacroParameterClass",
+            "name", "mode",
+            "mandatory", "1",
+            "defaultValue", "all");
+        setup.addObject(macroReference, "XWiki.WikiMacroParameterClass",
+            "name", "level",
+            "feature", "level",
+            "featureMandatory", "1",
+            "defaultValue", "1");
         // The space, page, tag and user we're going to select with the pickers.
         SpaceReference targetSpace = new SpaceReference("Target", testReference.getLastSpaceReference());
         String targetSpaceValue = setup.serializeLocalReference(targetSpace);
@@ -405,5 +418,9 @@ class MacroIT extends AbstractCKEditorIT
         assertSourceContains(String.format("pages=\"Main.WebHome,%s\"", targetPageValue));
         assertSourceContains(String.format("tags=\"%s\"", targetTag));
         assertSourceContains(String.format("users=\"XWiki.alice,XWiki.%s\"", targetUser));
+        // The pre-filled default values of the mandatory parameter and of the mandatory feature are written in the
+        // macro call.
+        assertSourceContains("mode=\"all\"");
+        assertSourceContains("level=\"1\"");
     }
 }

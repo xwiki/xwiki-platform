@@ -23,9 +23,13 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.xwiki.model.script.ModelScriptService;
@@ -206,6 +210,33 @@ class GetdocumentsPageTest extends PageTest
             "WHERE 1=1 AND doc.fullName LIKE ?1 AND doc.fullName <> ?2 AND upper(doc.author) like upper(?3) ");
         List<Object> queryParams = (List<Object>) this.velocityManager.getVelocityContext().get("queryParams");
         assertEquals(new DefaultQueryParameter(null).anyChars().literal("admin").anyChars(), queryParams.get(2));
+    }
+
+    private static Stream<Arguments> provideAuthorMatchTypes()
+    {
+        return Stream.of(
+            Arguments.of("partial", "upper(doc.author) like upper(?1)",
+                new DefaultQueryParameter(null).anyChars().literal("admin").anyChars()),
+            Arguments.of("prefix", "upper(doc.author) like upper(?1)",
+                new DefaultQueryParameter(null).literal("admin").anyChars()),
+            Arguments.of("exact", "doc.author = ?1", "admin")
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideAuthorMatchTypes")
+    void authorFilterMatchTypes(String matchType, String expectedConstraint, Object expectedParameter)
+        throws Exception
+    {
+        initDefaultQueryMocks(0);
+        when(this.queryService.parameter()).thenAnswer(invocation -> new DefaultQueryParameter(null));
+
+        this.request.put("doc.author", "admin");
+        this.request.put("doc.author_match", matchType);
+        this.templateManager.render(GETDOCUMENTS);
+        verify(this.queryService).hql("WHERE 1=1 AND " + expectedConstraint + " ");
+        List<Object> queryParams = (List<Object>) this.velocityManager.getVelocityContext().get("queryParams");
+        assertEquals(List.of(expectedParameter), queryParams);
     }
 
     @Test

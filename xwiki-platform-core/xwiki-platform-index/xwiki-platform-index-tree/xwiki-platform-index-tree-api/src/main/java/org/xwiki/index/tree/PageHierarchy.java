@@ -54,7 +54,9 @@ public interface PageHierarchy
         ChildrenQuery withLimit(int limit);
 
         /**
-         * @param text a search text to filter the child pages by their name or title
+         * @param text a search text, for example {@code soft}, to keep only the child pages whose name or stored
+         *     title contains it, ignoring case; the stored title is matched, not the rendered one, so a title computed
+         *     by a script matches on its source text; {@code null} or empty disables the filter
          * @return this query
          */
         ChildrenQuery matching(String text);

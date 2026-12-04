@@ -26,6 +26,9 @@ import org.junit.jupiter.api.Test;
 import org.xwiki.flamingo.skin.test.po.ChildrenPage;
 import org.xwiki.flamingo.skin.test.po.PinnedChildPagesTab;
 import org.xwiki.flamingo.skin.test.po.SiblingsPage;
+import org.xwiki.http.internal.XWikiCredentials;
+import org.xwiki.livedata.test.po.FiltersPanelElement;
+import org.xwiki.livedata.test.po.LiveDataElement;
 import org.xwiki.livedata.test.po.TableLayoutElement;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.repository.test.SolrTestUtils;
@@ -54,6 +57,8 @@ import static org.xwiki.security.internal.XWikiConstants.XWIKI_SPACE;
 class ViewersIT
 {
     private static final String EDIT_USER = "ViewersITUser";
+
+    private static final String HYPHENATED_USER = "ViewersIT-Author";
 
     /**
      * Creates a page with two children {@code ChildA} and {@code ChildB}. Then, visit the siblings listing of {@code
@@ -224,5 +229,61 @@ class ViewersIT
         assertEquals(List.of("ChildA", "ChildB"), pinnedChildPagesTab.getNavigationTree().getTopLevelPages());
         assertTrue(pinnedChildPagesTab.isPinned("ChildA"));
         assertTrue(pinnedChildPagesTab.isPinned("ChildB"));
+    }
+
+    /**
+     * Creates a page with two children, {@code ChildA} by superadmin and {@code ChildB} by a user whose name contains
+     * a hyphen. Then, filter the Last Author column of the children Live Data with each operator. The hyphen makes
+     * sure that the "Empty" operator does not match on the placeholder value that Live Data sends with it.
+     */
+    @Test
+    @Order(3)
+    void childrenFilteredByLastAuthor(TestUtils testUtils, TestReference testReference) throws Exception
+    {
+        DocumentReference childADocumentReference =
+            new DocumentReference("ChildA", testReference.getLastSpaceReference());
+        DocumentReference childBDocumentReference =
+            new DocumentReference("ChildB", testReference.getLastSpaceReference());
+
+        testUtils.loginAsSuperAdmin();
+        testUtils.deletePage(testReference, true);
+        testUtils.createPage(testReference, "");
+        testUtils.createPage(childADocumentReference, "", "ChildA");
+        // Registration accepts only letters, digits and underscores in user names by default.
+        testUtils.rest().createUser(new XWikiCredentials(HYPHENATED_USER, HYPHENATED_USER));
+        testUtils.login(HYPHENATED_USER, HYPHENATED_USER);
+        testUtils.createPage(childBDocumentReference, "", "ChildB");
+        testUtils.forceGuestUser();
+
+        LiveDataElement liveData = ChildrenPage.goToPage(testReference).getLiveData();
+        TableLayoutElement tableLayout = liveData.getTableLayout();
+        assertEquals(2, tableLayout.countRows());
+
+        // Changing the value of the column filter resets the operator, so the operator is set after the value.
+        // Equals compares the stored user reference.
+        tableLayout.filterColumn(ChildrenPage.LIVE_DATA_LAST_AUTHOR, "XWiki." + HYPHENATED_USER);
+        FiltersPanelElement filtersPanel = liveData.openFiltersPanel();
+        filtersPanel.setOperator(ChildrenPage.LIVE_DATA_LAST_AUTHOR, 0, "Equals");
+        assertEquals(1, tableLayout.countRows());
+        tableLayout.assertRow(ChildrenPage.LIVE_DATA_TITLE, "ChildB");
+
+        // The stored reference of superadmin is "XWiki.superadmin", which contains "super" but does not start with it.
+        tableLayout.filterColumn(ChildrenPage.LIVE_DATA_LAST_AUTHOR, "super");
+        filtersPanel.setOperator(ChildrenPage.LIVE_DATA_LAST_AUTHOR, 0, "Starts with");
+        assertEquals(0, tableLayout.countRows());
+
+        tableLayout.filterColumn(ChildrenPage.LIVE_DATA_LAST_AUTHOR, "xwiki.sup");
+        filtersPanel.setOperator(ChildrenPage.LIVE_DATA_LAST_AUTHOR, 0, "Starts with");
+        assertEquals(1, tableLayout.countRows());
+        tableLayout.assertRow(ChildrenPage.LIVE_DATA_TITLE, "ChildA");
+
+        tableLayout.filterColumn(ChildrenPage.LIVE_DATA_LAST_AUTHOR, "PERADM");
+        filtersPanel.setOperator(ChildrenPage.LIVE_DATA_LAST_AUTHOR, 0, "Contains");
+        assertEquals(1, tableLayout.countRows());
+        tableLayout.assertRow(ChildrenPage.LIVE_DATA_TITLE, "ChildA");
+
+        // Every page has an author.
+        filtersPanel.setOperator(ChildrenPage.LIVE_DATA_LAST_AUTHOR, 0, "Empty");
+        assertEquals(0, tableLayout.countRows());
     }
 }

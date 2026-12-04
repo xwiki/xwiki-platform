@@ -346,8 +346,8 @@ class LiveTableResultsTest extends PageTest
                 + "and obj.id = prop_category.id.id "
                 + "and prop_category.id.name = :prop_category_id_name "
                 + "and ("
-                + "upper(concat('|', concat(prop_category.textValue, '|'))) like upper(:prop_category_textValue_1) "
-                + "OR upper(concat('|', concat(prop_category.textValue, '|'))) like upper(:prop_category_textValue_2)"
+                + "upper(concat('|', concat(prop_category.textValue, '|'))) like upper(:prop_category_textValue_1) escape '!' "
+                + "OR upper(concat('|', concat(prop_category.textValue, '|'))) like upper(:prop_category_textValue_2) escape '!'"
                 + ") "
                 + "and obj.id=prop_name.id.id and prop_name.name = :prop_name_name   "
                 + "order by lower(prop_name.value) asc, prop_name.value asc");
@@ -399,8 +399,8 @@ class LiveTableResultsTest extends PageTest
                 + "where obj.name=doc.fullName and obj.className = :className "
                 + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
                 + "and obj.id = prop_category.id.id and prop_category.id.name = :prop_category_id_name "
-                + "and (upper(prop_category.value) like upper(:prop_category_value_1) OR"
-                + " upper(prop_category.value) like upper(:prop_category_value_2) OR"
+                + "and (upper(prop_category.value) like upper(:prop_category_value_1) escape '!' OR"
+                + " upper(prop_category.value) like upper(:prop_category_value_2) escape '!' OR"
                 + " prop_category.value in (:prop_category_value_3, :prop_category_value_4)) "
                 + "and obj.id=prop_name.id.id and prop_name.name = :prop_name_name   "
                 + "order by lower(prop_name.value) asc, prop_name.value asc");
@@ -445,7 +445,7 @@ class LiveTableResultsTest extends PageTest
             + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
             + "and obj.id = prop_shortText.id.id "
             + "and prop_shortText.id.name = :prop_shortText_id_name "
-            + "and (upper(prop_shortText.value) like upper(:prop_shortText_value_1)) ");
+            + "and (upper(prop_shortText.value) like upper(:prop_shortText_value_1) escape '!') ");
 
         Map<String, Object> values = new HashMap<>();
         values.put("className", "Test.MyPage");
@@ -459,9 +459,9 @@ class LiveTableResultsTest extends PageTest
     private static Stream<Arguments> provideDocumentFieldMatchTypes()
     {
         return Stream.of(
-            Arguments.of(null, "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
-            Arguments.of("partial", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
-            Arguments.of("prefix", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "Hide%"),
+            Arguments.of(null, "upper(str(doc.title)) like upper(:doc_title_filter_1) escape '!'", "%Hide%"),
+            Arguments.of("partial", "upper(str(doc.title)) like upper(:doc_title_filter_1) escape '!'", "%Hide%"),
+            Arguments.of("prefix", "upper(str(doc.title)) like upper(:doc_title_filter_1) escape '!'", "Hide%"),
             Arguments.of("exact", "str(doc.title) = :doc_title_filter_1", "Hide")
         );
     }
@@ -516,12 +516,60 @@ class LiveTableResultsTest extends PageTest
         renderPage();
 
         verify(this.queryService).hql("  where 1=1  and (str(doc.fullName) in (:doc_fullName_filter_1, "
-            + ":doc_fullName_filter_2) OR upper(str(doc.fullName)) like upper(:doc_fullName_filter_3)) ");
+            + ":doc_fullName_filter_2) OR upper(str(doc.fullName)) like upper(:doc_fullName_filter_3) escape '!') ");
         verify(this.query).bindValues(Map.of(
             "doc_fullName_filter_1", "Sandbox.Foo\\.Bar",
             "doc_fullName_filter_2", "Sandbox.WebHome",
             "doc_fullName_filter_3", "Main.%"
         ));
+    }
+
+    /**
+     * Verify that "%", "_" and the escape character "!" in the filter values match themselves, and that a backslash is
+     * kept as is (an explicit escape clause replaces the default escape character of some databases).
+     */
+    @Test
+    void filterEscapesLikeSpecialCharacters() throws Exception
+    {
+        XWikiDocument document = new XWikiDocument(new DocumentReference("xwiki", "Test", "MyPage"));
+        document.getXClass().addTextField("shortText", "Short Text", 10);
+        this.xwiki.saveDocument(document, "creates my page", true, this.context);
+        setColumns("shortText,doc.fullName");
+        setClassName("Test.MyPage");
+        setFilter("shortText_match", "partial");
+        setFilter("shortText", "100%_off!");
+        setFilter("shortText_match", "prefix");
+        setFilter("shortText", "a_b");
+        setJoinMode("shortText", "OR");
+        setFilter("doc.fullName", "Sandbox.Foo\\.Bar");
+
+        when(this.queryService.hql(anyString())).thenReturn(this.query);
+        when(this.query.setLimit(anyInt())).thenReturn(this.query);
+        when(this.query.setOffset(anyInt())).thenReturn(this.query);
+        when(this.query.bindValues(any(Map.class))).thenReturn(this.query);
+        when(this.query.count()).thenReturn(1L);
+
+        renderPage();
+
+        verify(this.queryService).hql(", BaseObject as obj , StringProperty as prop_shortText  "
+            + "where obj.name=doc.fullName "
+            + "and obj.className = :className "
+            + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
+            + "and obj.id = prop_shortText.id.id "
+            + "and prop_shortText.id.name = :prop_shortText_id_name "
+            + "and (upper(prop_shortText.value) like upper(:prop_shortText_value_1) escape '!' OR "
+            + "upper(prop_shortText.value) like upper(:prop_shortText_value_2) escape '!') "
+            + "and (upper(str(doc.fullName)) like upper(:doc_fullName_filter_1) escape '!') ");
+
+        Map<String, Object> values = new HashMap<>();
+        values.put("className", "Test.MyPage");
+        values.put("classTemplate1", "Test.MyPageTemplate");
+        values.put("classTemplate2", "Test.MyPage");
+        values.put("prop_shortText_id_name", "shortText");
+        values.put("prop_shortText_value_1", "%100!%!_off!!%");
+        values.put("prop_shortText_value_2", "a!_b%");
+        values.put("doc_fullName_filter_1", "%Sandbox.Foo\\.Bar%");
+        verify(this.query).bindValues(values);
     }
 
     @Test
@@ -685,7 +733,7 @@ class LiveTableResultsTest extends PageTest
                     + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
                     + "and obj.id = prop_name.id.id "
                     + "and prop_name.id.name = :prop_name_id_name "
-                    + "and (upper(prop_name.value) like upper(:prop_name_value_1)) ",
+                    + "and (upper(prop_name.value) like upper(:prop_name_value_1) escape '!') ",
                 Map.of(
                     "className", "Space.MyClass",
                     "classTemplate1", "Space.MyClassTemplate",
@@ -704,10 +752,10 @@ class LiveTableResultsTest extends PageTest
                     + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
                     + "and obj.id = prop_mail.id.id "
                     + "and prop_mail.id.name = :prop_mail_id_name "
-                    + "and (upper(prop_mail.value) like upper(:prop_mail_value_1)) "
+                    + "and (upper(prop_mail.value) like upper(:prop_mail_value_1) escape '!') "
                     + "and obj.id = prop_name.id.id "
                     + "and prop_name.id.name = :prop_name_id_name "
-                    + "and (upper(prop_name.value) like upper(:prop_name_value_1)) ",
+                    + "and (upper(prop_name.value) like upper(:prop_name_value_1) escape '!') ",
                 Map.of(
                     "className", "Space.MyClass",
                     "classTemplate1", "Space.MyClassTemplate",
@@ -1016,7 +1064,7 @@ class LiveTableResultsTest extends PageTest
                 + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
                 + "and obj.id = prop_dbList.id.id "
                 + "and prop_dbList.id.name = :prop_dbList_id_name "
-                + "and (upper(prop_dbList_item) like upper(:prop_dbList_item_1)"
+                + "and (upper(prop_dbList_item) like upper(:prop_dbList_item_1) escape '!'"
                 + ") "
         );
 

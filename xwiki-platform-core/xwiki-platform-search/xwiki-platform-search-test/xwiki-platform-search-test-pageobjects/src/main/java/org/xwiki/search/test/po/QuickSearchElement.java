@@ -101,6 +101,7 @@ public class QuickSearchElement extends BaseElement
     /**
      * @return the URL the "Go to search page..." suggestion links to, or {@code null} if that suggestion is not a link
      * @since 19.0.0RC1
+     * @since 18.10.1
      */
     public String getShowAllResultsURL()
     {

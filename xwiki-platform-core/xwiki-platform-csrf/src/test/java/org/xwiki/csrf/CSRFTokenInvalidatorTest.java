@@ -42,7 +42,9 @@ import static org.mockito.Mockito.verify;
 @ComponentTest
 class CSRFTokenInvalidatorTest
 {
-    /** Tested component. */
+    /**
+     * Tested component.
+     */
     @InjectMockComponents
     private CSRFTokenInvalidator invalidator;
 

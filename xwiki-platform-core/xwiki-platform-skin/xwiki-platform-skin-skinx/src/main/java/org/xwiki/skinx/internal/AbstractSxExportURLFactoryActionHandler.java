@@ -57,7 +57,9 @@ import com.xpn.xwiki.web.sx.SxSource;
  */
 public abstract class AbstractSxExportURLFactoryActionHandler implements ExportURLFactoryActionHandler
 {
-    /** If the user passes this parameter in the URL, we will look for the script in the jar files. */
+    /**
+     * If the user passes this parameter in the URL, we will look for the script in the jar files.
+     */
     private static final String JAR_RESOURCE_REQUEST_PARAMETER = "resource";
 
     private static final char URL_PATH_SEPARATOR = '/';

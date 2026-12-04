@@ -32,6 +32,7 @@ import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.bridge.DocumentModelBridge;
 import org.xwiki.model.reference.AttachmentReference;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.officeimporter.OfficeImporterException;
 import org.xwiki.officeimporter.document.XDOMOfficeDocument;
 import org.xwiki.officeimporter.internal.document.FileOfficeDocumentArtifact;
 import org.xwiki.rendering.syntax.Syntax;
@@ -45,10 +46,15 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -133,5 +139,55 @@ class ModelBridgeTest
 
         verify(this.documentAccessBridge).setDocumentContent(documentReference, "before\nafter",
             "Updated by office importer.", false);
+    }
+
+    @Test
+    void saveWithUnrenderableSyntax() throws Exception
+    {
+        XDOMOfficeDocument doc = mock(XDOMOfficeDocument.class);
+        DocumentReference documentReference = new DocumentReference("wiki", "Space", "Page");
+        String syntaxId = "test/1.0";
+        String fileName = "logo.png";
+        File artifact = new File(this.tempDir, fileName);
+        try (FileOutputStream fos = new FileOutputStream(artifact)) {
+            IOUtils.write(new byte[] { 65, 82 }, fos);
+        }
+
+        when(this.contextualAuthorizationManager.hasAccess(Right.EDIT, documentReference)).thenReturn(true);
+        // What XDOMOfficeDocument returns when no BlockRenderer is registered for the target syntax.
+        when(doc.getContentAsString(syntaxId)).thenReturn(null);
+        when(doc.getArtifactsMap())
+            .thenReturn(Collections.singletonMap(fileName, new FileOfficeDocumentArtifact(fileName, artifact)));
+
+        OfficeImporterException exception = assertThrows(OfficeImporterException.class,
+            () -> this.modelBridge.save(doc, documentReference, syntaxId, null, null, false));
+
+        assertEquals("Failed to render the imported content in syntax [test/1.0]. No renderer is available for it.",
+            exception.getMessage());
+        // The target page must be left untouched: no syntax, no empty content, and above all no artifacts.
+        verifyNoInteractions(this.documentAccessBridge);
+    }
+
+    @Test
+    void saveWithAppendAndUnrenderableSyntax() throws Exception
+    {
+        XDOMOfficeDocument doc = mock(XDOMOfficeDocument.class);
+        DocumentReference documentReference = new DocumentReference("wiki", "Space", "Page");
+        String syntaxId = "test/1.0";
+
+        when(this.contextualAuthorizationManager.hasAccess(Right.EDIT, documentReference)).thenReturn(true);
+        when(this.documentAccessBridge.exists(documentReference)).thenReturn(true);
+        DocumentModelBridge document = mock(DocumentModelBridge.class);
+        when(this.documentAccessBridge.getTranslatedDocumentInstance(documentReference)).thenReturn(document);
+        when(document.getSyntax()).thenReturn(new Syntax(new SyntaxType("test", "Test"), "1.0"));
+        when(this.documentAccessBridge.getDocumentContent(documentReference, null)).thenReturn("before");
+        when(doc.getContentAsString(syntaxId)).thenReturn(null);
+
+        assertThrows(OfficeImporterException.class,
+            () -> this.modelBridge.save(doc, documentReference, syntaxId, null, null, true));
+
+        // Without the check the existing content would have gained a literal "null" line.
+        verify(this.documentAccessBridge, never()).setDocumentContent(any(DocumentReference.class), anyString(),
+            anyString(), anyBoolean());
     }
 }

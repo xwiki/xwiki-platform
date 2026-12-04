@@ -34,7 +34,9 @@ import org.xwiki.classloader.internal.ClassLoaderUtils;
  */
 public class SxResourceSource implements SxSource
 {
-    /** The full path of the resource to use as extension. Example: {@code path/to/hello.js}. */
+    /**
+     * The full path of the resource to use as extension. Example: {@code path/to/hello.js}.
+     */
     private String resourceName;
 
     /**

@@ -28,19 +28,29 @@ import com.xpn.xwiki.util.Util;
  */
 public class DeleteVersionsForm extends XWikiForm
 {
-    /** from revision. */
+    /**
+     * from revision.
+     */
     private String rev1;
 
-    /** to revision. */
+    /**
+     * to revision.
+     */
     private String rev2;
 
-    /** single version. */
+    /**
+     * single version.
+     */
     private String rev;
 
-    /** document language. */
+    /**
+     * document language.
+     */
     private String language;
 
-    /** is action confirmed. */
+    /**
+     * is action confirmed.
+     */
     private boolean confirm;
 
     @Override

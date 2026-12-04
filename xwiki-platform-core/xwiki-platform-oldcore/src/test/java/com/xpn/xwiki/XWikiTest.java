@@ -48,7 +48,9 @@ import org.xwiki.bridge.event.DocumentUpdatingEvent;
 import org.xwiki.component.manager.ComponentManager;
 import org.xwiki.component.util.DefaultParameterizedType;
 import org.xwiki.configuration.ConfigurationSource;
+import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.observation.AbstractEventListener;
 import org.xwiki.observation.EventListener;
@@ -1824,5 +1826,26 @@ class XWikiTest
         // The attachment is notified once, the save of the listener doesn't add it.
         assertEquals(List.of("file.txt"), addedAttachments);
         assertEquals("title", this.xwiki.getDocument(reference, xcontext).getTitle());
+    }
+
+    @Test
+    void getDocumentReferenceWithBaseReference() throws Exception
+    {
+        // The base reference is in another wiki than the context one, to make sure it's the one being used.
+        DocumentReference baseReference = new DocumentReference("otherwiki", "BaseSpace", "BaseDocument");
+
+        assertEquals(new DocumentReference("otherwiki", "BaseSpace", "Page"),
+            this.xwiki.getDocumentReference(new EntityReference("Page", EntityType.DOCUMENT), baseReference));
+
+        // A page reference targets the nested document, unless only the terminal document exists.
+        EntityReference pageReference =
+            new EntityReference("Page", EntityType.PAGE, new EntityReference("Space", EntityType.PAGE));
+        assertEquals(new DocumentReference("otherwiki", List.of("Space", "Page"), "WebHome"),
+            this.xwiki.getDocumentReference(pageReference, baseReference));
+
+        this.xwiki.saveDocument(new XWikiDocument(new DocumentReference("otherwiki", "Space", "Page")),
+            this.oldcore.getXWikiContext());
+        assertEquals(new DocumentReference("otherwiki", "Space", "Page"),
+            this.xwiki.getDocumentReference(pageReference, baseReference));
     }
 }

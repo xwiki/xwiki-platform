@@ -110,7 +110,9 @@ import com.xpn.xwiki.web.Utils;
  */
 public class Document extends Api
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(Document.class);
 
     private static final String DELETE = "delete";

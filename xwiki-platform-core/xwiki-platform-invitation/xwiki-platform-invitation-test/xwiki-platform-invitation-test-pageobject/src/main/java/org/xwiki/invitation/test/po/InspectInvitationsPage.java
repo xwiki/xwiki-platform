@@ -51,7 +51,9 @@ public abstract class InspectInvitationsPage extends BasePage
         return footer;
     }
 
-    /** If there is a message box telling the status and memo the content is returned. */
+    /**
+     * If there is a message box telling the status and memo the content is returned.
+     */
     public String getStatusAndMemo()
     {
         List<WebElement> elements = getDriver().findElementsWithoutWaiting(By.id("message-status-and-memo"));
@@ -80,7 +82,9 @@ public abstract class InspectInvitationsPage extends BasePage
                 columnEntries));
     }
 
-    /** Should only be made available to OneMessage implementations. */
+    /**
+     * Should only be made available to OneMessage implementations.
+     */
     protected TableElement clickMessageHistory()
     {
         getTable().getColumn("Message History").get(1).findElements(By.tagName("a")).get(0).click();
@@ -91,7 +95,9 @@ public abstract class InspectInvitationsPage extends BasePage
     {
         public InvitationMessageDisplayElement getMessage();
 
-        /** Returns the message telling the user that they successfully set the status to not spam */
+        /**
+         * Returns the message telling the user that they successfully set the status to not spam
+         */
         public String notSpam(String message);
 
         public InvitationActionConfirmationElement cancel();

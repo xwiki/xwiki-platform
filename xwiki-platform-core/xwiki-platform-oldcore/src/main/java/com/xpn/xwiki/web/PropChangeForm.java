@@ -28,7 +28,9 @@ package com.xpn.xwiki.web;
  */
 public class PropChangeForm extends XWikiForm
 {
-    /** The name of the class property to remove. */
+    /**
+     * The name of the class property to remove.
+     */
     private String propertyName;
 
     @Override

@@ -48,7 +48,9 @@ public class DeletedDocument extends Api
 {
     private static final String ADMIN_RIGHT = "admin";
 
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(DeletedDocument.class);
 
     /**

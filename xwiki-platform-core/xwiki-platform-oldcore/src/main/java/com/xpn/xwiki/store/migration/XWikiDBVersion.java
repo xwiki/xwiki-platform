@@ -32,27 +32,37 @@ package com.xpn.xwiki.store.migration;
  */
 public class XWikiDBVersion implements Comparable<XWikiDBVersion>
 {
-    /** svn revision number. */
+    /**
+     * svn revision number.
+     */
     private int version;
 
-    /** Default constructor. It is need for Hibernate. */
+    /**
+     * Default constructor. It is need for Hibernate.
+     */
     public XWikiDBVersion()
     {
     }
 
-    /** @param version - data version */
+    /**
+     * @param version - data version
+     */
     public XWikiDBVersion(int version)
     {
         this.version = version;
     }
 
-    /** @return data version */
+    /**
+     * @return data version
+     */
     public int getVersion()
     {
         return this.version;
     }
 
-    /** @param version - data version */
+    /**
+     * @param version - data version
+     */
     protected void setVersion(int version)
     {
         this.version = version;
@@ -73,7 +83,9 @@ public class XWikiDBVersion implements Comparable<XWikiDBVersion>
         return String.valueOf(this.version);
     }
 
-    /** @return next version */
+    /**
+     * @return next version
+     */
     public XWikiDBVersion increment()
     {
         return new XWikiDBVersion(getVersion() + 1);

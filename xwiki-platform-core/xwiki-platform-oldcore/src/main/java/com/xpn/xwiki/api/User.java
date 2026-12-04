@@ -42,14 +42,20 @@ import com.xpn.xwiki.web.Utils;
  */
 public class User extends Api
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     protected static final Logger LOGGER = LoggerFactory.getLogger(User.class);
 
-    /** Reference resolver. */
+    /**
+     * Reference resolver.
+     */
     private static final DocumentReferenceResolver<String> REFERENCE_RESOLVER = Utils.getComponent(
         DocumentReferenceResolver.TYPE_STRING, "currentmixed");
 
-    /** The wrapped XWikiUser object. */
+    /**
+     * The wrapped XWikiUser object.
+     */
     private XWikiUser user;
 
     /**

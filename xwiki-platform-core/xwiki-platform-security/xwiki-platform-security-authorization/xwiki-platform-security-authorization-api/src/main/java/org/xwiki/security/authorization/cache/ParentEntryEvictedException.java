@@ -31,7 +31,9 @@ package org.xwiki.security.authorization.cache;
  */
 public class ParentEntryEvictedException extends Exception
 {
-    /** Serialization identifier. */
+    /**
+     * Serialization identifier.
+     */
     private static final long serialVersionUID = 1L;
 
     /**

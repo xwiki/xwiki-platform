@@ -20,11 +20,16 @@
 package com.xpn.xwiki.plugin.feed;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.apache.commons.lang3.StringUtils;
+import org.xwiki.query.QueryException;
+import org.xwiki.query.hql.internal.HQLStatementValidator;
 
 import com.rometools.rome.feed.synd.SyndEntry;
 import com.rometools.rome.feed.synd.SyndFeed;
@@ -32,7 +37,10 @@ import com.rometools.rome.feed.synd.SyndImage;
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
+import com.xpn.xwiki.internal.store.hibernate.query.HqlQueryUtils;
 import com.xpn.xwiki.plugin.PluginApi;
+import com.xpn.xwiki.util.Programming;
+import com.xpn.xwiki.web.Utils;
 import com.xpn.xwiki.web.XWikiRequest;
 
 public class FeedPluginApi extends PluginApi<FeedPlugin>
@@ -47,6 +55,13 @@ public class FeedPluginApi extends PluginApi<FeedPlugin>
     private static final String TITLE = "title";
 
     public static final String FEED_PLUGIN_EXCEPTION = "FeedPluginException";
+
+    /**
+     * The select clause the store puts in front of the queries given to it.
+     */
+    private static final String QUERY_SELECT_CLAUSE = "select distinct doc.fullName";
+
+    private HQLStatementValidator hqlValidator;
 
     static {
         BLOG_FIELDS_MAPPING = new HashMap<>();
@@ -74,33 +89,111 @@ public class FeedPluginApi extends PluginApi<FeedPlugin>
         return super.getInternalPlugin();
     }
 
+    /**
+     * Retrieves and aggregates the feeds located at the given URLs. Requires programming rights.
+     *
+     * @param sfeeds the URLs of the feeds to retrieve, separated by new lines or by {@code |}
+     * @return the aggregated feed, or {@code null} if the current user doesn't have programming rights
+     * @throws IOException if one of the feeds cannot be retrieved
+     */
+    @Programming
     public SyndFeed getFeeds(String sfeeds) throws IOException
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getFeeds(sfeeds, getXWikiContext());
     }
 
+    /**
+     * Retrieves and aggregates the feeds located at the given URLs. Requires programming rights.
+     *
+     * @param sfeeds the URLs of the feeds to retrieve, separated by new lines or by {@code |}
+     * @param force {@code true} to retrieve the feeds even if they are cached
+     * @return the aggregated feed, or {@code null} if the current user doesn't have programming rights
+     * @throws IOException if one of the feeds cannot be retrieved
+     */
+    @Programming
     public SyndFeed getFeeds(String sfeeds, boolean force) throws IOException
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getFeeds(sfeeds, force, getXWikiContext());
     }
 
+    /**
+     * Retrieves and aggregates the feeds located at the given URLs. Requires programming rights.
+     *
+     * @param sfeeds the URLs of the feeds to retrieve, separated by new lines or by {@code |}
+     * @param ignoreInvalidFeeds {@code true} to ignore the feeds that cannot be retrieved instead of failing
+     * @param force {@code true} to retrieve the feeds even if they are cached
+     * @return the aggregated feed, or {@code null} if the current user doesn't have programming rights
+     * @throws IOException if one of the feeds cannot be retrieved
+     */
+    @Programming
     public SyndFeed getFeeds(String sfeeds, boolean ignoreInvalidFeeds, boolean force) throws IOException
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getFeeds(sfeeds, ignoreInvalidFeeds, force, getXWikiContext());
     }
 
+    /**
+     * Retrieves the feed located at the given URL. Requires programming rights.
+     *
+     * @param sfeed the URL of the feed to retrieve
+     * @return the feed, or {@code null} if the current user doesn't have programming rights
+     * @throws IOException if the feed cannot be retrieved
+     */
+    @Programming
     public SyndFeed getFeed(String sfeed) throws IOException
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getFeed(sfeed, false, getXWikiContext());
     }
 
+    /**
+     * Retrieves the feed located at the given URL. Requires programming rights.
+     *
+     * @param sfeed the URL of the feed to retrieve
+     * @param force {@code true} to retrieve the feed even if it is cached
+     * @return the feed, or {@code null} if the current user doesn't have programming rights
+     * @throws IOException if the feed cannot be retrieved
+     */
+    @Programming
     public SyndFeed getFeed(String sfeed, boolean force) throws IOException
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getFeed(sfeed, force, getXWikiContext());
     }
 
+    /**
+     * Retrieves the feed located at the given URL. Requires programming rights.
+     *
+     * @param sfeed the URL of the feed to retrieve
+     * @param ignoreInvalidFeeds {@code true} to return {@code null} instead of failing if the feed cannot be retrieved
+     * @param force {@code true} to retrieve the feed even if it is cached
+     * @return the feed, or {@code null} if the current user doesn't have programming rights
+     * @throws IOException if the feed cannot be retrieved
+     */
+    @Programming
     public SyndFeed getFeed(String sfeed, boolean ignoreInvalidFeeds, boolean force) throws IOException
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getFeed(sfeed, ignoreInvalidFeeds, force, getXWikiContext());
     }
 
@@ -206,23 +299,75 @@ public class FeedPluginApi extends PluginApi<FeedPlugin>
         }
     }
 
+    /**
+     * Starts a background thread periodically updating the feeds listed in the given space. Requires programming
+     * rights.
+     *
+     * @param space the space holding the list of feeds to update
+     * @param scheduleTimer the delay between two updates, in seconds
+     * @return {@code true} if the update thread was started, {@code false} if it was already running or if the
+     *         current user doesn't have programming rights
+     * @throws XWikiException if the update thread cannot be started
+     */
+    @Programming
     public boolean startUpdateFeedsInSpace(String space, int scheduleTimer) throws XWikiException
     {
+        if (!hasProgrammingRights()) {
+            return false;
+        }
+
         return getProtectedPlugin().startUpdateFeedsInSpace(space, false, scheduleTimer, this.context);
     }
 
+    /**
+     * Starts a background thread periodically updating the feeds listed in the given space. Requires programming
+     * rights.
+     *
+     * @param space the space holding the list of feeds to update
+     * @param fullContent {@code true} to also store the full content of the feed entries
+     * @param scheduleTimer the delay between two updates, in seconds
+     * @return {@code true} if the update thread was started, {@code false} if it was already running or if the
+     *         current user doesn't have programming rights
+     * @throws XWikiException if the update thread cannot be started
+     */
+    @Programming
     public boolean startUpdateFeedsInSpace(String space, boolean fullContent, int scheduleTimer) throws XWikiException
     {
+        if (!hasProgrammingRights()) {
+            return false;
+        }
+
         return getProtectedPlugin().startUpdateFeedsInSpace(space, fullContent, scheduleTimer, this.context);
     }
 
+    /**
+     * Stops the background thread updating the feeds listed in the given space. Requires programming rights.
+     *
+     * @param space the space holding the list of feeds updated by the thread to stop
+     * @throws XWikiException if the update thread cannot be stopped
+     */
+    @Programming
     public void stopUpdateFeedsInSpace(String space) throws XWikiException
     {
-        getProtectedPlugin().stopUpdateFeedsInSpace(space, this.context);
+        if (hasProgrammingRights()) {
+            getProtectedPlugin().stopUpdateFeedsInSpace(space, this.context);
+        }
     }
 
+    /**
+     * Requires programming rights.
+     *
+     * @param space the space holding the list of feeds updated by the thread
+     * @return the background thread updating the feeds listed in the given space, or {@code null} if there is none
+     *         or if the current user doesn't have programming rights
+     */
+    @Programming
     public UpdateThread getUpdateThread(String space)
     {
+        if (!hasProgrammingRights()) {
+            return null;
+        }
+
         return getProtectedPlugin().getUpdateThread(space, this.context);
     }
 
@@ -670,8 +815,10 @@ public class FeedPluginApi extends PluginApi<FeedPlugin>
 
     /**
      * Creates a new feed from the result of an HQL query and a corresponding strategy for converting the retrieved
-     * documents in feed entries, filling in the feed meta data.
-     * 
+     * documents in feed entries, filling in the feed meta data. Unless the script author has programming right, the
+     * query is only run when it is considered safe, as for the other script APIs taking an HQL query; otherwise the
+     * feed is {@code null} and the reason is put in the context under {@link #FEED_PLUGIN_EXCEPTION}.
+     *
      * @param query the HQL query used for retrieving the documents
      * @param count the maximum number of documents to retrieve
      * @param start the start index
@@ -683,8 +830,22 @@ public class FeedPluginApi extends PluginApi<FeedPlugin>
     public SyndFeed getFeed(String query, int count, int start, SyndEntrySourceApi sourceApi,
         Map<String, Object> sourceParams, Map<String, Object> metadata)
     {
+        return getFeed(query, true, count, start, sourceApi, sourceParams, metadata);
+    }
+
+    /**
+     * @param checkQuery {@code false} only for a query built by this class without any input from the caller, which
+     *     the author of the calling script is then allowed to run whatever their rights
+     * @see #getFeed(String, int, int, SyndEntrySourceApi, Map, Map)
+     */
+    private SyndFeed getFeed(String query, boolean checkQuery, int count, int start, SyndEntrySourceApi sourceApi,
+        Map<String, Object> sourceParams, Map<String, Object> metadata)
+    {
         getXWikiContext().remove(FEED_PLUGIN_EXCEPTION);
         try {
+            if (checkQuery) {
+                checkQueryAllowed(query);
+            }
             return getProtectedPlugin().getFeed(query, count, start, sourceApi.getSyndEntrySource(), sourceParams,
                 metadata, getXWikiContext());
         } catch (XWikiException e) {
@@ -745,11 +906,15 @@ public class FeedPluginApi extends PluginApi<FeedPlugin>
      */
     public SyndFeed getWebFeed(String query, int count, int start, Map<String, Object> metadata)
     {
-        if (query == null) {
-            query = "where 1=1 order by doc.date desc";
-        }
         Map<String, Object> params = new HashMap<>();
-        SyndFeed webFeed = getDocumentFeed(query, count, start, params, fillWebFeedMetadata(metadata));
+        Map<String, Object> webFeedMetadata = fillWebFeedMetadata(metadata);
+        SyndFeed webFeed;
+        if (query == null) {
+            webFeed = getFeed("where 1=1 order by doc.date desc", false, count, start, getSyndEntryDocumentSource(),
+                params, webFeedMetadata);
+        } else {
+            webFeed = getDocumentFeed(query, count, start, params, webFeedMetadata);
+        }
         if (webFeed != null) {
             webFeed.setImage(getDefaultFeedImage());
         }
@@ -786,21 +951,6 @@ public class FeedPluginApi extends PluginApi<FeedPlugin>
     public SyndFeed getBlogFeed(String query, int count, int start, String blogPostClassName,
         Map<String, Object> metadata)
     {
-        if (query == null) {
-            XWikiRequest request = getXWikiContext().getRequest();
-            String category = request.getParameter("category");
-            if (category == null || category.isEmpty()) {
-                query =
-                    ", BaseObject as obj where obj.name=doc.fullName and obj.className='" + BLOG_POST_CLASS_NAME
-                        + "' and obj.name<>'" + BLOG_POST_TEMPLATE_NAME + "' order by doc.creationDate desc";
-            } else {
-                query =
-                    ", BaseObject as obj, DBStringListProperty as prop join prop.list list where obj.name=doc.fullName and obj.className='"
-                        + BLOG_POST_CLASS_NAME + "' and obj.name<>'" + BLOG_POST_TEMPLATE_NAME
-                        + "' and obj.id=prop.id.id and prop.id.name='category' and list = '" + category
-                        + "' order by doc.creationDate desc";
-            }
-        }
         Map<String, Object> params = Collections.emptyMap();
         Map<String, Object> blogMappings;
         if (blogPostClassName == null) {
@@ -813,13 +963,106 @@ public class FeedPluginApi extends PluginApi<FeedPlugin>
             blogMappings.put(SyndEntryDocumentSource.FIELD_PUBLISHED_DATE, blogPostClassName + "_publishDate");
             blogMappings.put(SyndEntryDocumentSource.CONTENT_LENGTH, 400);
         }
-        SyndFeed blogFeed =
-            getFeed(query, count, start, getSyndEntrySource(SyndEntryDocumentSource.class.getName(), blogMappings),
-                params, fillBlogFeedMetadata(metadata));
+        SyndEntrySourceApi sourceApi = getSyndEntrySource(SyndEntryDocumentSource.class.getName(), blogMappings);
+        SyndFeed blogFeed;
+        if (query == null) {
+            blogFeed = getDefaultBlogFeed(count, start, sourceApi, params, fillBlogFeedMetadata(metadata));
+        } else {
+            blogFeed = getFeed(query, count, start, sourceApi, params, fillBlogFeedMetadata(metadata));
+        }
         if (blogFeed != null) {
             blogFeed.setImage(getDefaultFeedImage());
         }
         return blogFeed;
+    }
+
+    private HQLStatementValidator getHQLStatementValidator()
+    {
+        if (this.hqlValidator == null) {
+            this.hqlValidator = Utils.getComponent(HQLStatementValidator.class);
+        }
+
+        return this.hqlValidator;
+    }
+
+    /**
+     * Checks that the author of the calling script is allowed to run the given query: the same rule as the other
+     * script APIs taking an HQL query, which only run the queries known to be safe unless the author has programming
+     * right.
+     *
+     * @param query the query given by the caller, as passed to the store
+     * @throws XWikiException when the author is not allowed to run the query
+     */
+    private void checkQueryAllowed(String query) throws XWikiException
+    {
+        if (!hasProgrammingRights()) {
+            boolean safe;
+            try {
+                safe = getHQLStatementValidator().isSafe(getStatementToValidate(query));
+            } catch (QueryException e) {
+                throw new XWikiException(XWikiException.MODULE_XWIKI_STORE, XWikiException.ERROR_XWIKI_ACCESS_DENIED,
+                    String.format("Failed to validate the query [%s], requiring programming right", query), e);
+            }
+            if (!safe) {
+                throw new XWikiException(XWikiException.MODULE_XWIKI_STORE, XWikiException.ERROR_XWIKI_ACCESS_DENIED,
+                    String.format("The query [%s] requires programming right", query));
+            }
+        }
+    }
+
+    /**
+     * The store executes the query with {@code select distinct}, which requires it to also select the columns of the
+     * {@code order by} clause, and it only reads the first one, the document name. The validated statement thus leaves
+     * out these added columns, whose values never reach the caller, so that a query ordered by a column that can't be
+     * selected (e.g. a property value) is validated as by the query script service. The {@code order by} clause
+     * itself stays in the validated statement.
+     *
+     * @param query the query given by the caller, as passed to the store
+     * @return the statement to validate
+     */
+    private String getStatementToValidate(String query)
+    {
+        String statement = HqlQueryUtils.createLegacySQLQuery(QUERY_SELECT_CLAUSE, query);
+        String addedColumns = HqlQueryUtils.getColumnsForSelectStatement(StringUtils.trimToEmpty(query));
+
+        return QUERY_SELECT_CLAUSE + statement.substring(QUERY_SELECT_CLAUSE.length() + addedColumns.length());
+    }
+
+    /**
+     * Creates the feed of all the posts of the default Blog Application, restricted to the category given by the
+     * {@code category} request parameter, if any.
+     */
+    private SyndFeed getDefaultBlogFeed(int count, int start, SyndEntrySourceApi sourceApi,
+        Map<String, Object> sourceParams, Map<String, Object> metadata)
+    {
+        XWikiRequest request = getXWikiContext().getRequest();
+        String category = request.getParameter("category");
+        String query;
+        List<Object> queryParameters;
+        if (category == null || category.isEmpty()) {
+            query = ", BaseObject as obj where obj.name=doc.fullName and obj.className='" + BLOG_POST_CLASS_NAME
+                + "' and obj.name<>'" + BLOG_POST_TEMPLATE_NAME + "' order by doc.creationDate desc";
+            queryParameters = Collections.emptyList();
+        } else {
+            // The category comes from the request, so it's bound as a query parameter and never put in the statement.
+            query = ", BaseObject as obj, DBStringListProperty as prop join prop.list list"
+                + " where obj.name=doc.fullName and obj.className='" + BLOG_POST_CLASS_NAME + "' and obj.name<>'"
+                + BLOG_POST_TEMPLATE_NAME + "' and obj.id=prop.id.id and prop.id.name='category' and list = ?1"
+                + " order by doc.creationDate desc";
+            queryParameters = List.of(category);
+        }
+
+        XWikiContext xcontext = getXWikiContext();
+        xcontext.remove(FEED_PLUGIN_EXCEPTION);
+        try {
+            List<Object> documentNames = new ArrayList<>(
+                xcontext.getWiki().getStore().searchDocumentsNames(query, count, start, queryParameters, xcontext));
+            return getProtectedPlugin().getFeed(documentNames, sourceApi.getSyndEntrySource(), sourceParams,
+                metadata, xcontext);
+        } catch (XWikiException e) {
+            xcontext.put(FEED_PLUGIN_EXCEPTION, e);
+            return null;
+        }
     }
 
     /**
@@ -899,6 +1142,7 @@ public class FeedPluginApi extends PluginApi<FeedPlugin>
     {
         getXWikiContext().remove(FEED_PLUGIN_EXCEPTION);
         try {
+            checkQueryAllowed(query);
             return getProtectedPlugin().getFeedOutput(query, count, start, sourceApi.getSyndEntrySource(),
                 sourceParams, metadata, type, getXWikiContext());
         } catch (XWikiException e) {

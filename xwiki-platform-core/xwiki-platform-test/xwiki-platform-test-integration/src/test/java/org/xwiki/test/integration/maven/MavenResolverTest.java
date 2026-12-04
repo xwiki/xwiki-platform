@@ -50,6 +50,21 @@ class MavenResolverTest
     }
 
     @Test
+    void getDefaultVersionInAnExtensionWithItsOwnVersion()
+    {
+        Model model = new Model();
+        model.setVersion("2.3.1-SNAPSHOT");
+        model.addProperty("commons.version", "18.10.0");
+        model.addProperty("rendering.version", "18.10.0");
+        model.addProperty("platform.version", "18.10.0");
+
+        assertEquals("18.10.0", this.resolver.getDefaultVersion("org.xwiki.commons", model));
+        assertEquals("18.10.0", this.resolver.getDefaultVersion("org.xwiki.rendering", model));
+        assertEquals("18.10.0", this.resolver.getDefaultVersion("org.xwiki.platform", model));
+        assertEquals("2.3.1-SNAPSHOT", this.resolver.getDefaultVersion("org.xwiki.contrib", model));
+    }
+
+    @Test
     void getDefaultVersionWithoutVersionProperties()
     {
         Model model = new Model();
@@ -57,5 +72,6 @@ class MavenResolverTest
 
         assertEquals("1.0", this.resolver.getDefaultVersion("org.xwiki.commons", model));
         assertEquals("1.0", this.resolver.getDefaultVersion("org.xwiki.rendering", model));
+        assertEquals("1.0", this.resolver.getDefaultVersion("org.xwiki.platform", model));
     }
 }

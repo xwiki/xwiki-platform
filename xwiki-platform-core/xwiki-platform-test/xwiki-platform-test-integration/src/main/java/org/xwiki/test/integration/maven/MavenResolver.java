@@ -59,14 +59,18 @@ public class MavenResolver
 
     private static final String COMMONS_VERSION = "commons.version";
 
+    private static final String RENDERING_VERSION = "rendering.version";
+
+    private static final String PLATFORM_VERSION = "platform.version";
+
     /**
-     * The properties of the current POM holding the version of the artifacts of a groupId which is not released with
-     * the version of the current POM module. XWiki Commons and XWiki Rendering artifacts are released with the same
-     * version as XWiki Platform, but a branch of XWiki Platform can be built with a different version (e.g. a
-     * {@code feature-deploy-*} branch) than the XWiki Commons and XWiki Rendering artifacts it depends on.
+     * The properties of the current POM holding the version of the XWiki Commons, XWiki Rendering and XWiki Platform
+     * artifacts. The current POM module can have a different version: an extension tested with the test framework
+     * (e.g. a contrib extension) has its own version, and a branch of XWiki Platform can be built with a version of its
+     * own (e.g. a {@code feature-deploy-*} branch) without matching XWiki Commons and XWiki Rendering branches.
      */
-    private static final Map<String, String> GROUP_VERSION_PROPERTIES =
-        Map.of("org.xwiki.commons", COMMONS_VERSION, "org.xwiki.rendering", "rendering.version");
+    private static final Map<String, String> GROUP_VERSION_PROPERTIES = Map.of("org.xwiki.commons", COMMONS_VERSION,
+        "org.xwiki.rendering", RENDERING_VERSION, "org.xwiki.platform", PLATFORM_VERSION);
 
     private Map<String, Model> modelCache = new HashMap<>();
 
@@ -124,7 +128,7 @@ public class MavenResolver
      */
     public String getPlatformVersion() throws Exception
     {
-        return getPropertyFromCurrentPOM("platform.version");
+        return getPropertyFromCurrentPOM(PLATFORM_VERSION);
     }
 
     /**
@@ -336,9 +340,9 @@ public class MavenResolver
     /**
      * @param groupId the groupId of the artifact without version
      * @param model the current POM model
-     * @return the value of the {@code commons.version} property for XWiki Commons artifacts, of the
-     *         {@code rendering.version} property for XWiki Rendering artifacts, and the version of the current POM
-     *         module otherwise (or when the property is not defined)
+     * @return the value of the {@code commons.version}, {@code rendering.version} or {@code platform.version}
+     *         property for XWiki Commons, XWiki Rendering or XWiki Platform artifacts, and the version of the current
+     *         POM module otherwise (or when the property is not defined)
      */
     String getDefaultVersion(String groupId, Model model)
     {

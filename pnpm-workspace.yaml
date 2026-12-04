@@ -147,7 +147,7 @@ catalog:
   eslint-plugin-vue: 10.12.1
   eventemitter3: 5.0.4
   flush-promises: 1.0.2
-  globals: 17.14.0
+  globals: 17.15.0
   i18next: 27.2.10
   inversify: 8.3.0
   jiti: 2.7.0

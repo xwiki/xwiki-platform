@@ -63,8 +63,11 @@ public class TitleLiveTableNewRowNamingStrategy extends AbstractLocationLiveTabl
      */
     private static final String TITLE_PROPERTY = "doc.title";
 
+    /**
+     * Checks whether a candidate document exists.
+     */
     @Inject
-    private ModelBridge modelBridge;
+    protected ModelBridge modelBridge;
 
     @Inject
     private EntityNameValidationManager entityNameValidationManager;

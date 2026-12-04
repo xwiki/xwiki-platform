@@ -21,6 +21,7 @@ package org.xwiki.index.tree.internal.nestedpages;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 
 import org.xwiki.component.annotation.Component;
 import org.xwiki.component.annotation.InstantiationStrategy;
@@ -49,11 +50,11 @@ public class NestedPagesTree extends AbstractCompositeTree implements Initializa
 
     @Inject
     @Named("wiki")
-    private TreeNode wikiNode;
+    private Provider<TreeNode> wikiNodeProvider;
 
     @Inject
     @Named("document")
-    private TreeNode documentNode;
+    private Provider<TreeNode> documentNodeProvider;
 
     @Inject
     @Named("addDocument")
@@ -107,8 +108,10 @@ public class NestedPagesTree extends AbstractCompositeTree implements Initializa
     public void initialize() throws InitializationException
     {
         this.treeNodeByNodeType.put("farm", this.farmNode);
-        this.treeNodeByNodeType.put("wiki", this.wikiNode);
-        this.treeNodeByNodeType.put("document", this.documentNode);
+        // Subclasses replace these nodes before calling this method: look them up only when they didn't, as they are
+        // created for each tree.
+        this.treeNodeByNodeType.computeIfAbsent("wiki", type -> this.wikiNodeProvider.get());
+        this.treeNodeByNodeType.computeIfAbsent("document", type -> this.documentNodeProvider.get());
         this.treeNodeByNodeType.put("addDocument", this.addDocumentNode);
         this.treeNodeByNodeType.put("translations", this.translationsNode);
         this.treeNodeByNodeType.put("translation", this.translationNode);

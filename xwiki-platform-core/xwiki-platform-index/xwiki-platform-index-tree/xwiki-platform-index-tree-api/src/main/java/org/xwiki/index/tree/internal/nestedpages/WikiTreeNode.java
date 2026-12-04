@@ -23,6 +23,7 @@ import java.util.List;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 
 import org.xwiki.component.annotation.Component;
 import org.xwiki.component.annotation.InstantiationStrategy;
@@ -59,7 +60,7 @@ public class WikiTreeNode extends AbstractEntityTreeNode implements Initializabl
 
     @Inject
     @Named("childDocuments")
-    private TreeNode childDocuments;
+    private Provider<TreeNode> childDocumentsProvider;
 
     /**
      * Default constructor.
@@ -73,7 +74,7 @@ public class WikiTreeNode extends AbstractEntityTreeNode implements Initializabl
     public void initialize() throws InitializationException
     {
         this.childNodes.addTreeNode(this.pinnedChildPages, nodeId -> true);
-        this.childNodes.addTreeNode(this.childDocuments, nodeId -> true);
+        this.childNodes.addTreeNode(this.childDocumentsProvider.get(), nodeId -> true);
     }
 
     @Override

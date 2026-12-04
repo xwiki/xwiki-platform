@@ -20,7 +20,12 @@
 package org.xwiki.test.docker.internal.junit5.database;
 
 import java.lang.module.ModuleDescriptor;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Duration;
+import java.util.List;
 import java.util.Properties;
 
 import org.apache.commons.lang3.StringUtils;
@@ -78,19 +83,22 @@ public class DatabaseContainerExecutor extends AbstractContainerExecutor
     private static final String DBPASSWORD = DBUSERNAME;
 
     /**
-     * The SQL executed as {@code SYS} once the Oracle container is started, to make the database usable by XWiki:
+     * The Oracle administration user, whose password is the one given to the Oracle container.
+     */
+    private static final String ORACLE_SYSTEM_USERNAME = "system";
+
+    /**
+     * The SQL statements executed as {@code SYSTEM} in the XWiki pluggable database once the Oracle container is
+     * started, to make the database usable by XWiki.
      * <ul>
-     * <li>give enough open cursors to avoid {@code ORA-01000: maximum open cursors exceeded} errors</li>
-     * <li>allow the XWiki user to create and drop users, since XWiki stores each subwiki in its own Oracle user
-     * (schema)</li>
+     * <li>Give enough open cursors to avoid {@code ORA-01000: maximum open cursors exceeded} errors.</li>
+     * <li>Allow the XWiki user to create and drop users, since XWiki stores each subwiki in its own Oracle user
+     * (schema).</li>
      * </ul>
      */
-    private static final String ORACLE_SETUP_SQL = String.join("\n",
-        "WHENEVER SQLERROR EXIT FAILURE",
-        "ALTER SYSTEM SET open_cursors = 3000 SCOPE = BOTH;",
-        String.format("ALTER SESSION SET CONTAINER = %s;", ORACLE_DATABASE),
-        String.format("GRANT DBA TO %s;", DBUSERNAME),
-        "EXIT");
+    private static final List<String> ORACLE_SETUP_STATEMENTS = List.of(
+        "ALTER SYSTEM SET open_cursors = 3000 SCOPE = BOTH",
+        String.format("GRANT DBA TO %s", DBUSERNAME));
 
     /**
      * The user created by default by HSQLDB in a new database.
@@ -332,14 +340,17 @@ public class DatabaseContainerExecutor extends AbstractContainerExecutor
         setupOracle(databaseContainer);
     }
 
-    private void setupOracle(OracleContainer databaseContainer) throws Exception
+    private void setupOracle(OracleContainer databaseContainer) throws SQLException
     {
         LOGGER.info("Setting up the Oracle database for XWiki");
-        Container.ExecResult result = databaseContainer.execInContainer(SHELL, SHELL_COMMAND_OPTION,
-            String.format("sqlplus -s / as sysdba <<'EOF'\n%s\nEOF", ORACLE_SETUP_SQL));
-        if (result.getExitCode() != 0) {
-            throw new RuntimeException(String.format("Failed to set up the Oracle database with return code [%d] "
-                + "and console logs [%s]", result.getExitCode(), result.getStdout() + result.getStderr()));
+        // Use standard SQL through JDBC (rather than tools or mechanisms specific to the Docker image), connected to
+        // the XWiki pluggable database (the one of the JDBC URL).
+        try (Connection connection = DriverManager.getConnection(databaseContainer.getJdbcUrl(),
+            ORACLE_SYSTEM_USERNAME, databaseContainer.getPassword());
+            Statement statement = connection.createStatement()) {
+            for (String sql : ORACLE_SETUP_STATEMENTS) {
+                statement.execute(sql);
+            }
         }
     }
 

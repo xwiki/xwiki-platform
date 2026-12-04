@@ -241,15 +241,17 @@ class TagIT
         assertTrue(addTagsPane.add());
         assertFalse(taggablePage.hasTag(firstTag));
         assertTrue(taggablePage.hasTag(secondTag));
+        // The tag page doesn't sort the tagged pages, so their order depends on the database.
+        List<String> expectedTaggedPages = List.of(subPageTitle, testSpace.getName());
         TagPage tagPage = taggablePage.clickOnTag(secondTag);
-        assertEquals(List.of(subPageTitle, testSpace.getName()), tagPage.getTaggedPages());
+        assertEquals(expectedTaggedPages, tagPage.getTaggedPages().stream().sorted().toList());
 
         setup.gotoPage(testReference);
         taggablePage = new TaggablePage();
         tagPage = taggablePage.clickOnTag(firstTag);
-        assertEquals(List.of(subPageTitle, testSpace.getName()), tagPage.getTaggedPages());
+        assertEquals(expectedTaggedPages, tagPage.getTaggedPages().stream().sorted().toList());
         tagPage = tagPage.renameTag(secondTag);
-        assertEquals(List.of(subPageTitle, testSpace.getName()), tagPage.getTaggedPages());
+        assertEquals(expectedTaggedPages, tagPage.getTaggedPages().stream().sorted().toList());
 
         taggablePage = TaggablePage.gotoPage(testReference);
         assertFalse(taggablePage.hasTag(firstTag));
@@ -257,10 +259,10 @@ class TagIT
         assertTrue(taggablePage.hasTag(thirdTag));
 
         tagPage = taggablePage.clickOnTag(secondTag);
-        assertEquals(List.of(subPageTitle, testSpace.getName()), tagPage.getTaggedPages());
+        assertEquals(expectedTaggedPages, tagPage.getTaggedPages().stream().sorted().toList());
         String tag4 = "tag4";
         tagPage = tagPage.renameTag(tag4);
-        assertEquals(List.of(subPageTitle, testSpace.getName()), tagPage.getTaggedPages());
+        assertEquals(expectedTaggedPages, tagPage.getTaggedPages().stream().sorted().toList());
         taggablePage = TaggablePage.gotoPage(testReference);
         assertFalse(taggablePage.hasTag(firstTag));
         assertFalse(taggablePage.hasTag(secondTag));

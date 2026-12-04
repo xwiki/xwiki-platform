@@ -598,6 +598,8 @@ Get the actual notifications.
 }
 
 .badge-count-container {
+  // Anchor the badge to the button content instead of its padding, so that it stays next to the icon whatever the
+  // button padding is on small screens or with a custom navbar height.
   position: relative;
 }
 

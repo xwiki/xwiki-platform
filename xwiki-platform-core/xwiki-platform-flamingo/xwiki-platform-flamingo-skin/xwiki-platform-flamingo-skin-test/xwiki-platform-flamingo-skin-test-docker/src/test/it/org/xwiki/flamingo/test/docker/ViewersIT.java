@@ -223,4 +223,36 @@ class ViewersIT
         assertTrue(pinnedChildPagesTab.isPinned("ChildA"));
         assertTrue(pinnedChildPagesTab.isPinned("ChildB"));
     }
+
+    /**
+     * Creates a page with two children, {@code ChildA} by superadmin and {@code ChildB} by Guest. Then, filter the
+     * Last Author column of the children Live Data with part of each author's name, in a different case.
+     */
+    @Test
+    @Order(3)
+    void childrenFilteredByLastAuthor(TestUtils testUtils, TestReference testReference)
+    {
+        DocumentReference childADocumentReference =
+            new DocumentReference("ChildA", testReference.getLastSpaceReference());
+        DocumentReference childBDocumentReference =
+            new DocumentReference("ChildB", testReference.getLastSpaceReference());
+
+        testUtils.loginAsSuperAdmin();
+        testUtils.deletePage(testReference, true);
+        testUtils.createPage(testReference, "");
+        testUtils.createPage(childADocumentReference, "", "ChildA");
+        testUtils.forceGuestUser();
+        testUtils.createPage(childBDocumentReference, "", "ChildB");
+
+        TableLayoutElement tableLayout = ChildrenPage.goToPage(testReference).getLiveData().getTableLayout();
+        assertEquals(2, tableLayout.countRows());
+
+        tableLayout.filterColumn(ChildrenPage.LIVE_DATA_LAST_AUTHOR, "SUPER");
+        assertEquals(1, tableLayout.countRows());
+        tableLayout.assertRow(ChildrenPage.LIVE_DATA_TITLE, "ChildA");
+
+        tableLayout.filterColumn(ChildrenPage.LIVE_DATA_LAST_AUTHOR, "guest");
+        assertEquals(1, tableLayout.countRows());
+        tableLayout.assertRow(ChildrenPage.LIVE_DATA_TITLE, "ChildB");
+    }
 }

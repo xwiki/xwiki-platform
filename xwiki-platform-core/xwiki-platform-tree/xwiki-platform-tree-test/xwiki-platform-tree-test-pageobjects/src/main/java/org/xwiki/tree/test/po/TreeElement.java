@@ -152,6 +152,7 @@ public class TreeElement extends BaseElement
     /**
      * @return the element that represents the tree, e.g. to take a screenshot of the tree
      * @since 19.0.0RC1
+     * @since 18.10.1
      */
     public WebElement getElement()
     {

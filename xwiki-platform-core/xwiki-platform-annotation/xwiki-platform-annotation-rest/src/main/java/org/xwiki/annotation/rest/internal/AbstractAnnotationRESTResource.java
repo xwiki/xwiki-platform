@@ -27,7 +27,9 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import javax.inject.Inject;
@@ -172,8 +174,9 @@ public abstract class AbstractAnnotationRESTResource extends XWikiResource
                     // Do nothing as the purpose is to block the redirects.
                 }
             });
-            // render the document with the filtered annotations on it
-            return renderDocumentWithAnnotations(documentName, null, DEFAULT_ACTION, filteredAnnotations);
+            // Render the document with the filtered annotations on it, in the translation selected by updateContext.
+            return renderDocumentWithAnnotations(documentName, Objects.toString(context.getLocale(), null),
+                DEFAULT_ACTION, filteredAnnotations);
         } finally {
             // Reset response to initial
             context.setResponse(contextResponse);
@@ -371,28 +374,51 @@ public abstract class AbstractAnnotationRESTResource extends XWikiResource
     }
 
     /**
-     * Helper method to make sure that the context is set to the right document and database name.
+     * Helper method to make sure that the context is set to the right document, locale and database name.
+     * <p>
+     * The annotated content is computed on the translation named by the passed reference, as the other REST resources
+     * do: the translation with the reference's locale, or the default translation when the reference has no locale.
+     * The language preference of the user (request parameter, cookie, browser) is neither used nor changed, so that
+     * the annotations match the translation the client displays.
      *
-     * @param wiki the REST wikiName path parameter
-     * @param space the REST spaceName path parameter
-     * @param page the REST pageName path parameter
+     * @param documentReference the reference of the annotated document, with the locale of the annotated translation
+     *     or without locale for the default translation
      */
     protected void updateContext(DocumentReference documentReference)
     {
         try {
             // Set the database to the current wiki.
-            XWikiContext deprecatedContext = (XWikiContext) execution.getContext().getProperty("xwikicontext");
-            deprecatedContext.setWikiId(documentReference.getWikiReference().getName());
+            XWikiContext xcontext = this.xcontextProvider.get();
+            xcontext.setWikiId(documentReference.getWikiReference().getName());
 
-            // Set the document to the current document.
-            XWiki xwiki = deprecatedContext.getWiki();
-            XWikiDocument currentDocument =
-                xwiki.getDocument(documentReference, deprecatedContext);
-            deprecatedContext.setDoc(currentDocument);
+            // Set the document to the current document. As in view mode, this is the default translation, which holds
+            // the annotations of every translation.
+            XWiki xwiki = xcontext.getWiki();
+            XWikiDocument currentDocument = xwiki.getDocument(documentReference.withoutLocale(), xcontext);
+            xcontext.setDoc(currentDocument);
+
+            // The translation of the document is selected from the context locale. Setting it also keeps the language
+            // preference of the user from being resolved, which would read and possibly change the language cookie.
+            xcontext.setLocale(getAnnotatedLocale(documentReference, currentDocument, xcontext));
         } catch (Exception e) {
             // Just log it.
             getLogger().error("Failed to update the context for page [{}].", documentReference, e);
         }
+    }
+
+    private Locale getAnnotatedLocale(DocumentReference documentReference, XWikiDocument defaultTranslation,
+        XWikiContext xcontext)
+    {
+        Locale locale = documentReference.getLocale();
+        if (locale == null || Locale.ROOT.equals(locale)) {
+            // The locale of the default translation, so that it gets selected.
+            locale = defaultTranslation.getRealLocale();
+        }
+        if (Locale.ROOT.equals(locale)) {
+            // A document without default locale is displayed in the default locale of the wiki.
+            locale = xcontext.getWiki().getDefaultLocale(xcontext);
+        }
+        return locale;
     }
 
     protected Map<String, Object> getMap(AnnotationFieldCollection annotation)

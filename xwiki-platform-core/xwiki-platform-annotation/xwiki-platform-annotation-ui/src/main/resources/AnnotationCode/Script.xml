@@ -901,8 +901,9 @@ XWiki.Annotation = Class.create({
   /*
    * @param andShow whether the annotations should also be shown (highlighted) on the content
    * @param force boolean specifying whether loading should be done even if there are no annotations to display (useful for deleting annotations, which should be reflected in the annotated element even if no annotations are still left to display)
+   * @param navigateToPane whether to scroll to the annotations tab once it is reloaded
    */
-  fetchAnnotations : function(andShow, force) {
+  fetchAnnotations : function(andShow, force, navigateToPane) {
     require(['xwiki-meta'], function (xm) {
       var getAnnotationsURL = xm.restURL + '/annotations?media=json';
       new Ajax.Request(getAnnotationsURL, {method: 'GET',
@@ -920,7 +921,7 @@ XWiki.Annotation = Class.create({
           // hide message at page bottom
           this._x_notification.hide();
           // Load the received annotations, along with annotations highlights.
-          this.loadAnnotations(response.responseJSON.annotatedContent, andShow, false, force);
+          this.loadAnnotations(response.responseJSON.annotatedContent, andShow, !!navigateToPane, force);
           // store the state of the annotations
           this.fetchedAnnotations = true;
           this.setAnnotationVisibility(andShow);
@@ -1300,14 +1301,10 @@ XWiki.Annotation = Class.create({
             if (inBubble) {
               this.hideBubble(container);
             }
-            this.fetchedAnnotations = true;
-            if (form) {
-              // Refetch the annotations, forcing update so that deleting the last annotation is reflected in the
-              // list of annotations, with scroll to tab if not in bubble.
-              this.fetchAnnotations(this.displayingAnnotations, true);
-            } else {
-              this.loadAnnotations(response.responseJSON.annotatedContent, this.displayingAnnotations, !inBubble, true);
-            }
+            // Refetch the annotations, forcing update so that deleting the last annotation is reflected in the list
+            // of annotations, with scroll to tab if not in bubble. The annotated content returned by the annotation
+            // REST API isn't used: the delete URL names the page, not the translation being displayed.
+            this.fetchAnnotations(this.displayingAnnotations, true, !inBubble);
           }.bind(this),
           onComplete : function() {
             // In the end: re-enable the button
@@ -1586,9 +1583,9 @@ XWiki.Annotation = Class.create({
           // close the bubble on successful update
           this.hideBubble(container);
         }
-        this.fetchedAnnotations = true;
-        // Reload the received annotations, with scroll to tab.
-        this.loadAnnotations(response.responseJSON.annotatedContent, this.displayingAnnotations, !inBubble);
+        // Refetch the annotations, with scroll to tab. The annotated content returned by the annotation REST API isn't
+        // used: the update URL names the page, not the translation being displayed.
+        this.fetchAnnotations(this.displayingAnnotations, false, !inBubble);
       }.bind(this),
       onFailure : function(response) {
         var failureReason = response.statusText || 'Server not responding';
@@ -1864,8 +1861,9 @@ XWiki.Annotation = Class.create({
     document.fire('xwiki:actions:beforeSave')
     var form = this.createPanel.down('form');
     var formData = new Hash(form.serialize(true));
-    // aaand submit
-    new Ajax.Request(form.action, {
+    // Add the annotation through the REST resource of the displayed translation, which returns the annotated content of
+    // that translation. The form names the page, without locale.
+    require(['xwiki-meta'], (xm) =&gt; new Ajax.Request(xm.restURL + '/annotations?media=json', {
       method : form.method,
       parameters : this.prepareRequestParameters(formData),
       onCreate : function() {
@@ -1892,7 +1890,7 @@ XWiki.Annotation = Class.create({
       on0 : function (response) {
         response.request.options.onFailure(response);
       }
-    });
+    }));
   },
 
   /**

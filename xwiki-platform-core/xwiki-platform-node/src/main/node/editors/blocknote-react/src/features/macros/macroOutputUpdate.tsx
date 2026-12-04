@@ -136,12 +136,14 @@ function isMacroCall(call: unknown): call is string {
  */
 class MacroOutputUpdater {
   /**
-   * The macro calls whose rendering didn't produce an output for them, since the editor instance was created, each
-   * serialized as `JSON.stringify([id, call])`. They are not rendered again, to avoid rendering the edited content in
-   * a loop. A macro call is removed from here once it gets an output, so that it is rendered again when it comes back
-   * after being modified (e.g. on undo), its output being replaced in the meantime by the output of the modified call.
+   * The macro calls whose output was requested from the renderer, since the editor instance was created, but not
+   * received: either the rendering is in progress, or it ended without producing their output (e.g. because it
+   * failed). Each is serialized as `JSON.stringify([id, call])`. They are not requested again, to avoid rendering the
+   * edited content in a loop. A macro call is removed from here once it gets an output, so that it is rendered again
+   * when it comes back after being modified (e.g. on undo), its output being replaced in the meantime by the output of
+   * the modified call.
    */
-  private readonly failed = new Set<string>();
+  private readonly requested = new Set<string>();
 
   /**
    * Whether the edited content is being rendered. Only one rendering runs at a time.
@@ -219,17 +221,17 @@ class MacroOutputUpdater {
   /**
    * Renders the edited content and keeps the output of its macro calls.
    *
-   * @param outdatedMacroCalls - the macro calls (see {@link MacroOutputUpdater.failed}) whose output is missing or out
-   *   of date, which this rendering is expected to produce
+   * @param outdatedMacroCalls - the macro calls (see {@link MacroOutputUpdater.requested}) whose output is missing or
+   *   out of date, which this rendering is expected to produce
    */
   private async render(outdatedMacroCalls: string[]): Promise<void> {
     this.rendering = true;
-    // Considered failed until the rendering produces their output.
-    outdatedMacroCalls.forEach((macroCall) => this.failed.add(macroCall));
+    // Not requested again until the rendering produces their output.
+    outdatedMacroCalls.forEach((macroCall) => this.requested.add(macroCall));
     try {
       const outputs = await this.renderer.render(this.instance);
       Object.entries(outputs).forEach(([id, { call, output }]) => {
-        this.failed.delete(JSON.stringify([id, call]));
+        this.requested.delete(JSON.stringify([id, call]));
         this.outputs.set(id, call, output);
       });
     } catch (error) {
@@ -244,8 +246,8 @@ class MacroOutputUpdater {
   }
 
   /**
-   * @returns the macro calls (see {@link MacroOutputUpdater.failed}) whose output is missing or out of date, and whose
-   *   rendering didn't fail already
+   * @returns the macro calls (see {@link MacroOutputUpdater.requested}) whose output is missing or out of date, and
+   *   whose output wasn't requested already
    */
   private getOutdatedMacroCalls(): string[] {
     return (
@@ -253,8 +255,8 @@ class MacroOutputUpdater {
         // Filter macro calls whose output is missing or out of date.
         .filter(({ id, call }) => this.outputs.get(id, call) === undefined)
         .map(({ id, call }) => JSON.stringify([id, call]))
-        // Filter macro calls whose rendering failed already.
-        .filter((macroCall) => !this.failed.has(macroCall))
+        // Filter macro calls whose output was requested already.
+        .filter((macroCall) => !this.requested.has(macroCall))
     );
   }
 }

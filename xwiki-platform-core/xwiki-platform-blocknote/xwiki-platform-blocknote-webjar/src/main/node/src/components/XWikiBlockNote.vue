@@ -64,10 +64,10 @@
       :disabled
     />
     <input
-      v-if="collaborationKey"
+      v-if="collaboration?.id"
       type="hidden"
       name="collaboration"
-      :value="collaborationKey"
+      :value="collaboration.id"
       :form
       :disabled
     />
@@ -252,7 +252,6 @@ const collaboration = shallowRef<Collaboration | undefined>(undefined);
 let formCollaboration: Promise<FormCollaboration> | undefined;
 // Set once the join completes, together with the collaboration passed to the BlockNote editor component.
 let joinedCollaboration: FormCollaboration | undefined;
-const collaborationKey: Ref<string | undefined> = ref();
 
 onBeforeMount(async () => {
   blockNoteDocument = blockNoteProcessor.load(initialValue);
@@ -355,7 +354,6 @@ async function joinCollaborationSession(): Promise<void> {
   });
   joinedCollaboration = await formCollaboration;
   collaboration.value = joinedCollaboration.collaboration;
-  collaborationKey.value = joinedCollaboration.collaboration.id;
 }
 
 /**

@@ -98,7 +98,8 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
           // Enter the macro call, to find the nested macro calls.
           return false;
         }
-        // Of the nodes held by the macro calls (parameters or content), only the macro nodes are pre-processed.
+        // The nodes in the parameters or content of a macro call are not pre-processed, except the macro nodes, which
+        // are pre-processed at the end (see below). They are still entered, to find the nested macro calls.
         return macro === undefined && this.loadNode(node);
       },
     });
@@ -366,7 +367,9 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
           // Enter the macro call (an object now), to post-process the nested macro calls.
           return false;
         }
-        // Of the nodes held by the macro calls (parameters or content), only the macro nodes are post-processed.
+        // The nodes in the parameters or content of a macro call are not post-processed, except the macro nodes, which
+        // are post-processed when the iteration reaches them (see above). They are still entered, to find the nested
+        // macro calls.
         return macro === undefined && this.saveNode(node);
       },
     });

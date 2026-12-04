@@ -30,6 +30,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.xwiki.model.script.ModelScriptService;
 import org.xwiki.query.QueryException;
+import org.xwiki.query.internal.DefaultQueryParameter;
 import org.xwiki.query.internal.ScriptQuery;
 import org.xwiki.query.script.QueryManagerScriptService;
 import org.xwiki.script.service.ScriptService;
@@ -196,6 +197,7 @@ class GetdocumentsPageTest extends PageTest
     void authorFilter() throws Exception
     {
         initDefaultQueryMocks(0);
+        when(this.queryService.parameter()).thenAnswer(invocation -> new DefaultQueryParameter(null));
 
         this.request.put("childrenOf", "Sandbox");
         this.request.put("doc.author", "XWiki.Admin");
@@ -205,7 +207,21 @@ class GetdocumentsPageTest extends PageTest
             "WHERE 1=1 AND doc.fullName LIKE ?1 AND doc.fullName <> ?2 AND upper(doc.author) like upper(?3) ");
         List<Object> queryParams = (List<Object>) this.velocityManager.getVelocityContext().get("queryParams");
         assertEquals("Sandbox.WebHome", queryParams.get(1));
-        assertEquals("%XWiki.Admin%", queryParams.get(2));
+        assertEquals(new DefaultQueryParameter(null).anyChars().literal("XWiki.Admin").anyChars(),
+            queryParams.get(2));
+    }
+
+    @Test
+    void authorFilterMatchesWildcardCharactersLiterally() throws Exception
+    {
+        initDefaultQueryMocks(0);
+        when(this.queryService.parameter()).thenAnswer(invocation -> new DefaultQueryParameter(null));
+
+        this.request.put("doc.author", "j_doe%");
+        this.templateManager.render(GETDOCUMENTS);
+        verify(this.queryService).hql("WHERE 1=1 AND upper(doc.author) like upper(?1) ");
+        List<Object> queryParams = (List<Object>) this.velocityManager.getVelocityContext().get("queryParams");
+        assertEquals(List.of(new DefaultQueryParameter(null).anyChars().literal("j_doe%").anyChars()), queryParams);
     }
 
     @Test

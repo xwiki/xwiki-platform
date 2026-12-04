@@ -248,9 +248,9 @@ class GetdocumentsPageTest extends PageTest
         this.request.put("doc.author", "-");
         this.request.put("doc.author_match", "empty");
         this.templateManager.render(GETDOCUMENTS);
-        verify(this.queryService).hql("WHERE 1=1 AND (doc.author like ?1 or doc.author is null) ");
+        verify(this.queryService).hql("WHERE 1=1 AND (doc.author = '' or doc.author is null) ");
         List<Object> queryParams = (List<Object>) this.velocityManager.getVelocityContext().get("queryParams");
-        assertEquals(List.of(""), queryParams);
+        assertEquals(List.of(), queryParams);
     }
 
     @Test

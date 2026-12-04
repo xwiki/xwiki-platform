@@ -33,7 +33,9 @@
   <description>xwiki-platform-mail-send-storage repackaging including legacy aspects</description>
   <properties>
     <xwiki.jacoco.instructionRatio>0.12</xwiki.jacoco.instructionRatio>
-    </properties>
+    <!-- The features provided by this module so that it's found when resolving extension -->
+    <xwiki.extension.features>org.xwiki.platform:xwiki-platform-mail-send-storage</xwiki.extension.features>
+  </properties>
   <dependencies>
     <!-- Trigger xwiki-platform-mail-send-storage dependencies (but without xwiki-platform-mail-send-storage jar
          itself) -->

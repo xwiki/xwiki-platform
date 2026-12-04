@@ -42,9 +42,12 @@ import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.DocumentReferenceResolver;
 import org.xwiki.model.reference.EntityReferenceSerializer;
 import org.xwiki.model.reference.WikiReference;
+import org.xwiki.user.UserReference;
+import org.xwiki.user.UserReferenceResolver;
 import org.xwiki.user.group.GroupException;
 import org.xwiki.user.group.GroupManager;
 import org.xwiki.user.group.WikiTarget;
+import org.xwiki.user.internal.document.DocumentUserReference;
 import org.xwiki.user.internal.group.AbstractGroupCache.GroupCacheEntry;
 import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 import org.xwiki.wiki.manager.WikiManagerException;
@@ -85,8 +88,8 @@ public class DefaultGroupManager implements GroupManager
     private DocumentReferenceResolver<String> resolver;
 
     @Inject
-    @Named("user")
-    private DocumentReferenceResolver<String> userResolver;
+    @Named("document")
+    private UserReferenceResolver<String> userResolver;
 
     @Inject
     private EntityReferenceFactory referenceFactory;
@@ -546,8 +549,12 @@ public class DefaultGroupManager implements GroupManager
             if (StringUtils.isNotEmpty(memberString)) {
                 // Only pass the wiki of the group, so that a member stored as a page name alone is in the XWiki space,
                 // the same way as when looking for the groups of a member.
-                DocumentReference member = this.userResolver.resolve(memberString, reference.getWikiReference());
-                members.add(this.referenceFactory.getReference(member));
+                UserReference member = this.userResolver.resolve(memberString, reference.getWikiReference());
+                // The group API only manipulates DocumentReference, so only the members which are document users can
+                // be returned (not the guest user or superadmin, for example).
+                if (member instanceof DocumentUserReference documentMember) {
+                    members.add(this.referenceFactory.getReference(documentMember.getReference()));
+                }
             }
         }
 

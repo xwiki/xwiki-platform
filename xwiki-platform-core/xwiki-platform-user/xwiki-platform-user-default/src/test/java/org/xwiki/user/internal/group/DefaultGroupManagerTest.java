@@ -46,6 +46,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
 import org.xwiki.user.group.GroupException;
 import org.xwiki.user.group.WikiTarget;
+import org.xwiki.user.internal.document.DefaultDocumentStringUserReferenceResolver;
 import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 import org.xwiki.wiki.manager.WikiManagerException;
 
@@ -77,7 +78,8 @@ import static org.mockito.Mockito.when;
  * @version $Id$
  */
 @OldcoreTest
-@ComponentList(value = { MemberGroupsCache.class, GroupMembersCache.class, WikiGroupCache.class })
+@ComponentList(value = { MemberGroupsCache.class, GroupMembersCache.class, WikiGroupCache.class,
+    DefaultDocumentStringUserReferenceResolver.class })
 @ReferenceComponentList
 class DefaultGroupManagerTest
 {
@@ -524,6 +526,16 @@ class DefaultGroupManagerTest
 
         assertGetMembers(List.of(new DocumentReference("wiki", "XWiki", "user1"),
             new DocumentReference("wiki", "Foo", "user2"), GLOBAL_USER_1), group, false);
+    }
+
+    @Test
+    void getMembersIgnoresNonDocumentUsers() throws GroupException
+    {
+        mockMemberNames(GLOBAL_GROUP_1, List.of("XWiki.user1", "XWiki.XWikiGuest", "xwiki:XWiki.XWikiGuest",
+            "XWiki.superadmin", "XWiki.SuperAdmin"));
+
+        assertGetMembers(GLOBAL_USER_1, GLOBAL_GROUP_1, false);
+        assertGetMembers(GLOBAL_USER_1, GLOBAL_GROUP_1, true);
     }
 
     @Test

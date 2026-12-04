@@ -460,7 +460,7 @@ public class SaveAction extends EditAction
         String conflictResolution = request.getParameter(CONFLICT_RESOLUTION_PARAMETER);
 
         // The user decided how to solve the merge conflicts with a version that isn't the latest anymore.
-        if (conflictResolution != null && isConflictVersionOutdated(originalDoc)) {
+        if (conflictResolution != null && isConflictVersionOutdated(request, originalDoc)) {
             return isConflictingWithNewerVersion(context, originalDoc, modifiedDoc, conflictResolution);
         }
 
@@ -562,9 +562,9 @@ public class SaveAction extends EditAction
         return false;
     }
 
-    private boolean isConflictVersionOutdated(XWikiDocument latestDoc)
+    private boolean isConflictVersionOutdated(XWikiRequest request, XWikiDocument latestDoc)
     {
-        String conflictVersion = getParameter(CONFLICT_VERSION_PARAMETER);
+        String conflictVersion = request.getParameter(CONFLICT_VERSION_PARAMETER);
         return StringUtils.isNotEmpty(conflictVersion) && !latestDoc.isNew()
             && !conflictVersion.equals(latestDoc.getVersion());
     }
@@ -586,13 +586,14 @@ public class SaveAction extends EditAction
         XWikiDocument modifiedDoc, String conflictResolution) throws XWikiException
     {
         DocumentReference documentReference = modifiedDoc.getDocumentReferenceWithLocale();
-        String previousVersion = getParameter(PREVIOUS_VERSION);
+        XWikiRequest request = context.getRequest();
+        String previousVersion = request.getParameter(PREVIOUS_VERSION);
         // Keep the user changes, to compute the conflicts again if the decisions can't be applied.
         XWikiDocument unmergedDoc = modifiedDoc.clone();
 
         XWikiDocument previousDoc = this.documentRevisionProvider.getRevision(latestDoc, previousVersion);
         XWikiDocument conflictDoc =
-            this.documentRevisionProvider.getRevision(latestDoc, getParameter(CONFLICT_VERSION_PARAMETER));
+            this.documentRevisionProvider.getRevision(latestDoc, request.getParameter(CONFLICT_VERSION_PARAMETER));
 
         boolean conflicting;
         if (CONFLICT_RESOLUTION_OVERRIDE.equals(conflictResolution)) {
@@ -616,7 +617,7 @@ public class SaveAction extends EditAction
                 this.conflictDecisionsManager.recordConflicts(documentReference, context.getUserReference(),
                     mergeDocumentResult.getConflicts(MergeDocumentResult.DocumentPart.CONTENT));
             }
-            answerConflict(context, previousVersion, getEditingVersionDate(latestDoc), latestDoc.getVersion(),
+            answerConflict(context, previousVersion, getEditingVersionDate(request, latestDoc), latestDoc.getVersion(),
                 latestDoc.getDate());
             return true;
         }
@@ -645,14 +646,9 @@ public class SaveAction extends EditAction
         return this.mergeManager.mergeDocument(previousDoc, nextDoc, currentDoc, mergeConfiguration);
     }
 
-    private String getParameter(String name)
+    private Date getEditingVersionDate(XWikiRequest request, XWikiDocument loadedDoc)
     {
-        return Objects.toString(this.container.getRequest().getParameter(name), null);
-    }
-
-    private Date getEditingVersionDate(XWikiDocument loadedDoc)
-    {
-        String editingVersionDate = getParameter(EDITING_VERSION_DATE_PARAMETER);
+        String editingVersionDate = request.getParameter(EDITING_VERSION_DATE_PARAMETER);
         return NumberUtils.isDigits(editingVersionDate) ? new Date(Long.parseLong(editingVersionDate))
             : loadedDoc.getDate();
     }

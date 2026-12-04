@@ -205,8 +205,8 @@ catalogs:
       specifier: 2.1.0
       version: 2.1.0
     npm-package-json-lint:
-      specifier: 11.3.0
-      version: 11.3.0
+      specifier: 11.4.0
+      version: 11.4.0
     npm-run-all:
       specifier: 4.1.5
       version: 4.1.5
@@ -889,7 +889,7 @@ importers:
         version: 17.14.0
       npm-package-json-lint:
         specifier: 'catalog:'
-        version: 11.3.0(supports-color@8.1.1)
+        version: 11.4.0(supports-color@8.1.1)
       publint:
         specifier: 'catalog:'
         version: 0.3.25
@@ -6949,6 +6949,10 @@ packages:
     resolution: {integrity: sha512-52N+Y4HRMOJmbLmr+DqO4iSRyyB7N52gm7PWCT6h0p978+oKbqHCB7gIJIwZvBUsjlSdWbrBFqUSmIFNZMpn0A==}
     engines: {node: '>= 4'}
 
+  ignore@7.0.17:
+    resolution: {integrity: sha512-0c3zcBRlWmcKhcIQWckzkYncJRv5HHB8O32wO/FcWL8DDXWDJgiEF6SX9ThbTv5h/eZ+xJK+VvDjjQ+cQJhp3Q==}
+    engines: {node: '>= 4'}
+
   import-lazy@4.0.0:
     resolution: {integrity: sha512-rKtvo6a868b5Hu3heneU+L4yEQ4jYKLtjpnPeUdK7h0yzXGmyBTypknlkCvHFBqfX9YlorEiMM6Dnq/5atfHkw==}
     engines: {node: '>=8'}
@@ -7557,8 +7561,8 @@ packages:
     resolution: {integrity: sha512-tdt4aFn9QamlhdN3HV2D2ccpBwO5/fyjjbXUxYA6uBjyekMZcZvDq0aSj9t5Jo+tih6AYFnt/cuIRn9013e0Uw==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
-  npm-package-json-lint@11.3.0:
-    resolution: {integrity: sha512-38mmu515v5xQd8rNPiS56qYNwtvEa4LeDjeRrtnqdX7uHWkwFXOiph0sNr5cIi9AXTECAlc/xtZorwHq4aG2Fw==}
+  npm-package-json-lint@11.4.0:
+    resolution: {integrity: sha512-KXWKEnr+Lai5BsT8o1l6Hsz4oYazzn1QzOQwCV0moJTb49LgY3CvdaEXkupxone+bIWRjmHrlVGir2HFEHfXlA==}
     engines: {node: '>=22.0.0', npm: '>=10.0.0'}
     hasBin: true
 
@@ -11303,6 +11307,8 @@ snapshots:
 
   ignore@7.0.16: {}
 
+  ignore@7.0.17: {}
+
   import-lazy@4.0.0: {}
 
   imurmurhash@0.1.4: {}
@@ -12007,13 +12013,13 @@ snapshots:
 
   npm-normalize-package-bin@6.0.0: {}
 
-  npm-package-json-lint@11.3.0(supports-color@8.1.1):
+  npm-package-json-lint@11.4.0(supports-color@8.1.1):
     dependencies:
       chalk: 4.1.2
       cosmiconfig: 10.0.1
       debug: 4.4.3(supports-color@8.1.1)
       globby: 11.1.0
-      ignore: 7.0.16
+      ignore: 7.0.17
       jsonc-parser: 3.3.1
       meow: 9.0.0
       minimatch: 11.0.9

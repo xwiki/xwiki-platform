@@ -20,6 +20,7 @@
 package org.xwiki.test.integration.junit;
 
 import org.junit.jupiter.api.Test;
+import org.xwiki.test.junit5.FailingTestDebuggingTestExecutionListener;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -62,6 +63,32 @@ class LogCaptureValidatorTest
             %s
             %sjava.lang.IllegalStateException: Abusive modification of the cached document
             ]""", ABUSIVE_MODIFICATION_WARNING, PREFIX), error.getMessage());
+    }
+
+    @Test
+    void validateIgnoresEnvironmentDebuggingInformation()
+    {
+        LogCaptureConfiguration configuration = new LogCaptureConfiguration();
+        String log = String.join("\n",
+            PREFIX + "Some unrelated information",
+            "12:00:00.000 [main] INFO  o.x.t.j.FailingTestDebuggingTestExecutionListener - "
+                + FailingTestDebuggingTestExecutionListener.START_MESSAGE,
+            "2026-12-03T22:10:24.735525365Z container exec_create: sh -c sqlplus -s / as sysdba <<'EOF'",
+            "WHENEVER SQLERROR EXIT FAILURE",
+            "12:00:01.000 [main] INFO  o.x.t.j.FailingTestDebuggingTestExecutionListener - "
+                + FailingTestDebuggingTestExecutionListener.STOP_MESSAGE,
+            PREFIX + "Some other unrelated information");
+
+        assertDoesNotThrow(() -> this.validator.validate(log, configuration, false));
+
+        // Errors outside of the debugging information are still detected.
+        String logWithError = log + "\n" + PREFIX + "ERROR outside of the debugging information";
+        AssertionError error = assertThrows(AssertionError.class,
+            () -> this.validator.validate(logWithError, configuration, false));
+        assertEquals(String.format("""
+            The following lines were matching forbidden content:[
+            %sERROR outside of the debugging information
+            ]""", PREFIX), error.getMessage());
     }
 
     @Test

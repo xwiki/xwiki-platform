@@ -43,6 +43,7 @@ import org.xwiki.test.docker.junit5.TestConfiguration;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.integration.junit.LogCaptureConfiguration;
+import org.xwiki.test.ui.StandardUser;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.ChangesPane;
 import org.xwiki.test.ui.po.CommentsTab;
@@ -138,8 +139,8 @@ class VersionIT
         // Create first version of the page, as superadmin
         setup.createPage(testReference, CONTENT1, TITLE);
 
-        // Log as another user having admin permissions (to be able to delete a revision)
-        setup.createAdminUser();
+        // Log in as another user, having the admin right (to be able to delete a revision)
+        setup.loginAs(StandardUser.ADMIN);
 
         // Adds second version, as Admin
         ViewPage vp = setup.gotoPage(testReference);

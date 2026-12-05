@@ -33,6 +33,7 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
+import org.xwiki.test.ui.StandardUser;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.FormContainerElement;
 import org.xwiki.test.ui.po.HistoryPane;
@@ -583,8 +584,8 @@ class ObjectEditorIT
     {
         String testClass = testUtils.serializeLocalReference(testReference);
 
-        testUtils.createAdminUser();
-        testUtils.loginAsSuperAdmin();
+        // A user to select in the users property.
+        String userName = testUtils.createStandardUser(StandardUser.SIMPLE).getUserName();
 
         // Create a class with two properties: a date and a list of users.
         ClassEditPage classEditor = ClassEditPage.gotoPage(testReference);
@@ -596,7 +597,7 @@ class ObjectEditorIT
         ObjectEditPage objectEditor = ObjectEditPage.gotoPage(testReference);
         ObjectEditPane object = objectEditor.addObject(testClass);
         object.openDatePicker("date").selectDay("15").close();
-        object.getSuggestInput("author").sendKeys("ad").selectByVisibleText("Admin");
+        object.getSuggestInput("author").sendKeys(userName).selectByVisibleText(userName);
 
         // Save, edit again and check the values.
         object = objectEditor.clickSaveAndView().editObjects().getObjectsOfClass(testClass).get(0);
@@ -605,8 +606,8 @@ class ObjectEditorIT
         assertEquals("15", datePicker.getSelectedDay());
         datePicker.close();
         SuggestInputElement.SuggestionElement author = object.getSuggestInput("author").getSelectedSuggestions().get(0);
-        assertEquals("Admin", author.getLabel());
-        assertEquals("XWiki.Admin", author.getValue());
+        assertEquals(userName, author.getLabel());
+        assertEquals("XWiki." + userName, author.getValue());
     }
 
     @Test

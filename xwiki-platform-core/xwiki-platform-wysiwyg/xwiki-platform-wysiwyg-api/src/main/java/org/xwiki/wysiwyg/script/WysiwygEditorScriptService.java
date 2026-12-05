@@ -608,8 +608,8 @@ public class WysiwygEditorScriptService implements ScriptService
      * @param parameters the import parameters; {@code filterStyles} controls whether styles are filtered when
      *     importing office text documents; {@code useOfficeViewer} controls whether the office viewer macro is used
      *     instead of converting the content of the office file to wiki syntax;
-     *     {@link AttachmentImporter#OUTPUT_SYNTAX} (since 19.0.0RC1) holds the {@link Syntax} the office content is
-     *     converted to, annotated XHTML by default
+     *     {@link AttachmentImporter#OUTPUT_SYNTAX} (since 18.10.1, 19.0.0RC1) holds the {@link Syntax} the office content
+     *     is converted to, annotated XHTML by default
      * @return the content needed to import the specified attachment into the content of the WYSIWYG editor, in the
      *     requested output syntax
      */

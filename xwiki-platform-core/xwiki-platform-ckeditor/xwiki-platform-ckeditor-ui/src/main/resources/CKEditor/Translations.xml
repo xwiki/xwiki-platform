@@ -289,7 +289,7 @@ ckeditor.plugin.image.imageSelector.urlTab.url.placeholder=https://...
 ckeditor.upload.error.csrf=The CSRF token is missing.
 ckeditor.upload.error.emptyReturn=Error when uploading the file: it might exceed the configured maximum upload size.
 
-## Deprecated since 19.0.0RC1
+## Deprecated since 18.10.1, 19.0.0RC1
 #@deprecated wysiwyg.officeImporter.filePath.label
 ckeditor.plugin.office.importer.filePath=File Path
 #@deprecated wysiwyg.officeImporter.filePath.hint

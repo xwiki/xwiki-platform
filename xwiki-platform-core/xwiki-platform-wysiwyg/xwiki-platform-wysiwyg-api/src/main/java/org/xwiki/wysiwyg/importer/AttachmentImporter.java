@@ -38,6 +38,7 @@ public interface AttachmentImporter
     /**
      * The import parameter holding the {@link Syntax} the attachment content is converted to.
      *
+     * @since 18.10.1
      * @since 19.0.0RC1
      */
     @Unstable
@@ -52,7 +53,7 @@ public interface AttachmentImporter
      * @throws Exception if importing the specified attachment fails
      * @deprecated use {@link #importAttachment(AttachmentReference, Map)} instead
      */
-    @Deprecated(since = "19.0.0RC1")
+    @Deprecated(since = "18.10.1,19.0.0RC1")
     String toHTML(AttachmentReference attachmentReference, Map<String, Object> parameters) throws Exception;
 
     /**
@@ -63,6 +64,7 @@ public interface AttachmentImporter
      * @return the syntax the attachment content is converted to, {@link Syntax#ANNOTATED_XHTML_1_0} when the parameter
      *     is not set
      * @throws IllegalArgumentException if the parameter is set to something other than a {@link Syntax}
+     * @since 18.10.1
      * @since 19.0.0RC1
      */
     @Unstable
@@ -90,6 +92,7 @@ public interface AttachmentImporter
      * @throws Exception if importing the specified attachment fails
      * @throws IllegalArgumentException if {@link #OUTPUT_SYNTAX} is set to something other than a {@link Syntax}
      * @throws UnsupportedOperationException if this importer cannot produce the requested syntax
+     * @since 18.10.1
      * @since 19.0.0RC1
      */
     @Unstable

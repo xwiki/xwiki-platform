@@ -141,6 +141,7 @@ public class OfficeMacroImporter
      * @param outputSyntax the syntax to render the given XDOM to
      * @return the result of rendering the given XDOM to the specified syntax
      * @throws Exception if rendering fails, in particular if no renderer exists for the specified syntax
+     * @since 18.10.1
      * @since 19.0.0RC1
      */
     public String render(XDOM xdom, Syntax outputSyntax) throws Exception

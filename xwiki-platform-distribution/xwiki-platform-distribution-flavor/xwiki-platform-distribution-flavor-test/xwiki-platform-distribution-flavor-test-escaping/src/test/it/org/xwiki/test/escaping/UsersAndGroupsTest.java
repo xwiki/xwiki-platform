@@ -21,9 +21,9 @@ package org.xwiki.test.escaping;
 
 import java.util.Map;
 
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.xwiki.test.escaping.framework.AbstractEscapingTest;
 import org.xwiki.test.escaping.framework.AbstractManualTest;
 import org.xwiki.test.escaping.framework.XMLEscapingValidator;
@@ -35,7 +35,7 @@ import org.xwiki.test.escaping.framework.XMLEscapingValidator;
  * @version $Id$
  * @since 2.5M1
  */
-public class UsersAndGroupsTest extends AbstractManualTest
+class UsersAndGroupsTest extends AbstractManualTest
 {
     /**
      * Name of the test user.
@@ -51,8 +51,8 @@ public class UsersAndGroupsTest extends AbstractManualTest
      * Set up the tests. Creates a test group and adds a test user to that group.
      * @throws InterruptedException 
      */
-    @BeforeClass
-    public static void init() throws InterruptedException
+    @BeforeAll
+    static void init() throws InterruptedException
     {
         // create a test group
         AbstractEscapingTest.getUrlContent(createUrl("save", "XWiki", TEST_GROUP,
@@ -73,8 +73,8 @@ public class UsersAndGroupsTest extends AbstractManualTest
     /**
      * Clean up after the tests.
      */
-    @AfterClass
-    public static void shutdown()
+    @AfterAll
+    static void shutdown()
     {
         // remove the test user from the test group
         AbstractEscapingTest.getUrlContent(createUrl("view", "XWiki", TEST_GROUP,
@@ -88,7 +88,7 @@ public class UsersAndGroupsTest extends AbstractManualTest
     }
 
     @Test
-    public void testGetUsers()
+    void testGetUsers()
     {
         skipIfIgnored("templates/getusers.vm");
         Map<String, String> parameters = params(template("getusers"),
@@ -98,7 +98,7 @@ public class UsersAndGroupsTest extends AbstractManualTest
     }
 
     @Test
-    public void testGetGroups()
+    void testGetGroups()
     {
         skipIfIgnored("templates/getgroups.vm");
         Map<String, String> parameters = params(template("getgroups"),
@@ -108,7 +108,7 @@ public class UsersAndGroupsTest extends AbstractManualTest
     }
 
     @Test
-    public void testGetUsersAndGroups()
+    void testGetUsersAndGroups()
     {
         skipIfIgnored("templates/getusersandgroups.vm");
         Map<String, String> parameters = params(template("getusersandgroups"),
@@ -119,25 +119,27 @@ public class UsersAndGroupsTest extends AbstractManualTest
     }
 
     @Test
-    public void testGetUsersAndGroupsUsers()
+    void testGetUsersAndGroupsUsers()
     {
         skipIfIgnored("templates/getusersandgroups.vm");
         Map<String, String> parameters = params(template("getusersandgroups"),
             test("offset"), test("limit"), test("wiki"), test("reqNo"), test("sort"), test("dir"),
             test("clsname"), test("space"), kv("uorg", "users"));
         // language=en is seen as a filter, don't add it
-        checkUnderEscaping(createUrl("view", null, null, parameters, false), "XWIKI-5244 (get users and groups: uorg=users)");
+        checkUnderEscaping(createUrl("view", null, null, parameters, false),
+            "XWIKI-5244 (get users and groups: uorg=users)");
     }
 
     @Test
-    public void testGetUsersAndGroupsGroups()
+    void testGetUsersAndGroupsGroups()
     {
         skipIfIgnored("templates/getusersandgroups.vm");
         Map<String, String> parameters = params(template("getusersandgroups"),
             test("offset"), test("limit"), test("wiki"), test("reqNo"), test("sort"), test("dir"),
             test("clsname"), test("space"), kv("uorg", "groups"));
         // language=en is seen as a filter, don't add it
-        checkUnderEscaping(createUrl("view", null, null, parameters, false), "XWIKI-5244 (get users and groups: uorg=groups)");
+        checkUnderEscaping(createUrl("view", null, null, parameters, false),
+            "XWIKI-5244 (get users and groups: uorg=groups)");
     }
 }
 

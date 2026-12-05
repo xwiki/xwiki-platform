@@ -226,12 +226,35 @@ public class XMLEscapingValidator implements Validator
             }
             if (c == '\"' || c == '\'') {
                 // TODO: Improve to handle spaces/tabs between "=" and quotes
-                if (position > 0 && line.charAt(position - 1) == '=') {
+                if (position > 0 && line.charAt(position - 1) == '=' && !isInText(line, position - 1)) {
                     return c;
                 }
             }
         }
         return 0;
+    }
+
+    /**
+     * Check whether the given position is in element text rather than in a tag. This is the case of escaped markup
+     * displayed as text (e.g. {@code <p>&lt;span class="x"&gt;</p>}): the {@code =} of what looks like an attribute
+     * belongs to a tag opened by {@code &lt;}, not by {@code <}.
+     *
+     * @param line the line to check
+     * @param startPosition the position to check
+     * @return true if an escaped tag start ({@code &lt;}) comes before the position and after the last tag start
+     *     ({@code <}), false otherwise
+     */
+    private boolean isInText(String line, int startPosition)
+    {
+        for (int position = startPosition; position > -1; position--) {
+            if (line.charAt(position) == '<') {
+                return false;
+            }
+            if (line.startsWith("&lt;", position)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

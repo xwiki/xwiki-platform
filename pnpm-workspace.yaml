@@ -150,7 +150,7 @@ catalog:
   eventemitter3: 5.0.4
   flush-promises: 1.0.2
   globals: 17.15.0
-  i18next: 27.2.10
+  i18next: 27.2.11
   inversify: 8.3.0
   jiti: 2.7.0
   jquery: 4.1.0

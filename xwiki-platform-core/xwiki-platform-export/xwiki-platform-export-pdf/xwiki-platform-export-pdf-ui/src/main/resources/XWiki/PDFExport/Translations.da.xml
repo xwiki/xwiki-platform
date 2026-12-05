@@ -109,5 +109,11 @@ XWiki.PDFExport.ConfigurationClass_maxContentSize=Maksimal indholdsstørrelse
 XWiki.PDFExport.ConfigurationClass_maxContentSize.hint=Den maksimale størrelse på indholdet i kilobyte (KB), der kan medtages i én PDF-eksport. Brug 0 for at fjerne grænsen.
 XWiki.PDFExport.ConfigurationClass_replaceFOP=Erstat FOP
 XWiki.PDFExport.ConfigurationClass_replaceFOP.hint=Erstat den gamle PDF-eksport, der bygger på Apache Formatting Objects Processor (FOP).
+rendering.macro.pdftoc.name=PDF-indholdsfortegnelse
+rendering.macro.pdftoc.description=Danner indholdsfortegnelsen til PDF-eksporten.
+rendering.macro.pdftoc.parameter.jobId.name=Job-ID
+rendering.macro.pdftoc.parameter.jobId.description=ID for det PDF-eksportjob, som indholdsfortegnelsen skal dannes til.
+rendering.macro.pdftoc.parameter.depth.name=Dybde
+rendering.macro.pdftoc.parameter.depth.description=Det højeste afsnitsniveau. Er værdien fx 3, vises ingen afsnitsniveauer fra 4 og nedefter.
 </content>
 </xwikidoc>

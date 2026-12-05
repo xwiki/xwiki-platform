@@ -18,6 +18,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { insertOrUpdateBlockForSlashMenu } from "@blocknote/core/extensions";
+import { uuidv4 } from "lib0/random";
 import type { BlockType, InlineContentType } from "../blocknote";
 import type {
   InlineMacroInvocation,
@@ -126,12 +127,15 @@ function createMacro(invocation: InlineMacroInvocation): InlineContentType;
 function createMacro(
   invocation: MacroBlockInvocation | InlineMacroInvocation,
 ): BlockType | InlineContentType {
-  const props = { call: JSON.stringify(invocationToMacroCall(invocation)) };
-  const type =
-    invocation.kind === "block" ? "xwikiMacroBlock" : "xwikiInlineMacro";
+  const call = JSON.stringify(invocationToMacroCall(invocation));
   // NOTE: the schema is dynamically typed with macros, so the types are incorrect here.
+  if (invocation.kind === "block") {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { type: "xwikiMacroBlock", props: { call } } as any;
+  }
+  // Inline content has no id that BlockNote preserves, so the id used to keep the macro output is a property.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return { type, props } as any;
+  return { type: "xwikiInlineMacro", props: { call, id: uuidv4() } } as any;
 }
 
 /**

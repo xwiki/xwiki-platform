@@ -24,6 +24,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.xwiki.http.internal.XWikiCredentials;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.panels.test.po.PanelViewPage;
@@ -33,10 +34,13 @@ import org.xwiki.rest.model.jaxb.Objects;
 import org.xwiki.rest.model.jaxb.Page;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
+import org.xwiki.test.ui.StandardUser;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.uiextension.internal.UIExtensionClassDocumentInitializer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.xwiki.test.ui.TestUtils.RestTestUtils.object;
 import static org.xwiki.test.ui.TestUtils.RestTestUtils.property;
 
@@ -46,9 +50,6 @@ import static org.xwiki.test.ui.TestUtils.RestTestUtils.property;
  * @version $Id$
  */
 @UITest(properties = {
-    // "$xcontext.context" (used in the test) requires PR
-    "xwikiPropertiesAdditionalProperties=test.prchecker.excludePattern=.*:.*PanelIT"
-        + ".verifyTipsContentIsExecutedWithTheRightAuthor.WebHome",
     "xwikiDbHbmCommonExtraMappings=notification-filter-preferences.hbm.xml"
 },
     extraJARs = {
@@ -62,6 +63,12 @@ class TipsPanelIT
     private final static String TIPS_UIXP = "org.xwiki.platform.help.tipsPanel";
 
     private final static String TIPS_UIXP_DISABLED = TIPS_UIXP + ".disabled";
+
+    /**
+     * Velocity that outputs {@code EXECUTED} only when it's executed, that is when the tip's author has the script
+     * right.
+     */
+    private static final String EXECUTED_CONTENT = "{{velocity}}#set ($x = 'EXEC')${x}UTED{{/velocity}}";
 
     @BeforeEach
     void setUp(TestUtils testUtils)
@@ -79,20 +86,13 @@ class TipsPanelIT
         // Register a macro to check if the context is restricted
         registerIsrestrictedMacro(testUtils);
 
-        // Create a parameter based tip
-        Page tipPage = testUtils.rest().page(testReference);
-        tipPage.setObjects(new Objects());
-        org.xwiki.rest.model.jaxb.Object tipObject = object(UIExtensionClassDocumentInitializer.CLASS_REFERENCE_STRING);
-        tipObject.getProperties().add(property("name", testUtils.serializeReference(testReference)));
-        tipObject.getProperties().add(property("extensionPointId", "org.xwiki.platform.help.tipsPanel"));
-        tipObject.getProperties().add(property("parameters", "tip=execution is restricted: {{isrestricted/}}"));
-        tipPage.getObjects().getObjectSummaries().add(tipObject);
-        testUtils.rest().save(tipPage);
+        // An admin adds a parameter based tip for the whole wiki.
+        saveTip(testUtils, testReference, testUtils.createStandardUser(StandardUser.ADMIN), "wiki", "parameters",
+            "tip=execution is restricted: {{isrestricted/}}");
 
-        // Execute the tip panel and verify the result is restricted (the velocity macro is forbidden)
-        testUtils.gotoPage(new DocumentReference("xwiki", List.of("Help", "TipsPanel"), "WebHome"));
-        PanelViewPage panelPage = new PanelViewPage();
-        assertEquals("execution is restricted: true", panelPage.getPanelContent().getText());
+        // Execute the tip panel as a simple user, since it's displayed to all users, and verify the result is
+        // restricted (the velocity macro is forbidden)
+        assertEquals("execution is restricted: true", getTip(testUtils, StandardUser.SIMPLE));
 
         // Put back all tips
         switchUIXs(TIPS_UIXP_DISABLED, TIPS_UIXP, testUtils);
@@ -109,30 +109,57 @@ class TipsPanelIT
         // Register a macro to check if the context is restricted
         registerIsrestrictedMacro(testUtils);
 
-        // Switch to a different user than tips panel author
-        testUtils.createAdminUser(true);
+        // An admin adds a content based tip for the whole wiki: it's executed with the rights of the admin, who has
+        // the script right, and not with the rights of the simple user viewing it, who doesn't.
+        saveTip(testUtils, testReference, testUtils.createStandardUser(StandardUser.ADMIN), "wiki", "content",
+            "execution is restricted: {{isrestricted/}}, " + EXECUTED_CONTENT);
+        assertEquals("execution is restricted: false, EXECUTED", getTip(testUtils, StandardUser.SIMPLE));
 
-        // Create a content based tip
+        // Put back all tips
+        switchUIXs(TIPS_UIXP_DISABLED, TIPS_UIXP, testUtils);
+    }
+
+    @Test
+    @Order(3)
+    void verifyTipOfSimpleUserIsExecutedWithTheirRights(TestUtils testUtils, TestReference testReference)
+        throws Exception
+    {
+        // Unregister all tips
+        switchUIXs(TIPS_UIXP, TIPS_UIXP_DISABLED, testUtils);
+
+        // A simple user, who doesn't have the script right, adds a tip for themselves: it's displayed to them, but
+        // executed with their rights and not with the rights of the Tips panel's author, who has the script right.
+        saveTip(testUtils, testReference, testUtils.createStandardUser(StandardUser.SIMPLE), "user", "content",
+            "Tip of a simple user: " + EXECUTED_CONTENT);
+        String tip = getTip(testUtils, StandardUser.SIMPLE);
+        assertTrue(tip.startsWith("Tip of a simple user: "), () -> String.format("Unexpected tip [%s]", tip));
+        assertFalse(tip.contains("EXECUTED"), () -> String.format("The tip was executed: [%s]", tip));
+
+        // Put back all tips
+        testUtils.loginAsSuperAdmin();
+        switchUIXs(TIPS_UIXP_DISABLED, TIPS_UIXP, testUtils);
+    }
+
+    private void saveTip(TestUtils testUtils, TestReference testReference, XWikiCredentials author, String scope,
+        String propertyName, String propertyValue) throws Exception
+    {
         Page tipPage = testUtils.rest().page(testReference);
         tipPage.setObjects(new Objects());
         org.xwiki.rest.model.jaxb.Object tipObject = object(UIExtensionClassDocumentInitializer.CLASS_REFERENCE_STRING);
         tipObject.getProperties().add(property("name", testUtils.serializeReference(testReference)));
-        tipObject.getProperties().add(property("extensionPointId", "org.xwiki.platform.help.tipsPanel"));
-        tipObject.getProperties().add(property("content",
-            "execution is restricted: {{isrestricted/}}, "
-                + "executed by {{velocity}}$xcontext.context.authorReference{{/velocity}}"));
+        tipObject.getProperties().add(property("extensionPointId", TIPS_UIXP));
+        tipObject.getProperties().add(property("scope", scope));
+        tipObject.getProperties().add(property(propertyName, propertyValue));
         tipPage.getObjects().getObjectSummaries().add(tipObject);
-        testUtils.rest().save(tipPage);
+        testUtils.rest().runAs(author, rest -> rest.save(tipPage));
+    }
 
-        // Execute the tip panel and verify the result is the expected one
+    private String getTip(TestUtils testUtils, StandardUser viewer)
+    {
+        testUtils.loginAs(viewer);
         testUtils.gotoPage(new DocumentReference("xwiki", List.of("Help", "TipsPanel"), "WebHome"));
-        PanelViewPage panelPage = new PanelViewPage();
-        assertEquals(
-            "execution is restricted: false, executed by xwiki:XWiki." + TestUtils.ADMIN_CREDENTIALS.getUserName(),
-            panelPage.getPanelContent().getText());
 
-        // Put back all tips
-        switchUIXs(TIPS_UIXP_DISABLED, TIPS_UIXP, testUtils);
+        return new PanelViewPage().getPanelContent().getText();
     }
 
     private void switchUIXs(String oldid, String newid, TestUtils testUtils) throws Exception

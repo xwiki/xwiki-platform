@@ -57,6 +57,24 @@ public class QuickSearchElement extends BaseElement
     }
 
     /**
+     * Enters the given text in the quick search box and presses Enter, without selecting any suggestion, which opens
+     * the search page.
+     *
+     * @param terms the text to search
+     * @return the search page listing the results for the given text
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     * @since 17.10.16
+     */
+    public SolrSearchPage submit(String terms)
+    {
+        this.searchButton.click();
+        this.searchInput.clear();
+        this.searchInput.sendKeys(terms, Keys.ENTER);
+        return SolrSearchPage.waitForPage();
+    }
+
+    /**
      * Reopens the suggestions panel for the terms already in the quick search box, by retyping their last character.
      * Note that neither clicking the search button nor clearing the input can be used here, since the former submits
      * the form and the latter takes the focus away from the input, which collapses the search box.

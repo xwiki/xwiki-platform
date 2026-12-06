@@ -19,17 +19,19 @@
  */
 package org.xwiki.test.ui;
 
+import org.xwiki.test.integration.junit.LogCaptureConfiguration;
+
 /**
  * Execute upgrade tests.
  * 
  * @version $Id$
  */
-public class Upgrade1510Test extends UpgradeTest
+class Upgrade1510Test extends UpgradeTest
 {
     @Override
-    protected void setupLogs()
+    protected void setupLogs(LogCaptureConfiguration logCaptureConfiguration)
     {
-        validateConsole.getLogCaptureConfiguration().registerExpected(
+        logCaptureConfiguration.registerExpected(
             // We don't ignore anymore property values related to missing xclass fields when reading a XAR file,
             // so when reading the XAR file of AdminSection we find configureGlobally property which is not present
             // in DB since when we imported the file back then we were ignoring those values, hence the warning.

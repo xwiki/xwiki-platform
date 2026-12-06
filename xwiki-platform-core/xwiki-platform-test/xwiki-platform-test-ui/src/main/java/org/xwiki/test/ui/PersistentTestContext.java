@@ -19,7 +19,6 @@
  */
 package org.xwiki.test.ui;
 
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,12 +34,6 @@ import org.xwiki.test.integration.XWikiExecutor;
 public class PersistentTestContext
 {
     /**
-     * Decide on which browser to run the tests and defaults to Firefox if no system property is defined (useful for
-     * running in your IDE for example).
-     */
-    private static final String BROWSER_NAME_SYSTEM_PROPERTY = System.getProperty("browser", "*firefox");
-
-    /**
      * This starts and stops the wiki engine.
      */
     private List<XWikiExecutor> executors;
@@ -53,27 +46,6 @@ public class PersistentTestContext
     private TestUtils util;
 
     private Map<String, Object> properties = new HashMap<>();
-
-    /**
-     * Starts an XWiki instance if not already started.
-     */
-    public PersistentTestContext() throws Exception
-    {
-        this(Arrays.asList(new XWikiExecutor(0)));
-    }
-
-    /**
-     * Don't start an XWiki instance, instead use an existing started instance.
-     */
-    public PersistentTestContext(List<XWikiExecutor> executors)
-    {
-        initialize(executors);
-        // Note: If you wish to make Selenium use your default Firefox profile (for example to use your installed
-        // extensions such as Firebug), simply uncomment the following line:
-        // System.setProperty("webdriver.firefox.profile", "default");
-        WebDriverFactory webDriverFactory = new WebDriverFactory();
-        setDriver(webDriverFactory.createWebDriver(BROWSER_NAME_SYSTEM_PROPERTY));
-    }
 
     public PersistentTestContext(List<XWikiExecutor> executors, XWikiWebDriver driver)
     {
@@ -144,7 +116,7 @@ public class PersistentTestContext
 
     /**
      * Get a clone of this context which cannot be stopped by calling shutdown. this is needed so that individual tests
-     * don't shutdown when AllTests are being run.
+     * don't shutdown the shared XWiki instances and browser.
      */
     public PersistentTestContext getUnstoppable()
     {

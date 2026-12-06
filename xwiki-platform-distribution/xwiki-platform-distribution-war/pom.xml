@@ -155,8 +155,6 @@
               <rules>
                 <bannedDependencies>
                   <excludes>
-                    <exclude>org.jmock:*</exclude>
-                    <exclude>jmock:*</exclude>
                     <exclude>junit:*</exclude>
                     <exclude>org.junit.*:*</exclude>
                     <exclude>org.mockito:*</exclude>

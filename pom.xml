@@ -722,6 +722,12 @@
             <groupId>org.eclipse.angus</groupId>
             <artifactId>jakarta.mail</artifactId>
           </exclusion>
+          <!-- Greenmail core depends on JUnit 4 only for its JUnit 4 rule, which we don't use (we use the JUnit 5
+               extension), and JUnit 4 is banned from the build. -->
+          <exclusion>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+          </exclusion>
         </exclusions>
       </dependency>
       <dependency>

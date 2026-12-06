@@ -127,7 +127,7 @@ catalog:
   "@vitejs/plugin-react": 6.3.1
   "@vitejs/plugin-vue": 6.1.1
   "@vitest/eslint-plugin": 1.6.28
-  "@vue/compiler-dom": 3.5.45
+  "@vue/compiler-dom": 3.5.47
   "@vue/eslint-config-prettier": 10.2.0
   "@vue/eslint-config-typescript": 14.9.0
   "@vue/test-utils": 2.6.0
@@ -197,7 +197,7 @@ catalog:
   vite-plugin-dts: 4.5.4
   vitest: 5.1.2
   vitest-mock-extended: 6.0.1
-  vue: 3.5.45
+  vue: 3.5.47
   vue-eslint-parser: 10.5.1
   vue-i18n: 11.4.24
   vue-router: 5.3.1

@@ -153,11 +153,7 @@
             </dependency>
           </dependencies>
         </plugin>
-        <!-- Start XWiki, Execute the tests and Stop XWiki.
-          Note: To execute a single test case run mvn install -Dpattern=<test class name> -DpatternMethod=<test method name>
-          For example: mvn install -Dpattern=DeletePageTest -DpatternMethod=testDeletePageCanDoRedirect
-          For example: mvn install -Dpattern=.*Wysiwyg.*
-        -->
+        <!-- Execute the functional tests, which start and stop XWiki themselves. -->
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
@@ -171,22 +167,19 @@
           </executions>
           <configuration>
             <includes>
-              <include>**/AllTests.java</include>
+              <include>**/*Test.java</include>
             </includes>
             <systemPropertyVariables>
               <pattern>${pattern}</pattern>
-              <patternMethod>${patternMethod}</patternMethod>
               <xwiki.test.baseURL>${xwiki.test.baseURL}</xwiki.test.baseURL>
               <xwikiPort>${port}</xwikiPort>
               <xwikiStopPort>${stopport}</xwikiStopPort>
-              <seleniumPort>${seleniumPort}</seleniumPort>
               <rmiPort>${rmiport}</rmiPort>
               <xwikiExecutionDirectory>${xwikiExecutionDirectory}</xwikiExecutionDirectory>
               <screenshotDirectory>${basedir}/target/screenshots</screenshotDirectory>
               <xwikiExecutionStartCommand>${xwikiExecutionStartCommand}</xwikiExecutionStartCommand>
               <xwikiExecutionStopCommand>${xwikiExecutionStopCommand}</xwikiExecutionStopCommand>
               <debug>${debug}</debug>
-              <browser>${browser}</browser>
               <!-- Avoid running tests with snapshots extension repository enabled. -->
               <skipSnapshotModules>true</skipSnapshotModules>
               <!-- NOTE: Only affects automatic tests -->
@@ -348,17 +341,11 @@
     </pluginManagement>
   </build>
   <properties>
-    <!-- This is to allow users to override this property on the command line to choose what
-      test to run. For example to run only the DeletePageTest#testDeletePageCanDoRedirect()
-      you would type:
-      mvn install -Dpattern=DeletePageTest -DpatternMethod=testDeletePageCanDoRedirect
-    -->
+    <!-- Can be overridden on the command line (-Dpattern=...) to restrict what the tests check. -->
     <pattern>.*</pattern>
-    <patternMethod>.*</patternMethod>
     <port>8080</port>
     <stopport>8079</stopport>
     <rmiport>6666</rmiport>
-    <seleniumPort>4444</seleniumPort>
     <!-- Skip the (large) application/data unpacks when tests are skipped: the unpacked application is only needed to
          run the functional tests, so a -DskipTests build that only compiles/packages/deploys the modules has no use
          for it. Can be overridden explicitly with -Dxwiki.test.skipUnpack=true|false. -->
@@ -371,9 +358,6 @@
          See also "port" for defining the port to connect to.
     -->
     <xwiki.test.baseURL>http://localhost</xwiki.test.baseURL>
-    <!-- Run tests on Firefox by default. You can use a different browser by activating the corresponding profile,
-         e.g. -Pchrome -->
-    <browser>*firefox</browser>
     <xwikiCfgSuperadminPassword>pass</xwikiCfgSuperadminPassword>
     <!-- We expect a log of log during tests -->
     <xwiki.surefire.captureconsole.skip>true</xwiki.surefire.captureconsole.skip>
@@ -475,30 +459,6 @@
           <artifactId>clover</artifactId>
         </dependency>
       </dependencies>
-    </profile>
-    <!-- Browser profiles for both Selenium 1 and Selenium 2 tests. -->
-    <profile>
-      <id>firefox</id>
-      <!-- Not necessary to define the browser property since it's defined to be firefox by default. We keep this
-           profile simply to be symmetrical with other profiles -->
-    </profile>
-    <profile>
-      <id>iexplore</id>
-      <properties>
-        <browser>*iexplore</browser>
-      </properties>
-    </profile>
-    <profile>
-      <id>chrome</id>
-      <properties>
-        <browser>*chrome</browser>
-      </properties>
-    </profile>
-    <profile>
-      <id>otherbrowser</id>
-      <properties>
-        <browser>*custom ${browserPath}</browser>
-      </properties>
     </profile>
     <profile>
       <id>docker</id>

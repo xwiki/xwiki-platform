@@ -35,6 +35,7 @@ import org.xwiki.user.internal.DefaultConfiguredStringUserReferenceResolver;
 import org.xwiki.user.internal.DefaultUserConfiguration;
 import org.xwiki.user.internal.document.CurrentDocumentStringUserReferenceResolver;
 import org.xwiki.user.internal.document.CurrentUserReferenceResolver;
+import org.xwiki.user.internal.document.DefaultDocumentStringUserReferenceResolver;
 import org.xwiki.user.internal.document.DocumentDocumentReferenceUserReferenceResolver;
 import org.xwiki.user.internal.document.DocumentDocumentReferenceUserReferenceSerializer;
 import org.xwiki.user.internal.document.DocumentStringUserReferenceSerializer;
@@ -69,6 +70,7 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
     DocumentStringUserReferenceSerializer.class,
     CurrentConfiguredStringUserReferenceResolver.class,
     CurrentDocumentStringUserReferenceResolver.class,
+    DefaultDocumentStringUserReferenceResolver.class,
 
     // Needed for the ConfiguredXXX component
     DefaultUserConfiguration.class,

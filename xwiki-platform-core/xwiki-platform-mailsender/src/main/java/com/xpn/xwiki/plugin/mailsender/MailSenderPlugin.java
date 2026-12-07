@@ -54,15 +54,20 @@ import javax.mail.internet.MimeBodyPart;
 import javax.mail.internet.MimeMessage;
 import javax.mail.internet.MimeMultipart;
 
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
 import org.apache.commons.lang3.StringUtils;
 import org.apache.velocity.VelocityContext;
 import org.apache.velocity.app.Velocity;
 import org.apache.velocity.context.Context;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.xwiki.component.annotation.Component;
 import org.xwiki.environment.Environment;
 import org.xwiki.localization.LocaleUtils;
 import org.xwiki.logging.LoggerConfiguration;
+import org.xwiki.stability.Unstable;
 import org.xwiki.velocity.VelocityManager;
 import org.xwiki.velocity.XWikiVelocityContext;
 
@@ -75,6 +80,7 @@ import com.xpn.xwiki.api.Document;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.internal.file.TemporaryFile;
 import com.xpn.xwiki.objects.BaseObject;
+import com.xpn.xwiki.plugin.AbstractXWikiPlugin;
 import com.xpn.xwiki.plugin.XWikiDefaultPlugin;
 import com.xpn.xwiki.plugin.XWikiPluginInterface;
 import com.xpn.xwiki.util.Util;
@@ -88,7 +94,10 @@ import com.xpn.xwiki.web.XWikiURLFactory;
  * @see MailSender
  * @version $Id$
  */
-public class MailSenderPlugin extends XWikiDefaultPlugin
+@Component
+@Named(MailSenderPlugin.ID)
+@Singleton
+public class MailSenderPlugin extends AbstractXWikiPlugin
 {
     /** Logging helper object. */
     private static final Logger LOGGER = LoggerFactory.getLogger(MailSenderPlugin.class);
@@ -135,19 +144,27 @@ public class MailSenderPlugin extends XWikiDefaultPlugin
     private final Environment environment = Utils.getComponent((Type) Environment.class);
 
     /**
+     * Create the plugin, used by the component manager.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    public MailSenderPlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
+
+    /**
      * Default plugin constructor.
      * 
      * @see XWikiDefaultPlugin#XWikiDefaultPlugin(String,String,com.xpn.xwiki.XWikiContext)
+     * @deprecated the plugin is a component, get it from the component manager instead of creating it
      */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     public MailSenderPlugin(String name, String className, XWikiContext context)
     {
-        super(name, className, context);
-    }
-
-    @Override
-    public String getName()
-    {
-        return ID;
+        super(ID, className, context);
     }
 
     @Override

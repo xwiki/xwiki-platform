@@ -19,7 +19,6 @@
  */
 package com.xpn.xwiki.plugin.skinx;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -48,6 +47,7 @@ import org.xwiki.observation.event.Event;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.DocumentAuthorizationManager;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.stability.Unstable;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
@@ -86,11 +86,24 @@ public abstract class AbstractDocumentSkinExtensionPlugin extends AbstractSkinEx
     /**
      * Used to match events on "use" property.
      */
-    private final List<Event> events = new ArrayList<>(3);
+    private final List<Event> events = List.of(new DocumentCreatedEvent(), new DocumentDeletedEvent(),
+        new DocumentUpdatedEvent(), new WikiDeletedEvent());
 
     private DocumentAuthorizationManager authorizationManager;
     private DocumentReferenceResolver<String> stringDocumentReferenceResolver;
     private EntityReferenceResolver<String> currentEntityReferenceResolver;
+
+    /**
+     * Constructor used by the component manager, the plugin name being the component hint.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    protected AbstractDocumentSkinExtensionPlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
 
     /**
      * XWiki plugin constructor.
@@ -99,16 +112,12 @@ public abstract class AbstractDocumentSkinExtensionPlugin extends AbstractSkinEx
      * @param className The canonical classname of the plugin. Unused.
      * @param context The current request context.
      * @see com.xpn.xwiki.plugin.XWikiDefaultPlugin#XWikiDefaultPlugin(String,String,com.xpn.xwiki.XWikiContext)
+     * @deprecated use {@link #AbstractDocumentSkinExtensionPlugin()} and register the plugin as a component instead
      */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     protected AbstractDocumentSkinExtensionPlugin(String name, String className, XWikiContext context)
     {
         super(name, className, context);
-
-        this.events.add(new DocumentCreatedEvent());
-        this.events.add(new DocumentDeletedEvent());
-        this.events.add(new DocumentUpdatedEvent());
-
-        this.events.add(new WikiDeletedEvent());
     }
 
     @Override

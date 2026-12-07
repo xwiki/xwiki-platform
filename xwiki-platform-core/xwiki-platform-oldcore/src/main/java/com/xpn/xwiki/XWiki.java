@@ -1656,11 +1656,18 @@ public class XWiki implements EventListener
 
     private void preparePlugins(XWikiContext context)
     {
-        setPluginManager(new XWikiPluginManager(getXWikiPreference("plugins", context), context));
-        String plugins = getConfiguration().getProperty("xwiki.plugins", "");
-        if (!plugins.isEmpty()) {
-            getPluginManager().addPlugins(StringUtils.split(plugins, " ,"), context);
-        }
+        XWikiPluginManager newPluginManager = new XWikiPluginManager();
+        setPluginManager(newPluginManager);
+
+        // Plugin components first, so that a configuration listing the class of a plugin component (typically an
+        // xwiki.cfg file older than the plugin becoming a component) does not create a second instance of it
+        ComponentManager rootComponentManager = Utils.getRootComponentManager();
+        newPluginManager.addComponentPlugins(rootComponentManager, context);
+
+        newPluginManager.addConfigurationPlugins(getXWikiPreference("plugins", context),
+            "the [plugins] property of the main wiki preferences", rootComponentManager, context);
+        newPluginManager.addConfigurationPlugins(getConfiguration().getProperty("xwiki.plugins", ""),
+            "the [xwiki.plugins] property of xwiki.cfg", rootComponentManager, context);
     }
 
     /**

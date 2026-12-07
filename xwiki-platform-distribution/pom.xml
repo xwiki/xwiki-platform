@@ -78,27 +78,9 @@
     <platform.distribution.features>xwiki/${platform.version}</platform.distribution.features>
 
     <!-- xwiki.cfg configuration -->
-    <!-- Default plugin list -->
-    <platform.xwiki.cfg.plugins.default>\
-  com.xpn.xwiki.monitor.api.MonitorPlugin,\
-  com.xpn.xwiki.plugin.skinx.JsSkinExtensionPlugin,\
-  com.xpn.xwiki.plugin.skinx.JsSkinFileExtensionPlugin,\
-  com.xpn.xwiki.plugin.skinx.JsResourceSkinExtensionPlugin,\
-  com.xpn.xwiki.plugin.skinx.CssSkinExtensionPlugin,\
-  com.xpn.xwiki.plugin.skinx.CssSkinFileExtensionPlugin,\
-  com.xpn.xwiki.plugin.skinx.CssResourceSkinExtensionPlugin,\
-  com.xpn.xwiki.plugin.skinx.LinkExtensionPlugin,\
-  com.xpn.xwiki.plugin.feed.FeedPlugin,\
-  com.xpn.xwiki.plugin.packaging.PackagePlugin,\
-  com.xpn.xwiki.plugin.fileupload.FileUploadPlugin,\
-  com.xpn.xwiki.plugin.image.ImagePlugin,\
-  com.xpn.xwiki.plugin.rightsmanager.RightsManagerPlugin,\
-  com.xpn.xwiki.plugin.jodatime.JodaTimePlugin,\
-  com.xpn.xwiki.plugin.scheduler.SchedulerPlugin,\
-  com.xpn.xwiki.plugin.mailsender.MailSenderPlugin,\
-  com.xpn.xwiki.plugin.tag.TagPlugin,\
-  com.xpn.xwiki.plugin.zipexplorer.ZipExplorerPlugin
-    </platform.xwiki.cfg.plugins.default>
+    <!-- Default plugin list: empty since all the plugins of XWiki Standard are components, loaded automatically -->
+    <platform.xwiki.cfg.plugins.default />
+
     <!-- Legacy plugin list -->
     <platform.xwiki.cfg.plugins.legacy>${platform.xwiki.cfg.plugins.default}</platform.xwiki.cfg.plugins.legacy>
     <xwiki.cfg.plugins.default>${platform.xwiki.cfg.plugins.default}</xwiki.cfg.plugins.default>

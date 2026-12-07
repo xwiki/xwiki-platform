@@ -50,10 +50,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
         // by GreenMail running on the host.
         3025
     },
-    properties = {
-        // Add the MailSender plugin used by the SharePage UI to send mails
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.mailsender.MailSenderPlugin"
-    },
     extraJARs = {
         // XWiki needs the mailsender plugin JAR to be present before it starts since it's not an extension and it
         // cannot be provisioned after XWiki is started!

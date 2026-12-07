@@ -142,6 +142,19 @@
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
+    <!-- Required to test the email notification templates with the user's diff type preference. -->
+    <dependency>
+      <groupId>org.xwiki.platform</groupId>
+      <artifactId>xwiki-platform-notifications-script</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.xwiki.platform</groupId>
+      <artifactId>xwiki-platform-notifications-preferences-api</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
     <!-- Icon script service component list for page test. -->
     <dependency>
       <groupId>org.xwiki.platform</groupId>

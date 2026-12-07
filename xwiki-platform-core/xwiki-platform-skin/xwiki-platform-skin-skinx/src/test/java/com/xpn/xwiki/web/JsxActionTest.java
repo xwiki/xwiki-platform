@@ -19,32 +19,39 @@
  */
 package com.xpn.xwiki.web;
 
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
-import org.xwiki.component.annotation.ComponentAnnotationLoader;
-import org.xwiki.component.descriptor.ComponentDependency;
+import org.xwiki.skinx.internal.MinifiedSkinExtension;
 import org.xwiki.skinx.internal.SkinExtensionMinifier;
+import org.xwiki.test.junit5.mockito.ComponentTest;
+import org.xwiki.test.junit5.mockito.InjectMockComponents;
+import org.xwiki.test.junit5.mockito.MockComponent;
+
+import com.xpn.xwiki.XWikiContext;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Unit tests for {@link JsxAction}.
  *
  * @version $Id$
  */
+@ComponentTest
 class JsxActionTest
 {
-    @Test
-    void minifierInjectedInActionAndSuperclass()
-    {
-        List<String> minifierFields = new ComponentAnnotationLoader().getComponentsDescriptors(JsxAction.class)
-            .get(0).getComponentDependencies().stream()
-            .filter(dependency -> dependency.getRoleType() == SkinExtensionMinifier.class)
-            .map(ComponentDependency::getName)
-            .sorted()
-            .toList();
+    @InjectMockComponents
+    private JsxAction action;
 
-        assertEquals(List.of("jsxMinifier", "minifier"), minifierFields);
+    @MockComponent
+    private SkinExtensionMinifier minifier;
+
+    @Test
+    void compressWithoutSourceMap()
+    {
+        String source = "var answer = 42;";
+        when(this.minifier.minify(source, JsxAction.JSX)).thenReturn(new MinifiedSkinExtension("var answer=42;", null));
+
+        assertEquals("var answer=42;", this.action.compress(source, JsxAction.JSX, mock(XWikiContext.class)));
     }
 }

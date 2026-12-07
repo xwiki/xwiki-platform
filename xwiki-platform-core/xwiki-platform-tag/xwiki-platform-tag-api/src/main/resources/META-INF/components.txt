@@ -2,3 +2,4 @@ org.xwiki.tag.internal.selector.ExhaustiveCheckTagsSelector
 org.xwiki.tag.internal.selector.UnsafeTagsSelector
 org.xwiki.tag.internal.selector.DefaultTagsSelector
 org.xwiki.tag.internal.TagConverter
+com.xpn.xwiki.plugin.tag.TagPlugin

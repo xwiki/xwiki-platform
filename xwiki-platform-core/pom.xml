@@ -249,12 +249,50 @@
                 </item>
               </differences>
             </revapi.differences>
-            
-            
-            
-            
-            
-            
+            <revapi.differences>
+              <justification>
+                No retro compatibility impact: XWikiPluginInterface becomes a component role so that a plugin can be
+                registered as a component (XWIKI-25777), plugins listed in xwiki.cfg are still created by the plugin
+                manager. Only a component implementing XWikiPluginInterface without declaring its roles would also be
+                registered as a plugin, and there is no such component.
+              </justification>
+              <criticality>allowed</criticality>
+              <differences>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>interface com.xpn.xwiki.plugin.XWikiPluginInterface</old>
+                  <new>interface com.xpn.xwiki.plugin.XWikiPluginInterface</new>
+                  <annotation>@org.xwiki.component.annotation.Role</annotation>
+                </item>
+              </differences>
+            </revapi.differences>
+            <revapi.differences>
+              <justification>
+                No retro compatibility impact: the plugins of XWiki Standard become components (XWIKI-25777) so that
+                they are loaded without being listed in xwiki.cfg. They keep their plugin constructor and an xwiki.cfg
+                still listing them is supported. They now extend AbstractXWikiPlugin, which extends XWikiDefaultPlugin
+                (their previous superclass) without removing anything from it.
+              </justification>
+              <criticality>allowed</criticality>
+              <differences>
+                <item>
+                  <ignore>true</ignore>
+                  <regex>true</regex>
+                  <code>java\.annotation\.added</code>
+                  <old>class com\.xpn\.xwiki\.(plugin\.[a-z]+|monitor\.api)\.[A-Za-z]+Plugin</old>
+                  <new>class com\.xpn\.xwiki\.(plugin\.[a-z]+|monitor\.api)\.[A-Za-z]+Plugin</new>
+                  <annotation>@(org\.xwiki\.component\.annotation\.Component|jakarta\.inject\.(Named|Singleton)).*</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <regex>true</regex>
+                  <code>java\.class\.nonFinalClassInheritsFromNewClass</code>
+                  <old>class com\.xpn\.xwiki\.(plugin\.[a-z]+|monitor\.api)\.[A-Za-z]+Plugin</old>
+                  <new>class com\.xpn\.xwiki\.(plugin\.[a-z]+|monitor\.api)\.[A-Za-z]+Plugin</new>
+                </item>
+              </differences>
+            </revapi.differences>
           </analysisConfiguration>
         </configuration>
       </plugin>

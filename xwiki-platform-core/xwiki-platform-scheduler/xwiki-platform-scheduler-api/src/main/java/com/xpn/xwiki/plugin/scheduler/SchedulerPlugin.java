@@ -29,6 +29,9 @@ import java.util.Set;
 
 import javax.inject.Provider;
 
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.quartz.CronScheduleBuilder;
 import org.quartz.Job;
@@ -51,6 +54,7 @@ import org.xwiki.bridge.event.DocumentDeletedEvent;
 import org.xwiki.bridge.event.DocumentUpdatedEvent;
 import org.xwiki.bridge.event.WikiDeletedEvent;
 import org.xwiki.classloader.internal.ClassLoaderResetEvent;
+import org.xwiki.component.annotation.Component;
 import org.xwiki.configuration.ConfigurationSource;
 import org.xwiki.context.concurrent.ExecutionContextRunnable;
 import org.xwiki.model.namespace.WikiNamespace;
@@ -69,6 +73,7 @@ import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.objects.BaseProperty;
 import com.xpn.xwiki.objects.PropertyInterface;
+import com.xpn.xwiki.plugin.AbstractXWikiPlugin;
 import com.xpn.xwiki.plugin.XWikiDefaultPlugin;
 import com.xpn.xwiki.plugin.XWikiPluginInterface;
 import com.xpn.xwiki.plugin.scheduler.internal.SchedulerJobClassDocumentInitializer;
@@ -88,8 +93,13 @@ import com.xpn.xwiki.web.XWikiURLFactory;
  * 
  * @version $Id$
  */
-public class SchedulerPlugin extends XWikiDefaultPlugin implements EventListener
+@Component(roles = XWikiPluginInterface.class)
+@Named(SchedulerPlugin.PLUGIN_NAME)
+@Singleton
+public class SchedulerPlugin extends AbstractXWikiPlugin implements EventListener
 {
+    static final String PLUGIN_NAME = "scheduler";
+
     /**
      * Log object to log messages in this class.
      */
@@ -135,13 +145,27 @@ public class SchedulerPlugin extends XWikiDefaultPlugin implements EventListener
     private SchedulersClassLoaderManager schedulersClassLoaderManager;
 
     /**
+     * Create the plugin, used by the component manager.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    public SchedulerPlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
+
+    /**
      * Default plugin constructor.
      * 
      * @see XWikiDefaultPlugin#XWikiDefaultPlugin(String,String,com.xpn.xwiki.XWikiContext)
+     * @deprecated the plugin is a component, get it from the component manager instead of creating it
      */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     public SchedulerPlugin(String name, String className, XWikiContext context)
     {
-        super(name, className, context);
+        super(PLUGIN_NAME, className, context);
     }
 
     @Override
@@ -773,12 +797,6 @@ public class SchedulerPlugin extends XWikiDefaultPlugin implements EventListener
     public Api getPluginApi(XWikiPluginInterface plugin, XWikiContext context)
     {
         return new SchedulerPluginApi((SchedulerPlugin) plugin, context);
-    }
-
-    @Override
-    public String getName()
-    {
-        return "scheduler";
     }
 
     /**

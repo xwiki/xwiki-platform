@@ -20,12 +20,17 @@
 
 package com.xpn.xwiki.plugin.rightsmanager;
 
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.xwiki.component.annotation.Component;
 import org.xwiki.observation.ObservationManager;
+import org.xwiki.stability.Unstable;
 
 import com.xpn.xwiki.XWikiContext;
-import com.xpn.xwiki.plugin.XWikiDefaultPlugin;
+import com.xpn.xwiki.plugin.AbstractXWikiPlugin;
 import com.xpn.xwiki.plugin.XWikiPluginInterface;
 import com.xpn.xwiki.web.Utils;
 
@@ -36,7 +41,10 @@ import com.xpn.xwiki.web.Utils;
  * @since 1.1.2
  * @since 1.2M2
  */
-public class RightsManagerPlugin extends XWikiDefaultPlugin
+@Component
+@Named(RightsManagerPlugin.PLUGIN_NAME)
+@Singleton
+public class RightsManagerPlugin extends AbstractXWikiPlugin
 {
     /**
      * Identifier of Wiki Manager plugin.
@@ -53,12 +61,26 @@ public class RightsManagerPlugin extends XWikiDefaultPlugin
     // ////////////////////////////////////////////////////////////////////////////
 
     /**
+     * Create the plugin, used by the component manager.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    public RightsManagerPlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
+
+    /**
      * Construct the entry point of the Rights Manager plugin.
      *
      * @param name the identifier of the plugin.
      * @param className the class name of the entry point of the plugin.
      * @param context the XWiki context.
+     * @deprecated the plugin is a component, get it from the component manager instead of creating it
      */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     public RightsManagerPlugin(String name, String className, XWikiContext context)
     {
         super(PLUGIN_NAME, className, context);

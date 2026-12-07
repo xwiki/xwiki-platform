@@ -243,12 +243,27 @@ class MacroIT extends AbstractCKEditorIT
         assertEquals("This is an info macro!", infoBox.getText());
     }
 
+    /**
+     * Also covers the manual tests
+     * <a href="https://test.xwiki.org/xwiki/bin/view/CKEditor/Apply%20Bold%20Styling">Apply Bold Styling</a> and
+     * <a href="https://test.xwiki.org/xwiki/bin/view/CKEditor/Apply%20Italic%20Styling">Apply Italic Styling</a>.
+     */
     @Test
     @Order(6)
     void inlineEditMacroInsertedFromOtherMacros(TestUtils setup, TestReference testReference)
     {
+        // Step 1 (Apply Bold / Italic Styling): edit a page in CKEditor mode.
         WYSIWYGEditPage editPage = edit(setup, testReference, true);
-        this.textArea.sendKeys("before", Keys.ENTER);
+
+        // Step 2: select some text.
+        this.textArea.sendKeys("before", Keys.chord(Keys.SHIFT, Keys.HOME));
+        assertEquals("before", this.textArea.getSelectedText());
+        // Step 3: click Bold (resp. Italic) twice. Each click waits for the button state to be toggled, and the
+        // source assertion below expects a plain "before", so the style must be removed by the second click.
+        this.editor.getToolBar().bold().bold();
+        assertEquals("before", this.textArea.getSelectedText());
+        this.editor.getToolBar().italic().italic();
+        this.textArea.sendKeys(Keys.END, Keys.ENTER);
 
         MacroDialogEditModal macroEditModal =
             this.editor.getToolBar().insertOtherMacro().filterByText("Info Message", 1).clickSelect();

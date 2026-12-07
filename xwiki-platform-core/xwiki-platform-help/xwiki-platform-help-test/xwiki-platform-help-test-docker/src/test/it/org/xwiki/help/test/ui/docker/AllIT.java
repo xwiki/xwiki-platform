@@ -34,4 +34,9 @@ class AllIT
     class NestedPanelIT extends TipsPanelIT
     {
     }
+
+    @Nested
+    class NestedMacrosListIT extends MacrosListIT
+    {
+    }
 }

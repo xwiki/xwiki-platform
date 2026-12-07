@@ -114,6 +114,7 @@ public class ScriptMacroParameters
      *            is executed. When set, the {@link #setWiki(boolean) wiki} parameter is ignored. Defaults to
      *            {@code null}, which parses the output as wiki syntax or plain text
      * @since 19.0.0RC1
+     * @since 18.10.1
      */
     @PropertyDescription("The syntax (of the HTML family, for example html/5.0) in which the script output is "
         + "written. When set, the output is inserted as raw content in that syntax, without cleaning, instead of "
@@ -127,6 +128,7 @@ public class ScriptMacroParameters
      * @return the syntax in which the script output is written to insert it as raw content, or {@code null} to parse
      *         it as wiki syntax or plain text
      * @since 19.0.0RC1
+     * @since 18.10.1
      */
     public Syntax getRawSyntax()
     {

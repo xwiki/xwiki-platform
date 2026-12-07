@@ -39,6 +39,7 @@ import org.xwiki.rendering.transformation.macro.RawBlockFilterParameters;
  *
  * @version $Id$
  * @since 19.0.0RC1
+ * @since 18.10.1
  */
 @Component(roles = ScriptMacroRawOutputFactory.class)
 @Singleton

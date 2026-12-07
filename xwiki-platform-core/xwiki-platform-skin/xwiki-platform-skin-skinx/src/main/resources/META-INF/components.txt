@@ -22,3 +22,4 @@ com.xpn.xwiki.plugin.skinx.JsResourceSkinExtensionPlugin
 com.xpn.xwiki.plugin.skinx.JsSkinExtensionPlugin
 com.xpn.xwiki.plugin.skinx.JsSkinFileExtensionPlugin
 com.xpn.xwiki.plugin.skinx.LinkExtensionPlugin
+org.xwiki.skinx.internal.SkinExtensionMinifier

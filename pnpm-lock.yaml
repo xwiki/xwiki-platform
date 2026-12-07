@@ -2601,6 +2601,9 @@ importers:
       '@xwiki/platform-uniast-markdown':
         specifier: workspace:*
         version: link:../../core/uniast/uniast-markdown
+      dompurify:
+        specifier: 'catalog:'
+        version: 3.5.0
       i18next:
         specifier: 'catalog:'
         version: 25.10.10(typescript@5.9.3)

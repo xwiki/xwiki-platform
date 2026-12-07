@@ -18,6 +18,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { ImageFilePanel } from "./ImageFilePanel";
+import { isSafeURL } from "../../misc/url";
 import { useBlockNoteEditor, useComponentsContext } from "@blocknote/react";
 import { assertUnreachable } from "@xwiki/platform-fn-utils";
 import { useCallback, useState } from "react";
@@ -63,6 +64,7 @@ export const CustomImageToolbar: React.FC<CustomImageToolbarProps> = ({
   const editor = useBlockNoteEditor();
 
   const [showImageEditor, setShowImageEditor] = useState(false);
+  const canOpen = isSafeURL(currentBlock.props.url);
 
   const updateImageProps = useCallback(
     (updateResult: ImageUpdateResult) => {
@@ -121,6 +123,7 @@ export const CustomImageToolbar: React.FC<CustomImageToolbarProps> = ({
         mainTooltip={t("blocknote.imageToolbar.buttons.open")}
         label={t("blocknote.imageToolbar.buttons.open")}
         icon={<RiExternalLinkLine />}
+        isDisabled={!canOpen}
         onClick={() => window.open(currentBlock.props.url)}
       />
     </>

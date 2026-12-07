@@ -59,6 +59,7 @@
     "@xwiki/platform-model-reference-api": "workspace:*",
     "@xwiki/platform-model-remote-url-api": "workspace:*",
     "@xwiki/platform-uniast-markdown": "workspace:*",
+    "dompurify": "catalog:",
     "i18next": "catalog:",
     "lodash-es": "catalog:",
     "react": "catalog:",

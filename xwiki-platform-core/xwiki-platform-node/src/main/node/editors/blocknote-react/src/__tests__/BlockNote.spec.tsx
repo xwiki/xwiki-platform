@@ -20,6 +20,7 @@
 import { BlockNoteForTest } from "./BlockNote.story";
 import { expect, test } from "@playwright/experimental-ct-react";
 import type { BlockOfType, BlockType } from "../blocknote";
+import type { Locator, Page } from "@playwright/test";
 
 test("BlockNote shows with empty content", async ({ mount }) => {
   const component = await mount(
@@ -101,6 +102,113 @@ test("Image insertion UI can be overriden", async ({ mount, page }) => {
 
   expect(overrideFnCalledWithUrl).toBe(SMALL_IMG_DATA_URL);
 });
+
+for (const [url, canOpen] of [
+  ["https://xwiki.org", true],
+  ["javascript:alert(1)", false],
+] as const) {
+  test(`The open action of the link toolbar is ${canOpen ? "enabled" : "disabled"} for ${url}`, async ({
+    mount,
+    page,
+  }) => {
+    const component = await mount(
+      <BlockNoteForTest
+        content={buildParagraphWithLink(url)}
+        macros={false}
+        label={"Editor"}
+      />,
+    );
+
+    await moveCaretIntoLink(component.locator(".bn-editor"), page);
+
+    const openButton = page.getByLabel("blocknote.linkToolbar.buttons.open");
+    if (canOpen) {
+      await expect(openButton).toBeEnabled();
+    } else {
+      await expect(openButton).toBeDisabled();
+    }
+  });
+}
+
+for (const [url, canOpen] of [
+  ["https://example.com/images/150", true],
+  ["javascript:alert(1)", false],
+] as const) {
+  test(`The open action of the image toolbar is ${canOpen ? "enabled" : "disabled"} for ${url}`, async ({
+    mount,
+    page,
+  }) => {
+    const component = await mount(
+      <BlockNoteForTest
+        content={[buildImage(url)]}
+        macros={false}
+        label={"Editor"}
+      />,
+    );
+
+    await component.locator(".bn-editor img.bn-visual-media").click();
+
+    const openButton = page.getByLabel("blocknote.imageToolbar.buttons.open");
+    if (canOpen) {
+      await expect(openButton).toBeEnabled();
+    } else {
+      await expect(openButton).toBeDisabled();
+    }
+  });
+}
+
+/**
+ * Moves the caret inside the link ("second" spans offsets 6 to 12) to show the link toolbar. The link itself isn't
+ * clicked because the browser would follow it.
+ */
+async function moveCaretIntoLink(editorEl: Locator, page: Page): Promise<void> {
+  await editorEl.locator("a", { hasText: "second" }).waitFor();
+  await editorEl
+    .locator("p.bn-inline-content")
+    .click({ position: { x: 5, y: 5 } });
+  await pressKeySettled(page, "Home");
+  for (let i = 0; i < 8; i++) {
+    await pressKeySettled(page, "ArrowRight");
+  }
+}
+
+/**
+ * Presses the given key and waits for the result to be painted, so that the editor's selection is updated before the
+ * next key press.
+ */
+async function pressKeySettled(page: Page, key: string): Promise<void> {
+  await page.keyboard.press(key);
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => setTimeout(resolve)),
+      ),
+  );
+}
+
+function buildParagraphWithLink(href: string): BlockType[] {
+  return [
+    {
+      id: Math.random().toString(),
+      type: "paragraph",
+      props: {
+        backgroundColor: "default",
+        textAlignment: "left",
+        textColor: "default",
+      },
+      content: [
+        { type: "text", text: "First ", styles: {} },
+        {
+          type: "link",
+          href,
+          content: [{ type: "text", text: "second", styles: {} }],
+        },
+        { type: "text", text: " third", styles: {} },
+      ],
+      children: [],
+    },
+  ];
+}
 
 function buildParagraphs(blocks: string[]): BlockType[] {
   return blocks.map((blockText) => ({

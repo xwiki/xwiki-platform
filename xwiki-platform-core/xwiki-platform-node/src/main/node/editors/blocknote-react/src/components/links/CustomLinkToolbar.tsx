@@ -18,6 +18,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { LinkEditor } from "./LinkEditor";
+import { isSafeURL } from "../../misc/url";
 import { LinkToolbarExtension } from "@blocknote/core/extensions";
 import { useComponentsContext, useExtension } from "@blocknote/react";
 import { useState } from "react";
@@ -45,6 +46,7 @@ export const CustomLinkToolbar: React.FC<CustomLinkToolbarProps> = ({
   const { editLink, deleteLink } = useExtension(LinkToolbarExtension);
 
   const [showLinkEditor, setShowLinkEditor] = useState(false);
+  const canOpen = isSafeURL(linkToolbarProps.url);
 
   return (
     <>
@@ -80,6 +82,7 @@ export const CustomLinkToolbar: React.FC<CustomLinkToolbarProps> = ({
         className="bn-button"
         label={t("blocknote.linkToolbar.buttons.open")}
         icon={<RiExternalLinkLine />}
+        isDisabled={!canOpen}
         onClick={() => window.open(linkToolbarProps.url)}
       />
 

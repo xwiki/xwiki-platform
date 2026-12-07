@@ -19,12 +19,14 @@
  */
 package org.xwiki.flamingo.test.docker;
 
+import java.io.InputStream;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -32,6 +34,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
+import org.xwiki.flamingo.skin.test.po.AttachmentsPane;
+import org.xwiki.flamingo.skin.test.po.AttachmentsViewPage;
 import org.xwiki.flamingo.skin.test.po.JobQuestionPane;
 import org.xwiki.flamingo.skin.test.po.RestoreStatusPage;
 import org.xwiki.flamingo.skin.test.po.UndeletePage;
@@ -87,6 +91,18 @@ class DeletePageIT
     private static final String PAGE_TITLE = "Page title that will be deleted";
 
     private static final String ACTION_SUCCESSFUL = "Done.";
+
+    private static final String ADMIN_USERNAME = TestUtils.ADMIN_CREDENTIALS.getUserName();
+
+    private static final String LARGE_ATTACHMENT_NAME = "large.txt";
+
+    private static final String LARGE_ATTACHMENT_DISPLAYED_SIZE = "50.0 MB";
+
+    private static final String UPLOAD_MAXSIZE = "upload_maxsize";
+
+    // Large enough to make the deletion handle a big attachment, while keeping the test fast and the container heap
+    // (1 GB) safe.
+    private static final long LARGE_ATTACHMENT_SIZE = 50L * 1024 * 1024;
 
     @BeforeEach
     void setUp(TestUtils setup, TestReference testReference)
@@ -858,5 +874,117 @@ class DeletePageIT
         assertEquals("New target", parentPage.getDocumentTitle());
         ViewPage childPage = testUtils.gotoPage(childReference);
         assertEquals("Child", childPage.getDocumentTitle());
+    }
+
+    /**
+     * Verify that an admin can delete a WebHome page and a terminal page that both hold a large attachment.
+     * <ol>
+     * <li>Create a WebHome page and a terminal page below it.</li>
+     * <li>Attach a 50 MB file to each of these pages over REST, after raising the maximum upload size of the
+     * wiki.</li>
+     * <li>Log in as an admin.</li>
+     * <li>Go to the terminal page and check the attachment size displayed in its Attachments tab.</li>
+     * <li>Delete the terminal page from the More Actions menu and confirm the deletion.</li>
+     * <li>Check the "Done." message, the recycle bin entry, with the admin as deleter, and that the page is gone.</li>
+     * <li>Do the same for the WebHome page.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/Web%20Tests/Delete%20page%20with%20large%20atachment">
+     *      Manual test: Delete page with large attachment</a>
+     */
+    @Test
+    @Order(16)
+    void deletePagesWithLargeAttachment(TestUtils setup, TestReference testReference) throws Exception
+    {
+        // The WebHome page is the one created in setUp(), the terminal page is created below it.
+        DocumentReference terminalPageReference =
+            new DocumentReference("TerminalPage", testReference.getLastSpaceReference());
+        setup.createPage(terminalPageReference, PAGE_CONTENT, PAGE_TITLE);
+
+        // The attachments are uploaded through REST instead of the Attachments tab, generated on the fly and
+        // streamed, so that they are not held in memory. The Attachments tab is used below to check them.
+        // They are bigger than the default maximum upload size, which an admin raises to upload large files.
+        String previousUploadMaxSize =
+            setup.setWikiPreference(UPLOAD_MAXSIZE, String.valueOf(2 * LARGE_ATTACHMENT_SIZE));
+        try {
+            setup.attachFile(testReference, LARGE_ATTACHMENT_NAME, new LargeInputStream(LARGE_ATTACHMENT_SIZE), true);
+            setup.attachFile(terminalPageReference, LARGE_ATTACHMENT_NAME,
+                new LargeInputStream(LARGE_ATTACHMENT_SIZE), true);
+        } finally {
+            setup.setWikiPreference(UPLOAD_MAXSIZE, Objects.toString(previousUploadMaxSize, ""));
+        }
+
+        // The manual test is run as an admin.
+        setup.createAdminUser();
+
+        setup.gotoPage(terminalPageReference);
+        AttachmentsViewPage terminalPage = new AttachmentsViewPage();
+        assertLargeAttachment(terminalPage);
+        DeletePageConfirmationPage confirmationPage = terminalPage.deletePage();
+        DeletingPage deletingPage = confirmationPage.confirmDeletePage();
+        deletingPage.waitUntilFinished();
+        assertEquals(ACTION_SUCCESSFUL, deletingPage.getInfoMessage());
+        DeletePageOutcomePage deleteOutcome = deletingPage.getDeletePageOutcomePage();
+        assertEquals(DOCUMENT_NOT_FOUND, deleteOutcome.getMessage());
+        List<DeletedPageEntry> deletedTerminalPagesEntries = deleteOutcome.getDeletedTerminalPagesEntries();
+        assertEquals(1, deletedTerminalPagesEntries.size());
+        assertEquals(ADMIN_USERNAME, deletedTerminalPagesEntries.get(0).getDeleter());
+        assertFalse(setup.rest().exists(terminalPageReference));
+
+        setup.gotoPage(testReference);
+        AttachmentsViewPage webHomePage = new AttachmentsViewPage();
+        assertLargeAttachment(webHomePage);
+        confirmationPage = webHomePage.deletePage();
+        deletingPage = confirmationPage.confirmDeletePage();
+        deletingPage.waitUntilFinished();
+        assertEquals(ACTION_SUCCESSFUL, deletingPage.getInfoMessage());
+        deleteOutcome = deletingPage.getDeletePageOutcomePage();
+        assertEquals(DOCUMENT_NOT_FOUND, deleteOutcome.getMessage());
+        List<DeletedPageEntry> deletedPagesEntries = deleteOutcome.getDeletedPagesEntries();
+        assertEquals(1, deletedPagesEntries.size());
+        assertEquals(ADMIN_USERNAME, deletedPagesEntries.get(0).getDeleter());
+        assertFalse(setup.rest().exists(testReference));
+    }
+
+    private void assertLargeAttachment(AttachmentsViewPage page)
+    {
+        AttachmentsPane attachmentsPane = page.openAttachmentsDocExtraPane();
+        assertEquals(LARGE_ATTACHMENT_DISPLAYED_SIZE, attachmentsPane.getSizeOfAttachment(LARGE_ATTACHMENT_NAME));
+    }
+
+    /**
+     * Generates the given number of bytes on the fly, so that a large attachment can be uploaded without holding it in
+     * memory.
+     */
+    private static final class LargeInputStream extends InputStream
+    {
+        private long remaining;
+
+        LargeInputStream(long size)
+        {
+            this.remaining = size;
+        }
+
+        @Override
+        public int read()
+        {
+            if (this.remaining <= 0) {
+                return -1;
+            }
+            this.remaining--;
+            return 'x';
+        }
+
+        @Override
+        public int read(byte[] buffer, int offset, int length)
+        {
+            if (this.remaining <= 0) {
+                return -1;
+            }
+            int count = (int) Math.min(length, this.remaining);
+            Arrays.fill(buffer, offset, offset + count, (byte) 'x');
+            this.remaining -= count;
+            return count;
+        }
     }
 }

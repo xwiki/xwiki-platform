@@ -220,7 +220,8 @@ public final class XWikiRepositoryModel
     public static final String PROP_EXTENSION_RECOMMENDED = "recommended";
 
     /**
-     * @since 18.10.0
+     * @since 19.0.0RC1
+     * @since 18.10.1
      */
     public static final String PROP_EXTENSION_DEPRECATED = "deprecated";
 

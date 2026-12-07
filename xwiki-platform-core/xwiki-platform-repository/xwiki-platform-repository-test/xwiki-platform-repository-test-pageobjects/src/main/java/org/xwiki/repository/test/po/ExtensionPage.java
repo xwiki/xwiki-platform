@@ -56,8 +56,19 @@ public class ExtensionPage extends ViewPage
     }
 
     /**
+     * @return {@code true} if the page warns that the extension is not installable with the Extension Manager
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public boolean isNotInstallableWarningDisplayed()
+    {
+        return !getDriver().findElementsWithoutWaiting(By.cssSelector(".extensionNotInstallable")).isEmpty();
+    }
+
+    /**
      * @return {@code true} if the page warns that the extension is deprecated
-     * @since 18.10.0
+     * @since 19.0.0RC1
+     * @since 18.10.1
      */
     public boolean isDeprecated()
     {

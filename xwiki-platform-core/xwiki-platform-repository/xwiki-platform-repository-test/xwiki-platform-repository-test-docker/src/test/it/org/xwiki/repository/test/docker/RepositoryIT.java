@@ -524,6 +524,7 @@ class RepositoryIT
 
         assertTrue(extensionPage.isDeprecated());
         assertFalse(extensionPage.isValidExtension());
+        assertTrue(extensionPage.isNotInstallableWarningDisplayed());
         Extensions extensions = this.setup.rest().getResource(Resources.EXTENSIONS, Map.of());
         assertEquals(0, extensions.getTotalHits());
         repositoryTestUtils.waitUntilReady();
@@ -534,6 +535,7 @@ class RepositoryIT
 
         assertFalse(extensionPage.isDeprecated());
         assertTrue(extensionPage.isValidExtension());
+        assertFalse(extensionPage.isNotInstallableWarningDisplayed());
         repositoryTestUtils.waitUntilReady();
         assertNotNull(searchExtension(extensionId));
     }

@@ -171,6 +171,9 @@
       #if ($doc.getValue('validExtension') == 1)
 
         {{success}}**{{translation key="repository.extension.sheet.installable"/}}**{{/success}}
+      #else
+
+        {{warning cssClass="extensionNotInstallable"}}**{{translation key="repository.extension.sheet.notInstallable"/}}**{{/warning}}
       #end
       ##------------------------
       (%class="btn-group pull-right"%)(((

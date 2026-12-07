@@ -134,7 +134,8 @@ public class ExtensionInlinePage extends InlinePage
 
     /**
      * @param deprecated {@code true} to mark the extension as deprecated
-     * @since 18.10.0
+     * @since 19.0.0RC1
+     * @since 18.10.1
      */
     public void setDeprecated(boolean deprecated)
     {

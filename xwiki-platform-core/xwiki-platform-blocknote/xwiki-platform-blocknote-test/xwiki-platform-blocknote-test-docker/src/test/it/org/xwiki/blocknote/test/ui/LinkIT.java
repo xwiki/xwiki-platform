@@ -32,6 +32,7 @@ import org.xwiki.blocknote.test.po.BlockNoteRichTextArea;
 import org.xwiki.blocknote.test.po.SlashMenu;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.repository.test.SolrTestUtils;
+import org.xwiki.rest.model.jaxb.Page;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.editor.WikiEditPage;
@@ -103,7 +104,7 @@ class LinkIT extends AbstractBlockNoteIT
 
     @Test
     @Order(3)
-    void cancelLinkCreation(TestUtils setup, TestReference testReference)
+    void cancelLinkCreation(TestUtils setup, TestReference testReference) throws Exception
     {
         // Start fresh.
         setup.deletePage(testReference);
@@ -135,8 +136,20 @@ class LinkIT extends AbstractBlockNoteIT
         // untouched (i.e. it is not even round-tripped through the editor, hence the lack of style annotation that a
         // real edit would introduce).
         page.save();
+        assertEquals("first second third", ((Page) setup.rest().get(testReference)).getContent());
+
+        // Leave the edit mode and edit in-place again, without reloading the page: the link modal works in the new
+        // editing session too, although the BlockNote editor is loaded a second time on the same page.
+        page.done();
+        page.editInplace();
+        editor = page.getContentEditor();
+        textArea = editor.getRichTextArea();
+        textArea.click().select(6, 6);
+        editor.getToolBar().createLink().setTargetAndSubmit("https://xwiki.org");
+
+        page.save();
         WikiEditPage wikiEditor = page.editWiki();
-        assertEquals("first second third", wikiEditor.getContent());
+        assertEquals("first [[second>>https://xwiki.org]] third", wikiEditor.getContent());
     }
 
     @Test

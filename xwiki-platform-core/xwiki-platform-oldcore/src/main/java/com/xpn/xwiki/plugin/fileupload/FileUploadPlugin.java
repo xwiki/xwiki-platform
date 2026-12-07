@@ -27,6 +27,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
 import org.apache.commons.fileupload.FileItem;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
@@ -34,7 +37,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xwiki.attachment.validation.AttachmentValidationException;
 import org.xwiki.attachment.validation.AttachmentValidator;
+import org.xwiki.component.annotation.Component;
 import org.xwiki.environment.Environment;
+import org.xwiki.stability.Unstable;
 import org.xwiki.text.StringUtils;
 
 import com.xpn.xwiki.XWiki;
@@ -42,6 +47,7 @@ import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.api.Api;
 import com.xpn.xwiki.internal.fileupload.FileUploadUtils;
+import com.xpn.xwiki.plugin.AbstractXWikiPlugin;
 import com.xpn.xwiki.plugin.XWikiDefaultPlugin;
 import com.xpn.xwiki.plugin.XWikiPluginInterface;
 import com.xpn.xwiki.web.Utils;
@@ -52,7 +58,10 @@ import com.xpn.xwiki.web.Utils;
  *
  * @version $Id$
  */
-public class FileUploadPlugin extends XWikiDefaultPlugin
+@Component
+@Named(FileUploadPlugin.PLUGIN_NAME)
+@Singleton
+public class FileUploadPlugin extends AbstractXWikiPlugin
 {
     /**
      * The name of the plugin; the key that can be used to retrieve this plugin from the context.
@@ -104,20 +113,28 @@ public class FileUploadPlugin extends XWikiDefaultPlugin
     private AttachmentValidator attachmentValidator;
 
     /**
+     * Create the plugin, used by the component manager.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    public FileUploadPlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
+
+    /**
      * @param name the plugin name
      * @param className the plugin classname (used in logs for example)
      * @param context the XWiki Context
      * @see XWikiDefaultPlugin#XWikiDefaultPlugin(String,String,com.xpn.xwiki.XWikiContext)
+     * @deprecated the plugin is a component, get it from the component manager instead of creating it
      */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     public FileUploadPlugin(String name, String className, XWikiContext context)
     {
-        super(name, className, context);
-    }
-
-    @Override
-    public String getName()
-    {
-        return PLUGIN_NAME;
+        super(PLUGIN_NAME, className, context);
     }
 
     @Override

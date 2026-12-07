@@ -31,6 +31,8 @@ import javax.inject.Provider;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.xwiki.component.annotation.ComponentAnnotationLoader;
+import org.xwiki.component.descriptor.ComponentDescriptor;
 import org.xwiki.environment.Environment;
 import org.xwiki.model.reference.AttachmentReference;
 import org.xwiki.model.reference.DocumentReference;
@@ -296,5 +298,14 @@ class ZipExplorerTest
         zos.write(content.getBytes());
         zos.closeEntry();
         return baos.toByteArray();
+    }
+
+    @Test
+    void pluginNameIsComponentHint()
+    {
+        // A plugin created from its class (e.g. listed in xwiki.cfg) has the same name as the plugin component
+        ComponentDescriptor<?> descriptor =
+            new ComponentAnnotationLoader().getComponentsDescriptors(ZipExplorerPlugin.class).get(0);
+        assertEquals(descriptor.getRoleHint(), this.plugin.getName());
     }
 }

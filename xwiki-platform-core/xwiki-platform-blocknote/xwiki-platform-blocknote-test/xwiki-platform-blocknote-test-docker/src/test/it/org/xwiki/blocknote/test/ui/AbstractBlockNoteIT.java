@@ -37,9 +37,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 @UITest(
     properties = {
-        // The Image Wizard needs this to be able to upload images.
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.fileupload.FileUploadPlugin",
-
         // The page, attachment and image suggestions execute a Solr query from XWiki.SuggestSolrService /
         // XWiki.SuggestSolrMacros, which requires programming right. These pages are authored by a user that has
         // programming right in a normal wiki, but the test wiki blocks programming right by default, so we need to

@@ -22,13 +22,19 @@ package org.xwiki.search.solr.ui;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.solr.client.solrj.response.QueryResponse;
+import org.apache.solr.common.SolrDocument;
 import org.apache.solr.common.SolrDocumentList;
+import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jsoup.parser.Parser;
+import org.jsoup.select.Elements;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.xwiki.model.reference.DocumentReference;
@@ -45,6 +51,8 @@ import org.xwiki.rendering.internal.configuration.DefaultRenderingConfigurationC
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.script.service.ScriptService;
 import org.xwiki.search.solr.internal.DefaultSolrUtils;
+import org.xwiki.search.solr.script.SolrIndexScriptService;
+import org.xwiki.security.script.SecurityScriptService;
 import org.xwiki.template.internal.macro.TemplateMacro;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
@@ -65,6 +73,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -97,6 +106,9 @@ class SolrSearchPageTest extends PageTest
 
     private static final DocumentReference SOLR_SEARCH_MACROS_REFERENCE =
         new DocumentReference(WIKI_NAME, MAIN_SPACE, "SolrSearchMacros");
+
+    // 2025-12-01T10:00:00Z
+    private static final Date DATE = new Date(1764583200000L);
 
     @BeforeEach
     void setUp() throws Exception
@@ -204,12 +216,126 @@ class SolrSearchPageTest extends PageTest
         assertEquals("score desc", parameters.get("sort"));
     }
 
+    /**
+     * Automates the feed part of the
+     * <a href="https://test.xwiki.org/xwiki/bin/view/Search%20Tests/RSS%20for%20Search%20feature">RSS for Search
+     * feature</a> manual test: the feed lists every search result with its date, version and last author.
+     */
+    @Test
+    void rssFeedListsSearchResults() throws Exception
+    {
+        // Step 2: type a string that returns some results.
+        DocumentReference firstPage = createPage("First", "First wiki page", "Alice", "2.1");
+        DocumentReference secondPage = createPage("Second", "Second wiki page", "Bob", "1.1");
+        List<Query> executedQueries = mockQueryExecution(firstPage, secondPage);
+        this.request.put("text", "wiki");
+
+        // Step 4: follow the RSS feed link, i.e. the search page with the parameters the link adds (see
+        // searchResultsDisplayRSSFeedLink): the most recent results first, output as an RSS feed.
+        this.request.put("sort", "date");
+        this.request.put("sortOrder", "desc");
+        this.request.put("outputSyntax", "plain");
+        String rssFeed = getRSSFeed();
+
+        // Expected: the feed lists all the search results with their date, version and last author.
+        assertEquals(1, executedQueries.size());
+        assertEquals("date desc", executedQueries.get(0).getNamedParameters().get("sort"));
+        assertEquals("application/rss+xml", this.response.getContentType());
+        Document feed = Jsoup.parse(rssFeed, Parser.xmlParser());
+        Elements items = feed.select("rss > channel > item");
+        assertEquals(2, items.size(), rssFeed);
+        assertFeedItem(items.get(0), "First wiki page", "/xwiki/bin/view/Sandbox/First", "2.1", "Alice");
+        assertFeedItem(items.get(1), "Second wiki page", "/xwiki/bin/view/Sandbox/Second", "1.1", "Bob");
+    }
+
+    /**
+     * Automates the link part of the
+     * <a href="https://test.xwiki.org/xwiki/bin/view/Search%20Tests/RSS%20for%20Search%20feature">RSS for Search
+     * feature</a> manual test: the search results page links to the RSS feed of the current search.
+     */
+    @Test
+    void searchResultsDisplayRSSFeedLink() throws Exception
+    {
+        mockQueryExecution(createPage("First", "First wiki page", "Alice", "1.1"));
+        // The results pagination validates its limit against the configured query items limit.
+        this.componentManager.registerComponent(ScriptService.class, SecurityScriptService.ROLEHINT,
+            mock(SecurityScriptService.class));
+
+        // Step 3: the search page for the typed text.
+        this.request.put("r", "1");
+        this.request.put("text", "wiki");
+        this.request.put("f_type", "DOCUMENT");
+        this.request.put("firstIndex", "10");
+        Document searchPage = renderHTMLPage(SOLR_SEARCH_REFERENCE);
+        Elements resultTitles = searchPage.select(".search-result-title a");
+        assertEquals(1, resultTitles.size(), searchPage.outerHtml());
+        assertTrue(resultTitles.get(0).text().endsWith("First wiki page"), resultTitles.get(0).text());
+
+        // Step 4: the "RSS feed for search on [wiki]" link at the bottom of the results.
+        Element rssLink = searchPage.selectFirst(".search-results-left > a:last-child");
+        assertNotNull(rssLink, searchPage.outerHtml());
+        // The icon script service is not available in page tests, hence the check on the end of the text only.
+        assertTrue(rssLink.text().endsWith("search.rss [[wiki]]"), rssLink.text());
+        String[] href = rssLink.attr("href").split("\\?", 2);
+        assertEquals("/xwiki/bin/get/Main/SolrSearch", href[0]);
+        // The feed keeps the search text and filters, and lists the most recent results, starting from the first one.
+        assertEquals(Set.of("r=1", "text=wiki", "f_type=DOCUMENT", "sort=date", "sortOrder=desc", "outputSyntax=plain",
+            "media=rss"), Set.of(href[1].split("&")));
+    }
+
+    private void assertFeedItem(Element item, String title, String link, String version, String author)
+    {
+        assertEquals(title, item.selectFirst("title").text());
+        String itemLink = item.selectFirst("link").text();
+        assertTrue(itemLink.contains(link), itemLink);
+        assertEquals("Mon, 01 Dec 2025 10:00:00 GMT", item.selectFirst("pubDate").text());
+        String description = item.selectFirst("description").text();
+        assertEquals("Version " + version + " edited by " + author + " on " + DATE, description);
+    }
+
+    private DocumentReference createPage(String name, String title, String author, String version)
+        throws Exception
+    {
+        DocumentReference reference = new DocumentReference(WIKI_NAME, "Sandbox", name);
+        XWikiDocument document = this.xwiki.getDocument(reference, this.context);
+        document.setTitle(title);
+        document.setAuthorReference(new DocumentReference(WIKI_NAME, "XWiki", author));
+        this.xwiki.saveDocument(document, this.context);
+        document = this.xwiki.getDocument(reference, this.context);
+        document.setVersion(version);
+        document.setDate(DATE);
+        return reference;
+    }
+
+    private List<Query> mockQueryExecution(DocumentReference... results) throws Exception
+    {
+        SolrIndexScriptService solrScriptService = mock();
+        this.componentManager.registerComponent(ScriptService.class, "solr", solrScriptService);
+        SolrDocumentList solrResults = new SolrDocumentList();
+        for (DocumentReference result : results) {
+            SolrDocument solrResult = new SolrDocument();
+            solrResult.setField("id", result.toString());
+            solrResult.setField("type", "DOCUMENT");
+            solrResult.setField("title_", this.xwiki.getDocument(result, this.context).getTitle());
+            solrResults.add(solrResult);
+            when(solrScriptService.resolveDocument(same(solrResult))).thenReturn(result);
+            when(solrScriptService.resolve(same(solrResult))).thenReturn(result);
+        }
+        solrResults.setNumFound(results.length);
+        return mockQueryExecution(solrResults);
+    }
+
     private List<Query> mockQueryExecution() throws Exception
+    {
+        return mockQueryExecution(new SolrDocumentList());
+    }
+
+    private List<Query> mockQueryExecution(SolrDocumentList results) throws Exception
     {
         List<Query> executedQueries = new ArrayList<>();
         QueryExecutor queryExecutor = mock();
         QueryResponse queryResponse = mock();
-        when(queryResponse.getResults()).thenReturn(new SolrDocumentList());
+        when(queryResponse.getResults()).thenReturn(results);
         when(queryExecutor.execute(any())).then(invocation -> {
             executedQueries.add(invocation.getArgument(0));
             return List.of(queryResponse);
@@ -239,10 +365,24 @@ class SolrSearchPageTest extends PageTest
         StringWriter out = new StringWriter();
         PrintWriter writer = new PrintWriter(out);
         this.response = new XWikiServletResponseStub() {
+            private String contentType;
+
             @Override
             public PrintWriter getWriter()
             {
                 return writer;
+            }
+
+            @Override
+            public void setContentType(String type)
+            {
+                this.contentType = type;
+            }
+
+            @Override
+            public String getContentType()
+            {
+                return this.contentType;
             }
         };
         this.context.setResponse(this.response);

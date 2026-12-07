@@ -21,6 +21,7 @@ package org.xwiki.yjs.websocket.internal;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.List;
 
 import jakarta.websocket.CloseReason;
 import jakarta.websocket.RemoteEndpoint.Basic;
@@ -47,6 +48,7 @@ import org.xwiki.yjs.websocket.internal.event.RoomMessageEvent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -57,6 +59,7 @@ import static org.mockito.Mockito.when;
 import static org.xwiki.yjs.websocket.internal.MessageTestUtils.createAwarenessMessage;
 import static org.xwiki.yjs.websocket.internal.MessageTestUtils.createIdMessage;
 import static org.xwiki.yjs.websocket.internal.MessageTestUtils.createSyncStep1Message;
+import static org.xwiki.yjs.websocket.internal.MessageTestUtils.createSyncStep2Message;
 import static org.xwiki.yjs.websocket.internal.MessageTestUtils.createSyncUpdateMessage;
 
 /**
@@ -315,5 +318,55 @@ class DefaultRoomManagerTest
         this.roomManager.join(bobSession, documentReference);
         this.roomManager.leave(bobSession);
         verify(this.pingPongManager, times(3)).stopPinging(bobSession);
+    }
+
+    @Test
+    void ignoreMessagesThatClientsDoNotSend() throws Exception
+    {
+        UserReference aliceReference = mock(UserReference.class, "alice-reference");
+        Session aliceSession = mock(Session.class, "alice-session");
+        Basic aliceBasicRemote = mock(Basic.class, "alice-basic-remote");
+        when(aliceSession.getBasicRemote()).thenReturn(aliceBasicRemote);
+        when(this.currentUserReferenceResolver.resolve(CurrentUserReference.INSTANCE)).thenReturn(aliceReference);
+        this.roomManager.join(aliceSession, documentReference);
+        verify(aliceSession).addMessageHandler(this.messageHandlerCaptor.capture());
+        AbstractPartialBinaryMessageHandler aliceMessageHandler = this.messageHandlerCaptor.getValue();
+        aliceMessageHandler.onMessage(createIdMessage(13));
+
+        UserReference bobReference = mock(UserReference.class, "bob-reference");
+        Session bobSession = mock(Session.class, "bob-session");
+        Basic bobBasicRemote = mock(Basic.class, "bob-basic-remote");
+        when(bobSession.getBasicRemote()).thenReturn(bobBasicRemote);
+        when(this.currentUserReferenceResolver.resolve(CurrentUserReference.INSTANCE)).thenReturn(bobReference);
+        this.roomManager.join(bobSession, documentReference);
+        verify(bobSession).addMessageHandler(this.messageHandlerCaptor.capture());
+        this.messageHandlerCaptor.getValue().onMessage(createIdMessage(27));
+
+        Client carol = new Client(mock(UserReference.class, "carol-reference"), 42L);
+        Room room = this.roomManager.get(documentReference);
+        room.onMessage(carol, createIdMessage(carol.getId()));
+
+        // Only the server replies to a synchronization request, so a SYNC_STEP_2 is ignored whether the client is
+        // connected to the current cluster node or to a different one.
+        byte[] aliceSyncStep2 = createSyncStep2Message("alice");
+        aliceMessageHandler.onMessage(aliceSyncStep2);
+        byte[] carolSyncStep2 = createSyncStep2Message("carol");
+        room.onMessage(carol, carolSyncStep2);
+
+        // Only the server announces that a client left the room.
+        byte[] aliceLeave = Message.leave(27L);
+        aliceMessageHandler.onMessage(aliceLeave);
+
+        byte[] aliceUnknown = new byte[] { 5, 1 };
+        aliceMessageHandler.onMessage(aliceUnknown);
+
+        for (byte[] message : List.of(aliceSyncStep2, carolSyncStep2, aliceLeave, aliceUnknown)) {
+            // Not relayed to the other clients, neither directly nor through the other cluster nodes.
+            verify(aliceBasicRemote, never()).sendBinary(ByteBuffer.wrap(message));
+            verify(bobBasicRemote, never()).sendBinary(ByteBuffer.wrap(message));
+            verify(this.observationManager, never()).notify(any(RoomMessageEvent.class), eq(message));
+        }
+        // Alice wasn't disconnected by her LEAVE message.
+        verify(this.pingPongManager, never()).stopPinging(aliceSession);
     }
 }

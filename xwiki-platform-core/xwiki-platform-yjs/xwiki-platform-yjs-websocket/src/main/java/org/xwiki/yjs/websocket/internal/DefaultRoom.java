@@ -93,9 +93,37 @@ public class DefaultRoom extends AbstractRoom
                 @Override
                 public void onMessage(byte[] message)
                 {
-                    DefaultRoom.this.context.run(session, () -> DefaultRoom.this.onMessage(client, message));
+                    DefaultRoom.this.context.run(session, () -> DefaultRoom.this.onClientMessage(client, message));
                 }
             });
+        }
+    }
+
+    /**
+     * Handles a message received from a client connected to the current cluster node, through its WebSocket session.
+     * Messages from clients connected to other cluster nodes reach {@link #onMessage(Client, byte[])} directly.
+     *
+     * @param client the client that sent the message
+     * @param message the received message
+     */
+    private void onClientMessage(Client client, byte[] message)
+    {
+        if (isLeaveMessage(message)) {
+            // Only the server sends LEAVE messages, to announce that a client disconnected. The room receives them
+            // only from the other cluster nodes, for the clients connected to those nodes, never from a client.
+            LOGGER.debug("Ignoring LEAVE message from client [{}] in room [{}].", client, this.documentReference);
+        } else {
+            onMessage(client, message);
+        }
+    }
+
+    private boolean isLeaveMessage(byte[] message)
+    {
+        try {
+            return MessageType.from(message) == MessageType.LEAVE;
+        } catch (IOException e) {
+            // Let the generic message handling report the malformed message.
+            return false;
         }
     }
 

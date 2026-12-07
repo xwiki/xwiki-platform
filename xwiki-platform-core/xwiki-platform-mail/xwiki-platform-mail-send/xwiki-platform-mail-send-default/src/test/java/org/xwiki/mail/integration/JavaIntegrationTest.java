@@ -253,7 +253,7 @@ class JavaIntegrationTest extends AbstractMailIntegrationTest
         // ScriptingIntegrationTest test class.
 
         // Verify that the mails have been received (wait maximum 30 seconds).
-        this.greenMail.waitForIncomingEmail(30000L, 3);
+        this.greenMail.waitForIncomingEmail(30000L, 9);
         jakarta.mail.internet.MimeMessage[] messages = this.greenMail.getReceivedMessages();
 
         // Note: we're receiving 9 messages since we sent 3 with 3 recipients (2 BCC and 1 to)!

@@ -13,6 +13,13 @@ export class ComponentInit {
     constructor(container: Container);
 }
 
+// @beta
+export type RemoteURLOptions = {
+    action?: string;
+    queryString?: string | URLSearchParams;
+    fragment?: string;
+};
+
 // @beta (undocumented)
 export interface RemoteURLParser {
     // (undocumented)
@@ -28,7 +35,7 @@ export interface RemoteURLParserProvider {
 // @beta (undocumented)
 export interface RemoteURLSerializer {
     // (undocumented)
-    serialize(reference?: EntityReference): string | undefined;
+    serialize(reference?: EntityReference, options?: RemoteURLOptions): string | undefined;
 }
 
 // @beta (undocumented)

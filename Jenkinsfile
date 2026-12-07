@@ -293,7 +293,7 @@ private void buildFunctionalTest(map)
 private Map functionalTestSpec(map)
 {
   return map + [
-    profiles: 'legacy,integration-tests,jetty,hsqldb,firefox',
+    profiles: 'legacy,integration-tests,jetty,hsqldb',
     pom     : "${getFlavorTestPrefix()}/${map.pom}"
   ]
 }

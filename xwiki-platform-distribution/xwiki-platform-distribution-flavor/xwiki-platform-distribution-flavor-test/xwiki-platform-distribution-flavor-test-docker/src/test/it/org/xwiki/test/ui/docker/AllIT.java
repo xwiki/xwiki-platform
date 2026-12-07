@@ -55,4 +55,9 @@ public class AllIT
     class NestedBlacklistedMenuIT extends BlacklistedMenuIT
     {
     }
+
+    @Nested
+    class NestedMacroTranslationsIT extends MacroTranslationsIT
+    {
+    }
 }

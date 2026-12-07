@@ -34,6 +34,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentMatchers;
 import org.xwiki.cache.Cache;
 import org.xwiki.cache.CacheManager;
+import org.xwiki.component.annotation.ComponentAnnotationLoader;
+import org.xwiki.component.descriptor.ComponentDescriptor;
 
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
@@ -44,6 +46,7 @@ import com.xpn.xwiki.test.junit5.mockito.InjectMockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.OldcoreTest;
 import com.xpn.xwiki.web.XWikiServletRequest;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
@@ -254,5 +257,14 @@ class ImagePluginTest
         } else {
             verify(this.imageProcessor).scaleImage(image, expectedWidth, expectedHeight);
         }
+    }
+
+    @Test
+    void pluginNameIsComponentHint()
+    {
+        // A plugin created from its class (e.g. listed in xwiki.cfg) has the same name as the plugin component
+        ComponentDescriptor<?> descriptor =
+            new ComponentAnnotationLoader().getComponentsDescriptors(ImagePlugin.class).get(0);
+        assertEquals(descriptor.getRoleHint(), this.plugin.getName());
     }
 }

@@ -32,9 +32,14 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
 import org.apache.commons.io.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.xwiki.component.annotation.Component;
+import org.xwiki.stability.Unstable;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
@@ -43,6 +48,7 @@ import com.xpn.xwiki.api.Attachment;
 import com.xpn.xwiki.api.Document;
 import com.xpn.xwiki.doc.XWikiAttachment;
 import com.xpn.xwiki.objects.classes.ListItem;
+import com.xpn.xwiki.plugin.AbstractXWikiPlugin;
 import com.xpn.xwiki.plugin.XWikiDefaultPlugin;
 import com.xpn.xwiki.plugin.XWikiPluginInterface;
 
@@ -51,8 +57,13 @@ import com.xpn.xwiki.plugin.XWikiPluginInterface;
  * 
  * @version $Id$
  */
-public class ZipExplorerPlugin extends XWikiDefaultPlugin
+@Component
+@Named(ZipExplorerPlugin.PLUGIN_NAME)
+@Singleton
+public class ZipExplorerPlugin extends AbstractXWikiPlugin
 {
+    static final String PLUGIN_NAME = "zipexplorer";
+
     /**
      * Log object to log messages in this class.
      */
@@ -66,22 +77,30 @@ public class ZipExplorerPlugin extends XWikiDefaultPlugin
     private static final String URL_SEPARATOR = "/";
 
     /**
+     * Create the plugin, used by the component manager.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    public ZipExplorerPlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
+
+    /**
      * @param name the plugin name
      * @param className the plugin classname (used in logs for example)
      * @param context the XWiki Context
      *
      * @see XWikiDefaultPlugin#XWikiDefaultPlugin(String,String,com.xpn.xwiki.XWikiContext)
+     * @deprecated the plugin is a component, get it from the component manager instead of creating it
      */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     public ZipExplorerPlugin(String name, String className, XWikiContext context)
     {
-        super(name, className, context);
+        super(PLUGIN_NAME, className, context);
         init(context);
-    }
-
-    @Override
-    public String getName()
-    {
-        return "zipexplorer";
     }
 
     @Override

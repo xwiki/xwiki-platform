@@ -106,13 +106,38 @@ public class JettyStandaloneExecutor
     }
 
     /**
-     * Create a Jetty Standalone packaging on the file system and start Jetty.
+     * Create a Jetty Standalone packaging on the file system and start Jetty. When the XWiki instance has been prepared
+     * outside of the test framework (see {@link TestConfiguration#getInstanceDirectory()}), start it as is instead.
      *
      * @return the executor used to start Jetty
      * @throws Exception when an error occurs
      * @since 18.3.0RC1
      */
     public XWikiExecutor start() throws Exception
+    {
+        // An XWiki instance prepared outside of the test framework is started as is: its data directory holds the data
+        // under test (e.g. the data of an older version to upgrade).
+        if (this.testConfiguration.getInstanceDirectory() == null) {
+            prepareJettyDirectory();
+        }
+
+        // Step: Start Jetty
+
+        // Don't check if XWiki is started since this is done already in XWikiDockerExtension
+        System.setProperty("xwiki.test.verifyRunningXWikiAtStart", "false");
+
+        // If we're on debug mode, start XWiki in debug mode too so that we can attach a remote debugger to it in order
+        // to debug.
+        if (this.testConfiguration.isDebug()) {
+            System.setProperty("debug", "true");
+        }
+
+        getExecutor().start();
+
+        return this.executor;
+    }
+
+    private void prepareJettyDirectory() throws Exception
     {
         // For performance reason, skip creating the jetty packaging if it already exists
         File jettyDirectory = new File(getJettyDirectory());
@@ -152,21 +177,6 @@ public class JettyStandaloneExecutor
             Files.createSymbolicLink(storeDirectory,
                 SharedFileSystemBlobStore.getDirectory(this.testConfiguration).getAbsoluteFile().toPath());
         }
-
-        // Step: Start Jetty
-
-        // Don't check if XWiki is started since this is done already in XWikiDockerExtension
-        System.setProperty("xwiki.test.verifyRunningXWikiAtStart", "false");
-
-        // If we're on debug mode, start XWiki in debug mode too so that we can attach a remote debugger to it in order
-        // to debug.
-        if (this.testConfiguration.isDebug()) {
-            System.setProperty("debug", "true");
-        }
-
-        getExecutor().start();
-
-        return this.executor;
     }
 
     /**
@@ -226,6 +236,13 @@ public class JettyStandaloneExecutor
 
     private String getJettyDirectory()
     {
+        // An XWiki instance prepared outside of the test framework is started from where it has been prepared. Note
+        // that there's a single XWiki instance in this case.
+        String instanceDirectory = this.testConfiguration.getInstanceDirectory();
+        if (instanceDirectory != null) {
+            return new File(instanceDirectory).getAbsolutePath();
+        }
+
         return getJettyDirectory(this.testConfiguration.getOutputDirectory());
     }
 

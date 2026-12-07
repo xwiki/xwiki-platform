@@ -21,11 +21,15 @@
 import { ComponentInit } from "./componentInit";
 import type { RemoteURLParser } from "./remoteURLParser";
 import type { RemoteURLParserProvider } from "./remoteURLParserProvider";
-import type { RemoteURLSerializer } from "./remoteURLSerializer";
+import type {
+  RemoteURLOptions,
+  RemoteURLSerializer,
+} from "./remoteURLSerializer";
 import type { RemoteURLSerializerProvider } from "./remoteURLSerializerProvider";
 
 export {
   ComponentInit,
+  type RemoteURLOptions,
   type RemoteURLParser,
   type RemoteURLParserProvider,
   type RemoteURLSerializer,

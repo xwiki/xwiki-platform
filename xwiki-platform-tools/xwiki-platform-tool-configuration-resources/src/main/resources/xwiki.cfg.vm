@@ -434,13 +434,18 @@ xwiki.defaultbaseskin=$!xwikiCfgDefaultBaseSkin
 #-# property is set to 1. The default value is 0 (not mandatory).
 # xwiki.title.mandatory=0
 
+#if ("$!xwikiCfgPlugins.trim()" != '')
 #---------------------------------------
 # Plugin Mechanism
 #
 
-#-# List of active plugins.
-xwiki.plugins=$!xwikiCfgPlugins
+#-# [DEPRECATED since 19.0.0RC1, 18.10.1] List of the class names of additional plugins to load.
+#-# A plugin should be registered as a component instead (with role com.xpn.xwiki.plugin.XWikiPluginInterface and the
+#-# plugin name as hint), in which case it's loaded automatically and must not be listed here. This includes all the
+#-# plugins of XWiki Standard.
+xwiki.plugins=$xwikiCfgPlugins
 
+#end
 #---------------------------------------
 # Monitor Plugin
 #

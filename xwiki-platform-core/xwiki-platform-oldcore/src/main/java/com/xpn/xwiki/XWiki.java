@@ -1692,11 +1692,18 @@ public class XWiki implements EventListener
 
     private void preparePlugins(XWikiContext context)
     {
-        setPluginManager(new XWikiPluginManager(getXWikiPreference("plugins", context), context));
-        String plugins = getConfiguration().getProperty("xwiki.plugins", "");
-        if (!plugins.isEmpty()) {
-            getPluginManager().addPlugins(StringUtils.split(plugins, " ,"), context);
-        }
+        XWikiPluginManager newPluginManager = new XWikiPluginManager();
+        setPluginManager(newPluginManager);
+
+        // Plugin components first, so that a configuration listing the class of a plugin component (typically an
+        // xwiki.cfg file older than the plugin becoming a component) does not create a second instance of it
+        ComponentManager rootComponentManager = Utils.getRootComponentManager();
+        newPluginManager.addComponentPlugins(rootComponentManager, context);
+
+        newPluginManager.addConfigurationPlugins(getXWikiPreference("plugins", context),
+            "the [plugins] property of the main wiki preferences", rootComponentManager, context);
+        newPluginManager.addConfigurationPlugins(getConfiguration().getProperty("xwiki.plugins", ""),
+            "the [xwiki.plugins] property of xwiki.cfg", rootComponentManager, context);
     }
 
     /**
@@ -2364,21 +2371,24 @@ public class XWiki implements EventListener
     /**
      * Find the document reference corresponding to the entity reference based on what exist in the database (page
      * reference can means two different documents for example).
-     * 
+     *
      * @param reference the reference to resolve
-     * @param context the XWiki context
+     * @param parameters optional parameters passed to the reference resolvers, the first one being, when it's an
+     *            {@link EntityReference}, the reference used to resolve the parts missing in the passed reference
      * @return the document reference
-     * @since 10.6RC1
+     * @since 18.10.1
+     * @since 19.0.0RC1
      */
-    public DocumentReference getDocumentReference(EntityReference reference, XWikiContext context)
+    @Unstable
+    public DocumentReference getDocumentReference(EntityReference reference, Object... parameters)
     {
         DocumentReference documentReference;
 
         if (reference.getType() == EntityType.PAGE || reference.getType().isAllowedAncestor(EntityType.PAGE)) {
-            documentReference =
-                getCurrentPageDocumentResolver().resolve(getCurrentGetPageResolver().resolve(reference));
+            documentReference = getCurrentPageDocumentResolver()
+                .resolve(getCurrentGetPageResolver().resolve(reference, parameters));
         } else {
-            documentReference = getCurrentGetDocumentResolver().resolve(reference);
+            documentReference = getCurrentGetDocumentResolver().resolve(reference, parameters);
         }
 
         return documentReference;
@@ -2396,7 +2406,7 @@ public class XWiki implements EventListener
      */
     public DocumentReference getDocumentReference(String reference, EntityType type, XWikiContext context)
     {
-        return getDocumentReference(getRelativeEntityReferenceResolver().resolve(reference, type), context);
+        return getDocumentReference(getRelativeEntityReferenceResolver().resolve(reference, type));
     }
 
     /**
@@ -5780,7 +5790,7 @@ public class XWiki implements EventListener
         }
 
         // For all other types, we return the URL of the default corresponding document.
-        DocumentReference documentReference = getDocumentReference(entityReference, context);
+        DocumentReference documentReference = getDocumentReference(entityReference);
         return getURL(documentReference, action, queryString, anchor, context);
     }
 

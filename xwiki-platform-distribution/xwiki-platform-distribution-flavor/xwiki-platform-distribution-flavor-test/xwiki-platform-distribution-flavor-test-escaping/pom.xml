@@ -84,7 +84,7 @@
           </execution>
         </executions>
       </plugin>
-      <!-- Step 5: Start XWiki, Execute the tests and Stop XWiki -->
+      <!-- Step 5: Execute the tests (XWiki is started by the first test class and stopped after the last one) -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
@@ -92,6 +92,9 @@
           <!-- Display report on screen when all tests are completed -->  
           <useFile>false</useFile>
           <reportFormat>plain</reportFormat>
+          <includes combine.self="override">
+            <include>**/*Test.java</include>
+          </includes>
         </configuration>
       </plugin>
     </plugins>

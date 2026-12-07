@@ -36,11 +36,14 @@ class Upgrade1510Test extends UpgradeTest
             // so when reading the XAR file of AdminSection we find configureGlobally property which is not present
             // in DB since when we imported the file back then we were ignoring those values, hence the warning.
             "Object property [Home » CKEditor » AdminSection] already removed",
-            // The PDF export extensions installed by the previous version depend on the ScriptSafeProvider class
-            // which is not internal anymore since 16.2, so they cannot be initialized until the flavor is upgraded
-            // (see https://jira.xwiki.org/browse/XWIKI-22043). The error about xwiki-platform-export-pdf-default is
-            // already globally excluded, but not the one about the UI extension depending on it.
-            "Failed to initialize local extension [org.xwiki.platform:xwiki-platform-export-pdf-ui/"
+            // The PDF export API extension installed by the previous version depends on the ScriptSafeProvider
+            // class which is not internal anymore since 16.2, so it cannot be initialized until the flavor is
+            // upgraded, and neither can the PDF export extensions depending on it.
+            // Only the error about the first extension of the chain to be initialized contains the
+            // ScriptSafeProvider root cause, which is globally excluded. The errors about the others only say that a
+            // dependency could not be initialized, and which extensions they are depends on the initialization order
+            // of the installed extensions, which is not deterministic.
+            "Failed to initialize local extension [org.xwiki.platform:xwiki-platform-export-pdf-"
         );
     }
 }

@@ -29,13 +29,18 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.xwiki.administration.test.po.AdministrationPage;
+import org.xwiki.administration.test.po.LocalizationAdministrationSectionPage;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.rest.model.jaxb.Page;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
+import org.xwiki.test.ui.StandardUser;
 import org.xwiki.test.ui.TestUtils;
+import org.xwiki.test.ui.po.CreatePagePage;
 import org.xwiki.test.ui.po.InlinePage;
 import org.xwiki.test.ui.po.ViewPage;
+import org.xwiki.test.ui.po.editor.EditPage;
 import org.xwiki.test.ui.po.editor.WikiEditPage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -58,7 +63,9 @@ class EditTranslationIT
     @AfterAll
     public void tearDown(TestUtils setup) throws Exception
     {
+        setup.loginAsSuperAdmin();
         setup.setWikiPreference("multilingual", "false");
+        setup.setWikiPreference("languages", "");
         setup.setWikiPreference("default_language", "en");
     }
 
@@ -212,5 +219,57 @@ class EditTranslationIT
         inlinePage.clickSaveAndView();
         setup.gotoPage(testReference, "edit", "language=en&editor=inline");
         assertEquals("another value", inlinePage.getValue("content"));
+    }
+
+    /**
+     * Verifies that, once the wiki is made multilingual from the Localization administration section, a simple user
+     * creating a new page edits its default translation, whose default language is shown in the editor (the language
+     * preference of the user, among the supported languages).
+     * <ol>
+     * <li>Start from a monolingual wiki and log in as an admin.</li>
+     * <li>Go to Administration &gt; Content &gt; Localization, set Multilingual to "Yes", the supported languages to
+     * "en, fr" and the default language to "en", and save.</li>
+     * <li>Log in as a simple user and create a new page.</li>
+     * <li>Check that the editor shows "en" as the default language of the page and that the edited page is the
+     * default translation (no locale).</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/Wiki%20Tests/Edit%20a%20translation">Manual test: Edit a
+     *     translation</a>
+     */
+    @Test
+    @Order(3)
+    void editDefaultTranslationOfNewPageInMultilingualWiki(TestUtils setup, TestReference testReference)
+        throws Exception
+    {
+        setup.loginAsSuperAdmin();
+        setup.rest().delete(testReference);
+        // Start from a monolingual wiki, so that only the administration section makes it multilingual.
+        setup.setWikiPreference("multilingual", "false");
+        setup.setWikiPreference("languages", "");
+        setup.setWikiPreference("default_language", "en");
+
+        // The localization settings can only be changed by an administrator.
+        setup.loginAs(StandardUser.ADMIN);
+
+        LocalizationAdministrationSectionPage sectionPage =
+            AdministrationPage.gotoPage().clickLocalizationSection();
+        sectionPage.setMultiLingual(true);
+        sectionPage.setSupportedLanguages(Arrays.asList("en", "fr"));
+        sectionPage.setDefaultLanguage("en");
+        sectionPage.clickSave();
+
+        // Switching user releases the lock that the administration section took on XWiki.XWikiPreferences.
+        setup.loginAs(StandardUser.SIMPLE);
+        ViewPage viewPage = setup.gotoPage(testReference);
+        CreatePagePage createPagePage = viewPage.createPage();
+        createPagePage.clickCreate();
+        EditPage editPage = new EditPage();
+
+        // The new page gets the language preference of the user, here the browser language "en", which is both a
+        // supported language and the default language of the wiki (it would be "fr" if only "fr" was supported).
+        assertEquals("en", editPage.getDefaultLanguage());
+        // The edited page is the default translation, not a translation in a specific locale.
+        assertEquals("", editPage.getMetaDataValue("locale"));
     }
 }

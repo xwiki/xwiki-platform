@@ -52,6 +52,8 @@ import org.xwiki.test.docker.junit5.solr.SolrMode;
 import org.xwiki.test.integration.maven.ArtifactResolver;
 import org.xwiki.test.integration.maven.RepositoryResolver;
 
+import static org.xwiki.test.docker.internal.junit5.database.DatabaseContainerExecutor.ORACLE_DATABASE;
+
 /**
  * Generate XWiki config files for a given database and a given version of XWiki.
  *
@@ -177,14 +179,6 @@ public class ConfigurationFilesGenerator
         props.putAll(getDatabaseConfigurationProperties());
 
         // Default configuration data for xwiki.cfg
-        props.setProperty("xwikiCfgPlugins",
-            "com.xpn.xwiki.plugin.skinx.JsSkinExtensionPlugin,\\"
-                + "        com.xpn.xwiki.plugin.skinx.JsSkinFileExtensionPlugin,\\"
-                + "        com.xpn.xwiki.plugin.skinx.JsResourceSkinExtensionPlugin,\\"
-                + "        com.xpn.xwiki.plugin.skinx.CssSkinExtensionPlugin,\\"
-                + "        com.xpn.xwiki.plugin.skinx.CssSkinFileExtensionPlugin,\\"
-                + "        com.xpn.xwiki.plugin.skinx.CssResourceSkinExtensionPlugin,\\"
-                + "        com.xpn.xwiki.plugin.skinx.LinkExtensionPlugin");
         props.setProperty("xwikiCfgVirtualUsepath", "1");
         props.setProperty("xwikiCfgEditCommentMandatory", "0");
         props.setProperty("xwikiCfgDefaultSkin", SKIN);
@@ -379,7 +373,7 @@ public class ConfigurationFilesGenerator
         } else if (this.testConfiguration.getDatabase().equals(Database.ORACLE)) {
             props.putAll(getDBProperties(Arrays.asList(
                 "oracle",
-                String.format("jdbc:oracle:thin:@%s:%s/XWIKI", ipAddress, port),
+                String.format("jdbc:oracle:thin:@%s:%s/%s", ipAddress, port, ORACLE_DATABASE),
                 DB_USERNAME,
                 DB_PASSWORD,
                 "oracle.jdbc.driver.OracleDriver",

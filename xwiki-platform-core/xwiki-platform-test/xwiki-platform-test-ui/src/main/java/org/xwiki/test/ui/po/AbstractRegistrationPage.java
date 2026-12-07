@@ -100,7 +100,9 @@ public abstract class AbstractRegistrationPage extends BasePage
         return this.form;
     }
 
-    /** @return a list of WebElements representing validation failure messages. Use after calling register() */
+    /**
+     * @return a list of WebElements representing validation failure messages. Use after calling register()
+     */
     public List<WebElement> getValidationFailureMessages()
     {
         return getDriver().findElementsWithoutWaiting(
@@ -115,7 +117,9 @@ public abstract class AbstractRegistrationPage extends BasePage
         return getDriver().findElementWithoutWaiting(By.xpath("//div[@class = 'box errormessage']"));
     }
 
-    /** @return Is the specified message included in the list of validation failure messages. */
+    /**
+     * @return Is the specified message included in the list of validation failure messages.
+     */
     public boolean validationFailureMessagesInclude(String message)
     {
         return !getDriver().findElementsWithoutWaiting(
@@ -125,7 +129,9 @@ public abstract class AbstractRegistrationPage extends BasePage
             .isEmpty();
     }
 
-    /** @return Is the specified message included in the list of error messages. */
+    /**
+     * @return Is the specified message included in the list of error messages.
+     */
     public boolean errorMessageInclude(String message)
     {
         return !getDriver().findElementsWithoutWaiting(
@@ -133,7 +139,9 @@ public abstract class AbstractRegistrationPage extends BasePage
             .isEmpty();
     }
 
-    /** Try to make LiveValidation validate the forms. */
+    /**
+     * Try to make LiveValidation validate the forms.
+     */
     public void triggerLiveValidation()
     {
         // By manually invoking onsubmit with null as it's parameter,

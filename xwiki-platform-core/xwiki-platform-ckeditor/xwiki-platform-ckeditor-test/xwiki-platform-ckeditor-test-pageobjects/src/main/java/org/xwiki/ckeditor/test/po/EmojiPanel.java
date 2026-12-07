@@ -42,28 +42,44 @@ public class EmojiPanel extends BaseElement
      */
     public enum Category
     {
-        /** Smileys and people. */
+        /**
+         * Smileys and people.
+         */
         PEOPLE("people"),
 
-        /** Animals and nature. */
+        /**
+         * Animals and nature.
+         */
         NATURE("nature"),
 
-        /** Food and drinks. */
+        /**
+         * Food and drinks.
+         */
         FOOD("food"),
 
-        /** Travel and places. */
+        /**
+         * Travel and places.
+         */
         TRAVEL("travel"),
 
-        /** Activities. */
+        /**
+         * Activities.
+         */
         ACTIVITIES("activities"),
 
-        /** Objects. */
+        /**
+         * Objects.
+         */
         OBJECTS("objects"),
 
-        /** Symbols. */
+        /**
+         * Symbols.
+         */
         SYMBOLS("symbols"),
 
-        /** Flags. */
+        /**
+         * Flags.
+         */
         FLAGS("flags");
 
         private final String group;

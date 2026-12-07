@@ -32,6 +32,7 @@ import org.apache.hc.core5.http.NameValuePair;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.apache.hc.core5.http.message.BasicNameValuePair;
 import org.junit.jupiter.api.Test;
+import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.rest.Relations;
 import org.xwiki.rest.model.jaxb.Link;
 import org.xwiki.rest.model.jaxb.Page;
@@ -48,6 +49,7 @@ import org.xwiki.rest.test.framework.TestConstants;
 import org.xwiki.test.ui.TestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -287,5 +289,83 @@ class TagsResourceIT extends AbstractHttpIT
             buildURI(PagesForTagsResource.class, getWiki(), tagQuery) + "?number=1001");
         assertEquals(400, getMethod.getCode());
         assertEquals(INVALID_LIMIT_1001, EntityUtils.toString(getMethod.getEntity()));
+    }
+
+    @Test
+    void tagsOfPagesThatCannotBeViewed() throws Exception
+    {
+        String viewableTag = "Viewable_" + UUID.randomUUID();
+        String restrictedTag = "Restricted_" + UUID.randomUUID();
+        String restrictedPage = "RestrictedTaggedPage";
+
+        createPageIfDoesntExist(TestConstants.TEST_SPACE_NAME, "ViewableTaggedPage", "Test");
+        createPageIfDoesntExist(TestConstants.TEST_SPACE_NAME, restrictedPage, "Test");
+        setTags("ViewableTaggedPage", viewableTag);
+        setTags(restrictedPage, restrictedTag);
+        getUtil().setRights(new DocumentReference(getWiki(), TestConstants.TEST_SPACE_NAME, restrictedPage), null,
+            "XWiki.XWikiGuest", "view", false);
+
+        String restrictedPageTagsURI =
+            buildURI(PageTagsResource.class, getWiki(), TestConstants.TEST_SPACE_NAME, restrictedPage);
+        CloseableHttpResponse response = executeGet(restrictedPageTagsURI);
+        assertEquals(HttpStatus.SC_UNAUTHORIZED, response.getCode(), getHttpResponseInfo(response));
+
+        List<String> guestTags = getTagNames(executeGet(buildURI(TagsResource.class, getWiki())));
+        assertTrue(guestTags.contains(viewableTag));
+        assertFalse(guestTags.contains(restrictedTag));
+
+        String adminUserName = TestUtils.SUPER_ADMIN_CREDENTIALS.getUserName();
+        String adminPassword = TestUtils.SUPER_ADMIN_CREDENTIALS.getPassword();
+        assertEquals(List.of(restrictedTag),
+            getTagNames(executeGet(restrictedPageTagsURI, adminUserName, adminPassword)));
+        List<String> adminTags =
+            getTagNames(executeGet(buildURI(TagsResource.class, getWiki()), adminUserName, adminPassword));
+        assertTrue(adminTags.contains(viewableTag));
+        assertTrue(adminTags.contains(restrictedTag));
+    }
+
+    @Test
+    void tagsPagination() throws Exception
+    {
+        String prefix = UUID.randomUUID().toString();
+        createPageIfDoesntExist(TestConstants.TEST_SPACE_NAME, "PaginatedTagsPage", "Test");
+        setTags("PaginatedTagsPage", prefix + "_c", prefix + "_A", prefix + "_b");
+
+        String tagsURI = buildURI(TagsResource.class, getWiki());
+        List<String> allTags = getTagNames(executeGet(tagsURI));
+        // The tags are sorted ignoring their case.
+        assertEquals(allTags.stream().sorted(String.CASE_INSENSITIVE_ORDER).toList(), allTags);
+        int index = allTags.indexOf(prefix + "_A");
+        assertEquals(List.of(prefix + "_A", prefix + "_b", prefix + "_c"), allTags.subList(index, index + 3));
+
+        assertEquals(List.of(prefix + "_b", prefix + "_c"),
+            getTagNames(executeGet(tagsURI + "?start=" + (index + 1) + "&number=2")));
+
+        CloseableHttpResponse response = executeGet(tagsURI + "?number=-1");
+        assertEquals(400, response.getCode());
+        assertEquals(INVALID_LIMIT_MINUS_1, EntityUtils.toString(response.getEntity()));
+
+        response = executeGet(tagsURI + "?number=1001");
+        assertEquals(400, response.getCode());
+        assertEquals(INVALID_LIMIT_1001, EntityUtils.toString(response.getEntity()));
+    }
+
+    private void setTags(String pageName, String... tagNames) throws Exception
+    {
+        Tags tags = this.objectFactory.createTags();
+        for (String tagName : tagNames) {
+            tags.getTags().add(this.objectFactory.createTag().withName(tagName));
+        }
+        CloseableHttpResponse response =
+            executePutXml(buildURI(PageTagsResource.class, getWiki(), TestConstants.TEST_SPACE_NAME, pageName), tags,
+                TestUtils.SUPER_ADMIN_CREDENTIALS.getUserName(), TestUtils.SUPER_ADMIN_CREDENTIALS.getPassword());
+        assertEquals(HttpStatus.SC_ACCEPTED, response.getCode(), getHttpResponseInfo(response));
+    }
+
+    private List<String> getTagNames(CloseableHttpResponse response) throws Exception
+    {
+        assertEquals(HttpStatus.SC_OK, response.getCode(), getHttpResponseInfo(response));
+        Tags tags = (Tags) this.unmarshaller.unmarshal(response.getEntity().getContent());
+        return tags.getTags().stream().map(Tag::getName).toList();
     }
 }

@@ -44,10 +44,14 @@ import com.xpn.xwiki.util.Programming;
  */
 public class DeletedAttachment extends Api
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(DeletedAttachment.class);
 
-    /** The internal object wrapped by this API. */
+    /**
+     * The internal object wrapped by this API.
+     */
     private final com.xpn.xwiki.doc.DeletedAttachment deletedAttachment;
 
     /**

@@ -20,6 +20,7 @@
 
 import { Size } from "./size";
 import CIcon from "./vue/c-icon.vue";
+import type { IconMetadata } from "./iconMetadata";
 
 /**
  * @since 18.0.0RC1
@@ -28,3 +29,4 @@ import CIcon from "./vue/c-icon.vue";
 const CIconAnnotated = CIcon;
 
 export { CIconAnnotated as CIcon, Size };
+export type { IconMetadata };

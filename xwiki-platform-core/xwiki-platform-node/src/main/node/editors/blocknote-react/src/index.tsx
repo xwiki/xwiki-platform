@@ -74,18 +74,24 @@ export type {
 
 export type { EditorInstance } from "./editorInstance";
 
-export { createBlockMetadataStore } from "./misc/blockMetadata";
+export { blockMetadataKeyName } from "./misc/blockMetadata";
 
 export {
-  getMacroOutput,
-  setMacroOutput,
-} from "./features/macros/macroMetadata";
+  LINK_METADATA_PARAM,
+  METADATA_PROP,
+  getBlockMetadata,
+  getLinkMetadata,
+  parseMetadata,
+  setBlockMetadata,
+  setLinkMetadata,
+  stringifyMetadata,
+  stripLinkMetadata,
+} from "./misc/contentMetadata";
 
 export type {
   BlockMetadata,
   BlockMetadataKey,
-  BlockMetadataStore,
-  SharedBlockMetadata,
+  PastedMetadataContext,
 } from "./misc/blockMetadata";
 
 export type {
@@ -121,8 +127,22 @@ export { linksFeature } from "./features/links/links";
 
 export { macrosFeature } from "./features/macros/macros";
 
+export { mentionsFeature } from "./features/mentions/mentions";
+
+export { pasteFilterFeature } from "./features/pasteFilter/pasteFilter";
+
 export { textStylesFeature } from "./features/textStyles/textStyles";
 export { xwikiRenderingFeature } from "./features/xwikiRendering/xwikiRendering";
+export {
+  XWIKI_FREESTANDING,
+  XWIKI_GENERATED_LABEL,
+  XWIKI_LEADING_NEW_LINE,
+  XWIKI_METADATA_KEYS,
+  XWIKI_PARAMETERS,
+  XWIKI_REFERENCE,
+  XWIKI_TRAILING_NEW_LINE,
+  XWIKI_VERBATIM,
+} from "./features/xwikiRendering/metadataKeys";
 
 export { editorFeatureName } from "./features/editorFeature";
 
@@ -153,6 +173,10 @@ export {
   extractMacroRawContent,
 } from "./features/macros/utils";
 
+export { mentionFactoryName } from "./services/mentionFactory";
+
+export type { MentionFactory } from "./services/mentionFactory";
+
 export { macroEditorName } from "./services/macroEditor";
 
 export type {
@@ -163,7 +187,37 @@ export type {
   MacroInsertionEditorPrefillData,
 } from "./services/macroEditor";
 
-export type { MacroCall } from "./features/macros/utils";
+export { createMacro } from "./misc/macroInvocation";
+
+export type { MacroCall } from "./misc/macroInvocation";
+
+export { getMacroCalls } from "./features/macros/macroOutputUpdate";
+
+export type { MacroCallEntry } from "./features/macros/macroOutputUpdate";
+
+export { blockNoteIteratorName } from "./services/blockNoteIterator";
+
+export type {
+  BlockNoteIterator,
+  BlockNoteVisitor,
+  NodeType,
+} from "./services/blockNoteIterator";
+
+export { DefaultBlockNoteIterator } from "./services/defaultBlockNoteIterator";
+
+export {
+  BlockNoteDocument,
+  blockNoteProcessorName,
+} from "./services/blockNoteProcessor";
+
+export type {
+  BlockNoteProcessor,
+  SaveOptions,
+} from "./services/blockNoteProcessor";
+
+export { macroRendererName } from "./services/macroRenderer";
+
+export type { MacroRenderer } from "./services/macroRenderer";
 
 export { linkEditorName, linkMetadataHandlerName } from "./services/linkEditor";
 

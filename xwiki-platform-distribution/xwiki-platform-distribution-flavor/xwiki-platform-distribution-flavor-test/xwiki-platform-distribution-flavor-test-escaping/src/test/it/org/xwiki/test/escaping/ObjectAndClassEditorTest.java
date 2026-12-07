@@ -19,9 +19,9 @@
  */
 package org.xwiki.test.escaping;
 
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.xwiki.test.escaping.framework.AbstractEscapingTest;
 import org.xwiki.test.escaping.framework.AbstractManualTest;
 import org.xwiki.test.escaping.framework.XMLEscapingValidator;
@@ -34,44 +34,37 @@ import org.xwiki.test.escaping.framework.XMLEscapingValidator;
  * @version $Id$
  * @since 2.5M1
  */
-public class ObjectAndClassEditorTest extends AbstractManualTest
+class ObjectAndClassEditorTest extends AbstractManualTest
 {
     /**
      * Set up the test class. The tests need a special class and a document containing objects of that class, we put
      * both into the same document.
      */
-    @BeforeClass
-    public static void init()
+    @BeforeAll
+    static void init()
     {
         String test = XMLEscapingValidator.getTestString();
         // create a new class
-        AbstractEscapingTest.getUrlContent(createUrl("propadd", test, test, params(kv("propname", "test"),
-                                                                                   kv("proptype", "com.xpn.xwiki.objects.classes.StringClass"))));
+        AbstractEscapingTest.getUrlContent(createUrl("propadd", test, test,
+            params(kv("propname", "test"), kv("proptype", "com.xpn.xwiki.objects.classes.StringClass"))));
         // add a new property to that class
-        AbstractEscapingTest.getUrlContent(createUrl("propupdate", test, test, params(kv("test_disabled", "0"),
-                                                                                      kv("test_name", "test"),
-                                                                                      kv("test_prettyName", test),
-                                                                                      kv("test_validationRegExp", test),
-                                                                                      kv("test_validationMessage", test),
-                                                                                      kv("test_number", "1"),
-                                                                                      kv("test_size", "30"),
-                                                                                      kv("test_picker", "0"),
-                                                                                      kv("xeditaction", "edit"))));
+        AbstractEscapingTest.getUrlContent(createUrl("propupdate", test, test,
+            params(kv("test_disabled", "0"), kv("test_name", "test"), kv("test_prettyName", test),
+                kv("test_validationRegExp", test), kv("test_validationMessage", test), kv("test_number", "1"),
+                kv("test_size", "30"), kv("test_picker", "0"), kv("xeditaction", "edit"))));
         // add a new object of that class to the class document
-        AbstractEscapingTest.getUrlContent(createUrl("view", test, test, params(kv("xpage", "editobject"),
-                                                                                kv("xaction", "addObject"),
-                                                                                kv("classname", test + "." + test))));
+        AbstractEscapingTest.getUrlContent(createUrl("view", test, test,
+            params(kv("xpage", "editobject"), kv("xaction", "addObject"), kv("classname", test + "." + test))));
         // set the property of that object
         AbstractEscapingTest.getUrlContent(createUrl("save", test, test, params(kv("classname", "-"),
-                                                                                kv(escapeUrl(test + "." + test + "_0_test"), test),
-                                                                                kv("xeditaction", "edit"))));
+            kv(escapeUrl(test + "." + test + "_0_test"), test), kv("xeditaction", "edit"))));
     }
 
     /**
      * Clean up after the tests.
      */
-    @AfterClass
-    public static void shutdown()
+    @AfterAll
+    static void shutdown()
     {
         // delete the created class
         String test = XMLEscapingValidator.getTestString();
@@ -79,7 +72,7 @@ public class ObjectAndClassEditorTest extends AbstractManualTest
     }
 
     @Test
-    public void testClassEditor()
+    void testClassEditor()
     {
         skipIfIgnored("templates/editclass.vm");
         String test = XMLEscapingValidator.getTestString();
@@ -87,7 +80,7 @@ public class ObjectAndClassEditorTest extends AbstractManualTest
     }
 
     @Test
-    public void testObjectEditor()
+    void testObjectEditor()
     {
         skipIfIgnored("templates/editobject.vm");
         String test = XMLEscapingValidator.getTestString();
@@ -95,7 +88,7 @@ public class ObjectAndClassEditorTest extends AbstractManualTest
     }
 
     @Test
-    public void testObjectProperty()
+    void testObjectProperty()
     {
         skipIfIgnored("templates/editobject.vm");
         String test = XMLEscapingValidator.getTestString();
@@ -104,7 +97,7 @@ public class ObjectAndClassEditorTest extends AbstractManualTest
     }
 
     @Test
-    public void testObjectXMaximized()
+    void testObjectXMaximized()
     {
         skipIfIgnored("templates/editobject.vm");
         checkUnderEscaping(createUrl("edit", "Blog", "WebHome", params(kv("editor", "object"),

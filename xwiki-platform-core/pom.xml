@@ -155,129 +155,172 @@
             -->
             <revapi.differences>
               <justification>
-                The live table new row naming strategies now receive the values the entry is created with, so that a
-                strategy can name the entry after one of them. This API is still @Unstable.
-              </justification>
-              <criticality>documented</criticality>
-              <differences>
-                <item>
-                  <ignore>true</ignore>
-                  <code>java.method.numberOfParametersChanged</code>
-                  <old>method org.xwiki.model.reference.DocumentReference org.xwiki.livedata.livetable.LiveTableNewRowNamingStrategy::generate(java.util.Map&lt;java.lang.String, java.lang.Object&gt;) throws org.xwiki.livedata.LiveDataException, com.xpn.xwiki.XWikiException</old>
-                  <new>method org.xwiki.model.reference.DocumentReference org.xwiki.livedata.livetable.LiveTableNewRowNamingStrategy::generate(java.util.Map&lt;java.lang.String, java.lang.Object&gt;, java.util.Map&lt;java.lang.String, java.lang.Object&gt;) throws org.xwiki.livedata.LiveDataException, com.xpn.xwiki.XWikiException</new>
-                </item>
-              </differences>
-            </revapi.differences>
-            <revapi.differences>
-              <justification>
-                Modifying xobjects through REST needs a way to set the version comment, and deleting an xobject needs
-                a way to create a minor version. The REST API shouldn't be called directly from Java but through HTTP
-                requests. Adding a new query string parameter to an existing REST resource doesn't break existing code
-                that calls this resource through HTTP.
-              </justification>
-              <criticality>allowed</criticality>
-              <differences>
-                <item>
-                  <code>java.method.numberOfParametersChanged</code>
-                  <old>method javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectResource::updateObject(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.Boolean, org.xwiki.rest.model.jaxb.Object) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>method javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectResource::updateObject(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.Boolean, java.lang.String, org.xwiki.rest.model.jaxb.Object) throws org.xwiki.rest.XWikiRestException</new>
-                </item>
-                <item>
-                  <code>java.method.numberOfParametersChanged</code>
-                  <old>method void org.xwiki.rest.resources.objects.ObjectResource::deleteObject(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>method void org.xwiki.rest.resources.objects.ObjectResource::deleteObject(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.Boolean, java.lang.String) throws org.xwiki.rest.XWikiRestException</new>
-                </item>
-                <item>
-                  <code>java.method.numberOfParametersChanged</code>
-                  <old>method javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectsResource::addObject(java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, org.xwiki.rest.model.jaxb.Object) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>method javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectsResource::addObject(java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, java.lang.String, org.xwiki.rest.model.jaxb.Object) throws org.xwiki.rest.XWikiRestException</new>
-                </item>
-                <item>
-                  <code>java.method.numberOfParametersChanged</code>
-                  <old>method javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectPropertyResource::updateObjectProperty(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String, java.lang.Boolean, org.xwiki.rest.model.jaxb.Property) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>method javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectPropertyResource::updateObjectProperty(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String, java.lang.Boolean, java.lang.String, org.xwiki.rest.model.jaxb.Property) throws org.xwiki.rest.XWikiRestException</new>
-                </item>
-                <item>
-                  <code>java.annotation.added</code>
-                  <old>parameter javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectResource::updateObject(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.Boolean, ===org.xwiki.rest.model.jaxb.Object===) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>parameter javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectResource::updateObject(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.Boolean, ===java.lang.String===, org.xwiki.rest.model.jaxb.Object) throws org.xwiki.rest.XWikiRestException</new>
-                  <annotation>@javax.ws.rs.QueryParam("comment")</annotation>
-                </item>
-                <item>
-                  <code>java.annotation.added</code>
-                  <old>parameter javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectsResource::addObject(java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, ===org.xwiki.rest.model.jaxb.Object===) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>parameter javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectsResource::addObject(java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, ===java.lang.String===, org.xwiki.rest.model.jaxb.Object) throws org.xwiki.rest.XWikiRestException</new>
-                  <annotation>@javax.ws.rs.QueryParam("comment")</annotation>
-                </item>
-                <item>
-                  <code>java.annotation.added</code>
-                  <old>parameter javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectPropertyResource::updateObjectProperty(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String, java.lang.Boolean, ===org.xwiki.rest.model.jaxb.Property===) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>parameter javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectPropertyResource::updateObjectProperty(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String, java.lang.Boolean, ===java.lang.String===, org.xwiki.rest.model.jaxb.Property) throws org.xwiki.rest.XWikiRestException</new>
-                  <annotation>@javax.ws.rs.QueryParam("comment")</annotation>
-                </item>
-              </differences>
-            </revapi.differences>
-            <revapi.differences>
-              <justification>No retro compatibility impact, only makes the macro parameter mandatory in the macro
-                parameter descriptor.</justification>
-              <criticality>allowed</criticality>
-              <differences>
-                <item>
-                  <ignore>true</ignore>
-                  <code>java.annotation.added</code>
-                  <old>method void org.xwiki.rendering.macro.office.OfficeMacroParameters::setAttachment(java.lang.String)</old>
-                  <new>method void org.xwiki.rendering.macro.office.OfficeMacroParameters::setAttachment(java.lang.String)</new>
-                  <annotation>@org.xwiki.properties.annotation.PropertyFeature(value = "reference", mandatory = true)</annotation>
-                </item>
-                <item>
-                  <ignore>true</ignore>
-                  <code>java.annotation.added</code>
-                  <old>method void org.xwiki.rendering.macro.office.OfficeMacroParameters::setReference(org.xwiki.rendering.listener.reference.ResourceReference)</old>
-                  <new>method void org.xwiki.rendering.macro.office.OfficeMacroParameters::setReference(org.xwiki.rendering.listener.reference.ResourceReference)</new>
-                  <annotation>@org.xwiki.properties.annotation.PropertyFeature(value = "reference", mandatory = true)</annotation>
-                </item>
-              </differences>
-            </revapi.differences>
-            <revapi.differences>
-              <justification>No retro compatibility impact, only marks the cssClass parameter inherited from the box
-                macro as advanced in the macro parameter descriptor (XRENDERING-824).</justification>
-              <criticality>allowed</criticality>
-              <differences>
-                <item>
-                  <ignore>true</ignore>
-                  <code>java.annotation.added</code>
-                  <old>method void org.xwiki.rendering.macro.box.BoxMacroParameters::setCssClass(java.lang.String) @ org.xwiki.rendering.macro.code.CodeMacroParameters</old>
-                  <new>method void org.xwiki.rendering.macro.box.BoxMacroParameters::setCssClass(java.lang.String) @ org.xwiki.rendering.macro.code.CodeMacroParameters</new>
-                  <annotation>@org.xwiki.properties.annotation.PropertyAdvanced</annotation>
-                </item>
-              </differences>
-            </revapi.differences>
-            <revapi.differences>
-              <justification>
-                It's very unlikely for the Solr role to be implemented outside of XWiki Platform, and there is no way to
-                provide an accurate default implementation of deleting the whole index of a core.
+                These differences are inherited from jakarta.servlet.ServletRequest, which changed in Servlet 6.0, and
+                the upgrade to Jakarta EE 10 is worth this breakage. An implementation of MutableJakartaServletRequest
+                that does not extend a Servlet API request wrapper has to implement the new methods, and code calling
+                getRealPath on it has to use ServletContext#getRealPath instead.
               </justification>
               <criticality>highlight</criticality>
               <differences>
                 <item>
                   <ignore>true</ignore>
                   <code>java.method.addedToInterface</code>
-                  <new>method void org.xwiki.search.solr.Solr::deleteIndex(org.xwiki.search.solr.XWikiSolrCore) throws org.xwiki.search.solr.SolrException</new>
+                  <new>method java.lang.String jakarta.servlet.ServletRequest::getProtocolRequestId() @ org.xwiki.wysiwyg.filter.MutableJakartaServletRequest</new>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.method.addedToInterface</code>
+                  <new>method java.lang.String jakarta.servlet.ServletRequest::getRequestId() @ org.xwiki.wysiwyg.filter.MutableJakartaServletRequest</new>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.method.addedToInterface</code>
+                  <new>method jakarta.servlet.ServletConnection jakarta.servlet.ServletRequest::getServletConnection() @ org.xwiki.wysiwyg.filter.MutableJakartaServletRequest</new>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.method.removed</code>
+                  <old>method java.lang.String jakarta.servlet.ServletRequest::getRealPath(java.lang.String) @ org.xwiki.wysiwyg.filter.MutableJakartaServletRequest</old>
                 </item>
               </differences>
             </revapi.differences>
             <revapi.differences>
               <justification>
-                This class should have never been exposed as an API as it's an internal component implementation.
-                It has been moved to an internal package following the vote performed on
-                https://forum.xwiki.org/t/move-defaultauthorizationmanager-to-an-internal-package/15926.
+                Listing the tags of a wiki needs pagination, like the other REST resources listing several entities.
+                The REST API shouldn't be called directly from Java but through HTTP requests. Adding new query string
+                parameters to an existing REST resource doesn't break existing code that calls this resource through
+                HTTP.
+              </justification>
+              <criticality>allowed</criticality>
+              <differences>
+                <item>
+                  <code>java.method.numberOfParametersChanged</code>
+                  <old>method org.xwiki.rest.model.jaxb.Tags org.xwiki.rest.resources.tags.TagsResource::getTags(java.lang.String) throws org.xwiki.rest.XWikiRestException</old>
+                  <new>method org.xwiki.rest.model.jaxb.Tags org.xwiki.rest.resources.tags.TagsResource::getTags(java.lang.String, java.lang.Integer, java.lang.Integer) throws org.xwiki.rest.XWikiRestException</new>
+                </item>
+              </differences>
+            </revapi.differences>
+            <revapi.differences>
+              <justification>
+                The FeedPluginApi methods retrieving remote feeds and managing the feed update thread now require
+                programming right: without it, they return null or false, or do nothing. Scripts calling them must be
+                authored by a user with programming right.
               </justification>
               <criticality>highlight</criticality>
               <differences>
                 <item>
                   <ignore>true</ignore>
-                  <code>java.class.removed</code>
-                  <old>class org.xwiki.security.authorization.DefaultAuthorizationManager</old>
+                  <code>java.annotation.added</code>
+                  <old>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String) throws java.io.IOException</old>
+                  <new>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String, boolean) throws java.io.IOException</old>
+                  <new>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String, boolean) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String, boolean, boolean) throws java.io.IOException</old>
+                  <new>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String, boolean, boolean) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String) throws java.io.IOException</old>
+                  <new>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String, boolean) throws java.io.IOException</old>
+                  <new>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String, boolean) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String, boolean, boolean) throws java.io.IOException</old>
+                  <new>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String, boolean, boolean) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.xpn.xwiki.plugin.feed.UpdateThread com.xpn.xwiki.plugin.feed.FeedPluginApi::getUpdateThread(java.lang.String)</old>
+                  <new>method com.xpn.xwiki.plugin.feed.UpdateThread com.xpn.xwiki.plugin.feed.FeedPluginApi::getUpdateThread(java.lang.String)</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method boolean com.xpn.xwiki.plugin.feed.FeedPluginApi::startUpdateFeedsInSpace(java.lang.String, boolean, int) throws com.xpn.xwiki.XWikiException</old>
+                  <new>method boolean com.xpn.xwiki.plugin.feed.FeedPluginApi::startUpdateFeedsInSpace(java.lang.String, boolean, int) throws com.xpn.xwiki.XWikiException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method boolean com.xpn.xwiki.plugin.feed.FeedPluginApi::startUpdateFeedsInSpace(java.lang.String, int) throws com.xpn.xwiki.XWikiException</old>
+                  <new>method boolean com.xpn.xwiki.plugin.feed.FeedPluginApi::startUpdateFeedsInSpace(java.lang.String, int) throws com.xpn.xwiki.XWikiException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method void com.xpn.xwiki.plugin.feed.FeedPluginApi::stopUpdateFeedsInSpace(java.lang.String) throws com.xpn.xwiki.XWikiException</old>
+                  <new>method void com.xpn.xwiki.plugin.feed.FeedPluginApi::stopUpdateFeedsInSpace(java.lang.String) throws com.xpn.xwiki.XWikiException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+              </differences>
+            </revapi.differences>
+            <revapi.differences>
+              <justification>
+                No retro compatibility impact: XWikiPluginInterface becomes a component role so that a plugin can be
+                registered as a component (XWIKI-25777), plugins listed in xwiki.cfg are still created by the plugin
+                manager. Only a component implementing XWikiPluginInterface without declaring its roles would also be
+                registered as a plugin, and there is no such component.
+              </justification>
+              <criticality>allowed</criticality>
+              <differences>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>interface com.xpn.xwiki.plugin.XWikiPluginInterface</old>
+                  <new>interface com.xpn.xwiki.plugin.XWikiPluginInterface</new>
+                  <annotation>@org.xwiki.component.annotation.Role</annotation>
+                </item>
+              </differences>
+            </revapi.differences>
+            <revapi.differences>
+              <justification>
+                No retro compatibility impact: the plugins of XWiki Standard become components (XWIKI-25777) so that
+                they are loaded without being listed in xwiki.cfg. They keep their plugin constructor and an xwiki.cfg
+                still listing them is supported. They now extend AbstractXWikiPlugin, which extends XWikiDefaultPlugin
+                (their previous superclass) without removing anything from it.
+              </justification>
+              <criticality>allowed</criticality>
+              <differences>
+                <item>
+                  <ignore>true</ignore>
+                  <regex>true</regex>
+                  <code>java\.annotation\.added</code>
+                  <old>class com\.xpn\.xwiki\.(plugin\.[a-z]+|monitor\.api)\.[A-Za-z]+Plugin</old>
+                  <new>class com\.xpn\.xwiki\.(plugin\.[a-z]+|monitor\.api)\.[A-Za-z]+Plugin</new>
+                  <annotation>@(org\.xwiki\.component\.annotation\.Component|jakarta\.inject\.(Named|Singleton)).*</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <regex>true</regex>
+                  <code>java\.class\.nonFinalClassInheritsFromNewClass</code>
+                  <old>class com\.xpn\.xwiki\.(plugin\.[a-z]+|monitor\.api)\.[A-Za-z]+Plugin</old>
+                  <new>class com\.xpn\.xwiki\.(plugin\.[a-z]+|monitor\.api)\.[A-Za-z]+Plugin</new>
                 </item>
               </differences>
             </revapi.differences>

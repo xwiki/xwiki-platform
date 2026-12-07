@@ -40,16 +40,24 @@ import com.xpn.xwiki.doc.XWikiDocument;
  */
 public class XWikiPatch
 {
-    /** Logger. */
+    /**
+     * Logger.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(XWikiPatch.class);
 
-    /** string serialization for patch. */
+    /**
+     * string serialization for patch.
+     */
     private String content;
 
-    /** is content a difference, or full version. */
+    /**
+     * is content a difference, or full version.
+     */
     private boolean isDiff;
 
-    /** Default constructor, need for hibernate. */
+    /**
+     * Default constructor, need for hibernate.
+     */
     public XWikiPatch()
     {
     }

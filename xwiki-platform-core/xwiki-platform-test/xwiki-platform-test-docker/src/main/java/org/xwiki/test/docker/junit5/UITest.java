@@ -337,4 +337,25 @@ public @interface UITest
      * @since 18.8.0RC1
      */
     WikiDescriptorTarget wikiDescriptorTarget() default WikiDescriptorTarget.BROWSER;
+
+    /**
+     * Start an XWiki instance that has already been prepared outside of the test framework, instead of building a WAR
+     * and provisioning it. This is useful for example to test the upgrade of an existing instance: Maven unpacks an
+     * XWiki distribution and the data of an older version in a directory, and the test starts XWiki from there.
+     * <p>
+     * The directory must hold a Jetty/HSQLDB distribution, i.e. the {@code start_xwiki.sh} and {@code stop_xwiki.sh}
+     * scripts, the {@code webapps/xwiki} web application and the {@code data} directory, which is used as is (it's
+     * not deleted). No WAR is built, no extension is provisioned, no database, blob store or Solr container is started
+     * and no test extension repository is generated. It requires the {@link ServletEngine#JETTY_STANDALONE} servlet
+     * engine, the {@link Database#HSQLDB} database and a single XWiki instance. Since no extension is provisioned,
+     * the helpers relying on the extension installer of the test framework (e.g. creating sub-wikis with
+     * {@link SubWikiTestUtils} or {@link WikisArgumentsProvider}) can't be used.
+     * <p>
+     * Can be overridden with the {@code xwiki.test.ui.instanceDirectory} System property.
+     *
+     * @return the path to the directory holding the prepared XWiki instance, or an empty string (the default) to let
+     *         the test framework build the instance
+     * @since 19.0.0RC1
+     */
+    String instanceDirectory() default "";
 }

@@ -24,8 +24,10 @@ import java.util.List;
 import org.apache.commons.lang3.RegExUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.xwiki.test.ui.po.ViewPage;
 
 /**
@@ -42,6 +44,10 @@ public class SolrSearchPage extends ViewPage
 
     private static final String SPACE_FACET_DROPDOWN_ID = "space_facet-dropdown";
 
+    private static final By SEARCH_UI = By.cssSelector("div.search-ui");
+
+    private static final By SEARCH_RESULTS = By.cssSelector("div.search-results > div.search-result");
+
     @FindBy(id = "search-page-bar-input")
     private WebElement searchInput;
 
@@ -53,9 +59,6 @@ public class SolrSearchPage extends ViewPage
 
     @FindBy(id = SPACE_FACET_DROPDOWN_ID)
     private WebElement spaceFacetDropdownContent;
-
-    @FindBy(css = "div.search-results > div.search-result")
-    private List<WebElement> searchResultElements;
 
     /**
      * Opens the Solr search page.
@@ -76,9 +79,14 @@ public class SolrSearchPage extends ViewPage
      */
     public SolrSearchPage search(String terms)
     {
+        // Wait for the search UI of the current results to be replaced, so that the results read next are those of
+        // the given terms.
+        WebElement searchUI = getDriver().findElement(SEARCH_UI);
         this.searchInput.clear();
         this.searchInput.sendKeys(terms);
         this.searchButton.click();
+        getDriver().waitUntilCondition(ExpectedConditions.stalenessOf(searchUI));
+        getDriver().waitUntilElementIsVisible(SEARCH_UI);
         return new SolrSearchPage();
     }
 
@@ -114,7 +122,9 @@ public class SolrSearchPage extends ViewPage
      */
     public List<SolrSearchResult> getSearchResults()
     {
-        return this.searchResultElements.stream()
+        // The results are part of the loaded page, so there is nothing to wait for, and when there are none, waiting
+        // for them would only waste the whole timeout.
+        return getDriver().findElementsWithoutWaiting(SEARCH_RESULTS).stream()
             .map(SolrSearchResult::new)
             .toList();
     }

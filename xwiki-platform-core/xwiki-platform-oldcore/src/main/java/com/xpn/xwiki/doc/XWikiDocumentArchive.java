@@ -51,10 +51,14 @@ public class XWikiDocumentArchive
 {
     private final WikiReference wikiReference;
 
-    /** =docId. */
+    /**
+     * =docId.
+     */
     private long id;
 
-    /** SortedMap from Version to XWikiRCSNodeInfo. */
+    /**
+     * SortedMap from Version to XWikiRCSNodeInfo.
+     */
     private SortedMap<Version, XWikiRCSNodeInfo> versionToNode = new TreeMap<>();
 
     /**
@@ -63,13 +67,19 @@ public class XWikiDocumentArchive
     private SortedSet<Version> fullVersions = new TreeSet<>();
 
     // store-specific information
-    /** Set of {@link XWikiRCSNodeInfo} which need to delete. */
+    /**
+     * Set of {@link XWikiRCSNodeInfo} which need to delete.
+     */
     private Set<XWikiRCSNodeInfo> deletedNodes = new TreeSet<>();
 
-    /** Set of {@link XWikiRCSNodeInfo} which need to saveOrUpdate. */
+    /**
+     * Set of {@link XWikiRCSNodeInfo} which need to saveOrUpdate.
+     */
     private Set<XWikiRCSNodeInfo> updatedNodeInfos = new TreeSet<>();
 
-    /** Set of {@link XWikiRCSNodeContent} which need to update. */
+    /**
+     * Set of {@link XWikiRCSNodeContent} which need to update.
+     */
     private Set<XWikiRCSNodeContent> updatedNodeContents = new TreeSet<>();
 
     /**
@@ -124,7 +134,9 @@ public class XWikiDocumentArchive
         return result;
     }
 
-    /** @param node - node added to versionToNode and fullNodes */
+    /**
+     * @param node - node added to versionToNode and fullNodes
+     */
     protected void updateNode(XWikiRCSNodeInfo node)
     {
         Version ver = node.getId().getVersion();
@@ -178,7 +190,9 @@ public class XWikiDocumentArchive
         return this.wikiReference;
     }
 
-    /** @return {@link XWikiDocument#getId()} - primary key */
+    /**
+     * @return {@link XWikiDocument#getId()} - primary key
+     */
     public long getId()
     {
         return this.id;
@@ -194,7 +208,9 @@ public class XWikiDocumentArchive
         this.id = id;
     }
 
-    /** @return collection of XWikiRCSNodeInfo order by version desc */
+    /**
+     * @return collection of XWikiRCSNodeInfo order by version desc
+     */
     public Collection<XWikiRCSNodeInfo> getNodes()
     {
         return this.versionToNode.values();
@@ -223,7 +239,9 @@ public class XWikiDocumentArchive
         return this.versionToNode.subMap(upperBound, new Version(ito)).values();
     }
 
-    /** @param versions - collection of XWikiRCSNodeInfo */
+    /**
+     * @param versions - collection of XWikiRCSNodeInfo
+     */
     public void setNodes(Collection<XWikiRCSNodeInfo> versions)
     {
         resetArchive();
@@ -437,13 +455,17 @@ public class XWikiDocumentArchive
         return version == null ? null : (XWikiRCSNodeInfo) this.versionToNode.get(version);
     }
 
-    /** @return latest version in history for document. null if none. */
+    /**
+     * @return latest version in history for document. null if none.
+     */
     public Version getLatestVersion()
     {
         return this.versionToNode.isEmpty() ? null : this.versionToNode.firstKey();
     }
 
-    /** @return latest node in history for document. null if none. */
+    /**
+     * @return latest node in history for document. null if none.
+     */
     public XWikiRCSNodeInfo getLatestNode()
     {
         return getNode(getLatestVersion());
@@ -522,7 +544,9 @@ public class XWikiDocumentArchive
         return result;
     }
 
-    /** reset history. history becomes empty. */
+    /**
+     * reset history. history becomes empty.
+     */
     public void resetArchive()
     {
         this.versionToNode.clear();
@@ -532,19 +556,25 @@ public class XWikiDocumentArchive
         this.updatedNodeContents.clear();
     }
 
-    /** @return mutable Set of {@link XWikiRCSNodeInfo} which are need for delete */
+    /**
+     * @return mutable Set of {@link XWikiRCSNodeInfo} which are need for delete
+     */
     public Set<XWikiRCSNodeInfo> getDeletedNodeInfo()
     {
         return this.deletedNodes;
     }
 
-    /** @return mutable Set of {@link XWikiRCSNodeInfo} which are need for saveOrUpdate */
+    /**
+     * @return mutable Set of {@link XWikiRCSNodeInfo} which are need for saveOrUpdate
+     */
     public Set<XWikiRCSNodeInfo> getUpdatedNodeInfos()
     {
         return this.updatedNodeInfos;
     }
 
-    /** @return mutable Set of {@link XWikiRCSNodeContent} which are need for update */
+    /**
+     * @return mutable Set of {@link XWikiRCSNodeContent} which are need for update
+     */
     public Set<XWikiRCSNodeContent> getUpdatedNodeContents()
     {
         return this.updatedNodeContents;

@@ -103,6 +103,8 @@ public class UITestTestConfigurationResolver
 
     private static final String WIKIDESCRIPTORTARGET_PROPERTY = "xwiki.test.ui.wikiDescriptorTarget";
 
+    private static final String INSTANCEDIRECTORY_PROPERTY = "xwiki.test.ui.instanceDirectory";
+
     /**
      * @param uiTestAnnotation the annotation from which to extract the configuration
      * @return the constructed {@link TestConfiguration} object containing the full test configuration
@@ -152,6 +154,7 @@ public class UITestTestConfigurationResolver
         configuration.setRemoteSolrTag(resolveRemoteSolrTag(uiTestAnnotation.remoteSolrTag()));
         configuration.setXWikiInstances(uiTestAnnotation.xwikiInstances());
         configuration.setWikiDescriptorTarget(resolveWikiDescriptorTarget(uiTestAnnotation.wikiDescriptorTarget()));
+        configuration.setInstanceDirectory(resolve(uiTestAnnotation.instanceDirectory(), INSTANCEDIRECTORY_PROPERTY));
 
         return configuration;
     }

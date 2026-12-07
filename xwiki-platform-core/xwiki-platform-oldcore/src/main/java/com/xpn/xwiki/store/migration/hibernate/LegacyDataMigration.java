@@ -65,10 +65,14 @@ public class LegacyDataMigration extends AbstractHibernateDataMigration
         // migrate data
         getStore().executeWrite(getXWikiContext(), new XWikiHibernateBaseStore.HibernateCallback<Object>()
         {
-            /** Update SQL command. */
+            /**
+             * Update SQL command.
+             */
             private static final String UPDATE = "update ";
 
-            /** Delete SQL command. */
+            /**
+             * Delete SQL command.
+             */
             private static final String DELETE_FROM = "delete from ";
 
             @Override

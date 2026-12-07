@@ -113,7 +113,7 @@ public class DefaultDocumentAccessBridge implements DocumentAccessBridge
     {
         XWikiContext context = getContext();
         if (context != null) {
-            return context.getWiki().getDocumentReference(entityReference, context);
+            return context.getWiki().getDocumentReference(entityReference);
         } else {
             return null;
         }
@@ -770,7 +770,7 @@ public class DefaultDocumentAccessBridge implements DocumentAccessBridge
         boolean isFullURL)
     {
         XWikiContext xcontext = getContext();
-        DocumentReference documentReference = xcontext.getWiki().getDocumentReference(entityReference, xcontext);
+        DocumentReference documentReference = xcontext.getWiki().getDocumentReference(entityReference);
 
         return getDocumentURL(documentReference, action, queryString, anchor, isFullURL);
     }

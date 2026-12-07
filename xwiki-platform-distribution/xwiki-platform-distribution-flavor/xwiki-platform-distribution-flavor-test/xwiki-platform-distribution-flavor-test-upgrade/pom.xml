@@ -181,6 +181,10 @@
               <flavorId>${xwiki.extension.distribution.ui.id}</flavorId>
               <knowValidFlavors>${xwiki.extension.knownFlavors}</knowValidFlavors>
               <knowInvalidFlavors>${xwiki.extension.knownInvalidFlavors}</knowInvalidFlavors>
+              <!-- Docker functional tests start the XWiki instance prepared above, as is -->
+              <xwiki.test.ui.instanceDirectory>${xwikiExecutionDirectory}</xwiki.test.ui.instanceDirectory>
+              <!-- Initializing XWiki takes longer with the migrations -->
+              <xwikiExecutionStartTimeout>300</xwikiExecutionStartTimeout>
             </systemPropertyVariables>
           </configuration>
         </plugin>

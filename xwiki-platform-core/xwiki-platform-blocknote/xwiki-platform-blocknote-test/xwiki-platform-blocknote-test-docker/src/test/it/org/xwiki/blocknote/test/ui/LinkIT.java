@@ -132,15 +132,14 @@ class LinkIT extends AbstractBlockNoteIT
         // The content must be left untouched.
         textArea.waitUntilTextIs("first second third");
 
-        // Save and check the source: since nothing was actually changed in the editor, the page content is left
-        // untouched (i.e. it is not even round-tripped through the editor, hence the lack of style annotation that a
-        // real edit would introduce).
-        page.save();
+        // Leave the edit mode (which saves) and check the source: since nothing was actually changed in the editor, the
+        // page content is left untouched (i.e. it is not even round-tripped through the editor, hence the lack of style
+        // annotation that a real edit would introduce).
+        page.done();
         assertEquals("first second third", ((Page) setup.rest().get(testReference)).getContent());
 
-        // Leave the edit mode and edit in-place again, without reloading the page: the link modal works in the new
-        // editing session too, although the BlockNote editor is loaded a second time on the same page.
-        page.done();
+        // Edit in-place again, without reloading the page: the link modal works in the new editing session too,
+        // although the BlockNote editor is loaded a second time on the same page.
         page.editInplace();
         editor = page.getContentEditor();
         textArea = editor.getRichTextArea();

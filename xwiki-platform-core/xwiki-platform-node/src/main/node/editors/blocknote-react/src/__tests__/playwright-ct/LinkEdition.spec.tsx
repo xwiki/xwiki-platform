@@ -176,7 +176,7 @@ test("The links can't be created or edited when there's no link editor", async (
   const editorEl = component.locator(".bn-editor");
   await moveCaretIntoLink(editorEl, page);
   // The link toolbar is shown, without the edit action.
-  await expect(page.locator('button[data-test="openLink"]')).toBeVisible();
+  await expect(page.locator('button[data-test="openLink"]')).toBeEnabled();
   await expect(page.locator('button[data-test="editLink"]')).not.toBeAttached();
 
   // The formatting toolbar is shown for the selected text, without the create link action.
@@ -188,6 +188,22 @@ test("The links can't be created or edited when there's no link editor", async (
   ).not.toBeAttached();
 });
 
+test("The open action of the link toolbar is disabled for a link target that can't be opened", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(
+    <BlockNoteWithLinkMetadataHandler
+      content={buildParagraphWithLink("javascript:alert(1)")}
+    />,
+  );
+
+  await moveCaretIntoLink(component.locator(".bn-editor"), page);
+
+  await expect(page.locator('button[data-test="editLink"]')).toBeVisible();
+  await expect(page.locator('button[data-test="openLink"]')).toBeDisabled();
+});
+
 /**
  * Moves the caret inside the link to trigger the link toolbar. The toolbar also opens
  * when the link is hovered, but not with a single synthetic mouse move: the editor only records the hovered link
@@ -195,7 +211,7 @@ test("The links can't be created or edited when there's no link editor", async (
  * follows, so it never sees that move.
  */
 async function moveCaretIntoLink(editorEl: Locator, page: Page): Promise<void> {
-  const linkEl = editorEl.locator(`a[href="${LINK_URL}"]`);
+  const linkEl = editorEl.locator("a", { hasText: "second" });
   await linkEl.waitFor({ state: "attached" });
 
   // Click on "First", away from the link, because clicking the link itself would make the browser follow it, then
@@ -233,7 +249,7 @@ async function editLink(editorEl: Locator, page: Page): Promise<void> {
   await editLinkButtonEl.click();
 }
 
-function buildParagraphWithLink(): BlockType[] {
+function buildParagraphWithLink(href = LINK_URL): BlockType[] {
   return [
     {
       id: Math.random().toString(),
@@ -247,7 +263,7 @@ function buildParagraphWithLink(): BlockType[] {
         { type: "text", text: "First ", styles: {} },
         {
           type: "link",
-          href: LINK_URL,
+          href,
           content: [{ type: "text", text: "second", styles: {} }],
         },
         { type: "text", text: " third fourth", styles: {} },

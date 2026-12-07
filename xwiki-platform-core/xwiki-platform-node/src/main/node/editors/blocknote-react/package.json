@@ -68,6 +68,7 @@
     "@xwiki/platform-uniast-api": "workspace:*",
     "@xwiki/platform-uniast-react-jsx": "workspace:*",
     "@xwiki/platform-user-suggest-api": "workspace:*",
+    "dompurify": "catalog:",
     "i18next": "catalog:",
     "lib0": "catalog:",
     "lodash-es": "catalog:",

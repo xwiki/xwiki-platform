@@ -26,11 +26,11 @@ import org.junit.jupiter.api.Test;
 import org.xwiki.flamingo.skin.test.po.ChildrenPage;
 import org.xwiki.flamingo.skin.test.po.PinnedChildPagesTab;
 import org.xwiki.flamingo.skin.test.po.SiblingsPage;
-import org.xwiki.http.internal.XWikiCredentials;
 import org.xwiki.livedata.test.po.FiltersPanelElement;
 import org.xwiki.livedata.test.po.LiveDataElement;
 import org.xwiki.livedata.test.po.TableLayoutElement;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.repository.test.SolrTestUtils;
 import org.xwiki.test.docker.junit5.TestConfiguration;
 import org.xwiki.test.docker.junit5.TestReference;
@@ -250,7 +250,8 @@ class ViewersIT
         testUtils.createPage(testReference, "");
         testUtils.createPage(childADocumentReference, "", "ChildA");
         // Registration accepts only letters, digits and underscores in user names by default.
-        testUtils.rest().createUser(new XWikiCredentials(HYPHENATED_USER, HYPHENATED_USER));
+        testUtils.rest().addObject(new LocalDocumentReference("XWiki", HYPHENATED_USER), "XWiki.XWikiUsers",
+            "password", HYPHENATED_USER, "active", "1");
         testUtils.login(HYPHENATED_USER, HYPHENATED_USER);
         testUtils.createPage(childBDocumentReference, "", "ChildB");
         testUtils.forceGuestUser();

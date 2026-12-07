@@ -30,6 +30,7 @@ import org.xwiki.model.reference.SpaceReference;
 import org.xwiki.model.validation.test.po.NameStrategiesAdministrationSectionPage;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
+import org.xwiki.test.ui.StandardUser;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.CreatePagePage;
 import org.xwiki.test.ui.po.DocumentPicker;
@@ -37,6 +38,7 @@ import org.xwiki.test.ui.po.ViewPage;
 import org.xwiki.test.ui.po.editor.EditPage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -143,5 +145,82 @@ class NameStrategiesIT
         assertEquals(expectedName, savedPage.getMetaDataValue("page"));
         assertEquals(title, savedPage.getDocumentTitle());
         assertTrue(setup.rest().exists(new DocumentReference(expectedName, spaceReference)));
+    }
+
+    /**
+     * Configure the Kebab-case strategy with the validation instead of the automatic transformation, then create a page
+     * whose name does not respect it: the creation must be refused with an error stating the configured strategy, and
+     * the page must not be created.
+     * <ol>
+     * <li>Log in as an advanced admin user.</li>
+     * <li>Create a parent page whose name respects the Kebab-case strategy.</li>
+     * <li>In the Name Strategies administration section, select the Kebab-case strategy, disable the automatic
+     * transformation, and enable the validation, the conversion to lowercase and the dots.</li>
+     * <li>From the parent page, open the create form and type a title, and thus a name, that doesn't respect the
+     * strategy; check that the name is kept as typed and choose a terminal page.</li>
+     * <li>Click Create.</li>
+     * <li>Check the error message, which names the page and states the configured strategy.</li>
+     * <li>Check that the page has not been created.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/Administration%20Tests/Name%20strategies%20Kebab%20case%20validation">Manual
+     *      test: Name strategies Kebab-case validation</a>
+     */
+    @Test
+    @Order(3)
+    void kebabCaseValidation(TestUtils setup, TestReference reference) throws Exception
+    {
+        // The validation applies to the parent spaces too: use a parent whose name respects the Kebab-case strategy
+        // (unlike the test class and method names), so that only the name of the new page can be refused.
+        SpaceReference spaceReference = new SpaceReference("kebab-validation", reference.getWikiReference());
+        setup.deleteSpace(spaceReference);
+
+        // Log in as an advanced admin user, as in a standard installation, so that the create form shows the terminal
+        // page option: a terminal page is created, whose reference is valid apart from its name. A nested page would be
+        // refused whatever its name, because the validation also checks its WebHome document name, which is not
+        // lowercase (XWIKI-26312: Pages can't be created when the Kebab-case name strategy converts to lowercase and
+        // validation is enabled).
+        setup.loginAs(StandardUser.ADMIN, "usertype", "Advanced");
+
+        // The parent page from which the create form is opened.
+        DocumentReference parentReference = new DocumentReference("WebHome", spaceReference);
+        setup.createPage(parentReference, "", "Parent");
+
+        NameStrategiesAdministrationSectionPage section = NameStrategiesAdministrationSectionPage.gotoPage();
+        section.selectStrategy(SLUG_STRATEGY);
+        section.setTransformNameAutomatically(false);
+        section.setValidateNames(true);
+        section.setSlugConvertToLowercase(true);
+        section.setSlugAllowDots(true);
+        section.save();
+
+        // The create form is opened from a page of the test space so that the location fields are editable and
+        // default to that space.
+        String name = "T\\é£\"  s.t8.9e.d";
+        setup.gotoPage(parentReference);
+        CreatePagePage createPage = new ViewPage().createPage();
+        DocumentPicker picker = createPage.getDocumentPicker();
+        // Reveal the advanced location fields to check that the page name is kept as typed (no transformation).
+        picker.toggleLocationAdvancedEdit();
+        picker.setTitle(name);
+        picker.waitForName(name);
+        createPage.setTerminalPage(true);
+
+        createPage.clickCreate();
+
+        // The creation is refused with an error naming the page and stating the configured strategy.
+        createPage = new CreatePagePage();
+        createPage.waitForErrorMessage();
+        DocumentReference pageReference = new DocumentReference(name, spaceReference);
+        String expectedError = String.format("Cannot create page %s because its name does not respect the configured "
+            + "name strategy of the wiki. Change the name or move the parent to another space.\n\n"
+            + "The configured name strategy is: Kebab-case (no accents, no spaces, no special characters). "
+            + "The strategy is defined as follows: Any special character is forbidden, including spaces and accents.",
+            setup.serializeReference(pageReference));
+        // The browser collapses the consecutive spaces of the page name when displaying it.
+        assertEquals(expectedError.replaceAll(" {2,}", " "), createPage.getErrorMessage());
+
+        // The page has not been created.
+        assertFalse(setup.rest().exists(pageReference));
     }
 }

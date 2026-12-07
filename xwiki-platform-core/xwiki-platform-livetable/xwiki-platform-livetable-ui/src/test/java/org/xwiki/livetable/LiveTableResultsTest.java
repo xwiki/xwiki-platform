@@ -460,6 +460,8 @@ class LiveTableResultsTest extends PageTest
     {
         return Stream.of(
             Arguments.of(null, "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
+            Arguments.of("", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
+            Arguments.of("unknown", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
             Arguments.of("partial", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
             Arguments.of("prefix", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "Hide%"),
             Arguments.of("exact", "str(doc.title) = :doc_title_filter_1", "Hide")
@@ -467,7 +469,8 @@ class LiveTableResultsTest extends PageTest
     }
 
     /**
-     * Verify that the filters on document fields honour the requested match type, and match partially by default.
+     * Verify that the filters on document fields honour the requested match type, and match partially when it is
+     * missing, empty or unknown.
      */
     @ParameterizedTest(name = "match type {0}")
     @MethodSource("provideDocumentFieldMatchTypes")

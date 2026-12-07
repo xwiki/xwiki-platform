@@ -741,7 +741,7 @@
             #set ($discard = $whereParams.add($booleanValue))
           #end
         #else
-          #livetable_filterDocumentField($colName)
+          #_livetable_filterDocumentField($colName)
         #end
       #else
         #livetable_filterProperty($colName)
@@ -757,13 +757,39 @@
  *
  * @param colname the name of the column, starting with "doc."
  *#
-#macro (livetable_filterDocumentField $colname)
+#macro (_livetable_filterDocumentField $colname)
   #set ($safeColName = $colname.replaceAll('[^a-zA-Z0-9_.]', '').replace('_', '.'))
   #livetable_getMatchTypes($colname $filterValues.size() 'partial')
+  ## Match partially for an empty or unsupported match type, such as the empty one that Live Data sends for a filter
+  ## without an operator.
+  #set ($supportedMatchTypes = ['partial', 'prefix', 'exact', 'empty'])
+  #set ($documentFieldMatchTypes = [])
+  #foreach ($documentFieldMatchType in $matchTypes)
+    #if ($supportedMatchTypes.contains($documentFieldMatchType))
+      #set ($discard = $documentFieldMatchTypes.add($documentFieldMatchType))
+    #else
+      #set ($discard = $documentFieldMatchTypes.add('partial'))
+    #end
+  #end
+  #_livetable_filterStringColumn("str($safeColName)" $documentFieldMatchTypes
+    "${safeColName.replace('.', '_')}_filter_")
+#end
+
+
+#**
+ * Filters a string column. Unlike the filters of the other column types, each filter value can have its own match
+ * type, so the constraints are built per match type and joined with the join operator of the column. Uses the $colname
+ * and $filterValues variables of the caller, and adds the constraint to $whereSql and the values to $whereParams.
+ *
+ * @param column the HQL expression to filter, e.g. a property value or a document field
+ * @param matchTypes the match type of each filter value
+ * @param paramNamePrefix the prefix of the names of the query parameters, when $whereParams is a map
+ *#
+#macro (_livetable_filterStringColumn $column $matchTypes $paramNamePrefix)
   ## Group the filter values by match type so that we can optimize the query.
   #livetable_groupFilterValuesByMatchType($matchTypes $filterValues)
   #if ($whereParams.entrySet())
-    #set ($paramPrefix = "${safeColName.replace('.', '_')}_filter_")
+    #set ($paramPrefix = $paramNamePrefix)
   #else
     #set ($paramPrefix = $NULL)
   #end
@@ -772,7 +798,8 @@
   #foreach ($entry in $filterValuesByMatchType.entrySet())
     #set ($matchType = $entry.key)
     #set ($filterValues = $entry.value)
-    #set ($constraint = "#livetable_getFilterQuery(""str($safeColName)"" $matchType false $filterValues.size() $paramPrefix $paramOffset)")
+    #set ($constraint = "#livetable_getFilterQuery($column $matchType false $filterValues.size() $paramPrefix
+      $paramOffset)")
     #set ($discard = $constraints.add($constraint.trim()))
     #foreach ($filterValue in $filterValues)
       #livetable_addFilterParam($filterValue $matchType $whereParams
@@ -1076,30 +1103,7 @@
     #set ($defaultStringMatchType = 'partial')
   #end
   #livetable_getMatchTypes($colname $filterValues.size() $defaultStringMatchType)
-  ## Group the filter values by match type so that we can optimize the query.
-  #livetable_groupFilterValuesByMatchType($matchTypes $filterValues)
-  #if ($whereParams.entrySet())
-    #set ($paramPrefix = "${safe_tableAlias}_value_")
-  #else
-    #set ($paramPrefix = $NULL)
-  #end
-  ## Note that unlike other property types, the String property supports different match types for different filter
-  ## values. This means we have to call livetable_getFilterQuery for each filter value and then join the constraints
-  ## ourselves.
-  #set ($constraints = [])
-  #set ($paramOffset = 1)
-  #foreach ($entry in $filterValuesByMatchType.entrySet())
-    #set ($matchType = $entry.key)
-    #set ($filterValues = $entry.value)
-    #set ($constraint = "#livetable_getFilterQuery(""${safe_tableAlias}.value"" $matchType false $filterValues.size() $paramPrefix $paramOffset)")
-    #set ($discard = $constraints.add($constraint.trim()))
-    #foreach ($filterValue in $filterValues)
-      #livetable_addFilterParam($filterValue $matchType $whereParams
-        "${paramPrefix}${mathtool.add($paramOffset, $foreach.index)}")
-    #end
-    #set ($paramOffset = $paramOffset + $filterValues.size())
-  #end
-  #set ($whereSql = "${whereSql} and ($stringtool.join($constraints, "" $joinOperator ""))")
+  #_livetable_filterStringColumn("${safe_tableAlias}.value" $matchTypes "${safe_tableAlias}_value_")
 #end
 
 #macro (livetable_groupFilterValuesByMatchType $matchTypes $filterValues)

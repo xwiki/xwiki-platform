@@ -36,9 +36,19 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>attachment.picker.ckeditor.pluginsImageSelector.title=图库
+  <content>attachment.picker.wysiwyg.imageSelector.title=图库
 attachment.picker.searchField.placeholder=搜索...
 attachment.picker.searchField.scope.currentPage=当前页面
 attachment.picker.searchField.scope.allPages=所有页面
+
+## Used to indicate where deprecated keys start
+#@deprecatedstart
+
+## Deprecated since 18.2.0RC1
+#@deprecated attachment.picker.wysiwyg.imageSelector.title
+attachment.picker.ckeditor.pluginsImageSelector.title=图库
+
+## Used to indicate where deprecated keys end
+#@deprecatedend
 </content>
 </xwikidoc>

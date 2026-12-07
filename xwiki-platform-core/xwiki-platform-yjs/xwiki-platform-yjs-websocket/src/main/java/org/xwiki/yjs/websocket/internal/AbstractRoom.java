@@ -98,6 +98,9 @@ public abstract class AbstractRoom implements Room
         synchronized (this.lock) {
             try {
                 Message message = new Message(data);
+                if (!isAccepted(fromClient, message)) {
+                    return;
+                }
                 switch (message.getType()) {
                     case JOIN:
                         // Make sure the client is not added twice.
@@ -147,6 +150,22 @@ public abstract class AbstractRoom implements Room
         // * outside of the broadcast loop, to avoid ConcurrentModificationException
         // * after releasing the lock, to avoid a potential deadlock with the room manager
         clientsToDisconnect.forEach(this::disconnectClient);
+    }
+
+    private boolean isAccepted(Client fromClient, Message message)
+    {
+        if (message.getType() == null) {
+            LOGGER.debug("Ignoring message of unknown type from client [{}] in room [{}].", fromClient,
+                this.documentReference);
+            return false;
+        } else if (message.getType() == MessageType.SYNC_STEP_2) {
+            // The server sends SYNC_STEP_2 only in reply to a SYNC_STEP_1, which it doesn't relay to the other clients,
+            // so a client has no reason to send one. Its changes have to be sent as SYNC_UPDATE.
+            LOGGER.debug("Ignoring SYNC_STEP_2 message from client [{}] in room [{}].", fromClient,
+                this.documentReference);
+            return false;
+        }
+        return true;
     }
 
     /**

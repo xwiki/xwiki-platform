@@ -38,11 +38,13 @@ import org.xwiki.flamingo.skin.test.po.AttachmentsPane;
 import org.xwiki.flamingo.skin.test.po.AttachmentsViewPage;
 import org.xwiki.model.reference.AttachmentReference;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.SpaceReference;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.rest.model.jaxb.Page;
 import org.xwiki.test.docker.junit5.TestConfiguration;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
+import org.xwiki.test.ui.StandardUser;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.AttachmentHistoryPage;
 import org.xwiki.test.ui.po.BasePage;
@@ -551,5 +553,76 @@ class AttachmentIT
                     """
                     .formatted(setup.serializeReference(testReference), FIRST_ATTACHMENT),
                 Syntax.XWIKI_2_1), '/'));
+    }
+
+    /**
+     * Verifies that two files can be uploaded, one after the other, from the attachments viewer opened through "More
+     * actions", as a simple user and as an administrator, on both a nested (WebHome) page and a terminal page.
+     * <ol>
+     * <li>Create an empty WebHome page and an empty terminal page for each user.</li>
+     * <li>Log in as a simple user and, on each of its pages, do the following steps.</li>
+     * <li>Go to the page and click More actions &gt; Attachments: the attachments viewer opens.</li>
+     * <li>Browse for a file and wait for its upload to finish, then click "Hide Upload Status".</li>
+     * <li>Upload a second file the same way.</li>
+     * <li>Check that both files are attached and appear in the list.</li>
+     * <li>Log in as an administrator and repeat these steps on the administrator's pages.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/Web%20Tests/Attach%20Two%20Files%20from%20Menu">Manual
+     *     test: Attach Two Files from Menu</a>
+     */
+    @Test
+    @Order(11)
+    void uploadTwoAttachmentsFromMoreActions(TestUtils setup, TestReference testReference,
+        TestConfiguration testConfiguration) throws Exception
+    {
+        setup.loginAsSuperAdmin();
+        // Each user gets its own WebHome and terminal pages, so that each run starts without attachments.
+        List<DocumentReference> simpleUserPages = createEmptyPages(setup, testReference, "SimpleUser");
+        List<DocumentReference> adminPages = createEmptyPages(setup, testReference, "Admin");
+
+        setup.loginAs(StandardUser.SIMPLE);
+        for (DocumentReference reference : simpleUserPages) {
+            uploadTwoAttachmentsFromViewer(setup, reference, testConfiguration);
+        }
+
+        setup.loginAs(StandardUser.ADMIN);
+        for (DocumentReference reference : adminPages) {
+            uploadTwoAttachmentsFromViewer(setup, reference, testConfiguration);
+        }
+    }
+
+    private List<DocumentReference> createEmptyPages(TestUtils setup, TestReference testReference, String spaceName)
+        throws Exception
+    {
+        SpaceReference spaceReference = new SpaceReference(spaceName, testReference.getLastSpaceReference());
+        List<DocumentReference> references = List.of(new DocumentReference("WebHome", spaceReference),
+            new DocumentReference("Terminal", spaceReference));
+        for (DocumentReference reference : references) {
+            setup.rest().delete(reference);
+            setup.rest().savePage(reference, "", "");
+        }
+        return references;
+    }
+
+    private void uploadTwoAttachmentsFromViewer(TestUtils setup, DocumentReference reference,
+        TestConfiguration testConfiguration)
+    {
+        setup.gotoPage(reference);
+        AttachmentsViewPage attachmentsViewPage = new AttachmentsViewPage();
+        AttachmentsPane attachmentsPane = attachmentsViewPage.openAttachmentsViewerFromMoreActions();
+        assertThat(attachmentsViewPage.getPageURL(), containsString("viewer=attachments"));
+
+        // Cancelling the native file dialog is not automated: WebDriver cannot drive that dialog, and cancelling it on
+        // an empty file input fires no event that the uploader listens to.
+        attachmentsPane.setFileToUpload(getFileToUpload(testConfiguration, FIRST_ATTACHMENT).getAbsolutePath());
+        attachmentsPane.waitForUploadToFinish(FIRST_ATTACHMENT, "27B");
+        attachmentsPane.clickHideProgress();
+        attachmentsPane.setFileToUpload(getFileToUpload(testConfiguration, SECOND_ATTACHMENT).getAbsolutePath());
+        attachmentsPane.waitForUploadToFinish(SECOND_ATTACHMENT, "33B");
+
+        assertTrue(attachmentsPane.attachmentExistsByFileName(FIRST_ATTACHMENT));
+        assertTrue(attachmentsPane.attachmentExistsByFileName(SECOND_ATTACHMENT));
+        assertEquals(2, attachmentsPane.getNumberOfAttachmentsDisplayed());
     }
 }

@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.xwiki.annotation.test.po.AnnotatableViewPage;
 import org.xwiki.annotation.test.po.AnnotationsPane;
 import org.xwiki.annotation.test.po.AnnotationsWindow;
+import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.rest.model.jaxb.Page;
 import org.xwiki.test.docker.junit5.ScreenshotComparator;
@@ -212,8 +213,55 @@ class AnnotationsIT
             .findFirst().orElseThrow();
     }
 
+    /**
+     * Adds an annotation on a nested page and on a terminal page, then deletes it from its bubble.
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/Annotations%20Tests/Add%20And%20Delete%20Annotations">Add
+     *     And Delete Annotations</a>
+     */
     @Test
     @Order(3)
+    void addAndDeleteAnnotationOnNestedAndTerminalPages(TestUtils setup, TestReference testReference)
+    {
+        // The test reference is the WebHome of a nested page; the terminal page is created as its child.
+        DocumentReference terminalReference =
+            new DocumentReference("TerminalPage", testReference.getLastSpaceReference());
+        setup.deletePage(terminalReference);
+
+        addAndDeleteAnnotation(setup, testReference);
+        addAndDeleteAnnotation(setup, terminalReference);
+    }
+
+    private void addAndDeleteAnnotation(TestUtils setup, DocumentReference reference)
+    {
+        AnnotatableViewPage annotatableViewPage = new AnnotatableViewPage(setup.createPage(reference, CONTENT, null));
+        CommentsTab commentsTab = annotatableViewPage.getWrappedViewPage().openCommentsDocExtraPane();
+
+        // Step 1: Select the text you want to annotate.
+        // Step 2: Press CTRL+M and write some text.
+        // Step 3: Click "Add annotation".
+        annotatableViewPage.addAnnotation(ANNOTATED_TEXT_1, ANNOTATION_TEXT_1);
+
+        // Expected result 1: the annotated text is highlighted and the annotation appears in the Comments tab.
+        // Reading the annotation content waits for its highlight to be displayed.
+        assertEquals(ANNOTATION_TEXT_1, annotatableViewPage.getAnnotationContentByText(ANNOTATED_TEXT_1));
+        assertEquals(1, annotatableViewPage.getAnnotationCount());
+        int commentId = annotatableViewPage.getCommentId(annotatableViewPage.getAnnotationIdByText(ANNOTATED_TEXT_1));
+        assertEquals(ANNOTATION_TEXT_1, commentsTab.getCommentContentByID(commentId));
+
+        // Step 4: Click on the highlighted annotated text and press the "X" button.
+        // Step 5: Click "Yes".
+        annotatableViewPage.deleteAnnotationByText(ANNOTATED_TEXT_1);
+
+        // Expected result 2: the highlighting disappears and the annotation isn't in the Comments tab anymore.
+        annotatableViewPage.waitUntilAnnotationCount(0);
+        commentsTab = setup.gotoPage(reference).openCommentsDocExtraPane();
+        assertThat(commentsTab.getComments().stream().map(CommentElement::getContent).toList(),
+            not(hasItem(ANNOTATION_TEXT_1)));
+    }
+
+    @Test
+    @Order(4)
     void showAnnotationsByClickingOnAQuote(TestUtils setup, TestReference testReference)
     {
         // Adds 200 'a' after the content to make sure the content is not on-screen when the comment pane is visible.
@@ -241,7 +289,7 @@ class AnnotationsIT
      * regression test for the case where annotation targets used to point to the old document reference.
      */
     @Test
-    @Order(4)
+    @Order(5)
     void annotationsSurvivePageMove(TestUtils setup, TestReference testReference, ScreenshotComparator screenshots)
         throws IOException
     {
@@ -276,7 +324,7 @@ class AnnotationsIT
     }
 
     @Test
-    @Order(5)
+    @Order(6)
     void annotationsKeepTheAuthorsOfTheAnnotatedPage(TestUtils setup, TestReference testReference) throws Exception
     {
         setup.loginAsSuperAdmin();
@@ -302,7 +350,7 @@ class AnnotationsIT
 
     // TODO: This test must currently be last. We can get back to a more natural order once XWIKI-9759 is fixed
     @Test
-    @Order(6)
+    @Order(7)
     void addAnnotationTranslation(TestUtils setup, TestReference testReference,
         LogCaptureConfiguration logCaptureConfiguration) throws Exception
     {

@@ -711,7 +711,7 @@
       <dependency>
         <groupId>com.icegreen</groupId>
         <artifactId>greenmail-junit5</artifactId>
-        <version>2.1.16</version>
+        <version>2.1.17</version>
         <exclusions>
           <!--  -->
           <exclusion>

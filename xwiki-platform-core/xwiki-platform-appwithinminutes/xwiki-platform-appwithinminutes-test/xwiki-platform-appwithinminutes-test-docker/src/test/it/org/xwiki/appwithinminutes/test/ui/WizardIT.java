@@ -468,6 +468,74 @@ class WizardIT
         assertFalse(ApplicationsPanel.gotoPage().containsApplication(appTitle));
     }
 
+    /**
+     * Changes the title of an existing application from the application wizard and checks that the new title is
+     * displayed everywhere the application is listed. Automates the manual test <a href=
+     * "https://test.xwiki.org/xwiki/bin/view/AppWithinMinutes%20Tests/Change%20the%20title%20of%20the%20application">
+     * Change the title of the application</a>.
+     */
+    @Test
+    @Order(5)
+    void changeApplicationTitle(TestUtils testUtils)
+    {
+        // The Applications panel entry of an application is a wiki UI extension, which is registered only when the
+        // application is created by a wiki administrator.
+        testUtils.loginAsSuperAdmin();
+        testUtils.setGlobalRights("", "XWiki.WizardTitleAdmin", "admin", true);
+        testUtils.createUser("WizardTitleAdmin", PASSWORD, "");
+        testUtils.login("WizardTitleAdmin", PASSWORD);
+
+        // Create the application, without setting its title, so that its title is its name.
+        String appName = "TitleApp";
+        AppWithinMinutesHomePage.gotoPage().deleteApplication(appName);
+        ApplicationCreatePage appCreatePage = AppWithinMinutesHomePage.gotoPage().clickCreateApplication();
+        appCreatePage.setApplicationName(appName);
+        ApplicationClassEditPage classEditPage = appCreatePage.clickNextStep();
+        classEditPage.addField("Short Text");
+        ApplicationHomePage homePage = classEditPage.clickNextStep().clickNextStep().clickFinish();
+        assertEquals(appName, homePage.getDocumentTitle());
+        assertTrue(ApplicationsPanel.gotoPage().containsApplication(appName));
+
+        // Step 1: Click on the name of the application from the Applications panel.
+        ApplicationsPanel.gotoPage().clickApplication(appName);
+        homePage = new ApplicationHomePage();
+
+        // Step 2: Click 'Edit Application'.
+        classEditPage = homePage.clickEditApplication();
+
+        // Step 3: Click 'Next Step' > 'Next Step'.
+        ApplicationHomeEditPage homeEditPage = classEditPage.clickNextStep().clickNextStep();
+        assertEquals(appName, homeEditPage.getTitle());
+
+        // Step 4: Change the title of the application.
+        String newTitle = "Renamed Title App";
+        homeEditPage.setTitle(newTitle);
+
+        // Step 5: Click Finish.
+        homePage = homeEditPage.clickFinish();
+
+        // The application home page displays the new title, also in the breadcrumb.
+        assertEquals(newTitle, homePage.getDocumentTitle());
+        assertTrue(homePage.hasBreadcrumbContent(newTitle, true));
+        assertFalse(homePage.hasBreadcrumbContent(appName, true));
+
+        // The applications live table lists the application with its new title.
+        ApplicationsLiveTableElement appsLiveTable = AppWithinMinutesHomePage.gotoPage().getAppsLiveTable();
+        assertTrue(appsLiveTable.isApplicationListed(newTitle));
+        assertFalse(appsLiveTable.isApplicationListed(appName));
+
+        // The Applications panel lists the application with its new title only, and leads to it.
+        ApplicationsPanel applicationsPanel = ApplicationsPanel.gotoPage();
+        assertTrue(applicationsPanel.containsApplication(newTitle));
+        assertFalse(applicationsPanel.containsApplication(appName));
+        applicationsPanel.clickApplication(newTitle);
+        homePage = new ApplicationHomePage();
+        assertEquals(newTitle, homePage.getDocumentTitle());
+
+        // Clean up.
+        homePage.clickDeleteApplication().clickYes();
+    }
+
     private ApplicationHomePage addEntry(ApplicationHomePage homePage, String appTitle, String name, String color)
     {
         EntryNamePane entryNamePane = homePage.clickAddNewEntry();

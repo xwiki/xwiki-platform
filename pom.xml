@@ -1208,7 +1208,7 @@
       <dependency>
         <groupId>org.webjars.npm</groupId>
         <artifactId>vue-i18n</artifactId>
-        <version>11.4.24</version>
+        <version>11.4.26</version>
       </dependency>
       <dependency>
         <groupId>org.webjars</groupId>

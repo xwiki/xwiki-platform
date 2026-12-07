@@ -971,10 +971,10 @@
     ## String matching (contains).
     #if ($whereParams.entrySet())
       #set ($whereSql = "${whereSql} and upper(str($dateProperty)) like upper(:$safeDateProperty) escape '!'")
-      #set ($discard = $whereParams.put($safeDateProperty, "%#livetable_escapeLike($filterValue)%"))
+      #set ($discard = $whereParams.put($safeDateProperty, "%#_livetable_escapeLike($filterValue)%"))
     #else
       #set ($whereSql = "${whereSql} and upper(str($dateProperty)) like upper(?) escape '!'")
-      #set ($discard = $whereParams.add("%#livetable_escapeLike($filterValue)%"))
+      #set ($discard = $whereParams.add("%#_livetable_escapeLike($filterValue)%"))
     #end
   #end
 #end
@@ -1085,7 +1085,7 @@
       #set ($filterValue = '')
     #end
     ## As noted above, we can only perform exact matching due to the way the values are stored (concatenated).
-    #livetable_addFilterParam("%|#livetable_escapeLike($filterValue)|%" 'exact' $whereParams
+    #livetable_addFilterParam("%|#_livetable_escapeLike($filterValue)|%" 'exact' $whereParams
       "${paramPrefix}${foreach.count}")
   #end
 #end
@@ -1166,7 +1166,7 @@
  *
  * @param value the value to escape
  *#
-#macro (livetable_escapeLike $value)
+#macro (_livetable_escapeLike $value)
 $!{value.replaceAll('([%_!])', '!$1')}##
 #end
 
@@ -1174,15 +1174,15 @@ $!{value.replaceAll('([%_!])', '!$1')}##
 #macro (livetable_addFilterParam $filterValue $matchType $params $paramName)
   #if ($matchType == 'partial')
     #if ($params.entrySet())
-      #set ($discard = $params.put($paramName, "%#livetable_escapeLike($filterValue)%"))
+      #set ($discard = $params.put($paramName, "%#_livetable_escapeLike($filterValue)%"))
     #else
-      #set ($discard = $params.add("%#livetable_escapeLike($filterValue)%"))
+      #set ($discard = $params.add("%#_livetable_escapeLike($filterValue)%"))
     #end
   #elseif ($matchType == 'prefix')
     #if ($params.entrySet())
-      #set ($discard = $params.put($paramName, "#livetable_escapeLike($filterValue)%"))
+      #set ($discard = $params.put($paramName, "#_livetable_escapeLike($filterValue)%"))
     #else
-      #set ($discard = $params.add("#livetable_escapeLike($filterValue)%"))
+      #set ($discard = $params.add("#_livetable_escapeLike($filterValue)%"))
     #end
   #elseif ($matchType == 'empty')
     #if ($params.entrySet())

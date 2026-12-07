@@ -565,16 +565,63 @@ class LiveTableResultsTest extends PageTest
             + "and (upper(prop_shortText.value) like upper(:prop_shortText_value_1) escape '!' OR "
             + "upper(prop_shortText.value) like upper(:prop_shortText_value_2) escape '!') "
             + "and (upper(str(doc.fullName)) like upper(:doc_fullName_filter_1) escape '!') ");
+        verify(this.query).bindValues(Map.of(
+            "className", "Test.MyPage",
+            "classTemplate1", "Test.MyPageTemplate",
+            "classTemplate2", "Test.MyPage",
+            "prop_shortText_id_name", "shortText",
+            "prop_shortText_value_1", "%100!%!_off!!%",
+            "prop_shortText_value_2", "a!_b%",
+            "doc_fullName_filter_1", "%Sandbox.Foo\\.Bar%"
+        ));
+    }
 
-        Map<String, Object> values = new HashMap<>();
-        values.put("className", "Test.MyPage");
-        values.put("classTemplate1", "Test.MyPageTemplate");
-        values.put("classTemplate2", "Test.MyPage");
-        values.put("prop_shortText_id_name", "shortText");
-        values.put("prop_shortText_value_1", "%100!%!_off!!%");
-        values.put("prop_shortText_value_2", "a!_b%");
-        values.put("doc_fullName_filter_1", "%Sandbox.Foo\\.Bar%");
-        verify(this.query).bindValues(values);
+    /**
+     * Verify that the LIKE special characters are escaped in the filters on a string list property, on a document
+     * field and on a date that isn't a date range.
+     */
+    @Test
+    void filterEscapesLikeSpecialCharactersInListAndDocumentFields() throws Exception
+    {
+        XWikiDocument document = new XWikiDocument(new DocumentReference("xwiki", "Test", "MyPage"));
+        StaticListClass category = document.getXClass().addStaticListField("category");
+        category.setValues("50%|a_b");
+        category.setMultiSelect(true);
+        this.xwiki.saveDocument(document, "creates my page", true, this.context);
+        setColumns("category,doc.title,doc.date");
+        setClassName("Test.MyPage");
+        setFilter("category", "50%");
+        setFilter("doc.title_match", "prefix");
+        setFilter("doc.title", "50%_off");
+        setFilter("doc.date", "2026_%");
+
+        when(this.queryService.hql(anyString())).thenReturn(this.query);
+        when(this.query.setLimit(anyInt())).thenReturn(this.query);
+        when(this.query.setOffset(anyInt())).thenReturn(this.query);
+        when(this.query.bindValues(any(Map.class))).thenReturn(this.query);
+        when(this.query.count()).thenReturn(1L);
+
+        renderPage();
+
+        verify(this.queryService).hql(", BaseObject as obj , StringListProperty as prop_category  "
+            + "where obj.name=doc.fullName "
+            + "and obj.className = :className "
+            + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
+            + "and obj.id = prop_category.id.id "
+            + "and prop_category.id.name = :prop_category_id_name "
+            + "and (upper(concat('|', concat(prop_category.textValue, '|'))) like upper(:prop_category_textValue_1) "
+            + "escape '!') "
+            + "and (upper(str(doc.title)) like upper(:doc_title_filter_1) escape '!') "
+            + "and upper(str(doc.date)) like upper(:doc_date) escape '!' ");
+        verify(this.query).bindValues(Map.of(
+            "className", "Test.MyPage",
+            "classTemplate1", "Test.MyPageTemplate",
+            "classTemplate2", "Test.MyPage",
+            "prop_category_id_name", "category",
+            "prop_category_textValue_1", "%|50!%|%",
+            "doc_title_filter_1", "50!%!_off%",
+            "doc_date", "%2026!_!%%"
+        ));
     }
 
     @Test

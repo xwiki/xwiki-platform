@@ -111,6 +111,8 @@ class NotificationsSettingsIT
     {
         testUtils.loginAsSuperAdmin();
         testUtils.deletePage("XWiki", FIRST_USER_NAME);
+        // Some tests create the admin user: don't leak it to the next tests.
+        testUtils.deletePage("XWiki", TestUtils.ADMIN_CREDENTIALS.getUserName());
     }
 
     @Test
@@ -194,15 +196,38 @@ class NotificationsSettingsIT
         notificationsUserProfilePage.disableAllParameters();
     }
 
+    /**
+     * Verifies that the system notification filters of a new user have their default state, for a simple user and for
+     * an admin.
+     * <ol>
+     * <li>Create a new simple user and log in with it.</li>
+     * <li>Open the notification settings of the user and check the system filters: the "Read Event" filters are
+     * disabled, the "Minor Event", "Own Events" and "System" filters are enabled.</li>
+     * <li>Create an admin user (member of {@code XWikiAdminGroup}), log in with it and check the system filters of its
+     * own notification settings the same way.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/Notification%20Tests/Advanced%20notification%20filter%20is%20activated%20by%20default">Manual
+     *     test: Notification filters activated by default</a>
+     */
     @Test
     @Order(2)
     void notificationFiltersDefaultValues(TestUtils testUtils)
     {
         testUtils.login(FIRST_USER_NAME, FIRST_USER_PASSWORD);
+        assertDefaultSystemFilters(FIRST_USER_NAME);
 
+        // Creating the admin user requires superadmin; createAdminUser() then logs in as that admin, so the checks
+        // below run as the admin, not as superadmin.
+        testUtils.loginAsSuperAdmin();
+        testUtils.createAdminUser();
+        assertDefaultSystemFilters(TestUtils.ADMIN_CREDENTIALS.getUserName());
+    }
+
+    private void assertDefaultSystemFilters(String userName)
+    {
         // Verify the default state of the filters
-        NotificationsUserProfilePage notificationsUserProfilePage =
-            NotificationsUserProfilePage.gotoPage(FIRST_USER_NAME);
+        NotificationsUserProfilePage notificationsUserProfilePage = NotificationsUserProfilePage.gotoPage(userName);
         List<SystemNotificationFilterPreference> preferences =
             notificationsUserProfilePage.getSystemNotificationFilterPreferences();
         assertEquals(6, preferences.size());

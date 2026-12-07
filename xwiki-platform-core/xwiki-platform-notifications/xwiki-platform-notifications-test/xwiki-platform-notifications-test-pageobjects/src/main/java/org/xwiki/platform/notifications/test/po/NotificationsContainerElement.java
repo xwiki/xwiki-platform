@@ -48,6 +48,10 @@ public class NotificationsContainerElement extends BaseElement
 
     private static final By TOGGLE_NOTIFICATION_DETAILS = By.className("toggle-notification-event-details");
 
+    private static final String CLASS_ATTRIBUTE = "class";
+
+    private static final By MARK_AS_READ_BUTTON = By.cssSelector("button.notification-event-read-button");
+
     /**
      * Maximum number of page reloads performed while waiting for the expected number of notifications. Events are
      * processed asynchronously, so the macro might not display all of them right after a page has been saved.
@@ -293,8 +297,36 @@ public class NotificationsContainerElement extends BaseElement
     {
         checkNotificationNumber(notificationNumber);
 
-        return this.getNotifications().get(notificationNumber).getAttribute("class")
+        return this.getNotifications().get(notificationNumber).getAttribute(CLASS_ATTRIBUTE)
             .contains("notification-event-unread");
+    }
+
+    /**
+     * @param notificationNumber index of the notification in the list
+     * @return {@code true} if the "check" button, which marks the notification as read, is displayed on the
+     *     notification
+     * @since 19.0.0RC1
+     */
+    public boolean hasMarkAsReadButton(int notificationNumber)
+    {
+        checkNotificationNumber(notificationNumber);
+
+        // Don't rely on the visibility of the button, since the notification tray holding it might be closed. The
+        // button is hidden on the notifications already read, and removed once it has been clicked.
+        return getDriver().findElementsWithoutWaiting(getNotifications().get(notificationNumber), MARK_AS_READ_BUTTON)
+            .stream().anyMatch(button -> !button.getAttribute(CLASS_ATTRIBUTE).contains("hidden"));
+    }
+
+    /**
+     * @param notificationNumber index of the notification in the list
+     * @return the background color of the notification, as a CSS color value (e.g. {@code rgba(0, 0, 0, 0)})
+     * @since 19.0.0RC1
+     */
+    public String getNotificationBackgroundColor(int notificationNumber)
+    {
+        checkNotificationNumber(notificationNumber);
+
+        return getNotifications().get(notificationNumber).getCssValue("background-color");
     }
 
     /**
@@ -333,6 +365,6 @@ public class NotificationsContainerElement extends BaseElement
         checkNotificationNumber(notificationNumber);
 
         getNotifications().get(notificationNumber)
-            .findElement(By.cssSelector("button.notification-event-read-button")).click();
+            .findElement(MARK_AS_READ_BUTTON).click();
     }
 }

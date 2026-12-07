@@ -271,13 +271,22 @@ public class EditConflictModal extends BaseModal
     {
         ConflictChoice currentChoice = getCurrentChoice();
         this.submitButton.click();
-        // The reload choice can replace the whole page, so look for the opened modal again on each check instead of
-        // querying the container element, which may then belong to a document that is being unloaded.
-        By openedModal = By.cssSelector("#" + MODAL_ID + ".in");
-        getDriver().waitUntilCondition(driver -> !getDriver().hasElementWithoutWaitingWithoutScrolling(openedModal));
         if (waitSuccess && currentChoice == ConflictChoice.OVERRIDE) {
+            // Look for the success notification first: it is displayed for 2 seconds only, and the modal is removed
+            // before the save request is sent anyway.
             new EditPage().waitForNotificationSuccessMessage("Saved");
         }
+        // Wait for this modal to be removed rather than for no modal to be open: when the save is in conflict again,
+        // a new modal can replace this one between two checks. The element is also stale when the reload choice
+        // replaces the whole page.
+        getDriver().waitUntilCondition(driver -> {
+            try {
+                this.container.getTagName();
+                return false;
+            } catch (StaleElementReferenceException e) {
+                return true;
+            }
+        });
     }
 
     /**

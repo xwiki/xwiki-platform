@@ -137,6 +137,37 @@ describe("MacroOutput (mixed inline/block group content)", () => {
     expect(span!.textContent).toBe("label");
   });
 
+  test("prefixes the xwikiParameters that the HTML sanitizer rejects inside macro output", () => {
+    const output = [
+      {
+        type: "xwikiGroup",
+        props: { xwikiParameters: { class: "box", onclick: "alert(1)" } },
+        children: [
+          {
+            type: "text",
+            text: "label",
+            styles: {
+              xwikiParameters: { class: "label", onmouseover: "alert(2)" },
+            },
+          },
+        ],
+      },
+    ];
+
+    const container = render(output, { name: "info", parameters: {} });
+
+    const box = container.querySelector<HTMLElement>("div.box")!;
+    expect(box.hasAttribute("onclick")).toBe(false);
+    expect(box.getAttribute("data-xwiki-translated-attribute-onclick")).toBe(
+      "alert(1)",
+    );
+    const span = container.querySelector<HTMLElement>("span.label")!;
+    expect(span.hasAttribute("onmouseover")).toBe(false);
+    expect(
+      span.getAttribute("data-xwiki-translated-attribute-onmouseover"),
+    ).toBe("alert(2)");
+  });
+
   test("substitutes an editable parameter marker matched case-insensitively", () => {
     // The xwikiEditable marker carries the descriptor's canonical parameter name ("title") while the macro call keeps
     // the case the user wrote ("tiTle"); the substitution must still find the value.

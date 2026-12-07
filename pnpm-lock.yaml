@@ -4269,6 +4269,9 @@ importers:
       '@xwiki/platform-user-suggest-api':
         specifier: workspace:*
         version: link:../../core/user-suggest/user-suggest-api
+      dompurify:
+        specifier: 'catalog:'
+        version: 3.5.1
       i18next:
         specifier: 'catalog:'
         version: 27.2.10(@typescript/typescript6@6.0.2)

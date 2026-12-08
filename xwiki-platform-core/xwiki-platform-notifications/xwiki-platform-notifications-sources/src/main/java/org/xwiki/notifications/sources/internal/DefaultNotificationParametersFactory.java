@@ -84,34 +84,46 @@ public class DefaultNotificationParametersFactory
     private static final String FIELD_SEPARATOR = ",";
 
     /**
-     * Matches one value of a parameter holding a list. The whitespaces before the value are matched first by
-     * {@code \s*+}, then the value is matched by one of three alternatives, tried in this order:
-     * <ul>
-     * <li>{@code "((?:\\.|[^"\\])*+)"} matches a value put in double quotes. Its content is captured by the first group:
-     * any number of either a backslash followed by any character, which is an escaped character, or a character that is
-     * neither a double quote nor a backslash.</li>
-     * <li>{@code '((?:\\.|[^'\\])*+)'} does the same for a value put in single quotes, captured by the second
-     * group.</li>
-     * <li>{@code ([^,]+)} matches a value without quotes, captured by the third group: everything up to the next comma.
-     * Whitespaces and quotes inside it are kept, so that a value typed by hand like {@code My Space} or
-     * {@code O'Brien} stays whole. A value starting with a quote that is never closed, like {@code '90s}, is matched
-     * here too, so that it is also kept whole.</li>
-     * </ul>
+     * Matches the whitespaces before a value, which aren't part of it.
+     */
+    private static final String LEADING_WHITESPACES = "\\s*+";
+
+    /**
+     * Matches a value put in double quotes and captures its content: any number of either a backslash followed by the
+     * character it escapes, or a character that is neither a double quote nor a backslash.
+     */
+    private static final String DOUBLE_QUOTED_VALUE = "\"((?:\\\\.|[^\"\\\\])*+)\"";
+
+    /**
+     * Matches a value put in single quotes and captures its content, like {@link #DOUBLE_QUOTED_VALUE}.
+     */
+    private static final String SINGLE_QUOTED_VALUE = "'((?:\\\\.|[^'\\\\])*+)'";
+
+    /**
+     * Matches and captures a value without quotes: everything up to the next comma. Whitespaces and quotes inside it
+     * are kept, so that a value typed by hand like {@code My Space} or {@code O'Brien} stays whole, and so is a value
+     * starting with a quote that is never closed, like {@code '90s}.
+     */
+    private static final String UNQUOTED_VALUE = "([^,]+)";
+
+    /**
+     * Matches one value of a parameter holding a list, captured by the first group when it is put in double quotes, by
+     * the second group when it is put in single quotes and by the third group otherwise.
+     * <p>
      * The commas separating the values are matched by none of the alternatives, so they are skipped between two
      * matches. A quoted value ends at its closing quote, so a text following it before the next comma, like the
-     * {@code b} of {@code "a"b}, is matched as another value without quotes, as the macro does. The whitespaces between
-     * a closing quote and the next comma are matched by {@code \s*+} alone, which isn't a value.
+     * {@code b} of {@code "a"b}, is matched as another value without quotes, as the macro does.
      * <p>
-     * The quantifiers are possessive, with a {@code +} after them, so that the regular expression engine doesn't keep
-     * the positions it would need to backtrack, which would overflow the stack for a long quoted value. The
-     * alternatives can't match the same characters, so backtracking wouldn't find another match anyway.
+     * The quantifiers are possessive, with a {@code +} after them, so that a long quoted value doesn't overflow the
+     * stack by backtracking. The alternatives can't match the same characters, so backtracking wouldn't find another
+     * match anyway.
      * <p>
      * The macro editor reads the values of the collection parameters with the same pattern, {@code
      * collectionValuePattern} in the {@code macro/macroEditor.js} file of the WYSIWYG webjar, so that the values it
      * writes and reads are read the same way here. Keep the two patterns in sync.
      */
-    private static final Pattern LIST_VALUE_PATTERN =
-        Pattern.compile("\\s*+(?:\"((?:\\\\.|[^\"\\\\])*+)\"|'((?:\\\\.|[^'\\\\])*+)'|([^,]+))");
+    private static final Pattern LIST_VALUE_PATTERN = Pattern.compile(
+        LEADING_WHITESPACES + "(?:" + String.join("|", DOUBLE_QUOTED_VALUE, SINGLE_QUOTED_VALUE, UNQUOTED_VALUE) + ")");
 
     /**
      * Matches a backslash followed by the character it escapes, captured by the first group, to remove the backslash

@@ -311,7 +311,6 @@ public class EntityReference implements Serializable, Cloneable, Comparable<Enti
      */
     protected void setParameter(String name, Serializable value)
     {
-        this.hashCode = 0;
         if (value != null) {
             if (this.parameters == null) {
                 this.parameters = new TreeMap<>();
@@ -327,6 +326,7 @@ public class EntityReference implements Serializable, Cloneable, Comparable<Enti
                 this.parameters = null;
             }
         }
+        this.hashCode = 0;
     }
 
     private void setParentTypeParameter(Serializable value)

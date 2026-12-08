@@ -315,10 +315,8 @@ class MacroIT extends AbstractCKEditorIT
 
     /**
      * Verify that a macro parameter whose type has a dedicated picker (e.g. a list of space references) is edited with
-     * that picker rather than with a plain text input, and that its value is properly loaded and saved. See
-     * XWIKI-23834: Add pickers for the notification macro. Also verify that the default value of a mandatory parameter
-     * or feature is kept in the macro call, see XWIKI-16467: Default value of mandatory macro parameter cannot be used
-     * in WYSIWYG editor.
+     * that picker rather than with a plain text input, and that its value is properly loaded and saved. Also verify that
+     * the default value of a mandatory parameter or feature is kept in the macro call.
      */
     @Test
     @Order(8)

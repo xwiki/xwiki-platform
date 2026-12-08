@@ -543,6 +543,10 @@ public class DefaultNotificationParametersFactory
             return new String[0];
         }
         String text = value.trim();
+        // The braces are removed without checking that they match, like AbstractCollectionConverter does, so that
+        // the values are read the same way as by the macro. As a consequence, {foo},{bar} is read as the two values
+        // foo} and {bar. The macro editor puts a value containing a brace in quotes, so only a value typed by hand
+        // is affected. See XCOMMONS-3967 for removing only matching braces.
         if (text.startsWith("{") && text.endsWith("}")) {
             text = text.substring(1, text.length() - 1);
         }

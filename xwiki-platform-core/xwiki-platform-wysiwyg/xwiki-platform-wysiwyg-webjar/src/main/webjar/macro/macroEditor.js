@@ -94,6 +94,10 @@ define('xwiki-wysiwyg-macro-collection-parameter', [], function() {
    */
   const splitCollectionValue = function(collectionValue) {
     let text = collectionValue.trim();
+    // The braces are removed without checking that they match, like the macro does, so that the values are read the
+    // same way. As a consequence, {foo},{bar} is read as the two values foo} and {bar. A value containing a brace is
+    // put in quotes when written, so only a value typed by hand is affected. See XCOMMONS-3967 for removing only
+    // matching braces.
     if (text.startsWith('{') && text.endsWith('}')) {
       text = text.substring(1, text.length - 1);
     }

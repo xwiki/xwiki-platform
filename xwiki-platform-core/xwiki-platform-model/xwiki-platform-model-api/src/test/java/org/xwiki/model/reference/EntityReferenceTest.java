@@ -311,14 +311,20 @@ class EntityReferenceTest
         assertEquals(hashCode, reference.hashCode());
         assertEquals(1, value.count);
 
-        // The cached value isn't serialized, and is the same once computed again.
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ObjectOutputStream output = new ObjectOutputStream(bytes)) {
             output.writeObject(reference);
         }
+        EntityReference copy;
         try (ObjectInputStream input = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
-            assertEquals(hashCode, input.readObject().hashCode());
+            copy = (EntityReference) input.readObject();
         }
+
+        // The cached value isn't serialized: the copy computes the hash code again, and gets the same value.
+        HashCountingValue copiedValue = copy.getParameter("counter");
+        assertEquals(0, copiedValue.count);
+        assertEquals(hashCode, copy.hashCode());
+        assertEquals(1, copiedValue.count);
     }
 
     /**

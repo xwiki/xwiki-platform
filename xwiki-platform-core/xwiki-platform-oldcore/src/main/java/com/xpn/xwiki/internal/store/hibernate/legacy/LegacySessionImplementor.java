@@ -67,9 +67,11 @@ public class LegacySessionImplementor extends SessionDelegatorBaseImpl
 
     /**
      * A string literal or an identifier (possibly qualified), the only parts of a statement the conversion of the
-     * legacy identifier paths needs to distinguish.
+     * legacy identifier paths needs to distinguish. The quantifiers are possessive so that matching a long string
+     * literal does not recurse for each of its characters.
      */
-    private static final Pattern TOKEN_MATCHER = Pattern.compile("'(?:[^']|'')*'|[\\w$]+(?:\\.[\\w$]+)*");
+    private static final Pattern TOKEN_MATCHER =
+        Pattern.compile("'[^']*+(?:''[^']*+)*+'|[\\w$]++(?:\\.[\\w$]++)*+");
 
     /**
      * The error reported by Hibernate for a legacy identifier path, indicating the attribute, the entity and its alias

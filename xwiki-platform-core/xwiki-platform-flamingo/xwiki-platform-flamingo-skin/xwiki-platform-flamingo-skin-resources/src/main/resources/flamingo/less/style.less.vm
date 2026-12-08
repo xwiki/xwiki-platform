@@ -27,7 +27,6 @@
 @import "mixins"; // Mixins defined by flamingo
 @import "action-menus";
 @import "buttons";
-@import "breadcrumbs";
 @import "edit";
 @import "forms";
 @import "general";

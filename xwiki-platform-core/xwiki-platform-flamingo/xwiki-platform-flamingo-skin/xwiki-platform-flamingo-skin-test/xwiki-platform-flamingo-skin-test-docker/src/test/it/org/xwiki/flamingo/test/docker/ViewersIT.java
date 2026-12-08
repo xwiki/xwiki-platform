@@ -26,11 +26,11 @@ import org.junit.jupiter.api.Test;
 import org.xwiki.flamingo.skin.test.po.ChildrenPage;
 import org.xwiki.flamingo.skin.test.po.PinnedChildPagesTab;
 import org.xwiki.flamingo.skin.test.po.SiblingsPage;
-import org.xwiki.http.internal.XWikiCredentials;
 import org.xwiki.livedata.test.po.FiltersPanelElement;
 import org.xwiki.livedata.test.po.LiveDataElement;
 import org.xwiki.livedata.test.po.TableLayoutElement;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.repository.test.SolrTestUtils;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
@@ -247,8 +247,12 @@ class ViewersIT
         testUtils.deletePage(testReference, true);
         testUtils.createPage(testReference, "");
         testUtils.createPage(childADocumentReference, "", "ChildA");
-        // Registration accepts only letters, digits and underscores in user names by default.
-        testUtils.rest().createUser(new XWikiCredentials(HYPHENATED_USER, HYPHENATED_USER));
+        // Registration accepts only letters, digits and underscores in user names by default, so the user is created
+        // through REST, and added to XWikiAllGroup like the registration would do.
+        testUtils.rest().addObject(new LocalDocumentReference(XWIKI_SPACE, HYPHENATED_USER), "XWiki.XWikiUsers",
+            "password", HYPHENATED_USER, "active", "1");
+        testUtils.rest().addObject(new LocalDocumentReference(XWIKI_SPACE, "XWikiAllGroup"), "XWiki.XWikiGroups",
+            "member", XWIKI_SPACE + "." + HYPHENATED_USER);
         testUtils.login(HYPHENATED_USER, HYPHENATED_USER);
         testUtils.createPage(childBDocumentReference, "", "ChildB");
         testUtils.forceGuestUser();

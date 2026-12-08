@@ -241,6 +241,18 @@ class SkinExtensionMinifierTest
     }
 
     @Test
+    void minifyWithoutCurrentDocument()
+    {
+        when(this.xcontextProvider.get().getDoc()).thenReturn(null);
+        when(this.extension.getClassName()).thenReturn("XWiki.StyleSheetExtension");
+
+        assertEquals(new MinifiedSkinExtension(MINIFIED, null), this.minifier.minify(SOURCE, this.extension));
+        assertEquals(new MinifiedSkinExtension(MINIFIED, null), this.minifier.minify(SOURCE, this.extension));
+
+        verify(this.compressor).compress(SOURCE);
+    }
+
+    @Test
     void minifyFailureReturnsTheSource()
     {
         when(this.compressor.compress(SOURCE)).thenThrow(new IllegalStateException("Broken minifier"));

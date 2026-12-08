@@ -949,6 +949,27 @@ XWiki.Annotation = Class.create({
   },
 
   /**
+   * Reloads the annotations after a successful change through the annotation REST API of the page.
+   *
+   * @param response the response of the annotation REST API, carrying the annotated content of the page
+   * @param force whether loading should be done even if there are no annotations left to display
+   * @param navigateToPane whether to scroll to the annotations tab once it is reloaded
+   */
+  reloadAnnotationsAfterChange : function(response, force, navigateToPane) {
+    require(['xwiki-meta'], (xm) =&gt; {
+      if (xm.locale) {
+        // The URL of the change names the page, not the displayed translation, so the returned annotated content is
+        // the one of the original document: refetch the annotations of the displayed translation instead.
+        this.fetchAnnotations(this.displayingAnnotations, force, navigateToPane);
+      } else {
+        this.fetchedAnnotations = true;
+        this.loadAnnotations(response.responseJSON.annotatedContent, this.displayingAnnotations, navigateToPane,
+          force);
+      }
+    });
+  },
+
+  /**
    * Checks if the passed response contains a non-zero response code and, in this case, executes the failure callback
    * of the response.
    */
@@ -1301,10 +1322,13 @@ XWiki.Annotation = Class.create({
             if (inBubble) {
               this.hideBubble(container);
             }
-            // Refetch the annotations, forcing update so that deleting the last annotation is reflected in the list
-            // of annotations, with scroll to tab if not in bubble. The annotated content returned by the annotation
-            // REST API isn't used: the delete URL names the page, not the translation being displayed.
-            this.fetchAnnotations(this.displayingAnnotations, true, !inBubble);
+            // Reload the annotations, forcing update so that deleting the last annotation is reflected in the list of
+            // annotations, with scroll to tab if not in bubble.
+            if (form) {
+              this.fetchAnnotations(this.displayingAnnotations, true, !inBubble);
+            } else {
+              this.reloadAnnotationsAfterChange(response, true, !inBubble);
+            }
           }.bind(this),
           onComplete : function() {
             // In the end: re-enable the button
@@ -1583,9 +1607,8 @@ XWiki.Annotation = Class.create({
           // close the bubble on successful update
           this.hideBubble(container);
         }
-        // Refetch the annotations, with scroll to tab. The annotated content returned by the annotation REST API isn't
-        // used: the update URL names the page, not the translation being displayed.
-        this.fetchAnnotations(this.displayingAnnotations, false, !inBubble);
+        // Reload the annotations, with scroll to tab.
+        this.reloadAnnotationsAfterChange(response, false, !inBubble);
       }.bind(this),
       onFailure : function(response) {
         var failureReason = response.statusText || 'Server not responding';

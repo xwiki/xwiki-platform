@@ -70,7 +70,7 @@
     <jetty.client.version>10.0.26</jetty.client.version>
     <jetty.version>${jetty.client.version}</jetty.version>
     <netty.version>4.2.22.Final</netty.version>
-    <hibernate.version>7.4.14.Final</hibernate.version>
+    <hibernate.version>7.4.18.Final</hibernate.version>
     <!-- The version of JAXB 4 embedded in xwiki-platform-store-hibernate-core (the one Hibernate depends on) -->
     <jaxb4.version>4.0.7</jaxb4.version>
     <!-- The version of the Jakarta Persistence API embedded in xwiki-platform-store-hibernate-core -->

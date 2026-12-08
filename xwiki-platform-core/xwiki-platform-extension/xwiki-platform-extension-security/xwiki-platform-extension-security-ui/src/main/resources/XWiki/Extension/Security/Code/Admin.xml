@@ -481,38 +481,41 @@
       <cache>long</cache>
     </property>
     <property>
-      <code>#extension-vulnerabilities-list,
-#environment-vulnerabilities-list {
-  td,
-  th {
-    inline-size: min-content;
-  }
+      <code>#extension-vulnerabilities-list td,
+#extension-vulnerabilities-list th,
+#environment-vulnerabilities-list td,
+#environment-vulnerabilities-list th {
+  inline-size: min-content;
+}
 
-  td[data-title="Name"] .html-wrapper {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 280px;
-  }
+#extension-vulnerabilities-list td[data-title="Name"] .html-wrapper,
+#environment-vulnerabilities-list td[data-title="Name"] .html-wrapper {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
 
-  td[data-title="CVE IDs"] {
-    white-space: nowrap;
-  }
+#extension-vulnerabilities-list td[data-title="CVE IDs"],
+#environment-vulnerabilities-list td[data-title="CVE IDs"] {
+  white-space: nowrap;
+}
 
-  .property-name {
-    word-wrap: break-word;
-    white-space: break-spaces;
-  }
+#extension-vulnerabilities-list .property-name,
+#environment-vulnerabilities-list .property-name {
+  word-wrap: break-word;
+  white-space: break-spaces;
+}
 
-  .security-vulnerability-detail-modal {
-    white-space: normal;
-    word-wrap: normal;
-  }
+#extension-vulnerabilities-list .security-vulnerability-detail-modal,
+#environment-vulnerabilities-list .security-vulnerability-detail-modal {
+  white-space: normal;
+  word-wrap: normal;
 }
 </code>
     </property>
     <property>
-      <contentType>LESS</contentType>
+      <contentType>CSS</contentType>
     </property>
     <property>
       <name/>

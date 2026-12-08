@@ -20,11 +20,14 @@
 package com.xpn.xwiki.web;
 
 import javax.servlet.FilterChain;
+import javax.servlet.RequestDispatcher;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
 import javax.servlet.http.HttpServletRequest;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.component.manager.ComponentManager;
 import org.xwiki.configuration.ConfigurationSource;
 import org.xwiki.test.annotation.BeforeComponent;
@@ -169,5 +172,55 @@ class ActionFilterTest
         verify(request).getParameterValues("xaction");
         verify(chain).doFilter(request, response);
         verify(request, never()).getRequestDispatcher(any());
+    }
+
+    @Test
+    void doFilterForwardsToTheRequestedAction() throws Exception
+    {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        ServletResponse response = mock(ServletResponse.class);
+        FilterChain chain = mock(FilterChain.class);
+        RequestDispatcher dispatcher = mock(RequestDispatcher.class);
+
+        when(request.getParameterNames()).thenReturn(enumeration(singletonList("action_saveandcontinue")));
+        when(request.getRequestURI()).thenReturn("/xwiki/bin/edit/Space/Page");
+        when(request.getContextPath()).thenReturn("/xwiki");
+        when(request.getServletPath()).thenReturn("/bin");
+        when(request.getRequestDispatcher("/bin/saveandcontinue/Space/Page")).thenReturn(dispatcher);
+
+        this.filter.doFilter(request, response, chain);
+
+        verify(dispatcher).forward(request, response);
+        verify(chain, never()).doFilter(any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "action_../WEB-INF/web.xml?",
+        "action_../resources/js/xwiki/widgets/modalPopup.js?",
+        "action_..",
+        "action_.",
+        "action_save/../../WEB-INF/xwiki.cfg",
+        "action_save?",
+        "action_save;",
+        "action_save%2F",
+        "action_save\\..",
+        "action_"
+    })
+    void doFilterIgnoresInvalidActionNames(String parameter) throws Exception
+    {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        ServletResponse response = mock(ServletResponse.class);
+        FilterChain chain = mock(FilterChain.class);
+
+        when(request.getParameterNames()).thenReturn(enumeration(singletonList(parameter)));
+        when(request.getRequestURI()).thenReturn("/xwiki/bin/view/Main/WebHome");
+        when(request.getContextPath()).thenReturn("/xwiki");
+        when(request.getServletPath()).thenReturn("/bin");
+
+        this.filter.doFilter(request, response, chain);
+
+        verify(request, never()).getRequestDispatcher(any());
+        verify(chain).doFilter(request, response);
     }
 }

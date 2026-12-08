@@ -309,6 +309,17 @@ $xwiki.get('ssfx').use('uicomponents/widgets/validation/livevalidation.css', tru
               // so instead we trigger the event with native javascript.
               $$("input[name=$!fieldName]")[0].dispatchEvent(new Event("blur"));
             });
+            // The blur may only come from the click on the submit button, after the user has seen a stale mismatch
+            // message. Removing that message when the blur happens moves the button under the pointer and the click is
+            // lost. So we also validate again on every value change of the matched field, which also covers paste from
+            // the context menu, browser autofill and password managers (none of these fire keyup). The validation is
+            // immediate (not deferred) so that the message is already gone when the user reaches the button. An
+            // untouched field is left alone to not report a mismatch before it is filled.
+            $$("input[name=$!mustMatch.name]")[0].on("input", function() {
+              if ($$("input[name=$!fieldName]")[0].value !== '') {
+                ${fieldName}Validator.validate();
+              }
+            });
           #end
         #end
         ##

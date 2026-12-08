@@ -43,6 +43,7 @@ import org.xwiki.component.phase.InitializationException;
 import org.xwiki.skinx.SkinExtensionConfiguration;
 
 import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.web.sx.Extension;
 import com.xpn.xwiki.web.sx.JsExtension.JsCompressor;
 import com.xpn.xwiki.web.sx.SxCompressor;
@@ -171,7 +172,8 @@ public class SkinExtensionMinifier implements Initializable, Disposable
 
     private String getSourceFileName()
     {
-        // Same name as the one the JavaScript minifier uses.
-        return this.xcontextProvider.get().getDoc().getDocumentReference().toString();
+        // Same name as the one the JavaScript minifier uses. The other minifiers don't need a current document.
+        XWikiDocument document = this.xcontextProvider.get().getDoc();
+        return document != null ? document.getDocumentReference().toString() : "";
     }
 }

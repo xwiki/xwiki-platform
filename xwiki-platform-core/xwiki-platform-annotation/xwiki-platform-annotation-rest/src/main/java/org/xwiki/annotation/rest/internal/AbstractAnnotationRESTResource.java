@@ -45,7 +45,6 @@ import org.xwiki.annotation.rest.model.jaxb.AnnotationResponse;
 import org.xwiki.annotation.rest.model.jaxb.AnnotationStub;
 import org.xwiki.annotation.rest.model.jaxb.ObjectFactory;
 import org.xwiki.annotation.rights.AnnotationRightService;
-import org.xwiki.context.Execution;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReferenceSerializer;
 import org.xwiki.rest.XWikiResource;
@@ -106,12 +105,6 @@ public abstract class AbstractAnnotationRESTResource extends XWikiResource
     @Inject
     protected AnnotationRightService annotationRightService;
 
-    /**
-     * The execution needed to get the annotation author from the context user.
-     */
-    @Inject
-    protected Execution execution;
-    
     /**
      * Entity reference serializer used to get reference to the document to perform annotation operation on.
      */

@@ -278,7 +278,7 @@ private void publishNpmPackages()
 {
   // Publish exactly when xwikiBuild deployed the Maven artifacts. A failed Maven build stops before this step, while a
   // build with failing tests (unstable) still deploys its artifacts, and thus publishes its npm packages too.
-  def branchName = env['BRANCH_NAME']
+  def branchName = env.BRANCH_NAME
   if (!isMasterBranch(branchName) && !isStableBranch(branchName) && !branchName?.startsWith('feature-deploy-')) {
     return
   }

@@ -58,6 +58,7 @@ import org.objectweb.asm.tree.MethodNode;
  * <p>
  * It copies the content of a list of JARs in a classes directory, optionally relocating some packages, and merges the
  * mixins (interfaces annotated with {@link Mixin}) found in the classes directory into the interface they extend.
+ * Mixins mostly add methods, but a mixin method can also replace an existing method (see {@link Replace}).
  * <p>
  * It can also make the classes of a package usable by code compiled against another package with the same API (see
  * {@link PackageBridge}).
@@ -74,6 +75,10 @@ public final class HibernatePatcher
     private static final String BINARY_ONLY_DESCRIPTOR = Type.getDescriptor(BinaryOnly.class);
 
     private static final String PATCHED_DESCRIPTOR = Type.getDescriptor(Patched.class);
+
+    private static final String REPLACE_DESCRIPTOR = Type.getDescriptor(Replace.class);
+
+    private static final String ORIGINAL_DESCRIPTOR = Type.getDescriptor(Original.class);
 
     private static final String CLASS_EXTENSION = ".class";
 
@@ -438,10 +443,27 @@ public final class HibernatePatcher
         ClassNode remapped = new ClassNode();
         mixin.accept(new ClassRemapper(remapped, new SimpleRemapper(Opcodes.ASM9, mixin.name, target.name)));
 
+        Map<String, String> originals = new HashMap<>();
         for (MethodNode method : remapped.methods) {
             if (method.name.equals("<clinit>")) {
                 throw new IllegalStateException("Mixin [" + mixin.name + "] must not have a static initializer");
             }
+
+            AnnotationNode replace = getAnnotation(method.invisibleAnnotations, REPLACE_DESCRIPTOR);
+            if (replace != null) {
+                method.invisibleAnnotations.remove(replace);
+                String originalName = (String) getAnnotationValues(replace, "value").get(0);
+                replace(target, mixin, method, originalName);
+                originals.put(originalName + method.desc, method.name);
+                continue;
+            }
+            if (getAnnotation(method.invisibleAnnotations, ORIGINAL_DESCRIPTOR) != null) {
+                // Only there so that the mixin can call the replaced method, which is kept in the target with this
+                // name: checked below
+                originals.putIfAbsent(method.name + method.desc, null);
+                continue;
+            }
+
             if (staticMixin) {
                 if (method.name.equals("<init>")) {
                     continue;
@@ -481,12 +503,56 @@ public final class HibernatePatcher
             target.methods.add(method);
         }
 
+        for (Map.Entry<String, String> original : originals.entrySet()) {
+            if (original.getValue() == null) {
+                throw new IllegalStateException("Method [" + original.getKey() + "] of mixin [" + mixin.name
+                    + "] is annotated with @Original but doesn't match the original name and descriptor of a @Replace"
+                    + " method of the same mixin");
+            }
+        }
+
         // Keep the inner class entries (like the one generated for lambdas)
         for (InnerClassNode innerClass : remapped.innerClasses) {
             if (target.innerClasses.stream().noneMatch(i -> i.name.equals(innerClass.name))) {
                 target.innerClasses.add(innerClass);
             }
         }
+    }
+
+    /**
+     * Replace the method of the target with the same name and descriptor as the passed {@link Replace} method, keeping
+     * the replaced one under the passed name.
+     */
+    private static void replace(ClassNode target, ClassNode mixin, MethodNode method, String originalName)
+    {
+        MethodNode replaced = null;
+        for (MethodNode existing : target.methods) {
+            if (existing.name.equals(method.name) && existing.desc.equals(method.desc)) {
+                replaced = existing;
+            } else if (existing.name.equals(originalName) && existing.desc.equals(method.desc)) {
+                throw new IllegalStateException("Method [" + originalName + method.desc + "] already exist in ["
+                    + target.name + "]");
+            }
+        }
+        if (replaced == null) {
+            throw new IllegalStateException("Method [" + method.name + method.desc + "] replaced by mixin ["
+                + mixin.name + "] does not exist in [" + target.name + "]: check if the replacement is still needed"
+                + " and how to adapt it");
+        }
+        if ((replaced.access & Opcodes.ACC_STATIC) != (method.access & Opcodes.ACC_STATIC)) {
+            throw new IllegalStateException("Method [" + method.name + method.desc + "] of mixin [" + mixin.name
+                + "] and the method it replaces in [" + target.name + "] must both be static or both be instance"
+                + " methods");
+        }
+
+        // The replacement takes the place of the replaced method, with the same visibility and modifiers
+        method.access = replaced.access;
+        target.methods.add(method);
+
+        // The replaced method is only called by the replacement
+        replaced.name = originalName;
+        replaced.access = (replaced.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PRIVATE
+            | Opcodes.ACC_SYNTHETIC;
     }
 
     /**

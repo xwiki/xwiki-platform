@@ -100,9 +100,16 @@ public class DefaultNotificationParametersFactory
     private static final String SINGLE_QUOTED_VALUE = "'((?:\\\\.|[^'\\\\])*+)'";
 
     /**
+     * Checks that a quoted value is followed by the next comma or by the end, whitespaces aside. Otherwise its quotes
+     * are part of a value without quotes, so that a value typed by hand that starts with a quote and doesn't end with
+     * it, like {@code '90s} in {@code '90s,'80s}, stays whole instead of being read up to the next quote.
+     */
+    private static final String QUOTED_VALUE_END = "(?=\\s*+(?:,|$))";
+
+    /**
      * Matches and captures a value without quotes: everything up to the next comma. Whitespaces and quotes inside it
      * are kept, so that a value typed by hand like {@code My Space} or {@code O'Brien} stays whole, and so is a value
-     * starting with a quote that is never closed, like {@code '90s}.
+     * starting with a quote but not ending with it, like {@code '90s}.
      */
     private static final String UNQUOTED_VALUE = "([^,]+)";
 
@@ -111,8 +118,8 @@ public class DefaultNotificationParametersFactory
      * the second group when it is put in single quotes and by the third group otherwise.
      * <p>
      * The commas separating the values are matched by none of the alternatives, so they are skipped between two
-     * matches. A quoted value ends at its closing quote, so a text following it before the next comma, like the
-     * {@code b} of {@code "a"b}, is matched as another value without quotes, as the macro does.
+     * matches. A quoted value must end with its closing quote, so a text following the closing quote before the next
+     * comma, like the {@code b} of {@code "a"b}, makes the whole text up to that comma a value without quotes.
      * <p>
      * The quantifiers are possessive, with a {@code +} after them, so that a long quoted value doesn't overflow the
      * stack by backtracking. The alternatives can't match the same characters, so backtracking wouldn't find another
@@ -123,7 +130,8 @@ public class DefaultNotificationParametersFactory
      * writes and reads are read the same way here. Keep the two patterns in sync.
      */
     private static final Pattern LIST_VALUE_PATTERN = Pattern.compile(
-        LEADING_WHITESPACES + "(?:" + String.join("|", DOUBLE_QUOTED_VALUE, SINGLE_QUOTED_VALUE, UNQUOTED_VALUE) + ")");
+        LEADING_WHITESPACES + "(?:" + String.join("|", DOUBLE_QUOTED_VALUE + QUOTED_VALUE_END,
+            SINGLE_QUOTED_VALUE + QUOTED_VALUE_END, UNQUOTED_VALUE) + ")");
 
     /**
      * Matches a backslash followed by the character it escapes, captured by the first group, to remove the backslash

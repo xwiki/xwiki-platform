@@ -115,6 +115,13 @@ class UsersParameterHandlerTest
         notificationParameters.format = NotificationFormat.EMAIL;
         this.usersParameterHandler.handleUsersParameter("Foo,XWiki.Bar,otherwiki:XWiki.Baz", notificationParameters);
         assertEquals(expectedParameters, notificationParameters);
+
+        // The same users, wrapped in braces and some of them in quotes.
+        notificationParameters = new NotificationParameters();
+        notificationParameters.format = NotificationFormat.EMAIL;
+        this.usersParameterHandler.handleUsersParameter("{Foo, \"XWiki.Bar\", 'otherwiki:XWiki.Baz'}",
+            notificationParameters);
+        assertEquals(expectedParameters, notificationParameters);
     }
 
     private NotificationFilterPreference getFilterPreference(String userId)

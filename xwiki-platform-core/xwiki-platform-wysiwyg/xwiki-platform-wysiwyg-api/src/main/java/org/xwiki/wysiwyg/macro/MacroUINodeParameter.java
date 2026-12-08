@@ -22,6 +22,7 @@ package org.xwiki.wysiwyg.macro;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.xwiki.stability.Unstable;
 
 /**
  * Represents a single parameter of the macro descriptor.
@@ -148,8 +149,10 @@ public class MacroUINodeParameter extends AbstractMacroUINode
     /**
      * @return {@code true} if the value of the parameter is converted into a collection or an array, which means it
      *     holds several values separated by commas
+     * @since 18.10.1
      * @since 19.0.0RC1
      */
+    @Unstable
     public boolean isCollection()
     {
         return collection;
@@ -158,8 +161,10 @@ public class MacroUINodeParameter extends AbstractMacroUINode
     /**
      * @param collection see {@link #isCollection()}
      * @return the current instance
+     * @since 18.10.1
      * @since 19.0.0RC1
      */
+    @Unstable
     public MacroUINodeParameter setCollection(boolean collection)
     {
         this.collection = collection;

@@ -36,8 +36,12 @@ define('xwiki-wysiwyg-macro-editor-translation-keys', {
 });
 
 /**
- * Joins and splits the values of the macro parameters converted into a collection, like List<SpaceReference>. It
- * follows the syntax read by org.xwiki.properties.converter.collection.AbstractCollectionConverter on the server.
+ * Joins and splits the values of the macro parameters converted into a collection, like List<SpaceReference>. The
+ * values are written so that org.xwiki.properties.converter.collection.AbstractCollectionConverter reads them back on
+ * the server. They are read more leniently than that converter does: a value without quotes isn't split on its
+ * whitespaces, so that a value typed by hand like My Space is shown as one value. Since a value containing a
+ * whitespace is put in quotes when written, editing such a macro call changes what the macro gets for it: My and
+ * Space before, the single value My Space after.
  */
 define('xwiki-wysiwyg-macro-collection-parameter', [], function() {
   'use strict';
@@ -70,7 +74,7 @@ define('xwiki-wysiwyg-macro-collection-parameter', [], function() {
   // quotes, captured by the first, second and third group. This is the same pattern as LIST_VALUE_PATTERN in
   // org.xwiki.notifications.sources.internal.DefaultNotificationParametersFactory, which explains it in detail, except
   // for the possessive quantifiers that JavaScript doesn't support. Keep the two patterns in sync.
-  const collectionValuePattern = /\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^,]+))/g;
+  const collectionValuePattern = /\s*(?:"((?:\\.|[^"\\])*)"(?=\s*(?:,|$))|'((?:\\.|[^'\\])*)'(?=\s*(?:,|$))|([^,]+))/g;
 
   /**
    * Splits the value of a collection parameter on the commas that are not inside quotes, after removing the braces

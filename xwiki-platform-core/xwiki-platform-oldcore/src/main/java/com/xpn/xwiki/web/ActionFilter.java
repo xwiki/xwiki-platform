@@ -22,6 +22,7 @@ package com.xpn.xwiki.web;
 import java.io.IOException;
 import java.util.Enumeration;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import jakarta.servlet.Filter;
@@ -77,6 +78,15 @@ public class ActionFilter implements Filter
     private static final String ACTION_PREFIX = "action_";
 
     /**
+     * The allowed action names. The action name is taken from a request parameter name, which is decoded by the
+     * servlet container, and is injected in the path passed to {@link HttpServletRequest#getRequestDispatcher(String)}.
+     * Accepting characters like {@code /}, {@code .}, {@code ?} or {@code %} would allow forwarding the request to any
+     * resource of the web application (including the content of {@code WEB-INF}), bypassing the container protections
+     * which are not applied to forwarded requests, so only a single path segment made of safe characters is accepted.
+     */
+    private static final Pattern ACTION_NAME_PATTERN = Pattern.compile("[a-zA-Z0-9_\\-]+");
+
+    /**
      * URL path separator.
      */
     private static final String PATH_SEPARATOR = "/";
@@ -109,7 +119,7 @@ public class ActionFilter implements Filter
                 // account if they are part of the xaction list. Otherwise, all the parameters prefixed with 'action_'
                 // are accepted.
                 String[] xactions = request.getParameterValues("xaction");
-                if (parameter.startsWith(ACTION_PREFIX) && (xactions == null
+                if (isValidActionParameter(parameter) && (xactions == null
                     || Stream.of(xactions).anyMatch(it -> Objects.equals(parameter, String.format("action_%s", it))))) {
                     String targetURL = getTargetURL(hrequest, parameter);
                     RequestDispatcher dispatcher = hrequest.getRequestDispatcher(targetURL);
@@ -128,6 +138,12 @@ public class ActionFilter implements Filter
         }
         // Let the request pass through unchanged.
         chain.doFilter(request, response);
+    }
+
+    private boolean isValidActionParameter(String parameter)
+    {
+        return parameter.startsWith(ACTION_PREFIX)
+            && ACTION_NAME_PATTERN.matcher(parameter.substring(ACTION_PREFIX.length())).matches();
     }
 
     @Override

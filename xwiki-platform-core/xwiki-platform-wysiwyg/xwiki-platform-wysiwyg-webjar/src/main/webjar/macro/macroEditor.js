@@ -42,17 +42,6 @@ define('xwiki-wysiwyg-macro-editor-translation-keys', {
 define('xwiki-wysiwyg-macro-collection-parameter', [], function() {
   'use strict';
 
-  const collectionTypePrefixes = ['java.util.List<', 'java.util.Set<', 'java.util.Collection<'];
-
-  /**
-   * @return whether the macro converts the value of a parameter with the given type into a collection, which splits the
-   *   value on commas and whitespaces, except inside quotes
-   */
-  const isCollectionType = function(type) {
-    return typeof type === 'string' &&
-      (collectionTypePrefixes.some(prefix => type.startsWith(prefix)) || type.endsWith('[]'));
-  };
-
   const isWhitespace = function(character) {
     return character.trim() === '';
   };
@@ -108,7 +97,6 @@ define('xwiki-wysiwyg-macro-collection-parameter', [], function() {
   };
 
   return {
-    isCollectionType,
     joinCollectionValues,
     splitCollectionValue
   };
@@ -444,20 +432,20 @@ define('xwiki-wysiwyg-macro-parameter-tree-displayer', [
     return output;
   },
 
-  normalizeSelectValue = function (value, valueInputs, type) {
+  normalizeSelectValue = function (value, valueInputs, isCollection) {
     if (Array.isArray(value)) {
       return value;
     }
 
     const isMultiSelect = valueInputs.prop('type') === 'select-multiple';
     if (isMultiSelect) {
-      return collectionParameter.isCollectionType(type) ? collectionParameter.splitCollectionValue(value) :
+      return isCollection ? collectionParameter.splitCollectionValue(value) :
         value.split(',');
     }
     return [value];
   },
 
-  getParameterValue = function (valueInputs, originalValue, isCaseInsensitive, type) {
+  getParameterValue = function (valueInputs, originalValue, isCaseInsensitive, isCollection) {
     let matchesParameterValue = function(value) {
       return function() {
         if (isCaseInsensitive) {
@@ -483,7 +471,7 @@ define('xwiki-wysiwyg-macro-parameter-tree-displayer', [
       valueInputs = valueInputs.first();
       // For select inputs we should add the value to the list of options if it's missing.
       if (value && valueInputs.is('select')) {
-        value = normalizeSelectValue(value, valueInputs, type);
+        value = normalizeSelectValue(value, valueInputs, isCollection);
         value.forEach(function (val, index) {
           let matchedOption = valueInputs.find('option').filter(matchesParameterValue(val));
           if (matchedOption.length > 0) {
@@ -517,7 +505,7 @@ define('xwiki-wysiwyg-macro-parameter-tree-displayer', [
     }
 
     [value, valueInputs] = getParameterValue(valueInputs, value, parameter.caseInsensitive,
-      parameter.displayType);
+      parameter.collection);
 
     // We pass the value as an array in order to properly handle radio inputs and checkboxes
     // and in case it's an object we properly serialize the value.
@@ -685,7 +673,7 @@ define('xwiki-wysiwyg-macro-editor', [
     if (Array.isArray(value)) {
       if (isBooleanType(parameterDescriptor.displayType)) {
         value = value[0];
-      } else if (collectionParameter.isCollectionType(parameterDescriptor.displayType)) {
+      } else if (parameterDescriptor.collection) {
         value = collectionParameter.joinCollectionValues(value);
       } else {
         value = value.join();

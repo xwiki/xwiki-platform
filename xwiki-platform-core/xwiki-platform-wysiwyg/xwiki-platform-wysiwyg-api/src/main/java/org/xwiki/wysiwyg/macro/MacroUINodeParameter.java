@@ -41,6 +41,8 @@ public class MacroUINodeParameter extends AbstractMacroUINode
 
     private boolean caseInsensitive;
 
+    private boolean collection;
+
     private String editTemplate;
 
     /**
@@ -144,6 +146,27 @@ public class MacroUINodeParameter extends AbstractMacroUINode
     }
 
     /**
+     * @return {@code true} if the value of the parameter is converted into a collection or an array, which means it
+     *     holds several values separated by commas
+     * @since 19.0.0RC1
+     */
+    public boolean isCollection()
+    {
+        return collection;
+    }
+
+    /**
+     * @param collection see {@link #isCollection()}
+     * @return the current instance
+     * @since 19.0.0RC1
+     */
+    public MacroUINodeParameter setCollection(boolean collection)
+    {
+        this.collection = collection;
+        return this;
+    }
+
+    /**
      * @return the HTML code of the edit template for that parameter.
      */
     public String getEditTemplate()
@@ -179,6 +202,7 @@ public class MacroUINodeParameter extends AbstractMacroUINode
             .append(advanced, that.advanced)
             .append(deprecated, that.deprecated)
             .append(caseInsensitive, that.caseInsensitive)
+            .append(collection, that.collection)
             .append(displayType, that.displayType)
             .append(defaultValue, that.defaultValue)
             .append(editTemplate, that.editTemplate)
@@ -195,6 +219,7 @@ public class MacroUINodeParameter extends AbstractMacroUINode
             .append(displayType)
             .append(defaultValue)
             .append(caseInsensitive)
+            .append(collection)
             .append(editTemplate).toHashCode();
     }
 
@@ -208,6 +233,7 @@ public class MacroUINodeParameter extends AbstractMacroUINode
             .append("displayType", displayType)
             .append("defaultValue", defaultValue)
             .append("caseInsensitive", caseInsensitive)
+            .append("collection", collection)
             .append("editTemplate", editTemplate)
             .toString();
     }

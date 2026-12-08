@@ -269,6 +269,23 @@ class LegacySessionImplementorTest
     }
 
     @Test
+    void legacyIdentifierPathWithStringLiterals()
+    {
+        // A long literal, with an escaped quote and something looking like an identifier path, is left untouched
+        String literal = "a".repeat(100000) + "'' link.id.docId";
+        String statement = "select count(*) from XWikiLink as link where link.id.docId = :docId and link.fullName <> '"
+            + literal + "'";
+
+        assertEquals(List.of(1L), read(session -> session.createQuery(statement, Long.class).setParameter("docId", 1L)
+            .list()));
+
+        assertEquals("Deprecated usage of the HQL paths [alias.id.property] to the attributes of the entity"
+            + " [com.xpn.xwiki.doc.XWikiLink]; use [alias.property] instead. Query [" + statement
+            + "] has been converted to [select count(*) from XWikiLink as link where link.docId = :docId"
+            + " and link.fullName <> '" + literal + "']", this.logCapture.getMessage(0));
+    }
+
+    @Test
     void unknownAttributeIsNotConverted()
     {
         assertThrows(UnknownPathException.class, () -> read(session -> session

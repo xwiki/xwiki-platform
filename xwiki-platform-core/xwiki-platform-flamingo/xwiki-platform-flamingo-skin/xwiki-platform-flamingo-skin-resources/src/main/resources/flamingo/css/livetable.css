@@ -187,7 +187,7 @@
 
     /* Adaptations for the rights UI, see XWIKI-11583. */
     #usersandgroupstable td.rights {
-      padding-left: 50%;
+      padding-left: 50% !important;
     }
 
     /* The minimum width overrides the important width of the rights cells set by usersandgroups.css. */

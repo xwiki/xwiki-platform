@@ -24,6 +24,7 @@
 }
 
 .rights {
+  padding-left: 0px !important;
   padding-top: 4px;
   text-align: center;
   white-space: nowrap;
@@ -39,10 +40,6 @@
   font-weight: 400;
   font-size: 1em;
   color: var(--text-color);
-}
-
-#usersandgroupstable .rights {
-  padding-left: 0;
 }
 
 #usersandgroupstable.spacerights .rights {

@@ -23,7 +23,13 @@ describe('XWiki Macro Plugin for CKEditor', function() {
   var editor;
 
   CKEDITOR.plugins.setLang('xwiki-macro', 'en', {
-    'placeholder': 'macro:{0}'
+    'placeholder': 'macro:{0}',
+    'nestedEditablePlaceholder': {
+      '$content': 'Type the content here.',
+      'info': {
+        '$content': 'Type your information message here.'
+      }
+    }
   });
 
   beforeEach(function(done) {
@@ -201,6 +207,104 @@ describe('XWiki Macro Plugin for CKEditor', function() {
 
         done();
       }
+    });
+  });
+
+  describe('nested editable placeholder', function() {
+    const emptyMacroContent = function(macroName) {
+      return [
+        `<!--startmacro:${macroName}|-|-->`,
+        '<div class="box">',
+          '<div data-xwiki-non-generated-content="java.util.List&lt;org.xwiki.rendering.block.Block&gt;">',
+            '<p><br></p>',
+          '</div>',
+        '</div>',
+        '<!--stopmacro-->'
+      ].join('');
+    };
+
+    const mockMacroDescriptor = function(mandatory) {
+      spyOn(CKEDITOR.plugins.get('xwiki-macro'), 'getMacroDescriptor').and.returnValue(Promise.resolve({
+        descriptor: {parametersMap: {'PARAMETER:$content': {type: 'PARAMETER', id: '$content', mandatory}}}
+      }));
+    };
+
+    const setDataAndWaitForDescriptor = function(data) {
+      return new Promise(resolve => {
+        editor.setData(data, {
+          // Let the nested editables read the mocked macro descriptor.
+          callback: () => setTimeout(resolve, 0)
+        });
+      });
+    };
+
+    it('shows a placeholder in an empty optional macro content and saves it as empty', function(done) {
+      mockMacroDescriptor(false);
+      setDataAndWaitForDescriptor(emptyMacroContent('info') + emptyMacroContent('box')).then(() => {
+        const getMacro = name => getWikiMacroWidgets(editor).find(widget =>
+          CKEDITOR.plugins.get('xwiki-macro').parseMacroCall(widget.element.getAttribute('data-macro')).name === name);
+        const infoMacro = getMacro('info');
+        const boxMacro = getMacro('box');
+        const infoContent = infoMacro.editables.$content;
+        expect(infoContent.getAttribute('data-xwiki-nested-editable-placeholder'))
+          .toBe('Type your information message here.');
+        expect(infoContent.getAttribute('aria-placeholder')).toBe('Type your information message here.');
+        // A macro without a dedicated placeholder gets the generic one.
+        expect(boxMacro.editables.$content.getAttribute('data-xwiki-nested-editable-placeholder'))
+          .toBe('Type the content here.');
+
+        expect(infoContent.getData()).toBe('');
+        // The placeholder is not saved.
+        expect(editor.getData()).not.toContain('placeholder');
+
+        // The placeholder is removed once the content is not empty anymore.
+        infoContent.setHtml('<p>message</p>');
+        editor.fire('change');
+        expect(infoContent.hasAttribute('data-xwiki-nested-editable-placeholder')).toBe(false);
+        expect(infoContent.hasAttribute('aria-placeholder')).toBe(false);
+        expect(infoContent.getData()).toBe('<p>message</p>');
+      }).then(done, done.fail);
+    });
+
+    it('keeps the empty line of an empty mandatory macro content', function(done) {
+      mockMacroDescriptor(true);
+      setDataAndWaitForDescriptor(emptyMacroContent('info')).then(() => {
+        const infoContent = getWikiMacroWidgets(editor)[0].editables.$content;
+        expect(infoContent.getAttribute('data-xwiki-nested-editable-placeholder'))
+          .toBe('Type your information message here.');
+        expect(infoContent.getData()).not.toBe('');
+      }).then(done, done.fail);
+    });
+
+    it('checks whether a macro inserted at the caret stays inline', function(done) {
+      const macroPlugin = CKEDITOR.plugins.get('xwiki-macro');
+      const placeCaretIn = function(html) {
+        return new Promise(resolve => {
+          editor.setData(html, {
+            callback: () => {
+              editor.focus();
+              const range = editor.createRange();
+              range.moveToElementEditStart(editor.editable().getFirst());
+              range.select();
+              resolve();
+            }
+          });
+        });
+      };
+      placeCaretIn('<p><br></p>').then(() => {
+        // A macro alone in a paragraph is rendered as a block.
+        expect(macroPlugin.isInsertedInline(editor)).toBe(false);
+        return placeCaretIn('<p>text</p>');
+      }).then(() => {
+        expect(macroPlugin.isInsertedInline(editor)).toBe(true);
+        // Zero-width spaces are not visible text.
+        return placeCaretIn('<p>\u200B</p>');
+      }).then(() => {
+        expect(macroPlugin.isInsertedInline(editor)).toBe(false);
+        return placeCaretIn('<h1>title</h1>');
+      }).then(() => {
+        expect(macroPlugin.isInsertedInline(editor)).toBe(true);
+      }).then(done, done.fail);
     });
   });
 

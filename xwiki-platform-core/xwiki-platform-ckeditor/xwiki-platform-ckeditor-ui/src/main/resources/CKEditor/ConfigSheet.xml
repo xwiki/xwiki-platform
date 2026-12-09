@@ -124,25 +124,29 @@
       'infoBox': {
         'command': 'xwiki-macro-insert',
         'data': {
-          'name': 'info'
+          'name': 'info',
+          'content': ''
         }
       },
       'successBox': {
         'command': 'xwiki-macro-insert',
         'data': {
-          'name': 'success'
+          'name': 'success',
+          'content': ''
         }
       },
       'warningBox': {
         'command': 'xwiki-macro-insert',
         'data': {
-          'name': 'warning'
+          'name': 'warning',
+          'content': ''
         }
       },
       'errorBox': {
         'command': 'xwiki-macro-insert',
         'data': {
-          'name': 'error'
+          'name': 'error',
+          'content': ''
         }
       },
       'toc': {

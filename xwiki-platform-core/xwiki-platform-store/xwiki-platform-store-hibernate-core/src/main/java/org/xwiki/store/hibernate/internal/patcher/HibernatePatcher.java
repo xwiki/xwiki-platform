@@ -96,7 +96,7 @@ public final class HibernatePatcher
 
     private final Set<String> patched = new HashSet<>();
 
-    private final Map<String, StringBuilder> services = new LinkedHashMap<>();
+    private final Map<String, StringBuilder> serviceFiles = new LinkedHashMap<>();
 
     private final List<PackageBridge> bridges = new ArrayList<>();
 
@@ -301,7 +301,7 @@ public final class HibernatePatcher
         if (name.startsWith(SERVICES)) {
             // Merge the services coming from the various JARs
             String service = relocate(name.substring(SERVICES.length()).replace('.', '/')).replace('/', '.');
-            StringBuilder builder = this.services.computeIfAbsent(service, k -> new StringBuilder());
+            StringBuilder builder = this.serviceFiles.computeIfAbsent(service, k -> new StringBuilder());
             for (String line : new String(content, StandardCharsets.UTF_8).split("\n")) {
                 String implementation = line.trim();
                 if (!implementation.isEmpty() && !implementation.startsWith("#")) {
@@ -455,66 +455,77 @@ public final class HibernatePatcher
                 String originalName = (String) getAnnotationValues(replace, "value").get(0);
                 replace(target, mixin, method, originalName);
                 originals.put(originalName + method.desc, method.name);
-                continue;
-            }
-            if (getAnnotation(method.invisibleAnnotations, ORIGINAL_DESCRIPTOR) != null) {
+            } else if (getAnnotation(method.invisibleAnnotations, ORIGINAL_DESCRIPTOR) != null) {
                 // Only there so that the mixin can call the replaced method, which is kept in the target with this
                 // name: checked below
                 originals.putIfAbsent(method.name + method.desc, null);
-                continue;
-            }
-
-            if (staticMixin) {
-                if (method.name.equals("<init>")) {
-                    continue;
-                }
-                toInstanceMethod(target, mixin, method);
-            }
-
-            AnnotationNode binaryOnly = getAnnotation(method.invisibleAnnotations, BINARY_ONLY_DESCRIPTOR);
-            if (binaryOnly != null) {
-                method.invisibleAnnotations.remove(binaryOnly);
-                String binaryName = (String) getAnnotationValues(binaryOnly, "value").get(0);
-                method.signature = null;
-                if (hasUnrelatedOverload(target, binaryName, method.desc)) {
-                    // The libraries generating implementations (like Mockito) choose between methods with the same
-                    // name and parameters based on the most specific return type, and otherwise on the order in which
-                    // reflection returns them (which changes from one JVM to another), while they consistently prefer
-                    // the method declared in the most specific type. So the method keeps its name (and is hidden from
-                    // javac) and is exposed with the binary name by a default method of a super interface.
-                    method.access |= Opcodes.ACC_SYNTHETIC;
-                    addBinaryOnlyHolderMethod(target, binaryName, method);
-                } else {
-                    method.name = binaryName;
-                    // Make sure javac ignores the method. The bridge flag is needed for libraries generating
-                    // implementations (like Mockito) to understand that it's an alternative of the method with the
-                    // same name and parameters, and it's fine for javac to read it since it uses visible types.
-                    method.access |= Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE;
-                }
-            }
-
-            for (MethodNode existing : target.methods) {
-                if (existing.name.equals(method.name) && existing.desc.equals(method.desc)) {
-                    throw new IllegalStateException("Method [" + method.name + method.desc + "] from mixin ["
-                        + mixin.name + "] already exist in [" + target.name + "]");
-                }
-            }
-
-            target.methods.add(method);
-        }
-
-        for (Map.Entry<String, String> original : originals.entrySet()) {
-            if (original.getValue() == null) {
-                throw new IllegalStateException("Method [" + original.getKey() + "] of mixin [" + mixin.name
-                    + "] is annotated with @Original but doesn't match the original name and descriptor of a @Replace"
-                    + " method of the same mixin");
+            } else if (!staticMixin || !method.name.equals("<init>")) {
+                addMethod(target, mixin, method, staticMixin);
             }
         }
+
+        checkOriginals(mixin, originals);
 
         // Keep the inner class entries (like the one generated for lambdas)
         for (InnerClassNode innerClass : remapped.innerClasses) {
             if (target.innerClasses.stream().noneMatch(i -> i.name.equals(innerClass.name))) {
                 target.innerClasses.add(innerClass);
+            }
+        }
+    }
+
+    private void addMethod(ClassNode target, ClassNode mixin, MethodNode method, boolean staticMixin)
+    {
+        if (staticMixin) {
+            toInstanceMethod(target, mixin, method);
+        }
+
+        AnnotationNode binaryOnly = getAnnotation(method.invisibleAnnotations, BINARY_ONLY_DESCRIPTOR);
+        if (binaryOnly != null) {
+            method.invisibleAnnotations.remove(binaryOnly);
+            setBinaryOnly(target, method, (String) getAnnotationValues(binaryOnly, "value").get(0));
+        }
+
+        for (MethodNode existing : target.methods) {
+            if (existing.name.equals(method.name) && existing.desc.equals(method.desc)) {
+                throw new IllegalStateException("Method [" + method.name + method.desc + "] from mixin ["
+                    + mixin.name + "] already exist in [" + target.name + "]");
+            }
+        }
+
+        target.methods.add(method);
+    }
+
+    /**
+     * Expose the method under the passed name at the JVM level only, so that the Java compiler ignores it.
+     */
+    private void setBinaryOnly(ClassNode target, MethodNode method, String binaryName)
+    {
+        method.signature = null;
+        if (hasUnrelatedOverload(target, binaryName, method.desc)) {
+            // The libraries generating implementations (like Mockito) choose between methods with the same name and
+            // parameters based on the most specific return type, and otherwise on the order in which reflection
+            // returns them (which changes from one JVM to another), while they consistently prefer the method
+            // declared in the most specific type. So the method keeps its name (and is hidden from javac) and is
+            // exposed with the binary name by a default method of a super interface.
+            method.access |= Opcodes.ACC_SYNTHETIC;
+            addBinaryOnlyHolderMethod(target, binaryName, method);
+        } else {
+            method.name = binaryName;
+            // Make sure javac ignores the method. The bridge flag is needed for libraries generating implementations
+            // (like Mockito) to understand that it's an alternative of the method with the same name and parameters,
+            // and it's fine for javac to read it since it uses visible types.
+            method.access |= Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE;
+        }
+    }
+
+    private static void checkOriginals(ClassNode mixin, Map<String, String> originals)
+    {
+        for (Map.Entry<String, String> original : originals.entrySet()) {
+            if (original.getValue() == null) {
+                throw new IllegalStateException("Method [" + original.getKey() + "] of mixin [" + mixin.name
+                    + "] is annotated with @Original but doesn't match the original name and descriptor of a @Replace"
+                    + " method of the same mixin");
             }
         }
     }
@@ -619,25 +630,7 @@ public final class HibernatePatcher
             java.util.Arrays.copyOfRange(arguments, 1, arguments.length));
 
         if (method.signature != null) {
-            // Remove the first parameter from the generic signature
-            SignatureWriter writer = new SignatureWriter()
-            {
-                private boolean first = true;
-
-                @Override
-                public SignatureVisitor visitParameterType()
-                {
-                    if (this.first) {
-                        this.first = false;
-
-                        return new SignatureWriter();
-                    }
-
-                    return super.visitParameterType();
-                }
-            };
-            new SignatureReader(method.signature).accept(writer);
-            method.signature = writer.toString();
+            method.signature = removeFirstParameter(method.signature);
         }
 
         // The first parameter is now "this"
@@ -661,6 +654,32 @@ public final class HibernatePatcher
                 method.visibleParameterAnnotations.length);
             method.visibleAnnotableParameterCount = 0;
         }
+    }
+
+    /**
+     * @return the passed generic method signature without its first parameter
+     */
+    private static String removeFirstParameter(String signature)
+    {
+        SignatureWriter writer = new SignatureWriter()
+        {
+            private boolean first = true;
+
+            @Override
+            public SignatureVisitor visitParameterType()
+            {
+                if (this.first) {
+                    this.first = false;
+
+                    return new SignatureWriter();
+                }
+
+                return super.visitParameterType();
+            }
+        };
+        new SignatureReader(signature).accept(writer);
+
+        return writer.toString();
     }
 
     private static void addInterface(ClassNode target, String signature)
@@ -700,7 +719,7 @@ public final class HibernatePatcher
 
     private void finish() throws IOException
     {
-        for (Map.Entry<String, StringBuilder> entry : this.services.entrySet()) {
+        for (Map.Entry<String, StringBuilder> entry : this.serviceFiles.entrySet()) {
             write(SERVICES + entry.getKey(), entry.getValue().toString().getBytes(StandardCharsets.UTF_8));
         }
 

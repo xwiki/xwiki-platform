@@ -74,7 +74,7 @@ public interface QueryProducerMixin extends QueryProducer
      * @return the query
      * @deprecated use {@link #getNamedNativeQuery(String)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default org.hibernate.Query getNamedSQLQuery(String queryName)
     {
         return (org.hibernate.Query) getNamedNativeQuery(queryName);

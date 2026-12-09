@@ -41,7 +41,7 @@ public final class DialectMixin
      * @return the database type associated with the type code, whatever its size
      * @deprecated use the {@code DdlTypeRegistry} of the {@code TypeConfiguration} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static String getTypeName(Dialect self, int code)
     {
         return LegacyDdlTypes.getTypeName(self, code);
@@ -56,7 +56,7 @@ public final class DialectMixin
      * @return the database type associated with the type code and the size
      * @deprecated use the {@code DdlTypeRegistry} of the {@code TypeConfiguration} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static String getTypeName(Dialect self, int code, long length, int precision, int scale)
     {
         return LegacyDdlTypes.getTypeName(self, code, length, precision, scale);

@@ -82,6 +82,8 @@ final class PackageBridge
 
     private static final String CONSTRUCTOR = "<init>";
 
+    private static final String IN = "] in [";
+
     private static final Set<String> ROOT_EXCEPTIONS =
         Set.of("java/lang/RuntimeException", "java/lang/Exception", "java/lang/Error");
 
@@ -205,24 +207,7 @@ final class PackageBridge
 
         // The target types which can be converted to their source twin
         for (ClassNode node : this.classes.values()) {
-            ClassNode twin = node.name.startsWith(this.targetPrefix) ? this.sourceClasses.get(toSource(node.name))
-                : null;
-            if (twin == null || (node.access & Opcodes.ACC_PUBLIC) == 0 || (twin.access & Opcodes.ACC_PUBLIC) == 0) {
-                continue;
-            }
-            if ((node.access & Opcodes.ACC_ANNOTATION) != 0) {
-                // Annotations cannot have super interfaces
-                continue;
-            }
-            if ((node.access & Opcodes.ACC_ENUM) != 0) {
-                this.twinEnums.add(node.name);
-            } else if ((node.access & Opcodes.ACC_INTERFACE) != 0) {
-                this.twinInterfaces.add(node.name);
-                plan(node.name).addedInterface = twin.name;
-            } else if (ROOT_EXCEPTIONS.contains(node.superName) && node.superName.equals(twin.superName)) {
-                this.twinExceptions.add(node.name);
-                plan(node.name).superName = twin.name;
-            }
+            planTwin(node);
         }
 
         // The bridge methods
@@ -242,6 +227,27 @@ final class PackageBridge
         // Resolve the conflicts between default bridge methods
         for (String name : this.classes.keySet()) {
             getInherited(name);
+        }
+    }
+
+    private void planTwin(ClassNode node)
+    {
+        ClassNode twin =
+            node.name.startsWith(this.targetPrefix) ? this.sourceClasses.get(toSource(node.name)) : null;
+        // Annotations cannot have super interfaces
+        if (twin == null || (node.access & Opcodes.ACC_PUBLIC) == 0 || (twin.access & Opcodes.ACC_PUBLIC) == 0
+            || (node.access & Opcodes.ACC_ANNOTATION) != 0) {
+            return;
+        }
+
+        if ((node.access & Opcodes.ACC_ENUM) != 0) {
+            this.twinEnums.add(node.name);
+        } else if ((node.access & Opcodes.ACC_INTERFACE) != 0) {
+            this.twinInterfaces.add(node.name);
+            plan(node.name).addedInterface = twin.name;
+        } else if (ROOT_EXCEPTIONS.contains(node.superName) && node.superName.equals(twin.superName)) {
+            this.twinExceptions.add(node.name);
+            plan(node.name).superName = twin.name;
         }
     }
 
@@ -359,7 +365,7 @@ final class PackageBridge
             boolean found = targetDescriptor.equals(method.desc) ? hasMethod(target.name, method.name, method.desc)
                 : hasBridge(target.name, method.name + method.desc);
             if (!found) {
-                this.errors.add("No method [" + method.name + targetDescriptor + "] in [" + target.name
+                this.errors.add("No method [" + method.name + targetDescriptor + IN + target.name
                     + "] to implement [" + source.name + '#' + method.name + method.desc + ']');
             }
         }
@@ -458,24 +464,7 @@ final class PackageBridge
                 result.concrete.addAll(getInherited(parents.get(parents.size() - 1)).concrete);
             }
 
-            // Collect the maximally specific interfaces providing each default bridge method
-            for (String parent : parents) {
-                for (Map.Entry<String, Set<String>> entry : getInherited(parent).defaults.entrySet()) {
-                    result.defaults.computeIfAbsent(entry.getKey(), k -> new LinkedHashSet<>())
-                        .addAll(entry.getValue());
-                }
-            }
-            for (Map.Entry<String, Set<String>> entry : result.defaults.entrySet()) {
-                Set<String> providers = entry.getValue();
-                if (providers.size() > 1 && providers.stream().anyMatch(this.sourceClasses::containsKey)
-                    && providers.stream().anyMatch(p -> isHeld(p, entry.getKey()))) {
-                    // The holder interfaces don't extend the source interfaces
-                    this.errors.add("The default method [" + entry.getKey() + "] of " + providers
-                        + " conflicts with a bridge method generated in a holder interface");
-                }
-                providers
-                    .removeIf(p -> providers.stream().anyMatch(o -> !o.equals(p) && getSuperTypes(o).contains(p)));
-            }
+            addInheritedDefaults(parents, result);
 
             if (this.sourceClasses.containsKey(name)) {
                 addSourceDefaults(node, result);
@@ -488,6 +477,28 @@ final class PackageBridge
         this.inherited.put(name, result);
 
         return result;
+    }
+
+    /**
+     * Collect the maximally specific interfaces providing each default bridge method.
+     */
+    private void addInheritedDefaults(List<String> parents, Inherited result)
+    {
+        for (String parent : parents) {
+            for (Map.Entry<String, Set<String>> entry : getInherited(parent).defaults.entrySet()) {
+                result.defaults.computeIfAbsent(entry.getKey(), k -> new LinkedHashSet<>()).addAll(entry.getValue());
+            }
+        }
+        for (Map.Entry<String, Set<String>> entry : result.defaults.entrySet()) {
+            Set<String> providers = entry.getValue();
+            if (providers.size() > 1 && providers.stream().anyMatch(this.sourceClasses::containsKey)
+                && providers.stream().anyMatch(p -> isHeld(p, entry.getKey()))) {
+                // The holder interfaces don't extend the source interfaces
+                this.errors.add("The default method [" + entry.getKey() + "] of " + providers
+                    + " conflicts with a bridge method generated in a holder interface");
+            }
+            providers.removeIf(p -> providers.stream().anyMatch(o -> !o.equals(p) && getSuperTypes(o).contains(p)));
+        }
     }
 
     /**
@@ -511,29 +522,16 @@ final class PackageBridge
 
     private void addTargetBridges(ClassNode node, boolean isInterface, Inherited result)
     {
-        Map<String, Bridge> declared = this.plans.containsKey(node.name) ? this.plans.get(node.name).bridges : Map.of();
-
         // Inheriting several default bridge methods from unrelated interfaces is ambiguous for the JVM
         for (Map.Entry<String, Set<String>> entry : result.defaults.entrySet()) {
             String key = entry.getKey();
-            if (entry.getValue().size() > 1 && !declared.containsKey(key) && !result.concrete.contains(key)) {
-                int index = key.indexOf('(');
-                String descriptor = key.substring(index);
-                Bridge bridge =
-                    new Bridge(key.substring(0, index), descriptor, toTargetDescriptor(descriptor), false);
-                if (!hasMethod(node.name, bridge.name(), bridge.targetDescriptor())) {
-                    this.errors.add("No method [" + bridge.name() + bridge.targetDescriptor() + "] in [" + node.name
-                        + "] to resolve the conflict between the bridge methods of " + entry.getValue());
-                }
-                plan(node.name).bridges.put(key, bridge);
-                declared = this.plans.get(node.name).bridges;
-                if (isInterface) {
-                    redeclare(node, bridge);
-                }
+            if (entry.getValue().size() > 1 && !getDeclaredBridges(node).containsKey(key)
+                && !result.concrete.contains(key)) {
+                addConflictBridge(node, isInterface, key, entry.getValue());
             }
         }
 
-        for (Bridge bridge : declared.values()) {
+        for (Bridge bridge : getDeclaredBridges(node).values()) {
             if (!bridge.isStatic()) {
                 if (isInterface || isHeld(bridge)) {
                     result.defaults.put(bridge.key(), new LinkedHashSet<>(Set.of(node.name)));
@@ -541,6 +539,31 @@ final class PackageBridge
                     result.concrete.add(bridge.key());
                 }
             }
+        }
+    }
+
+    private Map<String, Bridge> getDeclaredBridges(ClassNode node)
+    {
+        ClassPlan plan = this.plans.get(node.name);
+
+        return plan != null ? plan.bridges : Map.of();
+    }
+
+    /**
+     * Declare a bridge method in the class to resolve the conflict between the default bridge methods it inherits.
+     */
+    private void addConflictBridge(ClassNode node, boolean isInterface, String key, Set<String> providers)
+    {
+        int index = key.indexOf('(');
+        String descriptor = key.substring(index);
+        Bridge bridge = new Bridge(key.substring(0, index), descriptor, toTargetDescriptor(descriptor), false);
+        if (!hasMethod(node.name, bridge.name(), bridge.targetDescriptor())) {
+            this.errors.add("No method [" + bridge.name() + bridge.targetDescriptor() + IN + node.name
+                + "] to resolve the conflict between the bridge methods of " + providers);
+        }
+        plan(node.name).bridges.put(key, bridge);
+        if (isInterface) {
+            redeclare(node, bridge);
         }
     }
 
@@ -662,17 +685,22 @@ final class PackageBridge
         // Call the constructors of the new super class
         for (MethodNode method : target.methods) {
             if (method.name.equals(CONSTRUCTOR)) {
-                for (AbstractInsnNode instruction : method.instructions) {
-                    if (instruction instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL
-                        && call.owner.equals(previousSuperName) && call.name.equals(CONSTRUCTOR)) {
-                        if (source.methods.stream()
-                            .noneMatch(m -> m.name.equals(CONSTRUCTOR) && m.desc.equals(call.desc))) {
-                            this.errors.add(
-                                "No constructor [" + call.desc + "] in [" + superName + "] for [" + target.name + ']');
-                        }
-                        call.owner = superName;
-                    }
+                changeSuperConstructorCalls(target, method, previousSuperName, source);
+            }
+        }
+    }
+
+    private void changeSuperConstructorCalls(ClassNode target, MethodNode constructor, String previousSuperName,
+        ClassNode source)
+    {
+        for (AbstractInsnNode instruction : constructor.instructions) {
+            if (instruction instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL
+                && call.owner.equals(previousSuperName) && call.name.equals(CONSTRUCTOR)) {
+                if (source.methods.stream().noneMatch(m -> m.name.equals(CONSTRUCTOR) && m.desc.equals(call.desc))) {
+                    this.errors.add(
+                        "No constructor [" + call.desc + IN + source.name + "] for [" + target.name + ']');
                 }
+                call.owner = source.name;
             }
         }
     }

@@ -83,7 +83,7 @@ public class EnumType<T extends Enum<T>> implements UserType<T>, ParameterizedTy
 
     private Class<T> enumClass;
 
-    private boolean named;
+    private boolean useNamed;
 
     private int sqlType = Types.INTEGER;
 
@@ -104,12 +104,12 @@ public class EnumType<T extends Enum<T>> implements UserType<T>, ParameterizedTy
         String namedParameter = parameters.getProperty(NAMED);
         String typeParameter = parameters.getProperty(TYPE);
         if (namedParameter != null) {
-            this.named = Boolean.parseBoolean(namedParameter);
-            this.sqlType = this.named ? Types.VARCHAR : Types.INTEGER;
+            this.useNamed = Boolean.parseBoolean(namedParameter);
+            this.sqlType = this.useNamed ? Types.VARCHAR : Types.INTEGER;
         } else if (typeParameter != null) {
             this.sqlType = Integer.decode(typeParameter);
-            this.named = isCharacterType(this.sqlType);
-            if (!this.named && !isNumericType(this.sqlType)) {
+            this.useNamed = isCharacterType(this.sqlType);
+            if (!this.useNamed && !isNumericType(this.sqlType)) {
                 throw new MappingException(
                     "Unsupported JDBC type [" + this.sqlType + "] for the enum type of [" + enumClassName + "]");
             }
@@ -154,7 +154,7 @@ public class EnumType<T extends Enum<T>> implements UserType<T>, ParameterizedTy
     @Override
     public T nullSafeGet(ResultSet rs, int position, WrapperOptions options) throws SQLException
     {
-        if (this.named) {
+        if (this.useNamed) {
             String name = rs.getString(position);
 
             return name != null ? Enum.valueOf(this.enumClass, name.trim()) : null;
@@ -170,7 +170,7 @@ public class EnumType<T extends Enum<T>> implements UserType<T>, ParameterizedTy
     {
         if (value == null) {
             st.setNull(index, this.sqlType);
-        } else if (this.named) {
+        } else if (this.useNamed) {
             st.setString(index, value.name());
         } else {
             st.setInt(index, value.ordinal());

@@ -46,7 +46,7 @@ public final class TableMixin
      * @return an iterator over the result of {@code getColumns()}
      * @deprecated use {@code getColumns()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator<Column> getColumnIterator(Table self)
     {
         return self.getColumns().iterator();
@@ -56,7 +56,7 @@ public final class TableMixin
      * @return an iterator over the result of {@code getIndexes().values()}
      * @deprecated use {@code getIndexes().values()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator<Index> getIndexIterator(Table self)
     {
         return self.getIndexes().values().iterator();
@@ -66,7 +66,7 @@ public final class TableMixin
      * @return an iterator over the result of {@code getForeignKeys().values()}
      * @deprecated use {@code getForeignKeys().values()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator<ForeignKey> getForeignKeyIterator(Table self)
     {
         return self.getForeignKeys().values().iterator();
@@ -76,7 +76,7 @@ public final class TableMixin
      * @return an iterator over the result of {@code getUniqueKeys().values()}
      * @deprecated use {@code getUniqueKeys().values()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator<UniqueKey> getUniqueKeyIterator(Table self)
     {
         return self.getUniqueKeys().values().iterator();

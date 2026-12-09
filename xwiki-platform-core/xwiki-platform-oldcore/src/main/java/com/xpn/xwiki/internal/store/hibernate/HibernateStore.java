@@ -385,8 +385,8 @@ public class HibernateStore implements Disposable, Initializable
      */
     private void setDefaultIsolation(Configuration hibernateConfiguration)
     {
-        if (StringUtils.isBlank(hibernateConfiguration.getProperty(org.hibernate.cfg.AvailableSettings.ISOLATION))) {
-            hibernateConfiguration.setProperty(org.hibernate.cfg.AvailableSettings.ISOLATION, DEFAULT_ISOLATION);
+        if (StringUtils.isBlank(hibernateConfiguration.getProperty(org.hibernate.cfg.JdbcSettings.ISOLATION))) {
+            hibernateConfiguration.setProperty(org.hibernate.cfg.JdbcSettings.ISOLATION, DEFAULT_ISOLATION);
         }
     }
 
@@ -399,9 +399,9 @@ public class HibernateStore implements Disposable, Initializable
     private void setDefaultIsolation(LoadedConfig hibernateConfiguration)
     {
         Map values = hibernateConfiguration.getConfigurationValues();
-        Object isolation = values.get(org.hibernate.cfg.AvailableSettings.ISOLATION);
+        Object isolation = values.get(org.hibernate.cfg.JdbcSettings.ISOLATION);
         if (isolation == null || StringUtils.isBlank(isolation.toString())) {
-            values.put(org.hibernate.cfg.AvailableSettings.ISOLATION, DEFAULT_ISOLATION);
+            values.put(org.hibernate.cfg.JdbcSettings.ISOLATION, DEFAULT_ISOLATION);
             this.logger.debug("No Hibernate transaction isolation level configured, defaulting to [{}]",
                 DEFAULT_ISOLATION);
         }

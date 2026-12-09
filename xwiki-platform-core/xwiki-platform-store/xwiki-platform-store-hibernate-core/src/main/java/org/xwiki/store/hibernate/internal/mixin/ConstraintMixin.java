@@ -43,7 +43,7 @@ public final class ConstraintMixin
      * @return an iterator over the result of {@code getColumns()}
      * @deprecated use {@code getColumns()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator<Column> getColumnIterator(Constraint self)
     {
         return self.getColumns().iterator();

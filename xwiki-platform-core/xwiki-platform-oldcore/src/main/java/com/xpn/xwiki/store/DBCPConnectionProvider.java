@@ -32,7 +32,7 @@ import javax.sql.DataSource;
 import org.apache.commons.dbcp2.BasicDataSource;
 import org.apache.commons.dbcp2.BasicDataSourceFactory;
 import org.hibernate.HibernateException;
-import org.hibernate.cfg.AvailableSettings;
+import org.hibernate.cfg.JdbcSettings;
 import org.hibernate.engine.jdbc.connections.internal.ConnectionProviderInitiator;
 import org.hibernate.engine.jdbc.connections.spi.ConnectionProvider;
 import org.hibernate.service.UnknownUnwrapTypeException;
@@ -150,7 +150,7 @@ public class DBCPConnectionProvider implements ConnectionProvider, Configurable,
             }
 
             // Isolation level
-            String isolationLevel = (String) props.get(AvailableSettings.ISOLATION);
+            String isolationLevel = (String) props.get(JdbcSettings.ISOLATION);
             if ((isolationLevel != null) && (!isolationLevel.trim().isEmpty())) {
                 dbcpProperties.put("defaultTransactionIsolation", isolationLevel);
             }
@@ -165,7 +165,7 @@ public class DBCPConnectionProvider implements ConnectionProvider, Configurable,
             }
 
             // Pool size
-            String poolSize = (String) props.get(AvailableSettings.POOL_SIZE);
+            String poolSize = (String) props.get(JdbcSettings.POOL_SIZE);
             if ((poolSize != null) && (!poolSize.trim().isEmpty()) && (Integer.parseInt(poolSize) > 0)) {
                 dbcpProperties.put("maxTotal", poolSize);
             }

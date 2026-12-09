@@ -24,7 +24,6 @@ import org.hibernate.dialect.Dialect;
 import org.hibernate.engine.jdbc.Size;
 import org.hibernate.engine.spi.Mapping;
 import org.hibernate.mapping.Column;
-import org.hibernate.type.MappingContext;
 import org.xwiki.store.hibernate.internal.patcher.BinaryOnly;
 import org.xwiki.store.hibernate.internal.patcher.Mixin;
 
@@ -129,7 +128,7 @@ public final class ColumnMixin
     @BinaryOnly("getSqlTypeCode")
     public static int getMappingSqlTypeCode(Column self, Mapping mapping)
     {
-        return self.getSqlTypeCode((MappingContext) mapping);
+        return self.getSqlTypeCode(mapping);
     }
 
     /**
@@ -139,7 +138,7 @@ public final class ColumnMixin
      * @return the database type of the column
      * @deprecated use {@code getSqlType(Metadata)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static String getSqlType(Column self, Dialect dialect, Mapping mapping)
     {
         return self.getSqlType((Metadata) mapping);

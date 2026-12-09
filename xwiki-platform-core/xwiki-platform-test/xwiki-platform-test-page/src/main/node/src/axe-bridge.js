@@ -39,77 +39,72 @@ import { createInterface } from "node:readline";
 import axeSource from "axe-core/axe.min.js?raw";
 import { JSDOM, VirtualConsole } from "jsdom";
 
-function formatViolations(label, rules)
-{
-    if (rules.length === 0) {
-        return "";
+function formatViolations(label, rules) {
+  if (rules.length === 0) {
+    return "";
+  }
+  const lines = [`Check for page [${label}].`, `Found [${rules.length}] failing rule(s).`, ""];
+  rules.forEach((rule, index) => {
+    lines.push(`${index + 1}: ${rule.help}`, `Rule ID: ${rule.id}`, `Description: ${rule.description}`,
+      `Help URL: ${rule.helpUrl}`, `Help: ${rule.help}`, `Impact: ${rule.impact}`,
+      `Tags: ${rule.tags.join(", ")}`);
+    for (const node of rule.nodes) {
+      lines.push("", "HTML element: ", ...node.html.split(/\r?\n/).map((line) => `\t${line.trim()}`),
+        `Selector: ${node.target.flat(Infinity).join(" ")}`, node.failureSummary ?? "");
     }
-    const lines = [`Check for page [${label}].`, `Found [${rules.length}] failing rule(s).`, ""];
-    rules.forEach((rule, index) => {
-        lines.push(`${index + 1}: ${rule.help}`, `Rule ID: ${rule.id}`, `Description: ${rule.description}`,
-            `Help URL: ${rule.helpUrl}`, `Help: ${rule.help}`, `Impact: ${rule.impact}`,
-            `Tags: ${rule.tags.join(", ")}`);
-        for (const node of rule.nodes) {
-            lines.push("", "HTML element: ", ...node.html.split(/\r?\n/).map((line) => `\t${line.trim()}`),
-                `Selector: ${node.target.flat(Infinity).join(" ")}`, node.failureSummary ?? "");
-        }
-        lines.push("");
-    });
-    return lines.join("\n");
+    lines.push("");
+  });
+  return lines.join("\n");
 }
 
-function formatIncomplete(label, rules)
-{
-    return rules.map((rule) => `[${rule.id}] (${rule.impact}) - ${label} - ${rule.helpUrl}\n`).join("");
+function formatIncomplete(label, rules) {
+  return rules.map((rule) => `[${rule.id}] (${rule.impact}) - ${label} - ${rule.helpUrl}\n`).join("");
 }
 
-async function analyze(request)
-{
-    const isolatedConsole = new VirtualConsole();
-    // The rendered HTML usually comes as a content fragment. jsdom provides neither the page context
-    // (title, language, landmarks) nor a style/layout engine around it: full-page and CSS-dependent
-    // rules never produce meaningful results there and are expected to be disabled through the
-    // default disabled rules of the java side (org.xwiki.test.page.accessibility.WCAGCustomizer).
-    const dom = new JSDOM(request.html, { runScripts: "outside-only", virtualConsole: isolatedConsole });
-    try {
-        dom.window.eval(axeSource);
-        const options = {
-            runOnly: { type: "tags", values: request.tags },
-            rules: {},
-            resultTypes: ["violations", "incomplete"]
-        };
-        for (const rule of request.disabledRules ?? []) {
-            options.rules[rule] = { enabled: false };
-        }
-        const results = await dom.window.axe.run(dom.window.document, options);
-        return {
-            violationCount: results.violations.length,
-            violations: formatViolations(request.label, results.violations),
-            incomplete: formatIncomplete(request.label, results.incomplete)
-        };
-    } finally {
-        dom.window.close();
+async function analyze(request) {
+  const isolatedConsole = new VirtualConsole();
+  // The rendered HTML usually comes as a content fragment. jsdom provides neither the page context
+  // (title, language, landmarks) nor a style/layout engine around it: full-page and CSS-dependent
+  // rules never produce meaningful results there and are expected to be disabled through the
+  // default disabled rules of the java side (org.xwiki.test.page.accessibility.WCAGCustomizer).
+  const dom = new JSDOM(request.html, { runScripts: "outside-only", virtualConsole: isolatedConsole });
+  try {
+    dom.window.eval(axeSource);
+    const options = {
+      runOnly: { type: "tags", values: request.tags },
+      rules: {},
+      resultTypes: ["violations", "incomplete"]
+    };
+    for (const rule of request.disabledRules ?? []) {
+      options.rules[rule] = { enabled: false };
     }
+    const results = await dom.window.axe.run(dom.window.document, options);
+    return {
+      violationCount: results.violations.length,
+      violations: formatViolations(request.label, results.violations),
+      incomplete: formatIncomplete(request.label, results.incomplete)
+    };
+  } finally {
+    dom.window.close();
+  }
 }
 
-function write(response)
-{
-    process.stdout.write(JSON.stringify(response) + "\n");
+function write(response) {
+  process.stdout.write(JSON.stringify(response) + "\n");
 }
 
-async function handle(line)
-{
-    if (!line.trim()) {
-        return;
-    }
-    let request;
-    try {
-        request = JSON.parse(line);
-        write({ id: request.id, ok: true, ...await analyze(request) });
-    } catch (error) {
-        // Errors thrown by axe come from the jsdom realm: they are not instances of this realm's Error.
-        write({ id: request?.id ?? null, ok: false, error: String(error?.message ?? error) });
-    }
+async function handle(line) {
+  if (!line.trim()) {
+    return;
+  }
+  let request;
+  try {
+    request = JSON.parse(line);
+    write({ id: request.id, ok: true, ...await analyze(request) });
+  } catch (error) {
+    // Errors thrown by axe come from the jsdom realm: they are not instances of this realm's Error.
+    write({ id: request?.id ?? null, ok: false, error: String(error?.message ?? error) });
+  }
 }
 
 // Requests are handled one at a time, and the process only exits once the last one is answered. A failing
@@ -117,6 +112,6 @@ async function handle(line)
 let pending = Promise.resolve();
 const input = createInterface({ input: process.stdin, terminal: false });
 input.on("line", (line) => {
-    pending = pending.then(() => handle(line)).catch((error) => process.stderr.write(`${error}\n`));
+  pending = pending.then(() => handle(line)).catch((error) => process.stderr.write(`${error}\n`));
 });
 input.on("close", () => pending.then(() => process.exit(0)));

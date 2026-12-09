@@ -772,6 +772,31 @@ public class XWikiDocumentMockitoTest
     }
 
     @Test
+    void relativeClassReferenceMissingPartsAreTakenFromDocumentReference() throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+        DocumentReference documentSpaceClassReference = new DocumentReference(DOCWIKI, DOCSPACE, "MyClass");
+        DocumentReference systemSpaceClassReference = new DocumentReference(DOCWIKI, "XWiki", "MyClass");
+        BaseObject documentSpaceObject = this.document.newXObject(documentSpaceClassReference, xcontext);
+        this.document.newXObject(systemSpaceClassReference, xcontext);
+
+        EntityReference relativeClassReference = new EntityReference("MyClass", EntityType.DOCUMENT);
+
+        assertSame(documentSpaceObject, this.document.getXObject(relativeClassReference));
+        assertEquals(List.of(documentSpaceObject), this.document.getXObjects(relativeClassReference));
+        assertEquals(1, this.document.getXObjectSize(relativeClassReference));
+        assertSame(documentSpaceObject, this.document.getXObject(relativeClassReference, 0));
+        assertSame(documentSpaceObject, this.document.getXObject(relativeClassReference, null, null, true));
+
+        BaseObject newObject = this.document.newXObject(relativeClassReference, xcontext);
+        assertEquals(documentSpaceClassReference, newObject.getXClassReference());
+        assertEquals(2, this.document.getXObjectSize(relativeClassReference));
+
+        assertTrue(this.document.removeXObjects(relativeClassReference));
+        assertEquals(1, this.document.getXObjectSize(systemSpaceClassReference));
+    }
+
+    @Test
     void testGetXObjectWithNumber()
     {
         assertSame(this.baseObject, this.document.getXObject(CLASS_REFERENCE, this.baseObject.getNumber()));

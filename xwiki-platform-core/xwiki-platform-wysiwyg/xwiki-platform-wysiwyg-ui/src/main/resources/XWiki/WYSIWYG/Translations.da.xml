@@ -1,0 +1,156 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<!--
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation; either version 2.1 of
+ * the License, or (at your option) any later version.
+ *
+ * This software is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this software; if not, write to the Free
+ * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+ * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+-->
+
+<xwikidoc version="1.6" reference="XWiki.WYSIWYG.Translations" locale="da">
+  <web>XWiki.WYSIWYG</web>
+  <name>Translations</name>
+  <language>da</language>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>1</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>XWiki.WYSIWYG.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title/>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>plain/1.0</syntaxId>
+  <hidden>true</hidden>
+  <content>### Missing: modal.ok=OK
+### Missing: modal.cancel=Cancel
+### Missing: modal.close=Close
+### Missing: resource.attach.label=Attachment
+### Missing: resource.attach.placeholder=Path.To.Page@attachment.png
+### Missing: resource.data.label=Data URI
+### Missing: resource.doc.label=Page
+### Missing: resource.doc.placeholder=Path.To.Page
+### Missing: resource.icon.label=Icon
+### Missing: resource.mailto.label=Mail Address
+### Missing: resource.mailto.placeholder=user@example.org
+### Missing: resource.path.label=Path
+### Missing: resource.path.placeholder=/path/to/file
+### Missing: resource.unc.label=UNC Path
+### Missing: resource.unc.placeholder=//server/share/path/to/file
+### Missing: resource.unknown.label=Unknown
+### Missing: resource.url.label=URL
+### Missing: resource.url.placeholder=http://www.example.org/image.png
+### Missing: resource.user.label=User
+### Missing: resource.user.placeholder=alias
+### Missing: resourcePicker.attach.hint=Select an attachment
+### Missing: resourcePicker.doc.hint=Select a page
+### Missing: resourcePicker.dropdown.toggle.title=Toggle the display of resource types.
+### Missing: entityResourceSuggester.doc.placeholder=Find a page...
+### Missing: entityResourceSuggester.attach.placeholder=Find an attachment...
+### Missing: entityResourceSuggester.create.resolvedInSpace=Create new page...
+### Missing: entityResourceSuggester.create.fullyResolvedInput=Create with exact reference...
+### Missing: entityResourcePicker.select=Select
+### Missing: entityResourcePicker.doc.title=Select Page
+### Missing: entityResourcePicker.attach.title=Select Attachment
+### Missing: macroSelector.title=Select Macro
+### Missing: macroSelector.filter.text.placeholder=Type to filter
+### Missing: macroSelector.filter.category.all=All Macros
+### Missing: macroSelector.filter.category.other=Other
+### Missing: macroSelector.filter.category.notinstalled=Not installed
+### Missing: macroSelector.failedToRetrieveMacros=Failed to retrieve the list of available macros.
+### Missing: macroSelector.select=Select
+### Missing: macroSelector.recommended=Recommended
+### Missing: macroSelector.install=Install
+### Missing: macroSelector.install.confirm=You are about to install the extension {0} {1}. Are you sure you want to continue ?
+### Missing: macroSelector.install.notAllowed=You are not allowed to install this extension
+### Missing: macroSelector.filter.category.placeholder=Select a category...
+### Missing: macroEditor.title=Edit Macro
+### Missing: macroEditor.more=More
+### Missing: macroEditor.required=Required
+### Missing: macroEditor.deprecated=Deprecated
+### Missing: macroEditor.advanced=Advanced
+### Missing: macroEditor.changeMacro=Change Macro
+### Missing: macroEditor.submit=Submit
+### Missing: macroEditor.content=Content
+### Missing: macroEditor.noParameters=This macro has no parameters.
+### Missing: macroEditor.descriptorRequestFailed=Failed to retrieve the {0} macro descriptor.
+### Missing: macroEditor.parametersRequestFailed=Failed to retrieve the parameters for {0}.
+### Missing: macroEditor.installRequestFailed=Failed to install the {0} macro.
+### Missing: macroEditor.selectFeature=Select parameter {0}
+### Missing: imageEditor.modal.changeImage.button=Change Image
+### Missing: imageEditor.modal.loadFail.message=Failed to retrieve the image editor form.
+### Missing: imageEditor.modal.title=Edit Image
+### Missing: imageEditor.modal.insertButton=Insert
+### Missing: imageEditor.modal.updateButton=Update
+### Missing: imageEditor.modal.initialization.fail=Failed to retrieve the image selection form.
+### Missing: imageEditor.modal.outscaleWarning=One of the dimensions is larger than the original image ({0}). The result may be a reduction in the quality of the displayed image.
+### Missing: imageSelector.modal.title=Select Image
+### Missing: imageSelector.modal.selectButton=Select
+### Missing: imageSelector.modal.loadFail.message=Failed to retrieve the image selection form.
+### Missing: imageSelector.modal.fileUpload.success=File upload succeeded.
+### Missing: imageSelector.modal.fileUpload.fail=File upload failed.
+### Missing: imageSelector.modal.fileUpload.abort=File upload aborted.
+### Missing: imageSelector.modal.initialization.fail=Failed to retrieve the image selection form.
+wysiwyg.imageEditor.standardTab.title=Standard
+wysiwyg.imageEditor.advancedTab.title=Avanceret
+wysiwyg.imageEditor.standardTab.imageStyles.label=Billedtypografier
+wysiwyg.imageEditor.standardTab.imageStyles.hint=Vælg den typografi, der skal anvendes på billedet.
+wysiwyg.imageEditor.standardTab.alt.label=Alternativ tekst
+wysiwyg.imageEditor.standardTab.alt.hint=Angiv en alternativ tekst, der vises, hvis billedet ikke kan vises.
+wysiwyg.imageEditor.standardTab.caption.label=Billedtekst
+wysiwyg.imageEditor.standardTab.caption.hint=Slå billedteksten til, og skriv den.
+wysiwyg.imageEditor.standardTab.caption.ariaLabel=Slå billedteksten til, og skriv den.
+wysiwyg.imageEditor.advancedTab.size.label=Størrelse
+wysiwyg.imageEditor.advancedTab.size.width.label=Bredde
+wysiwyg.imageEditor.advancedTab.size.height.label=Højde
+wysiwyg.imageEditor.advancedTab.size.hint=Angiv billedets størrelse.
+wysiwyg.imageEditor.advancedTab.border.label=Kant
+wysiwyg.imageEditor.advancedTab.border.hint=Når feltet er markeret, vises billedet med en kant
+wysiwyg.imageEditor.advancedTab.alignment.label=Justering
+wysiwyg.imageEditor.advancedTab.alignment.hint=Angiv billedets justering.
+wysiwyg.imageEditor.advancedTab.alignment.option.none=Ingen
+wysiwyg.imageEditor.advancedTab.alignment.option.start=Start
+wysiwyg.imageEditor.advancedTab.alignment.option.center=Centreret
+wysiwyg.imageEditor.advancedTab.alignment.option.end=Slut
+wysiwyg.imageEditor.advancedTab.textWrap.label=Tekstombrydning
+wysiwyg.imageEditor.advancedTab.textWrap.hint=Når feltet er markeret, ombrydes teksten omkring billedet.
+wysiwyg.imageSelector.treeTab.title=Træ
+wysiwyg.imageSelector.uploadTab.title=Overfør
+wysiwyg.imageSelector.uploadTab.file.title=Fil
+wysiwyg.imageSelector.uploadTab.file.hint=Vælg en lokal fil, der skal føjes til siden.
+wysiwyg.imageSelector.uploadTab.uploadButton=Overfør
+wysiwyg.imageSelector.iconTab.title=Ikon
+wysiwyg.imageSelector.iconTab.icon.title=Ikon
+wysiwyg.imageSelector.iconTab.icon.hint=Id'et på det ikon, der skal vises som billede.
+wysiwyg.imageSelector.iconTab.icon.placeholder=accept
+wysiwyg.imageSelector.urlTab.title=URL
+wysiwyg.imageSelector.urlTab.url.title=URL
+wysiwyg.imageSelector.urlTab.url.hint=URL'en til det billede, der skal vises.
+wysiwyg.imageSelector.urlTab.url.placeholder=https://...
+wysiwyg.upload.error.csrf=CSRF-tokenet mangler.
+wysiwyg.upload.error.emptyReturn=Der opstod en fejl under overførslen af filen: Den er måske større end den konfigurerede maksimale størrelse for overførsler.
+
+## Used to indicate where deprecated keys start
+#@deprecatedstart
+
+## Deprecated since 14.10
+### Missing: imageEditor.modal.backToEditor.button=Back
+
+## Used to indicate where deprecated keys end
+#@deprecatedend
+</content>
+</xwikidoc>

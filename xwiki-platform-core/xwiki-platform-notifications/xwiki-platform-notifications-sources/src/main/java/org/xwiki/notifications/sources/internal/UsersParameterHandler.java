@@ -38,6 +38,7 @@ import org.xwiki.notifications.NotificationFormat;
 import org.xwiki.notifications.filters.NotificationFilterType;
 import org.xwiki.notifications.filters.internal.DefaultNotificationFilterPreference;
 import org.xwiki.notifications.sources.NotificationParameters;
+import org.xwiki.properties.converter.collection.CollectionValueSplitter;
 
 import com.xpn.xwiki.api.Util;
 
@@ -75,7 +76,7 @@ public class UsersParameterHandler
     {
         if (StringUtils.isNotBlank(users)) {
             List<String> userList = new ArrayList<>();
-            for (String userValue : DefaultNotificationParametersFactory.splitListParameter(users)) {
+            for (String userValue : CollectionValueSplitter.split(users)) {
                 String user = Util.getStandardUsername(userValue, true);
                 DocumentReference userReference = currentDocumentReferenceResolver.resolve(user);
                 if (documentAccessBridge.exists(userReference)) {

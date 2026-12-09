@@ -26,15 +26,11 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Stream;
 
 import javax.inject.Named;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.xwiki.eventstream.RecordableEventDescriptor;
 import org.xwiki.eventstream.RecordableEventDescriptorManager;
 import org.xwiki.model.EntityType;
@@ -67,7 +63,6 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
 import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.eq;
@@ -447,34 +442,6 @@ class DefaultNotificationParametersFactoryTest
             ParametersKey.SPACES, "{\"My, Space\", 'Your, Space', Other Space}",
             ParametersKey.TAGS, "\"my tag\",\"say \\\"hi\\\"\""
         )));
-    }
-
-    static Stream<Arguments> splitListParameterArguments()
-    {
-        return Stream.of(
-            Arguments.of("'90s,'80s", new String[] { "'90s", "'80s" }),
-            Arguments.of("O'Brien, D'Arcy", new String[] { "O'Brien", "D'Arcy" }),
-            Arguments.of("\"a\"b, c", new String[] { "\"a\"b", "c" }),
-            Arguments.of("{foo},{bar}", new String[] { "foo}", "{bar" }),
-            Arguments.of(" , ,", new String[] {}),
-            Arguments.of("\"a, b\" , 'c\\'d'", new String[] { "a, b", "c'd" })
-        );
-    }
-
-    @ParameterizedTest
-    @MethodSource("splitListParameterArguments")
-    void splitListParameter(String value, String[] expectedValues)
-    {
-        assertArrayEquals(expectedValues, DefaultNotificationParametersFactory.splitListParameter(value));
-    }
-
-    @Test
-    void splitListParameterWithLongQuotedValue()
-    {
-        String value = "a\\\"".repeat(500000);
-
-        assertArrayEquals(new String[] { value.replace("\\", "") },
-            DefaultNotificationParametersFactory.splitListParameter('"' + value + '"'));
     }
 
     private DefaultNotificationFilterPreference getFilterPreference(String property, int number)

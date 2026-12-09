@@ -27,8 +27,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.MatchResult;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import javax.inject.Inject;
@@ -36,7 +34,6 @@ import javax.inject.Named;
 import javax.inject.Singleton;
 
 import org.apache.commons.lang3.BooleanUtils;
-import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.apache.commons.text.CaseUtils;
@@ -67,6 +64,7 @@ import org.xwiki.notifications.filters.internal.status.ForUserEventFilter;
 import org.xwiki.notifications.filters.internal.user.OwnEventFilter;
 import org.xwiki.notifications.preferences.NotificationPreferenceManager;
 import org.xwiki.notifications.sources.NotificationParameters;
+import org.xwiki.properties.converter.collection.CollectionValueSplitter;
 import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 
 /**
@@ -82,62 +80,6 @@ import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 public class DefaultNotificationParametersFactory
 {
     private static final String FIELD_SEPARATOR = ",";
-
-    /**
-     * Matches the whitespaces before a value, which aren't part of it.
-     */
-    private static final String LEADING_WHITESPACES = "\\s*+";
-
-    /**
-     * Matches a value put in double quotes and captures its content: any number of either a backslash followed by the
-     * character it escapes, or a character that is neither a double quote nor a backslash.
-     */
-    private static final String DOUBLE_QUOTED_VALUE = "\"((?:\\\\.|[^\"\\\\])*+)\"";
-
-    /**
-     * Matches a value put in single quotes and captures its content, like {@link #DOUBLE_QUOTED_VALUE}.
-     */
-    private static final String SINGLE_QUOTED_VALUE = "'((?:\\\\.|[^'\\\\])*+)'";
-
-    /**
-     * Checks that a quoted value is followed by the next comma or by the end, whitespaces aside. Otherwise its quotes
-     * are part of a value without quotes, so that a value typed by hand that starts with a quote and doesn't end with
-     * it, like {@code '90s} in {@code '90s,'80s}, stays whole instead of being read up to the next quote.
-     */
-    private static final String QUOTED_VALUE_END = "(?=\\s*+(?:,|$))";
-
-    /**
-     * Matches and captures a value without quotes: everything up to the next comma. Whitespaces and quotes inside it
-     * are kept, so that a value typed by hand like {@code My Space} or {@code O'Brien} stays whole, and so is a value
-     * starting with a quote but not ending with it, like {@code '90s}.
-     */
-    private static final String UNQUOTED_VALUE = "([^,]+)";
-
-    /**
-     * Matches one value of a parameter holding a list, captured by the first group when it is put in double quotes, by
-     * the second group when it is put in single quotes and by the third group otherwise.
-     * <p>
-     * The commas separating the values are matched by none of the alternatives, so they are skipped between two
-     * matches. A quoted value must end with its closing quote, so a text following the closing quote before the next
-     * comma, like the {@code b} of {@code "a"b}, makes the whole text up to that comma a value without quotes.
-     * <p>
-     * The quantifiers are possessive, with a {@code +} after them, so that a long quoted value doesn't overflow the
-     * stack by backtracking. The alternatives can't match the same characters, so backtracking wouldn't find another
-     * match anyway.
-     * <p>
-     * The macro editor reads the values of the collection parameters with the same pattern, {@code
-     * collectionValuePattern} in the {@code macro/macroEditor.js} file of the WYSIWYG webjar, so that the values it
-     * writes and reads are read the same way here. Keep the two patterns in sync.
-     */
-    private static final Pattern LIST_VALUE_PATTERN = Pattern.compile(
-        LEADING_WHITESPACES + "(?:" + String.join("|", DOUBLE_QUOTED_VALUE + QUOTED_VALUE_END,
-            SINGLE_QUOTED_VALUE + QUOTED_VALUE_END, UNQUOTED_VALUE) + ")");
-
-    /**
-     * Matches a backslash followed by the character it escapes, captured by the first group, to remove the backslash
-     * from a value put in quotes.
-     */
-    private static final Pattern ESCAPED_CHARACTER_PATTERN = Pattern.compile("\\\\(.)");
 
     @Inject
     private DocumentReferenceResolver<String> stringDocumentReferenceResolver;
@@ -541,51 +483,9 @@ public class DefaultNotificationParametersFactory
         handleTagsParameter(notificationParameters, parameters.get(ParametersKey.TAGS), currentWiki);
     }
 
-    /**
-     * Splits the value of a parameter holding a list the way the macro editor reads it: the braces wrapping the whole
-     * value are removed, then the value is split on the commas that are not inside double or single quotes, a
-     * backslash escaping the next character inside quotes. See {@link #LIST_VALUE_PATTERN}.
-     * <p>
-     * The standard {@code AbstractCollectionConverter} used for the macro parameters isn't used here because it also
-     * splits the values on whitespaces and cuts a value at any quote. These parameters are also given unquoted, by
-     * notifications macro calls saved in existing pages, by the RSS feed URLs readers are subscribed to and by the
-     * clients of the REST API, so a value like {@code My Space} would become the two values {@code My} and
-     * {@code Space}, and a name like {@code O'Brien} would be cut at its apostrophe. The notifications filtered on
-     * these values would no longer be displayed. The converter component is shared by all the macros, so it can't be
-     * configured differently for these parameters.
-     *
-     * @param value the value of the parameter
-     * @return the values it holds, trimmed, empty values excluded
-     */
-    static String[] splitListParameter(String value)
-    {
-        if (StringUtils.isBlank(value)) {
-            return new String[0];
-        }
-        String text = value.trim();
-        // The braces are removed without checking that they match, like AbstractCollectionConverter does, so that
-        // the values are read the same way as by the macro. As a consequence, {foo},{bar} is read as the two values
-        // foo} and {bar. The macro editor puts a value containing a brace in quotes, so only a value typed by hand
-        // is affected. See XCOMMONS-3967 for removing only matching braces.
-        if (text.startsWith("{") && text.endsWith("}")) {
-            text = text.substring(1, text.length() - 1);
-        }
-        return LIST_VALUE_PATTERN.matcher(text).results()
-            .map(DefaultNotificationParametersFactory::getListValue)
-            .map(String::trim)
-            .filter(StringUtils::isNotEmpty)
-            .toArray(String[]::new);
-    }
-
-    private static String getListValue(MatchResult match)
-    {
-        String quotedValue = ObjectUtils.firstNonNull(match.group(1), match.group(2));
-        return quotedValue != null ? ESCAPED_CHARACTER_PATTERN.matcher(quotedValue).replaceAll("$1") : match.group(3);
-    }
-
     private void handleTagsParameter(NotificationParameters parameters, String tags, String currentWiki)
     {
-        for (String tag : splitListParameter(tags)) {
+        for (String tag : CollectionValueSplitter.split(tags)) {
             parameters.filterPreferences.add(new TagNotificationFilterPreference(tag, currentWiki));
         }
     }
@@ -636,8 +536,8 @@ public class DefaultNotificationParametersFactory
             Set<NotificationFormat> formats = new HashSet<>();
             formats.add(parameters.format);
 
-            String[] locationArray = splitListParameter(locations);
-            for (int i = 0; i < locationArray.length; ++i) {
+            List<String> locationValues = CollectionValueSplitter.split(locations);
+            for (int i = 0; i < locationValues.size(); ++i) {
                 DefaultNotificationFilterPreference pref = new DefaultNotificationFilterPreference();
                 pref.setId(String.format("%s_%s_%s", ScopeNotificationFilter.FILTER_NAME, property, i));
                 pref.setEnabled(true);
@@ -646,13 +546,13 @@ public class DefaultNotificationParametersFactory
                 pref.setNotificationFormats(formats);
                 switch (property) {
                     case WIKI:
-                        pref.setWiki(locationArray[i]);
+                        pref.setWiki(locationValues.get(i));
                         break;
                     case SPACE:
-                        pref.setPage(makeReferenceAbsolute(locationArray[i], EntityType.SPACE, currentWiki));
+                        pref.setPage(makeReferenceAbsolute(locationValues.get(i), EntityType.SPACE, currentWiki));
                         break;
                     case PAGE:
-                        pref.setPageOnly(makeReferenceAbsolute(locationArray[i], EntityType.PAGE, currentWiki));
+                        pref.setPageOnly(makeReferenceAbsolute(locationValues.get(i), EntityType.PAGE, currentWiki));
                         break;
                     default:
                         break;

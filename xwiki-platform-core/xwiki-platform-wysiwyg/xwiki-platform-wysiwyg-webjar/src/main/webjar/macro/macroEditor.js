@@ -71,10 +71,41 @@ define('xwiki-wysiwyg-macro-collection-parameter', [], function() {
   };
 
   // Matches one value of a collection parameter: a value in double quotes, a value in single quotes or a value without
-  // quotes, captured by the first, second and third group. This is the same pattern as LIST_VALUE_PATTERN in
-  // org.xwiki.notifications.sources.internal.DefaultNotificationParametersFactory, which explains it in detail, except
-  // for the possessive quantifiers that JavaScript doesn't support. Keep the two patterns in sync.
+  // quotes, captured by the first, second and third group. A value is read as quoted only when its closing quote is
+  // followed by the next comma or by the end, whitespaces aside. The values are read like
+  // org.xwiki.properties.converter.collection.CollectionValueSplitter reads them on the server, keep the two in sync.
   const collectionValuePattern = /\s*(?:"((?:\\.|[^"\\])*)"(?=\s*(?:,|$))|'((?:\\.|[^'\\])*)'(?=\s*(?:,|$))|([^,]+))/g;
+
+  /**
+   * @return whether a closing brace outside the quoted values closes the opening brace found before the given content
+   */
+  const closesOpeningBrace = function(content) {
+    let depth = 0;
+    return [...content.matchAll(collectionValuePattern)].some(([, , , unquoted]) => [...(unquoted ?? '')]
+      .some(character => {
+        if (character === '{') {
+          depth++;
+        } else if (character === '}') {
+          depth--;
+        }
+        return depth < 0;
+      }));
+  };
+
+  /**
+   * Removes the braces wrapping the whole value, only when the opening brace at the start is still open at the end, so
+   * that {foo},{bar} is kept as it is.
+   */
+  const removeWrappingBraces = function(collectionValue) {
+    const text = collectionValue.trim();
+    if (text.length > 1 && text.startsWith('{') && text.endsWith('}')) {
+      const content = text.substring(1, text.length - 1);
+      if (!closesOpeningBrace(content)) {
+        return content;
+      }
+    }
+    return text;
+  };
 
   /**
    * Splits the value of a collection parameter on the commas that are not inside quotes, after removing the braces
@@ -86,14 +117,7 @@ define('xwiki-wysiwyg-macro-collection-parameter', [], function() {
    * @return the values it holds, without their quotes and escaping, trimmed when not quoted, empty values excluded
    */
   const splitCollectionValue = function(collectionValue) {
-    let text = collectionValue.trim();
-    // The braces are removed without checking that they match, like the macro does, so that the values are read the
-    // same way. As a consequence, {foo},{bar} is read as the two values foo} and {bar. A value containing a brace is
-    // put in quotes when written, so only a value typed by hand is affected. See XCOMMONS-3967 for removing only
-    // matching braces.
-    if (text.startsWith('{') && text.endsWith('}')) {
-      text = text.substring(1, text.length - 1);
-    }
+    const text = removeWrappingBraces(collectionValue);
     return [...text.matchAll(collectionValuePattern)]
       .map(([, doubleQuoted, singleQuoted, unquoted]) => unquoted === undefined ?
         (doubleQuoted ?? singleQuoted).replace(/\\(.)/g, '$1') : unquoted.trim())

@@ -19,17 +19,33 @@
  */
 package org.xwiki.container.servlet.filters.internal;
 
+import jakarta.inject.Named;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.FilterConfig;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.xwiki.component.manager.ComponentManager;
+import org.xwiki.configuration.ConfigurationSource;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
+import org.xwiki.test.annotation.ComponentList;
+import org.xwiki.test.junit5.mockito.ComponentTest;
+import org.xwiki.test.junit5.mockito.InjectComponentManager;
+import org.xwiki.test.junit5.mockito.MockComponent;
+import org.xwiki.test.mockito.MockitoComponentManager;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -41,6 +57,8 @@ import static org.mockito.Mockito.when;
  *
  * @version $Id$
  */
+@ComponentTest
+@ComponentList(CrossOriginFontManager.class)
 class CrossOriginFontFilterTest
 {
     private static final String HEADER = "Access-Control-Allow-Origin";
@@ -52,6 +70,32 @@ class CrossOriginFontFilterTest
     private final FilterChain chain = mock();
 
     private final CrossOriginFontFilter filter = new CrossOriginFontFilter();
+
+    @InjectComponentManager
+    private MockitoComponentManager componentManager;
+
+    @MockComponent
+    @Named("xwikiproperties")
+    private ConfigurationSource configuration;
+
+    @BeforeEach
+    void beforeEach() throws Exception
+    {
+        // The default font extensions.
+        when(this.configuration.getProperty(eq(CrossOriginFontManager.CONFIGURATION_KEY), anyList()))
+            .thenAnswer(invocation -> invocation.getArgument(1));
+
+        this.filter.init(mockFilterConfig(this.componentManager));
+    }
+
+    private static FilterConfig mockFilterConfig(ComponentManager componentManager)
+    {
+        ServletContext servletContext = mock();
+        when(servletContext.getAttribute(ComponentManager.class.getName())).thenReturn(componentManager);
+        FilterConfig filterConfig = mock();
+        when(filterConfig.getServletContext()).thenReturn(servletContext);
+        return filterConfig;
+    }
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
@@ -97,5 +141,14 @@ class CrossOriginFontFilterTest
         this.filter.doFilter(this.request, servletResponse, this.chain);
 
         verify(this.chain).doFilter(this.request, servletResponse);
+    }
+
+    @Test
+    void initWithoutComponent()
+    {
+        CrossOriginFontFilter otherFilter = new CrossOriginFontFilter();
+        FilterConfig filterConfig = mockFilterConfig(new MockitoComponentManager());
+
+        assertThrows(ServletException.class, () -> otherFilter.init(filterConfig));
     }
 }

@@ -37,6 +37,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.xwiki.container.Container;
 import org.xwiki.container.servlet.ServletRequest;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.context.ExecutionContextManager;
 import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
@@ -142,6 +143,9 @@ class DownloadActionTest
 
     @MockComponent
     private Container container;
+
+    @MockComponent
+    private CrossOriginFontManager crossOriginFontManager;
 
     private DocumentReference documentReference;
 
@@ -249,6 +253,7 @@ class DownloadActionTest
     void downloadFontThatGuestsCanView() throws Exception
     {
         XWikiAttachment font = createAttachment(new Date(), "font.woff");
+        when(this.crossOriginFontManager.isFont("font.woff")).thenReturn(true);
         setRequestExpectations("/xwiki/bin/download/space/page/font.woff", null, null, null, -1l, "font.woff");
         when(this.oldcore.getMockAuthorizationManager().hasAccess(Right.VIEW, null, font.getReference()))
             .thenReturn(true);
@@ -264,6 +269,7 @@ class DownloadActionTest
     void downloadFontThatGuestsCannotView() throws Exception
     {
         createAttachment(new Date(), "font.woff");
+        when(this.crossOriginFontManager.isFont("font.woff")).thenReturn(true);
         setRequestExpectations("/xwiki/bin/download/space/page/font.woff", null, null, null, -1l, "font.woff");
 
         assertNull(this.action.render(this.oldcore.getXWikiContext()));

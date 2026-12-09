@@ -35,6 +35,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.environment.Environment;
 import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
 import org.xwiki.model.EntityType;
@@ -116,6 +117,9 @@ class SkinActionTest
 
     @MockComponent
     private XWikiAttachmentSecurityManager attachmentSecurityManager;
+
+    @MockComponent
+    private CrossOriginFontManager crossOriginFontManager;
 
     @MockComponent
     private Environment environment;
@@ -292,6 +296,7 @@ class SkinActionTest
         when(this.document.getName()).thenReturn("Page");
         when(this.environment.getResourceAsStream("/resources/", fileName))
             .thenReturn(new ByteArrayInputStream(new byte[3]));
+        when(this.crossOriginFontManager.isFont(fileName)).thenReturn(crossOrigin);
 
         assertNull(this.action.render("resources/" + fileName, this.context));
 

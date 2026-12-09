@@ -36,6 +36,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.xwiki.container.Container;
 import org.xwiki.container.Request;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.WikiReference;
 import org.xwiki.security.authorization.AuthorizationManager;
@@ -65,6 +66,9 @@ class XWikiAttachmentSecurityManagerTest
 
     @MockComponent
     private Container container;
+
+    @MockComponent
+    private CrossOriginFontManager crossOriginFontManager;
 
     @MockComponent
     private Provider<XWikiContext> contextProvider;
@@ -106,6 +110,7 @@ class XWikiAttachmentSecurityManagerTest
     void isCrossOriginAllowedForFontThatGuestsCanView() throws IOException
     {
         XWikiAttachment attachment = createAttachment("font.WOFF2");
+        when(this.crossOriginFontManager.isFont("font.WOFF2")).thenReturn(true);
         when(this.authorizationManager.hasAccess(Right.VIEW, null, attachment.getReference())).thenReturn(true);
 
         assertTrue(this.securityManager.isCrossOriginAllowed(attachment));
@@ -115,6 +120,7 @@ class XWikiAttachmentSecurityManagerTest
     void isCrossOriginAllowedForFontThatGuestsCannotView() throws IOException
     {
         XWikiAttachment attachment = createAttachment("font.woff");
+        when(this.crossOriginFontManager.isFont("font.woff")).thenReturn(true);
         DocumentReference user = new DocumentReference("wiki", "XWiki", "User");
         when(this.authorizationManager.hasAccess(Right.VIEW, user, attachment.getReference())).thenReturn(true);
 

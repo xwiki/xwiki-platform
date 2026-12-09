@@ -155,7 +155,8 @@
   </filter>
   
   <!-- Browsers load a font from another origin (for example a font of the main wiki used by a wiki of a farm on its
-       own domain) only if the response allows it. Only fonts need it. -->
+       own domain) only if the response allows it. Only fonts need it: their extensions are configured with the
+       container.crossOriginFontExtensions property of xwiki.properties. -->
   <filter>
     <filter-name>Set CORS policy for fonts</filter-name>
     <filter-class>org.xwiki.container.servlet.filters.internal.CrossOriginFontFilter</filter-class>

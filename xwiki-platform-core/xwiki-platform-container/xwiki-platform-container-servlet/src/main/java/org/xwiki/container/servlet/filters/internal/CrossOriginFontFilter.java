@@ -23,6 +23,7 @@ import java.io.IOException;
 
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.FilterConfig;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
@@ -30,12 +31,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.StringUtils;
-import org.xwiki.container.servlet.internal.CrossOriginFontUtils;
+import org.xwiki.component.manager.ComponentLookupException;
+import org.xwiki.component.manager.ComponentManager;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 
 /**
  * Filter that allows pages of any origin to load the font files of the web application, for example the style sheet of
  * a wiki of a farm served on its own domain that uses a font of the main wiki. The fonts are recognized from the
- * extension of the requested path, with {@link CrossOriginFontUtils#isFont(String)}, so only map this filter to paths
+ * extension of the requested path, with {@link CrossOriginFontManager#isFont(String)}, so only map this filter to paths
  * that serve the file at the requested path (such as the static files of the web application): other servlets can
  * ignore the end of the path.
  *
@@ -48,6 +51,22 @@ import org.xwiki.container.servlet.internal.CrossOriginFontUtils;
  */
 public class CrossOriginFontFilter implements Filter
 {
+    private CrossOriginFontManager crossOriginFontManager;
+
+    @Override
+    public void init(FilterConfig filterConfig) throws ServletException
+    {
+        // Get the Component Manager which has been initialized first in a Servlet Context Listener.
+        ComponentManager rootComponentManager =
+            (ComponentManager) filterConfig.getServletContext().getAttribute(ComponentManager.class.getName());
+
+        try {
+            this.crossOriginFontManager = rootComponentManager.getInstance(CrossOriginFontManager.class);
+        } catch (ComponentLookupException e) {
+            throw new ServletException("Failed to get the cross-origin font manager", e);
+        }
+    }
+
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
         throws IOException, ServletException
@@ -65,7 +84,7 @@ public class CrossOriginFontFilter implements Filter
     {
         // The path inside the web application, without the query string and the path parameters.
         String path = request.getServletPath() + StringUtils.defaultString(request.getPathInfo());
-        return CrossOriginFontUtils.isFont(StringUtils.substringAfterLast(path, '/'));
+        return this.crossOriginFontManager.isFont(StringUtils.substringAfterLast(path, '/'));
     }
 
     // Only called for font files, which style sheets of other domains, for example of another wiki of a farm, need to
@@ -73,6 +92,6 @@ public class CrossOriginFontFilter implements Filter
     @SuppressWarnings("java:S5122")
     private void allowCrossOriginAccess(HttpServletResponse response)
     {
-        response.setHeader(CrossOriginFontUtils.ALLOW_ORIGIN_HEADER, CrossOriginFontUtils.ANY_ORIGIN);
+        response.setHeader(CrossOriginFontManager.ALLOW_ORIGIN_HEADER, CrossOriginFontManager.ANY_ORIGIN);
     }
 }

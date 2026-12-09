@@ -31,7 +31,7 @@ import org.xwiki.component.annotation.Component;
 import org.xwiki.configuration.ConfigurationSource;
 import org.xwiki.container.Container;
 import org.xwiki.container.Request;
-import org.xwiki.container.servlet.internal.CrossOriginFontUtils;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.http.URIUtils;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.security.authorization.AuthorizationManager;
@@ -78,6 +78,9 @@ public class XWikiAttachmentSecurityManager
 
     @Inject
     private AuthorizationManager authorizationManager;
+
+    @Inject
+    private CrossOriginFontManager crossOriginFontManager;
 
     @Inject
     private Container container;
@@ -193,7 +196,7 @@ public class XWikiAttachmentSecurityManager
     public boolean isCrossOriginAllowed(XWikiAttachment attachment)
     {
         // A null user reference stands for guests.
-        return attachment != null && CrossOriginFontUtils.isFont(attachment.getFilename())
+        return attachment != null && this.crossOriginFontManager.isFont(attachment.getFilename())
             && this.authorizationManager.hasAccess(Right.VIEW, null, attachment.getReference());
     }
 

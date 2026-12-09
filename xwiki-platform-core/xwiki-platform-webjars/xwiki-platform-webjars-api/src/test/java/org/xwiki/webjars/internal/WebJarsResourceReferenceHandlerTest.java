@@ -42,6 +42,7 @@ import org.xwiki.classloader.NamespaceURLClassLoader;
 import org.xwiki.container.Container;
 import org.xwiki.container.servlet.ServletRequest;
 import org.xwiki.container.servlet.ServletResponse;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.resource.ResourceReferenceHandlerChain;
 import org.xwiki.resource.ResourceReferenceHandlerException;
 import org.xwiki.test.LogLevel;
@@ -92,6 +93,9 @@ class WebJarsResourceReferenceHandlerTest
 
     @MockComponent
     private Container container;
+
+    @MockComponent
+    private CrossOriginFontManager crossOriginFontManager;
 
     @Mock
     private ServletRequest request;
@@ -186,6 +190,7 @@ class WebJarsResourceReferenceHandlerTest
         when(this.classLoader
             .getResourceAsStream("META-INF/resources/webjars/font-awesome/7.2.0/webfonts/fa-solid-900.woff2"))
             .thenReturn(new ByteArrayInputStream("font".getBytes()));
+        when(this.crossOriginFontManager.isFont("font-awesome/7.2.0/webfonts/fa-solid-900.woff2")).thenReturn(true);
 
         this.handler.handle(reference, this.chain);
 
@@ -205,6 +210,7 @@ class WebJarsResourceReferenceHandlerTest
             .thenReturn(new ByteArrayInputStream("font".getBytes()));
         when(this.velocityFilter.filter(any(), any()))
             .thenAnswer(invocation -> new ByteArrayInputStream("evaluated font".getBytes()));
+        when(this.crossOriginFontManager.isFont("somefont/1.0/font.ttf")).thenReturn(true);
 
         this.handler.handle(reference, this.chain);
 

@@ -41,7 +41,7 @@ import org.apache.commons.lang3.math.NumberUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
 import org.xwiki.component.annotation.Component;
-import org.xwiki.container.servlet.internal.CrossOriginFontUtils;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.context.Execution;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
@@ -505,7 +505,7 @@ public class DownloadAction extends XWikiAction
         // Allow fonts that are public anyway to be used by pages of other origins (for example by a wiki of a farm on
         // another domain).
         if (this.attachmentSecurityManager.isCrossOriginAllowed(attachment)) {
-            response.setHeader(CrossOriginFontUtils.ALLOW_ORIGIN_HEADER, CrossOriginFontUtils.ANY_ORIGIN);
+            response.setHeader(CrossOriginFontManager.ALLOW_ORIGIN_HEADER, CrossOriginFontManager.ANY_ORIGIN);
         }
 
         response.setDateHeader("Last-Modified", attachment.getDate().getTime());

@@ -40,7 +40,7 @@ import org.xwiki.container.Request;
 import org.xwiki.container.Response;
 import org.xwiki.container.servlet.ServletRequest;
 import org.xwiki.container.servlet.ServletResponse;
-import org.xwiki.container.servlet.internal.CrossOriginFontUtils;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.resource.AbstractResourceReferenceHandler;
 import org.xwiki.resource.ResourceReference;
 import org.xwiki.resource.ResourceReferenceHandler;
@@ -311,7 +311,7 @@ public abstract class AbstractServletResourceReferenceHandler<R extends Resource
     @SuppressWarnings("java:S5122")
     private void allowCrossOriginAccess(HttpServletResponse httpResponse)
     {
-        httpResponse.setHeader(CrossOriginFontUtils.ALLOW_ORIGIN_HEADER, CrossOriginFontUtils.ANY_ORIGIN);
+        httpResponse.setHeader(CrossOriginFontManager.ALLOW_ORIGIN_HEADER, CrossOriginFontManager.ANY_ORIGIN);
     }
 
     /**

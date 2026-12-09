@@ -25,6 +25,8 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.platform.launcher.Launcher;
 import org.junit.platform.launcher.core.LauncherConfig;
@@ -56,6 +58,8 @@ import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass
  */
 class WCAGAutomaticPageTest
 {
+    private static final String SKIP_PROPERTY = "xwiki.testPage.wcag.skip";
+
     /**
      * Renders a good page, then the same bad page twice: the collected pages must be deduplicated and the
      * validation must fail at the end of the test with all the violations of the bad page only.
@@ -192,6 +196,23 @@ class WCAGAutomaticPageTest
         void renderTemplateOptedOut() throws Exception
         {
             assertTrue(getTemplateManager().render("wcag/inner.vm").contains("<button"));
+        }
+    }
+
+    private String skip;
+
+    @BeforeEach
+    void setUp()
+    {
+        // These tests validate for real, even when the build skips the WCAG validation.
+        this.skip = System.clearProperty(SKIP_PROPERTY);
+    }
+
+    @AfterEach
+    void tearDown()
+    {
+        if (this.skip != null) {
+            System.setProperty(SKIP_PROPERTY, this.skip);
         }
     }
 

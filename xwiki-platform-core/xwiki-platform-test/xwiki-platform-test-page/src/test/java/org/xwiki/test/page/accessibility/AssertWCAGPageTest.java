@@ -20,6 +20,7 @@
 package org.xwiki.test.page.accessibility;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.xwiki.model.reference.DocumentReference;
@@ -60,10 +61,23 @@ class AssertWCAGPageTest extends PageTest
     private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.INFO,
         WCAGValidator.class.getName());
 
+    private String skip;
+
+    @BeforeEach
+    void setUp()
+    {
+        // These tests validate for real, even when the build skips the WCAG validation.
+        this.skip = System.clearProperty(SKIP_PROPERTY);
+    }
+
     @AfterEach
     void tearDown()
     {
-        System.clearProperty(SKIP_PROPERTY);
+        if (this.skip == null) {
+            System.clearProperty(SKIP_PROPERTY);
+        } else {
+            System.setProperty(SKIP_PROPERTY, this.skip);
+        }
     }
 
     @Test

@@ -109,6 +109,8 @@ class AxeBridgeEnvironmentTest
         String nodeContent = "#!/bin/sh\necho fake node\n";
         createTarGz(archive, String.format("node-v%s-%s/bin/node", version, platform), nodeContent);
         Path module = this.tmpDir.toPath().resolve("module");
+        // The property, when set for the build, takes precedence over the local repository.
+        System.clearProperty(NODE_BINARY_PROPERTY);
         System.setProperty(LOCAL_REPOSITORY_PROPERTY, repository.toString());
         System.setProperty(USER_DIR_PROPERTY, module.toString());
 

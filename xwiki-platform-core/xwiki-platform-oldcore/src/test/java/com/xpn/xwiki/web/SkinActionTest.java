@@ -31,7 +31,11 @@ import jakarta.inject.Named;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
+import org.xwiki.environment.Environment;
 import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.document.DocumentAuthors;
@@ -59,12 +63,14 @@ import com.xpn.xwiki.objects.BaseObjectReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -110,6 +116,9 @@ class SkinActionTest
 
     @MockComponent
     private XWikiAttachmentSecurityManager attachmentSecurityManager;
+
+    @MockComponent
+    private Environment environment;
 
     @Mock
     private XWikiContext context;
@@ -254,6 +263,41 @@ class SkinActionTest
         verify(this.authorExecutor, never()).call(any(), any(), any());
         assertResponseHeaders("image/png");
         verify(this.response).setHeader("Content-Disposition", "inline; filename*=utf-8''image.png");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void renderFontFromAttachment(boolean crossOriginAllowed) throws Exception
+    {
+        String fontName = "font.woff2";
+        when(this.document.getAttachment(fontName)).thenReturn(this.attachment);
+        when(this.attachment.getFilename()).thenReturn(fontName);
+        when(this.attachment.getContentInputStream(this.context)).thenReturn(new ByteArrayInputStream(new byte[3]));
+        when(this.attachmentSecurityManager.isCrossOriginAllowed(this.attachment)).thenReturn(crossOriginAllowed);
+
+        assertTrue(this.action.renderFileFromAttachment(fontName, this.document, this.context));
+
+        // Style sheets of other origins (for example of another wiki on another domain) can use the font only if the
+        // attachment is allowed to be read from other origins.
+        verify(this.response, times(crossOriginAllowed ? 1 : 0)).setHeader("Access-Control-Allow-Origin", "*");
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "font.ttf, true", "image.png, false" })
+    void renderFileFromResource(String fileName, boolean crossOrigin) throws Exception
+    {
+        XWikiEngineContext engineContext = this.context.getWiki().getEngineContext();
+        when(this.context.getEngineContext()).thenReturn(engineContext);
+        when(this.context.getDoc()).thenReturn(this.document);
+        when(this.document.getName()).thenReturn("Page");
+        when(this.environment.getResourceAsStream("/resources/", fileName))
+            .thenReturn(new ByteArrayInputStream(new byte[3]));
+
+        assertNull(this.action.render("resources/" + fileName, this.context));
+
+        verify(this.outputStream).write(new byte[3]);
+        // Files of the file system are public, so fonts can be used by style sheets of other origins.
+        verify(this.response, times(crossOrigin ? 1 : 0)).setHeader("Access-Control-Allow-Origin", "*");
     }
 
     @Test

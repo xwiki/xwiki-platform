@@ -154,8 +154,8 @@
     </init-param>
   </filter>
   
-  <!-- We need this filter because cross domain request for fonts are not allowed if some headers are not set.
-       See https://jira.xwiki.org/browse/XWIKI-11300 for more information. -->
+  <!-- Browsers load a font from another origin (for example a font of the main wiki used by a wiki of a farm on its
+       own domain) only if the response allows it. Only fonts need it. -->
   <filter>
     <filter-name>Set CORS policy for fonts</filter-name>
     <filter-class>org.xwiki.container.servlet.filters.internal.SetHTTPHeaderFilter</filter-class>
@@ -166,6 +166,10 @@
     <init-param>
       <param-name>value</param-name>
       <param-value>*</param-value>
+    </init-param>
+    <init-param>
+      <param-name>fileExtensions</param-name>
+      <param-value>woff,woff2,ttf,otf,eot</param-value>
     </init-param>
   </filter>
 
@@ -250,21 +254,14 @@
     <url-pattern>/*</url-pattern>
   </filter-mapping>
   
-  <!-- We set the CORS policy globally for webjars.
-
-       TODO: We currently use a <servlet-name> mapping since we've noticed that <url-pattern> ones have no effect.
-       The problem is described at http://stackoverflow.com/questions/31142302/getnameddispatcher-forward-and-filters-using-url-pattern
-       Right now it means that all URLs handled by a ResourceReferenecHandler<ResourceType> will have this filter
-       applied when it should only be applied to "webjars" URLs. We need to find a solution to fix this. It happens
-       that at this point in time, only "webjars" URLs are handled using a ResourceReferenecHandler<ResourceType>.
-  -->
+  <!-- Only the paths of the static files of the web application are mapped: the container serves them from the file
+       at the requested path, so the extension of the path is the one of the served file, which other servlets don't
+       guarantee. The other fonts (of WebJars, of skins and of attachments that guests can view) get the header from
+       the code that serves them. -->
   <filter-mapping>
     <filter-name>Set CORS policy for fonts</filter-name>
-    <servlet-name>resourceReferenceHandler</servlet-name>
-    <url-pattern>/webjars/*</url-pattern>
-    <url-pattern>*.woff</url-pattern>
-    <url-pattern>*.eot</url-pattern>
-    <url-pattern>*.ttf</url-pattern>
+    <url-pattern>/resources/*</url-pattern>
+    <url-pattern>/skins/*</url-pattern>
     <dispatcher>REQUEST</dispatcher>
     <dispatcher>FORWARD</dispatcher>
   </filter-mapping>

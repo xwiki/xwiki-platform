@@ -171,7 +171,46 @@ class WebJarsResourceReferenceHandlerTest
         // an If-Modified-Since header for the next request and we can tell it to use its cache.
         verify(this.response.getResponse()).setDateHeader(eq("Last-Modified"), anyLong());
 
+        // Only fonts can be read by pages of other origins.
+        verify(this.response.getResponse(), never()).setHeader(eq("Access-Control-Allow-Origin"), any());
+
         verify(this.chain).handleNext(reference);
+    }
+
+    @Test
+    void executeWhenResourceIsFont() throws Exception
+    {
+        WebJarsResourceReference reference = new WebJarsResourceReference("wiki:wiki",
+            asList("font-awesome", "7.2.0", "webfonts", "fa-solid-900.woff2"));
+
+        when(this.classLoader
+            .getResourceAsStream("META-INF/resources/webjars/font-awesome/7.2.0/webfonts/fa-solid-900.woff2"))
+            .thenReturn(new ByteArrayInputStream("font".getBytes()));
+
+        this.handler.handle(reference, this.chain);
+
+        assertEquals("font", this.response.getOutputStream().toString());
+        // Style sheets of other origins (for example of another wiki on another domain) can use the font.
+        verify(this.response.getResponse()).setHeader("Access-Control-Allow-Origin", "*");
+    }
+
+    @Test
+    void executeWhenEvaluatedResourceIsFont() throws Exception
+    {
+        WebJarsResourceReference reference =
+            new WebJarsResourceReference("wiki:wiki", asList("somefont", "1.0", "font.ttf"));
+        reference.addParameter("evaluate", "true");
+
+        when(this.classLoader.getResourceAsStream("META-INF/resources/webjars/somefont/1.0/font.ttf"))
+            .thenReturn(new ByteArrayInputStream("font".getBytes()));
+        when(this.velocityFilter.filter(any(), any()))
+            .thenAnswer(invocation -> new ByteArrayInputStream("evaluated font".getBytes()));
+
+        this.handler.handle(reference, this.chain);
+
+        assertEquals("evaluated font", this.response.getOutputStream().toString());
+        // The evaluated content depends on the current request, so pages of other origins can't read it.
+        verify(this.response.getResponse(), never()).setHeader(eq("Access-Control-Allow-Origin"), any());
     }
 
     @Test

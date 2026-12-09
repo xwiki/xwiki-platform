@@ -88,13 +88,47 @@ class XWikiAttachmentSecurityManagerTest
     // Helpers for the tests
     private XWikiAttachment createAttachment() throws IOException
     {
+        return createAttachment("file");
+    }
+
+    private XWikiAttachment createAttachment(String fileName) throws IOException
+    {
         DocumentReference documentReference = new DocumentReference("wiki", "space", "page");
         XWikiDocument document = new XWikiDocument(documentReference);
-        XWikiAttachment filetxt = new XWikiAttachment(document, "file");
+        XWikiAttachment filetxt = new XWikiAttachment(document, fileName);
         filetxt.setContent(new ByteArrayInputStream("any content".getBytes(StandardCharsets.UTF_8)));
         filetxt.setDate(new Date());
         document.getAttachmentList().add(filetxt);
         return filetxt;
+    }
+
+    @Test
+    void isCrossOriginAllowedForFontThatGuestsCanView() throws IOException
+    {
+        XWikiAttachment attachment = createAttachment("font.WOFF2");
+        when(this.authorizationManager.hasAccess(Right.VIEW, null, attachment.getReference())).thenReturn(true);
+
+        assertTrue(this.securityManager.isCrossOriginAllowed(attachment));
+    }
+
+    @Test
+    void isCrossOriginAllowedForFontThatGuestsCannotView() throws IOException
+    {
+        XWikiAttachment attachment = createAttachment("font.woff");
+        DocumentReference user = new DocumentReference("wiki", "XWiki", "User");
+        when(this.authorizationManager.hasAccess(Right.VIEW, user, attachment.getReference())).thenReturn(true);
+
+        assertFalse(this.securityManager.isCrossOriginAllowed(attachment));
+    }
+
+    @Test
+    void isCrossOriginAllowedForOtherFileThatGuestsCanView() throws IOException
+    {
+        XWikiAttachment attachment = createAttachment("data.json");
+        when(this.authorizationManager.hasAccess(Right.VIEW, null, attachment.getReference())).thenReturn(true);
+
+        assertFalse(this.securityManager.isCrossOriginAllowed(attachment));
+        assertFalse(this.securityManager.isCrossOriginAllowed(null));
     }
 
     @Test

@@ -31,6 +31,7 @@ import org.xwiki.component.annotation.Component;
 import org.xwiki.configuration.ConfigurationSource;
 import org.xwiki.container.Container;
 import org.xwiki.container.Request;
+import org.xwiki.container.servlet.internal.CrossOriginFontUtils;
 import org.xwiki.http.URIUtils;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.security.authorization.AuthorizationManager;
@@ -174,6 +175,26 @@ public class XWikiAttachmentSecurityManager
     public boolean shouldBeDownloaded(String mimeType)
     {
         return shouldBeDownloaded(mimeType, false);
+    }
+
+    /**
+     * Indicates whether pages of any origin may read the attachment, which browsers require to use a font referenced
+     * from a style sheet of another origin (for example a skin stored in the main wiki of a farm, used by a wiki on
+     * another domain). Browsers request such fonts without credentials, so only fonts that guests can view need it.
+     *
+     * @param attachment the attachment that is sent
+     * @return {@code true} if the attachment is a font (according to its file name) and guests are allowed to view it
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     * @since 18.4.10
+     * @since 17.10.16
+     * @since 16.10.20
+     */
+    public boolean isCrossOriginAllowed(XWikiAttachment attachment)
+    {
+        // A null user reference stands for guests.
+        return attachment != null && CrossOriginFontUtils.isFont(attachment.getFilename())
+            && this.authorizationManager.hasAccess(Right.VIEW, null, attachment.getReference());
     }
 
     /**

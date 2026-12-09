@@ -40,6 +40,7 @@ import org.xwiki.container.Request;
 import org.xwiki.container.Response;
 import org.xwiki.container.servlet.ServletRequest;
 import org.xwiki.container.servlet.ServletResponse;
+import org.xwiki.container.servlet.internal.CrossOriginFontUtils;
 import org.xwiki.resource.AbstractResourceReferenceHandler;
 import org.xwiki.resource.ResourceReference;
 import org.xwiki.resource.ResourceReferenceHandler;
@@ -171,6 +172,26 @@ public abstract class AbstractServletResourceReferenceHandler<R extends Resource
     }
 
     /**
+     * Indicates whether pages of any origin may read the resource, which browsers require to use a font referenced
+     * from a style sheet of another origin (for example from another wiki of a farm on its own domain). Only allow it
+     * for resources that need it and that every user is allowed to access.
+     *
+     * @param resourceReference the reference of the resource to serve
+     * @return {@code true} if the response allows every origin to read the resource, {@code false} (the default)
+     *         otherwise
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     * @since 18.4.10
+     * @since 17.10.16
+     * @since 16.10.20
+     */
+    @Unstable
+    protected boolean isResourceCrossOrigin(R resourceReference)
+    {
+        return false;
+    }
+
+    /**
      * @param resourceReference the reference of the requested resource
      * @return the stream that can be used to read the resource
      */
@@ -266,6 +287,10 @@ public abstract class AbstractServletResourceReferenceHandler<R extends Resource
             // us an "If-Modified-Since" request for any subsequent call for this static resource. When this happens we
             // return a 304 to tell the browser to use its cached version.
             httpResponse.setDateHeader(HttpHeaders.LAST_MODIFIED, new Date().getTime());
+        }
+
+        if (isResourceCrossOrigin(resourceReference)) {
+            httpResponse.setHeader(CrossOriginFontUtils.ALLOW_ORIGIN_HEADER, CrossOriginFontUtils.ANY_ORIGIN);
         }
 
         // Use a different file name if specified.

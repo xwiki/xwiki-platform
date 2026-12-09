@@ -88,4 +88,19 @@ class UndoRedoIT extends AbstractCKEditorIT
 
         assertSourceEquals("one\n\ntwo\n\n ");
     }
+
+    @Test
+    @Order(2)
+    void undoWithNestedEditablePlaceholder()
+    {
+        textArea.insertMacro("/inf", "Info Message");
+        textArea.waitForNestedEditablePlaceholders("Type your information message here.");
+        textArea.sendKeys("one");
+        textArea.waitForNestedEditablePlaceholders();
+
+        // The placeholder is not part of the editing history, so a single undo step removes the typed text.
+        textArea.sendKeys(Keys.chord(Keys.CONTROL, "z"));
+        textArea.waitForNestedEditablePlaceholders("Type your information message here.");
+        assertSourceEquals("{{info}}{{/info}}");
+    }
 }

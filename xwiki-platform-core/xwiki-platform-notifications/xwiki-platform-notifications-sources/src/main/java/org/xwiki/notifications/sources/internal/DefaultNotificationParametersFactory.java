@@ -64,7 +64,7 @@ import org.xwiki.notifications.filters.internal.status.ForUserEventFilter;
 import org.xwiki.notifications.filters.internal.user.OwnEventFilter;
 import org.xwiki.notifications.preferences.NotificationPreferenceManager;
 import org.xwiki.notifications.sources.NotificationParameters;
-import org.xwiki.properties.converter.collection.CollectionValueSplitter;
+import org.xwiki.properties.internal.converter.CollectionValueSplitter;
 import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 
 /**

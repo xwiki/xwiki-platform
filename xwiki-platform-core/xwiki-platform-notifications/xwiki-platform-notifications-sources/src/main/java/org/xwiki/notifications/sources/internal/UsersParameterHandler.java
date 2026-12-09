@@ -38,7 +38,7 @@ import org.xwiki.notifications.NotificationFormat;
 import org.xwiki.notifications.filters.NotificationFilterType;
 import org.xwiki.notifications.filters.internal.DefaultNotificationFilterPreference;
 import org.xwiki.notifications.sources.NotificationParameters;
-import org.xwiki.properties.converter.collection.CollectionValueSplitter;
+import org.xwiki.properties.internal.converter.CollectionValueSplitter;
 
 import com.xpn.xwiki.api.Util;
 

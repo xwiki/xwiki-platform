@@ -73,7 +73,7 @@ define('xwiki-wysiwyg-macro-collection-parameter', [], function() {
   // Matches one value of a collection parameter: a value in double quotes, a value in single quotes or a value without
   // quotes, captured by the first, second and third group. A value is read as quoted only when its closing quote is
   // followed by the next comma or by the end, whitespaces aside. The values are read like
-  // org.xwiki.properties.converter.collection.CollectionValueSplitter reads them on the server, keep the two in sync.
+  // org.xwiki.properties.internal.converter.CollectionValueSplitter reads them on the server, keep the two in sync.
   const collectionValuePattern = /\s*(?:"((?:\\.|[^"\\])*)"(?=\s*(?:,|$))|'((?:\\.|[^'\\])*)'(?=\s*(?:,|$))|([^,]+))/g;
 
   /**

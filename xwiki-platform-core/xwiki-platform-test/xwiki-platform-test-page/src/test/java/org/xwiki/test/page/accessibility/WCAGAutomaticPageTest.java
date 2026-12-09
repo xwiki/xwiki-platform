@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.platform.launcher.Launcher;
 import org.junit.platform.launcher.core.LauncherConfig;
@@ -117,6 +118,22 @@ class WCAGAutomaticPageTest
         void renderBadDocument() throws Exception
         {
             assertNotNull(renderHTMLPage(loadPage(BAD_PAGE)).selectFirst("button"));
+        }
+    }
+
+    /**
+     * A JSON page rendering a template with a violation, in a class level {@code @WCAG}.
+     */
+    @WCAG
+    @HTML50ComponentList
+    @XWikiSyntax21ComponentList
+    static class JSONPageTest extends PageTest
+    {
+        @Test
+        void renderJSONPage() throws Exception
+        {
+            setOutputSyntax(Syntax.PLAIN_1_0);
+            assertTrue(renderJSONPage(new DocumentReference("xwiki", "WCAG", "JSONPage")).path("ok").asBoolean());
         }
     }
 
@@ -219,6 +236,8 @@ class WCAGAutomaticPageTest
         assertTrue(failureMessage.contains("Rule ID: image-alt"), failureMessage);
         // The good page has no violation, and the bad page rendered twice is validated once.
         assertFalse(failureMessage.contains("xwiki:WCAG.GoodPage"), failureMessage);
+        assertEquals(1, StringUtils.countMatches(failureMessage, "Check for page [xwiki:WCAG.BadPage]."),
+            failureMessage);
     }
 
     @Test
@@ -238,6 +257,17 @@ class WCAGAutomaticPageTest
         assertEquals(2, summary.getTestsFailedCount());
         summary.getFailures().forEach(failure -> assertTrue(failure.getException().getMessage()
             .contains("Rule ID: button-name"), failure.getException().getMessage()));
+    }
+
+    @Test
+    void doNotValidateJSONPages()
+    {
+        TestExecutionSummary summary = executeJUnit(JSONPageTest.class);
+
+        // Neither the JSON output nor the template it renders is validated.
+        assertEquals(0, summary.getTestsFailedCount(), () -> summary.getFailures().getFirst().getException()
+            .getMessage());
+        assertEquals(1, summary.getTestsSucceededCount());
     }
 
     @Test

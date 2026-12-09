@@ -218,13 +218,21 @@ public class PageTest
      */
     protected String renderPage(DocumentReference reference) throws Exception
     {
+        return renderPage(reference, Function.identity());
+    }
+
+    /**
+     * @param toHTML converts the rendered page to the HTML validated by {@code @WCAG}, or to {@code null} to
+     *     validate nothing; the templates rendered by the page are never validated on their own
+     */
+    private String renderPage(DocumentReference reference, Function<String, String> toHTML) throws Exception
+    {
         XWikiDocument doc = loadPage(reference);
 
         // Set up the current doc in the context so that $doc is bound in scripts
         context.setDoc(doc);
 
-        return this.wcagExtension.collect(reference.toString(), () -> doc.getRenderedContent(this.context),
-            Function.identity());
+        return this.wcagExtension.collect(reference.toString(), () -> doc.getRenderedContent(this.context), toHTML);
     }
 
     /**
@@ -249,10 +257,8 @@ public class PageTest
      */
     protected JsonNode renderJSONPage(DocumentReference reference) throws Exception
     {
-        XWikiDocument doc = loadPage(reference);
-        this.context.setDoc(doc);
         // JSON is not validated by @WCAG.
-        String jsonString = doc.getRenderedContent(this.context);
+        String jsonString = renderPage(reference, json -> null);
         return new ObjectMapper().readTree(jsonString);
     }
 

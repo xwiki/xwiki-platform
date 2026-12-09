@@ -290,7 +290,7 @@ public abstract class AbstractServletResourceReferenceHandler<R extends Resource
         }
 
         if (isResourceCrossOrigin(resourceReference)) {
-            httpResponse.setHeader(CrossOriginFontUtils.ALLOW_ORIGIN_HEADER, CrossOriginFontUtils.ANY_ORIGIN);
+            allowCrossOriginAccess(httpResponse);
         }
 
         // Use a different file name if specified.
@@ -304,6 +304,14 @@ public abstract class AbstractServletResourceReferenceHandler<R extends Resource
             }
             httpResponse.setHeader("Content-Disposition", ";filename*=utf-8''" + fileName);
         }
+    }
+
+    // Only called for the resources that isResourceCrossOrigin accepts, which subclasses limit to fonts that guests can
+    // access: style sheets of other domains, for example of another wiki of a farm, need to load them.
+    @SuppressWarnings("java:S5122")
+    private void allowCrossOriginAccess(HttpServletResponse httpResponse)
+    {
+        httpResponse.setHeader(CrossOriginFontUtils.ALLOW_ORIGIN_HEADER, CrossOriginFontUtils.ANY_ORIGIN);
     }
 
     /**

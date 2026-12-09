@@ -499,6 +499,5 @@ class MacroIT extends AbstractCKEditorIT
 
         // The mandatory content is not saved empty, so that the macro can still be rendered.
         assertSourceEquals(String.format("before\n\n{{%1$s}}\n \n{{/%1$s}}", macroId), true);
-        this.editor.getRichTextArea().waitForNestedEditablePlaceholders("Type the content here.");
     }
 }

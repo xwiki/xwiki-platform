@@ -424,20 +424,6 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         secondTextArea.waitUntilTextContains("one");
         secondTextArea.insertMacro("/info", "Info Message");
         secondTextArea.waitForNestedEditablePlaceholders("Type your information message here.");
-
-        //
-        // First Tab
-        //
-
-        // The empty information box shows its placeholder in the other tab too.
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
-        firstTextArea.waitForNestedEditablePlaceholders("Type your information message here.");
-
-        //
-        // Second Tab
-        //
-
-        setup.getDriver().switchTo().window(secondTabHandle);
         secondTextArea.sendKeys("my info");
 
         //

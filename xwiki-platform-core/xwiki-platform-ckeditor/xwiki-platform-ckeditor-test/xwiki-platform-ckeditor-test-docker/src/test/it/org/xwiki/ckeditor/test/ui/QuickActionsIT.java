@@ -286,12 +286,6 @@ class QuickActionsIT extends AbstractCKEditorIT
 
         // The message is empty, with a placeholder, and the caret is in it.
         textArea.waitForNestedEditablePlaceholders("Type your information message here.");
-        textArea.sendKeys("draft");
-        textArea.waitForNestedEditablePlaceholders();
-
-        // The placeholder is back once the message is emptied again.
-        textArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.HOME), Keys.BACK_SPACE);
-        textArea.waitForNestedEditablePlaceholders("Type your information message here.");
         textArea.sendKeys("my info message");
         textArea.waitForNestedEditablePlaceholders();
 

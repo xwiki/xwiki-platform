@@ -47,7 +47,9 @@ import org.xwiki.bridge.event.DocumentUpdatingEvent;
 import org.xwiki.component.manager.ComponentManager;
 import org.xwiki.component.util.DefaultParameterizedType;
 import org.xwiki.configuration.ConfigurationSource;
+import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.observation.EventListener;
 import org.xwiki.observation.ObservationManager;
@@ -1556,5 +1558,27 @@ class XWikiTest
         String format = "EEEE dd MMMM YYYY HH:mm:ss";
         assertEquals("jeudi 20 juin 2024 12:45:39",
             this.xwiki.formatDate(date, format, this.oldcore.getXWikiContext()));
+    }
+
+    @Test
+    void getDocumentReferenceWithRelativeReferenceInSubwiki() throws Exception
+    {
+        this.oldcore.getXWikiContext().setWikiId("subwiki");
+
+        EntityReference documentReference =
+            new EntityReference("Page", EntityType.DOCUMENT, new EntityReference("Space", EntityType.SPACE));
+        assertEquals(new DocumentReference("subwiki", "Space", "Page"),
+            this.xwiki.getDocumentReference(documentReference, this.oldcore.getXWikiContext()));
+
+        // A relative page reference is resolved in the current wiki too, not in the main wiki.
+        EntityReference pageReference =
+            new EntityReference("Page", EntityType.PAGE, new EntityReference("Space", EntityType.PAGE));
+        assertEquals(new DocumentReference("subwiki", List.of("Space", "Page"), "WebHome"),
+            this.xwiki.getDocumentReference(pageReference, this.oldcore.getXWikiContext()));
+
+        this.xwiki.saveDocument(new XWikiDocument(new DocumentReference("subwiki", "Space", "Page")),
+            this.oldcore.getXWikiContext());
+        assertEquals(new DocumentReference("subwiki", "Space", "Page"),
+            this.xwiki.getDocumentReference(pageReference, this.oldcore.getXWikiContext()));
     }
 }

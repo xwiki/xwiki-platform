@@ -3063,6 +3063,11 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * The class reference can be either a {@link EntityType#DOCUMENT} or a {@link EntityType#PAGE} reference; as for
      * any page reference, a page class reference targets the nested document, unless only the terminal document
      * exists, and its missing parts are taken from this document's reference.
+     * <p>
+     * The missing parts of a relative {@link EntityType#DOCUMENT} class reference are also taken from this document's
+     * reference. Note that the methods taking the class name as a {@code String} (e.g. {@link #getObjects(String)})
+     * take the missing space of a relative class name from the {@code XWiki} space instead (see XWIKI-26323: Make the
+     * XWikiDocument methods taking a class name as a String take its missing parts from the document reference).
      *
      * @param reference the reference that is resolved to an xclass for retrieving the corresponding xobjects
      * @return a list of xobjects and null elements (for deleted xobjects) corresponding to the given xclass or an empty
@@ -3124,6 +3129,10 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * </ul>
      * Missing parts of a class reference are taken from this document's reference. The document part of an object
      * reference is ignored: the object is always searched in this document.
+     * <p>
+     * Note that the methods taking the class name as a {@code String} (e.g. {@link #getObject(String)}) take the
+     * missing space of a relative class name from the {@code XWiki} space instead (see XWIKI-26323: Make the
+     * XWikiDocument methods taking a class name as a String take its missing parts from the document reference).
      *
      * @param reference the reference of the object or of its class
      * @return the object, or {@code null} if it can't be found or the type of the reference is not supported
@@ -3135,8 +3144,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
             return getXObject(docReference);
         } else if (reference.getType() == EntityType.DOCUMENT) {
             // class reference
-            return getXObject(
-                getCurrentReferenceDocumentReferenceResolver().resolve(reference, getDocumentReference()));
+            return getXObject(resolveClassReference(reference));
         } else if (reference.getType() == EntityType.PAGE) {
             // page class reference
             return getXObject(resolvePageClassReference(reference));
@@ -8426,8 +8434,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      */
     public boolean removeXObjects(EntityReference reference)
     {
-        return removeXObjects(
-            getCurrentReferenceDocumentReferenceResolver().resolve(reference, getDocumentReference()));
+        return removeXObjects(resolveClassReference(reference));
     }
 
     /**
@@ -9469,7 +9476,9 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      *
      * @return the resolved class reference but using this document's wiki if the passed String doesn't specify a wiki,
      *         the "XWiki" space if the passed String doesn't specify a space and this document's page if the passed
-     *         String doesn't specify a page.
+     *         String doesn't specify a page. Note that the methods taking a class {@link EntityReference} take the
+     *         missing space from this document's reference instead (see XWIKI-26323: Make the XWikiDocument methods
+     *         taking a class name as a String take its missing parts from the document reference).
      */
     public DocumentReference resolveClassReference(String documentName)
     {
@@ -9479,7 +9488,11 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
     }
 
     /**
-     * Transforms an XClass reference to an absolute reference relative to the current document wiki.
+     * Transforms an XClass reference to an absolute reference relative to the current document wiki. The missing parts
+     * of a relative class reference are taken from this document's reference, unlike
+     * {@link #resolveClassReference(String)} which takes the missing space from the {@code XWiki} space (see
+     * XWIKI-26323: Make the XWikiDocument methods taking a class name as a String take its missing parts from the
+     * document reference).
      */
     private DocumentReference resolveClassReference(EntityReference reference)
     {
@@ -9497,10 +9510,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
         } else if (reference instanceof LocalDocumentReference localDocumentReference) {
             return new DocumentReference(localDocumentReference, getDocumentReference().getWikiReference());
         } else {
-            DocumentReference defaultReference =
-                new DocumentReference(getDocumentReference().getWikiReference().getName(), XWiki.SYSTEM_SPACE,
-                    getDocumentReference().getName());
-            return getExplicitReferenceDocumentReferenceResolver().resolve(reference, defaultReference);
+            return getExplicitReferenceDocumentReferenceResolver().resolve(reference, getDocumentReference());
         }
     }
 

@@ -167,7 +167,25 @@ public abstract class AbstractRoom implements Room
             LOGGER.debug("Ignoring SYNC_STEP_2 message from client [{}] in room [{}].", fromClient,
                 this.documentReference);
             return false;
+        } else if (!isConnected(fromClient)) {
+            LOGGER.debug("Ignoring message from client [{}] that is not connected to room [{}].", fromClient,
+                this.documentReference);
+            return false;
         }
+        return true;
+    }
+
+    /**
+     * Called with the room lock held, before handling a message.
+     *
+     * @param client a client that sent a message to this room
+     * @return {@code true} if the given client is connected to this room and thus allowed to send messages to it,
+     *         {@code false} otherwise; this implementation accepts all clients because the clients connected to other
+     *         cluster nodes may send messages before their identification message (e.g. when this room was created
+     *         after they joined)
+     */
+    protected boolean isConnected(Client client)
+    {
         return true;
     }
 

@@ -191,6 +191,8 @@ class ClassEditSheetPageTest extends PageTest
     }
 
     @Test
+    // The sheet answers with JSON here, which the WCAG validation does not apply to.
+    @WCAG(enabled = false)
     void previewFieldFailsWithoutValidCSRFToken() throws Exception
     {
         XWikiDocument editedDocument = setUpPreviewRequest();

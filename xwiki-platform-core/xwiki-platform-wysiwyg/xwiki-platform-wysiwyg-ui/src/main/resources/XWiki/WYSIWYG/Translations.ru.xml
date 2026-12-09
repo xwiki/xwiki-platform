@@ -36,11 +36,128 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>wysiwyg.officeImporter.filePath.label=Путь к файлу
+  <content>modal.ok=ОК
+modal.cancel=Отмена
+modal.close=Закрыть
+resource.attach.label=Вложение
+resource.attach.placeholder=Путь.К.Странице@вложение.png
+resource.data.label=URI данных
+resource.doc.label=Страница
+resource.doc.placeholder=Путь.К.Странице
+resource.icon.label=Иконка
+resource.mailto.label=E-Mail адрес
+resource.mailto.placeholder=user@example.org
+resource.path.label=Путь
+resource.path.placeholder=/путь/к/файлу
+resource.unc.label=UNC путь
+resource.unc.placeholder=//имя_сервера/общая_папка/путь/к/файлу
+resource.unknown.label=Неизвестно
+resource.url.label=URL
+resource.url.placeholder=http://www.example.org/image.png
+resource.user.label=Пользователь
+resource.user.placeholder=алиас
+resourcePicker.attach.hint=Выберите вложение
+resourcePicker.doc.hint=Выберите страницу
+resourcePicker.dropdown.toggle.title=Включение/отключение отображения типов ресурсов.
+entityResourceSuggester.doc.placeholder=Найти страницу ...
+entityResourceSuggester.attach.placeholder=Найти вложение ...
+entityResourceSuggester.create.resolvedInSpace=Создать новую страницу...
+entityResourceSuggester.create.fullyResolvedInput=Создать с точной ссылкой...
+entityResourcePicker.select=Выбрать
+entityResourcePicker.doc.title=Выбрать страницу
+entityResourcePicker.attach.title=Выбрать вложение
+macroSelector.title=Выбрать макрос
+macroSelector.filter.text.placeholder=Введите для отбора
+macroSelector.filter.category.all=Все макросы
+macroSelector.filter.category.other=Прочее
+macroSelector.filter.category.notinstalled=Не установлен
+macroSelector.failedToRetrieveMacros=Не удалось получить список доступных макросов.
+macroSelector.select=Выбрать
+macroSelector.recommended=Рекомендовано
+macroSelector.install=Установить
+macroSelector.install.confirm=Вы собираетесь установить расширение {0} {1}. Вы уверены что хотите продолжить?
+macroSelector.install.notAllowed=Вам не разрешено устанавливать это расширение
+macroSelector.filter.category.placeholder=Выберите категорию...
+macroEditor.title=Редактировать макрос
+macroEditor.more=Еще...
+macroEditor.required=Обязательное
+macroEditor.deprecated=Устаревшие
+macroEditor.advanced=Дополнительное
+macroEditor.changeMacro=Изменить макрос
+macroEditor.submit=Подтвердить
+macroEditor.content=Контент
+macroEditor.noParameters=Этот макрос не имеет параметров.
+macroEditor.descriptorRequestFailed=Не удалось получить {0} дескриптор макроса.
+macroEditor.parametersRequestFailed=Не удалось получить параметры для {0}.
+macroEditor.installRequestFailed=Не удалось установить макрос {0}.
+macroEditor.selectFeature=Выберите параметр {0}
+imageEditor.modal.changeImage.button=Заменить изображение
+imageEditor.modal.loadFail.message=Не удалось получить диалог настройки изображения.
+imageEditor.modal.title=Настройка изображения
+imageEditor.modal.insertButton=Вставить
+imageEditor.modal.updateButton=Обновить
+imageEditor.modal.initialization.fail=Не удалось получить диалог выбора изображения.
+imageEditor.modal.outscaleWarning=Один из размеров больше исходного изображения ({0}). Результатом может быть снижение качества отображаемого изображения.
+imageSelector.modal.title=Выбор изображения
+imageSelector.modal.selectButton=Выбрать
+imageSelector.modal.loadFail.message=Не удалось получить диалог выбора изображения.
+imageSelector.modal.fileUpload.success=Загрузка файла прошла успешно.
+imageSelector.modal.fileUpload.fail=Загрузка файла не удалась.
+imageSelector.modal.fileUpload.abort=Загрузка файла прервана.
+imageSelector.modal.initialization.fail=Не удалось получить диалог выбора изображения.
+wysiwyg.imageEditor.standardTab.title=Основное
+wysiwyg.imageEditor.advancedTab.title=Дополнительное
+wysiwyg.imageEditor.standardTab.imageStyles.label=Стиль изображения
+wysiwyg.imageEditor.standardTab.imageStyles.hint=Выберите стиль, который нужно применить к изображению.
+wysiwyg.imageEditor.standardTab.alt.label=Альтернативный текст
+wysiwyg.imageEditor.standardTab.alt.hint=Определяет альтернативный текст для изображения, показываемый если изображение не может быть отображено.
+wysiwyg.imageEditor.standardTab.caption.label=Подпись
+wysiwyg.imageEditor.standardTab.caption.hint=Активирует подпись под изображением.
+wysiwyg.imageEditor.standardTab.caption.ariaLabel=Активирует подпись под изображением.
+wysiwyg.imageEditor.advancedTab.size.label=Размер
+wysiwyg.imageEditor.advancedTab.size.width.label=Ширина
+wysiwyg.imageEditor.advancedTab.size.height.label=Высота
+wysiwyg.imageEditor.advancedTab.size.hint=Определяет размер изображения.
+wysiwyg.imageEditor.advancedTab.border.label=Рамка
+wysiwyg.imageEditor.advancedTab.border.hint=Когда галочка установлена, изображение отображается с рамкой
+wysiwyg.imageEditor.advancedTab.alignment.label=Выравнивание
+wysiwyg.imageEditor.advancedTab.alignment.hint=Определите выравнивание изображения.
+wysiwyg.imageEditor.advancedTab.alignment.option.none=Нет
+wysiwyg.imageEditor.advancedTab.alignment.option.start=Начало
+wysiwyg.imageEditor.advancedTab.alignment.option.center=Центр
+wysiwyg.imageEditor.advancedTab.alignment.option.end=Окончание
+wysiwyg.imageEditor.advancedTab.textWrap.label=Обтекание текстом
+wysiwyg.imageEditor.advancedTab.textWrap.hint=Если галочка установлена, окружающий текст обтекает изображение.
+wysiwyg.imageSelector.treeTab.title=Дерево
+wysiwyg.imageSelector.uploadTab.title=Загрузка
+wysiwyg.imageSelector.uploadTab.file.title=Файл
+wysiwyg.imageSelector.uploadTab.file.hint=Выберите локальный файл для добавления на страницу.
+wysiwyg.imageSelector.uploadTab.uploadButton=Загрузить
+wysiwyg.imageSelector.iconTab.title=Иконка
+wysiwyg.imageSelector.iconTab.icon.title=Иконка
+wysiwyg.imageSelector.iconTab.icon.hint=Идентификатор иконки для отображения в качестве изображения.
+wysiwyg.imageSelector.iconTab.icon.placeholder=принять
+wysiwyg.imageSelector.urlTab.title=URL
+wysiwyg.imageSelector.urlTab.url.title=URL
+wysiwyg.imageSelector.urlTab.url.hint=URL-адрес изображения для отображения.
+wysiwyg.imageSelector.urlTab.url.placeholder=https://...
+wysiwyg.officeImporter.filePath.label=Путь к файлу
 wysiwyg.officeImporter.filePath.hint=Выберите файл для импорта. Файл будет загружен и прикреплен к этой странице, а его содержимое будет вставлено в содержимое страницы.
 wysiwyg.officeImporter.filterStyles.label=Фильтр Стилей
 wysiwyg.officeImporter.filterStyles.hint=Фильтруйте стили текста, такие как шрифт, цвет, выравнивание, поля. Структура содержимого, включая уровни заголовков, абзацы, списки и таблицы, сохраняется.
 wysiwyg.officeImporter.useOfficeViewer.label=Использовать Office Viewer
 wysiwyg.officeImporter.useOfficeViewer.hint=Выберите эту опцию, если вы не планируете редактировать содержимое файла office после импорта или если вы не хотите смешивать содержимое файла Office с содержимым, которое вы в данный момент редактируете.
-wysiwyg.officeImporter.required=Обязательно</content>
+wysiwyg.officeImporter.required=Обязательно
+wysiwyg.upload.error.csrf=Токен CSRF отсутствует.
+wysiwyg.upload.error.emptyReturn=Ошибка при загрузке файла: он может превышать настроенный максимальный размер загрузки.
+
+## Used to indicate where deprecated keys start
+#@deprecatedstart
+
+## Deprecated since 14.10
+imageEditor.modal.backToEditor.button=Назад
+
+## Used to indicate where deprecated keys end
+#@deprecatedend
+</content>
 </xwikidoc>

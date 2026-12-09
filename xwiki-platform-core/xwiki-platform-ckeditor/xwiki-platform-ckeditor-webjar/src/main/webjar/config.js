@@ -224,7 +224,12 @@ CKEDITOR.editorConfig = function(config) {
         'java.util.List<org.xwiki.rendering.block.Block>': {}
       },
       // You can decide here to not see the inline editable parameters in the macro config UI.
-      showInlineEditableParameters: true
+      showInlineEditableParameters: true,
+      // You can set here the placeholder text shown in the empty nested editables of a macro, by mapping the macro
+      // name to a map from nested editable name ($content or the parameter name) to translation key, e.g.
+      // {info: {$content: 'xwiki-macro.nestedEditablePlaceholder.info.$content'}}. These entries are added to the
+      // ones of the message macros, and the empty $content nested editables of the other macros get a generic text.
+      nestedEditablePlaceholders: {}
     },
     'xwiki-save': {
       leaveConfirmation: true

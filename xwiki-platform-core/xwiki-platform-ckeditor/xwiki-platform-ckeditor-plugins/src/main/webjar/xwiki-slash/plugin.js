@@ -752,8 +752,8 @@
             name: 'xwiki-macro-insert',
             data: {
               name: 'info',
-              // A block macro gets an empty content with a placeholder, an inline one can't be edited in place.
-              contentIfInline: editor.localization.get('xwiki-slash.action.info.defaultContent'),
+              // The empty content gets a placeholder.
+              content: '',
               // We know this macro can be called inline.
               inline: true
             }
@@ -768,8 +768,8 @@
             name: 'xwiki-macro-insert',
             data: {
               name: 'success',
-              // A block macro gets an empty content with a placeholder, an inline one can't be edited in place.
-              contentIfInline: editor.localization.get('xwiki-slash.action.success.defaultContent'),
+              // The empty content gets a placeholder.
+              content: '',
               // We know this macro can be called inline.
               inline: true
             }
@@ -784,8 +784,8 @@
             name: 'xwiki-macro-insert',
             data: {
               name: 'warning',
-              // A block macro gets an empty content with a placeholder, an inline one can't be edited in place.
-              contentIfInline: editor.localization.get('xwiki-slash.action.warning.defaultContent'),
+              // The empty content gets a placeholder.
+              content: '',
               // We know this macro can be called inline.
               inline: true
             }
@@ -800,8 +800,8 @@
             name: 'xwiki-macro-insert',
             data: {
               name: 'error',
-              // A block macro gets an empty content with a placeholder, an inline one can't be edited in place.
-              contentIfInline: editor.localization.get('xwiki-slash.action.error.defaultContent'),
+              // The empty content gets a placeholder.
+              content: '',
               // We know this macro can be called inline.
               inline: true
             }

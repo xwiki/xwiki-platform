@@ -426,6 +426,7 @@ public class RichTextAreaElement extends BaseElement
      * @param placeholders the expected placeholder texts, in the order of the edited content, none if no empty area
      *            of a macro is expected to show a placeholder
      * @return this rich text area element
+     * @since 18.10.1
      * @since 19.0.0RC1
      */
     public RichTextAreaElement waitForNestedEditablePlaceholders(String... placeholders)

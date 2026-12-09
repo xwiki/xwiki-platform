@@ -200,15 +200,28 @@ final class AxeBridge
             throw new IOException("Interrupted while waiting for the axe-core Node.js bridge", e);
         }
         if (responseLine == null) {
-            this.process.destroy();
+            kill();
             throw new IOException(String.format("The axe-core Node.js bridge did not answer within [%d] seconds",
                 VALIDATION_TIMEOUT));
         }
         if (PROCESS_DIED.equals(responseLine)) {
-            this.process.destroy();
+            kill();
             throw new IOException("The axe-core Node.js bridge died while validating the page");
         }
         return responseLine;
+    }
+
+    /**
+     * Kills the process and waits for its end, so that the next validation spawns a fresh one instead of reusing
+     * the failed one.
+     */
+    private void kill()
+    {
+        try {
+            this.process.destroyForcibly().waitFor(VALIDATION_TIMEOUT, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private void close()

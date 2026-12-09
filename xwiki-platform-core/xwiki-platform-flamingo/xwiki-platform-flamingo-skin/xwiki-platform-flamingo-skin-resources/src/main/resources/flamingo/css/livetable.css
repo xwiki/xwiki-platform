@@ -187,11 +187,12 @@
 
     /* Adaptations for the rights UI, see XWIKI-11583. */
     #usersandgroupstable td.rights {
-      padding-left: 50% !important;
+      padding-left: 50%;
     }
 
+    /* The minimum width overrides the important width of the rights cells set by usersandgroups.css. */
     #usersandgroupstable.rights .rights {
-      width: 100% !important;
+      min-width: 100%;
     }
 
     .xwiki-livetable-display-header {

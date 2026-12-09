@@ -58,7 +58,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@link #setParameter(String, Object, jakarta.persistence.metamodel.Type)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setParameter(String name, Object value, Type type)
     {
         LegacyQueries.setParameter(this, name, value, type);
@@ -73,7 +73,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@link #setParameter(QueryParameter, Object, jakarta.persistence.metamodel.Type)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setParameter(QueryParameter parameter, Object value, Type type)
     {
         LegacyQueries.setParameter(this, parameter, value, type);
@@ -88,7 +88,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@link #setParameter(int, Object, jakarta.persistence.metamodel.Type)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setParameter(int position, Object value, Type type)
     {
         LegacyQueries.setParameter(this, position, value, type);
@@ -103,7 +103,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@link #setParameterList(String, Collection, jakarta.persistence.metamodel.Type)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setParameterList(String name, Collection values, Type type)
     {
         LegacyQueries.setParameterList(this, name, values, type);
@@ -118,7 +118,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@link #setParameterList(String, Object[], jakarta.persistence.metamodel.Type)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setParameterList(String name, Object[] values, Type type)
     {
         LegacyQueries.setParameterList(this, name, Arrays.asList(values), type);
@@ -132,7 +132,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@link #setParameter(int, Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setParameters(Object[] values, Type[] types)
     {
         for (int i = 0; i < values.length; i++) {
@@ -147,7 +147,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@link #setHibernateFlushMode(FlushMode)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setFlushMode(FlushMode flushMode)
     {
         return setHibernateFlushMode(flushMode);
@@ -171,7 +171,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@link #setParameter(int, Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setEntity(int position, Object value)
     {
         return setParameter(position, value);
@@ -183,7 +183,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@link #setParameter(String, Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setEntity(String name, Object value)
     {
         return setParameter(name, value);
@@ -195,7 +195,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setString(int position, String value)
     {
         this.setParameter(position, value);
@@ -209,7 +209,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setString(String name, String value)
     {
         this.setParameter(name, value);
@@ -223,7 +223,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setCharacter(int position, char value)
     {
         this.setParameter(position, value);
@@ -237,7 +237,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setCharacter(String name, char value)
     {
         this.setParameter(name, value);
@@ -251,7 +251,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setBoolean(int position, boolean value)
     {
         this.setParameter(position, value);
@@ -265,7 +265,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setBoolean(String name, boolean value)
     {
         this.setParameter(name, value);
@@ -279,7 +279,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setByte(int position, byte value)
     {
         this.setParameter(position, value);
@@ -293,7 +293,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setByte(String name, byte value)
     {
         this.setParameter(name, value);
@@ -307,7 +307,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setShort(int position, short value)
     {
         this.setParameter(position, value);
@@ -321,7 +321,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setShort(String name, short value)
     {
         this.setParameter(name, value);
@@ -335,7 +335,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setInteger(int position, int value)
     {
         this.setParameter(position, value);
@@ -349,7 +349,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setInteger(String name, int value)
     {
         this.setParameter(name, value);
@@ -363,7 +363,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setLong(int position, long value)
     {
         this.setParameter(position, value);
@@ -377,7 +377,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setLong(String name, long value)
     {
         this.setParameter(name, value);
@@ -391,7 +391,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setFloat(int position, float value)
     {
         this.setParameter(position, value);
@@ -405,7 +405,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setFloat(String name, float value)
     {
         this.setParameter(name, value);
@@ -419,7 +419,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setDouble(int position, double value)
     {
         this.setParameter(position, value);
@@ -433,7 +433,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setDouble(String name, double value)
     {
         this.setParameter(name, value);
@@ -447,7 +447,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setBinary(int position, byte[] value)
     {
         this.setParameter(position, value);
@@ -461,7 +461,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setBinary(String name, byte[] value)
     {
         this.setParameter(name, value);
@@ -475,7 +475,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setText(int position, String value)
     {
         this.setParameter(position, value);
@@ -489,7 +489,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setText(String name, String value)
     {
         this.setParameter(name, value);
@@ -503,7 +503,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setSerializable(int position, Serializable value)
     {
         this.setParameter(position, value);
@@ -517,7 +517,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setSerializable(String name, Serializable value)
     {
         this.setParameter(name, value);
@@ -531,7 +531,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setLocale(int position, Locale value)
     {
         this.setParameter(position, value);
@@ -545,7 +545,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setLocale(String name, Locale value)
     {
         this.setParameter(name, value);
@@ -559,7 +559,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setBigDecimal(int position, BigDecimal value)
     {
         this.setParameter(position, value);
@@ -573,7 +573,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setBigDecimal(String name, BigDecimal value)
     {
         this.setParameter(name, value);
@@ -587,7 +587,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setBigInteger(int position, BigInteger value)
     {
         this.setParameter(position, value);
@@ -601,7 +601,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setBigInteger(String name, BigInteger value)
     {
         this.setParameter(name, value);
@@ -615,7 +615,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setDate(int position, Date value)
     {
         this.setParameter(position, value, TemporalType.DATE);
@@ -629,7 +629,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setDate(String name, Date value)
     {
         this.setParameter(name, value, TemporalType.DATE);
@@ -643,7 +643,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setTime(int position, Date value)
     {
         this.setParameter(position, value, TemporalType.TIME);
@@ -657,7 +657,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setTime(String name, Date value)
     {
         this.setParameter(name, value, TemporalType.TIME);
@@ -671,7 +671,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setTimestamp(int position, Date value)
     {
         this.setParameter(position, value, TemporalType.TIMESTAMP);
@@ -685,7 +685,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setTimestamp(String name, Date value)
     {
         this.setParameter(name, value, TemporalType.TIMESTAMP);
@@ -699,7 +699,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setCalendar(int position, Calendar value)
     {
         this.setParameter(position, value, TemporalType.TIMESTAMP);
@@ -713,7 +713,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setCalendar(String name, Calendar value)
     {
         this.setParameter(name, value, TemporalType.TIMESTAMP);
@@ -727,7 +727,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setCalendarDate(int position, Calendar value)
     {
         this.setParameter(position, value, TemporalType.DATE);
@@ -741,7 +741,7 @@ public interface QueryMixin<R> extends Query<R>
      * @return this query
      * @deprecated use {@code setParameter} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Query<R> setCalendarDate(String name, Calendar value)
     {
         this.setParameter(name, value, TemporalType.DATE);

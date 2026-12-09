@@ -49,7 +49,7 @@ public interface NativeQueryMixin<T> extends NativeQuery<T>
      * @return this query
      * @deprecated use {@link #addScalar(String, org.hibernate.type.BasicTypeReference)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default NativeQuery<T> addScalar(String columnAlias, Type type)
     {
         LegacyQueries.addScalar(this, columnAlias, type);
@@ -64,7 +64,7 @@ public interface NativeQueryMixin<T> extends NativeQuery<T>
      * @return this query
      * @deprecated use {@link #setParameter(String, Object, jakarta.persistence.metamodel.Type)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default NativeQuery<T> setParameter(String name, Object value, Type type)
     {
         LegacyQueries.setParameter(this, name, value, type);
@@ -79,7 +79,7 @@ public interface NativeQueryMixin<T> extends NativeQuery<T>
      * @return this query
      * @deprecated use {@link #setParameter(int, Object, jakarta.persistence.metamodel.Type)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default NativeQuery<T> setParameter(int position, Object value, Type type)
     {
         LegacyQueries.setParameter(this, position, value, type);
@@ -94,7 +94,7 @@ public interface NativeQueryMixin<T> extends NativeQuery<T>
      * @return this query
      * @deprecated use {@link #setParameterList(String, Collection, jakarta.persistence.metamodel.Type)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default NativeQuery<T> setParameterList(String name, Collection values, Type type)
     {
         LegacyQueries.setParameterList(this, name, values, type);
@@ -109,7 +109,7 @@ public interface NativeQueryMixin<T> extends NativeQuery<T>
      * @return this query
      * @deprecated use {@link #setParameterList(String, Object[], jakarta.persistence.metamodel.Type)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default NativeQuery<T> setParameterList(String name, Object[] values, Type type)
     {
         LegacyQueries.setParameterList(this, name, Arrays.asList(values), type);
@@ -122,7 +122,7 @@ public interface NativeQueryMixin<T> extends NativeQuery<T>
      * @return this query
      * @deprecated use {@link #setHibernateFlushMode(FlushMode)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default NativeQuery<T> setFlushMode(FlushMode flushMode)
     {
         return setHibernateFlushMode(flushMode);
@@ -135,7 +135,7 @@ public interface NativeQueryMixin<T> extends NativeQuery<T>
      * @return this query
      * @deprecated use {@link #setParameter(QueryParameter, Object, jakarta.persistence.metamodel.Type)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     @SuppressWarnings("unchecked")
     default NativeQuery<T> setParameter(QueryParameter parameter, Object value, Type type)
     {
@@ -150,7 +150,7 @@ public interface NativeQueryMixin<T> extends NativeQuery<T>
      * @return this query
      * @deprecated use {@link #setHibernateLockMode(LockMode)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default NativeQuery<T> setLockMode(String alias, LockMode lockMode)
     {
         // Call the method of SelectionQuery (a different method at the JVM level since its return type is different)

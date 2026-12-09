@@ -42,7 +42,7 @@ public interface SharedSessionContractMixin extends SharedSessionContract
      * @deprecated use {@link #doWork(org.hibernate.jdbc.Work)} or
      *             {@link #doReturningWork(org.hibernate.jdbc.ReturningWork)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Connection connection()
     {
         return ((SharedSessionContractImplementor) this).getJdbcCoordinator().getLogicalConnection()

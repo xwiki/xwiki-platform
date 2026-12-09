@@ -42,7 +42,7 @@ public final class PersistentClassMixin
      * @return an iterator over the result of {@code getProperties()}
      * @deprecated use {@code getProperties()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator getPropertyIterator(PersistentClass self)
     {
         return self.getProperties().iterator();
@@ -52,7 +52,7 @@ public final class PersistentClassMixin
      * @return an iterator over the result of {@code getUnjoinedProperties()}
      * @deprecated use {@code getUnjoinedProperties()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator getUnjoinedPropertyIterator(PersistentClass self)
     {
         return self.getUnjoinedProperties().iterator();
@@ -62,7 +62,7 @@ public final class PersistentClassMixin
      * @return an iterator over the result of {@code getJoins()}
      * @deprecated use {@code getJoins()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator getJoinIterator(PersistentClass self)
     {
         return self.getJoins().iterator();
@@ -72,7 +72,7 @@ public final class PersistentClassMixin
      * @return an iterator over the result of {@code getSubclasses()}
      * @deprecated use {@code getSubclasses()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator getSubclassIterator(PersistentClass self)
     {
         return self.getSubclasses().iterator();
@@ -82,7 +82,7 @@ public final class PersistentClassMixin
      * @return an iterator over the result of {@code getPropertyClosure()}
      * @deprecated use {@code getPropertyClosure()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator getPropertyClosureIterator(PersistentClass self)
     {
         return self.getPropertyClosure().iterator();

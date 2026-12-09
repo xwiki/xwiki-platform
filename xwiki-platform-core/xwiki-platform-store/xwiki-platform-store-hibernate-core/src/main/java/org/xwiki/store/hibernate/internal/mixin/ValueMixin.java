@@ -43,7 +43,7 @@ public final class ValueMixin
      * @return an iterator over the result of {@code getSelectables()}
      * @deprecated use {@code getSelectables()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator<Selectable> getColumnIterator(Value self)
     {
         return self.getSelectables().iterator();

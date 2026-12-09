@@ -43,7 +43,7 @@ public final class IndexMixin
      * @return an iterator over the result of {@code getColumns()}
      * @deprecated use {@code getColumns()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator<Column> getColumnIterator(Index self)
     {
         return self.getColumns().iterator();

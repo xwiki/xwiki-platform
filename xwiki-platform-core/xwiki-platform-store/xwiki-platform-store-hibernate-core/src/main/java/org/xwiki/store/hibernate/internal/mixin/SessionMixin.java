@@ -46,7 +46,7 @@ public interface SessionMixin extends Session
      * @return the generated identifier
      * @deprecated use {@link #persist(Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Serializable save(Object object)
     {
         return LegacySessionOperations.save(this, null, object);
@@ -58,7 +58,7 @@ public interface SessionMixin extends Session
      * @return the generated identifier
      * @deprecated use {@link #persist(String, Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Serializable save(String entityName, Object object)
     {
         return LegacySessionOperations.save(this, entityName, object);
@@ -72,7 +72,7 @@ public interface SessionMixin extends Session
      * @deprecated use {@link #merge(Object)} instead, which returns a managed copy of the passed instance and loads
      *             the current state of the entity before updating it
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default void update(Object object)
     {
         LegacySessionOperations.update(this, null, object);
@@ -87,7 +87,7 @@ public interface SessionMixin extends Session
      * @deprecated use {@link #merge(String, Object)} instead, which returns a managed copy of the passed instance and
      *             loads the current state of the entity before updating it
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default void update(String entityName, Object object)
     {
         LegacySessionOperations.update(this, entityName, object);
@@ -97,7 +97,7 @@ public interface SessionMixin extends Session
      * @param object a transient or detached instance containing new or updated state
      * @deprecated use {@link #persist(Object)} or {@link #merge(Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default void saveOrUpdate(Object object)
     {
         LegacySessionOperations.saveOrUpdate(this, null, object);
@@ -108,7 +108,7 @@ public interface SessionMixin extends Session
      * @param object a transient or detached instance containing new or updated state
      * @deprecated use {@link #persist(String, Object)} or {@link #merge(String, Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default void saveOrUpdate(String entityName, Object object)
     {
         LegacySessionOperations.saveOrUpdate(this, entityName, object);
@@ -118,7 +118,7 @@ public interface SessionMixin extends Session
      * @param object the instance to be removed
      * @deprecated use {@link #remove(Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default void delete(Object object)
     {
         remove(object);
@@ -129,7 +129,7 @@ public interface SessionMixin extends Session
      * @param object the instance to be removed
      * @deprecated use {@link #remove(Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default void delete(String entityName, Object object)
     {
         LegacySessionOperations.delete(this, entityName, object);
@@ -142,7 +142,7 @@ public interface SessionMixin extends Session
      * @return a persistent instance or null
      * @deprecated use {@link #find(Class, Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default <T> T get(Class<T> entityType, Serializable id)
     {
         return find(entityType, id);
@@ -156,7 +156,7 @@ public interface SessionMixin extends Session
      * @return a persistent instance or null
      * @deprecated use {@link #find(Class, Object, jakarta.persistence.FindOption...)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default <T> T get(Class<T> entityType, Serializable id, LockMode lockMode)
     {
         return find(entityType, id, lockMode);
@@ -170,7 +170,7 @@ public interface SessionMixin extends Session
      * @return a persistent instance or null
      * @deprecated use {@link #find(Class, Object, jakarta.persistence.FindOption...)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default <T> T get(Class<T> entityType, Serializable id, LockOptions lockOptions)
     {
         return get(entityType, (Object) id, lockOptions);
@@ -182,7 +182,7 @@ public interface SessionMixin extends Session
      * @return a persistent instance or null
      * @deprecated use {@link #find(String, Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Object get(String entityName, Serializable id)
     {
         return find(entityName, id);
@@ -195,7 +195,7 @@ public interface SessionMixin extends Session
      * @return a persistent instance or null
      * @deprecated use {@link #find(String, Object, jakarta.persistence.FindOption...)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Object get(String entityName, Serializable id, LockMode lockMode)
     {
         return find(entityName, id, lockMode);
@@ -208,7 +208,7 @@ public interface SessionMixin extends Session
      * @return a persistent instance or null
      * @deprecated use {@link #find(String, Object, jakarta.persistence.FindOption...)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Object get(String entityName, Serializable id, LockOptions lockOptions)
     {
         return get(entityName, (Object) id, lockOptions);
@@ -221,7 +221,7 @@ public interface SessionMixin extends Session
      * @return the persistent instance or proxy
      * @deprecated use {@link #getReference(Class, Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default <T> T load(Class<T> entityType, Serializable id)
     {
         return getReference(entityType, id);
@@ -235,7 +235,7 @@ public interface SessionMixin extends Session
      * @return the persistent instance
      * @deprecated use {@link #find(Class, Object, jakarta.persistence.FindOption...)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default <T> T load(Class<T> entityType, Serializable id, LockMode lockMode)
     {
         return LegacySessionOperations.checkLoaded(find(entityType, id, lockMode), entityType.getName(), id);
@@ -249,7 +249,7 @@ public interface SessionMixin extends Session
      * @return the persistent instance
      * @deprecated use {@link #find(Class, Object, jakarta.persistence.FindOption...)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default <T> T load(Class<T> entityType, Serializable id, LockOptions lockOptions)
     {
         return LegacySessionOperations.checkLoaded(get(entityType, (Object) id, lockOptions), entityType.getName(),
@@ -262,7 +262,7 @@ public interface SessionMixin extends Session
      * @return the persistent instance or proxy
      * @deprecated use {@link #getReference(String, Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Object load(String entityName, Serializable id)
     {
         return getReference(entityName, id);
@@ -275,7 +275,7 @@ public interface SessionMixin extends Session
      * @return the persistent instance
      * @deprecated use {@link #find(String, Object, jakarta.persistence.FindOption...)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Object load(String entityName, Serializable id, LockMode lockMode)
     {
         return LegacySessionOperations.checkLoaded(find(entityName, id, lockMode), entityName, id);
@@ -288,7 +288,7 @@ public interface SessionMixin extends Session
      * @return the persistent instance
      * @deprecated use {@link #find(String, Object, jakarta.persistence.FindOption...)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default Object load(String entityName, Serializable id, LockOptions lockOptions)
     {
         return LegacySessionOperations.checkLoaded(get(entityName, (Object) id, lockOptions), entityName, id);
@@ -299,7 +299,7 @@ public interface SessionMixin extends Session
      * @param id an identifier
      * @deprecated use {@link #find(Class, Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default void load(Object object, Serializable id)
     {
         load(object, (Object) id);
@@ -310,7 +310,7 @@ public interface SessionMixin extends Session
      * @param object a persistent or detached instance
      * @deprecated use {@link #refresh(Object)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default void refresh(String entityName, Object object)
     {
         LegacySessionOperations.refresh(this, entityName, object, null);
@@ -321,7 +321,7 @@ public interface SessionMixin extends Session
      * @param lockMode the lock mode to use
      * @deprecated use {@link #refresh(Object, RefreshOption...)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default void refresh(Object object, LockMode lockMode)
     {
         refresh(object, new RefreshOption[] {lockMode});
@@ -333,7 +333,7 @@ public interface SessionMixin extends Session
      * @param lockOptions contains the lock mode to use
      * @deprecated use {@link #refresh(Object, RefreshOption...)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default void refresh(String entityName, Object object, LockOptions lockOptions)
     {
         LegacySessionOperations.refresh(this, entityName, object, lockOptions);
@@ -345,7 +345,7 @@ public interface SessionMixin extends Session
      * @param lockMode the lock level
      * @deprecated use {@link #lock(Object, LockMode)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default void lock(String entityName, Object object, LockMode lockMode)
     {
         LegacySessionOperations.lock(this, entityName, object, lockMode);
@@ -355,7 +355,7 @@ public interface SessionMixin extends Session
      * @param flushMode the new flush mode
      * @deprecated use {@link #setHibernateFlushMode(FlushMode)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default void setFlushMode(FlushMode flushMode)
     {
         setHibernateFlushMode(flushMode);
@@ -366,7 +366,7 @@ public interface SessionMixin extends Session
      * @return the native query
      * @deprecated use {@link #createNativeQuery(String)} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     default NativeQuery createSQLQuery(String queryString)
     {
         return createNativeQuery(queryString);

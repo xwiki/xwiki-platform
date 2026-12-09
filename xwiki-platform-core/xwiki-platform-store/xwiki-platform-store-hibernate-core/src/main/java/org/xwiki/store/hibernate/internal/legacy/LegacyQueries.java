@@ -149,12 +149,10 @@ public final class LegacyQueries
     @SuppressWarnings("rawtypes")
     public static void addScalar(NativeQuery<?> query, String columnAlias, Type type)
     {
-        if (type instanceof LegacyBasicType<?> legacyType) {
-            query.addScalar(columnAlias, legacyType.getReference());
-        } else if (type instanceof BasicDomainType basicType) {
-            query.addScalar(columnAlias, basicType);
-        } else {
-            query.addScalar(columnAlias);
+        switch (type) {
+            case LegacyBasicType<?> legacyType -> query.addScalar(columnAlias, legacyType.getReference());
+            case BasicDomainType basicType -> query.addScalar(columnAlias, basicType);
+            case null, default -> query.addScalar(columnAlias);
         }
     }
 }

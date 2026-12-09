@@ -42,7 +42,7 @@ public final class PropertyMixin
      * @return an iterator over the result of {@code getSelectables()}
      * @deprecated use {@code getSelectables()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator getColumnIterator(Property self)
     {
         return self.getSelectables().iterator();

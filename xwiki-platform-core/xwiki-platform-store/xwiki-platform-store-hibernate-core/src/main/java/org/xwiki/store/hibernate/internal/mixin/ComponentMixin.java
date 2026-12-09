@@ -42,7 +42,7 @@ public final class ComponentMixin
      * @return an iterator over the result of {@code getProperties()}
      * @deprecated use {@code getProperties()} instead
      */
-    @Deprecated
+    @Deprecated(since = "19.0.0RC1")
     public static Iterator getPropertyIterator(Component self)
     {
         return self.getProperties().iterator();

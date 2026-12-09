@@ -558,7 +558,7 @@ public interface Query<R> extends TypedQuery<R>
     {
         int maxResults = getMaxResults();
 
-        return maxResults != Integer.MAX_VALUE ? maxResults : null;
+        return maxResults == Integer.MAX_VALUE ? null : maxResults;
     }
 
     /**

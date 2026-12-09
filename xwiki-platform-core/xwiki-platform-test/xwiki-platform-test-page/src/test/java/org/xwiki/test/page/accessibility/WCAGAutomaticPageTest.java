@@ -152,6 +152,31 @@ class WCAGAutomaticPageTest
     }
 
     /**
+     * Disables the rules the bad page violates, on the method.
+     */
+    @WCAG
+    @HTML50ComponentList
+    @XWikiSyntax21ComponentList
+    static class DisabledRulesPageTest extends PageTest
+    {
+        private static final DocumentReference BAD_PAGE = new DocumentReference("xwiki", "WCAG", "BadPage");
+
+        @Test
+        @WCAG(disabledRules = { "button-name", "image-alt", "link-name" })
+        void renderBadPageWithoutItsRules() throws Exception
+        {
+            assertTrue(renderPage(BAD_PAGE).contains("<button"));
+        }
+
+        @Test
+        @WCAG(disabledRules = { "button-name", "image-alt" })
+        void renderBadPageWithOneOfItsRules() throws Exception
+        {
+            assertTrue(renderPage(BAD_PAGE).contains("<button"));
+        }
+    }
+
+    /**
      * No annotation at all: the rendered pages must not even be collected.
      */
     @HTML50ComponentList
@@ -309,6 +334,18 @@ class WCAGAutomaticPageTest
         assertEquals(0, summary.getTestsFailedCount(), () -> summary.getFailures().getFirst().getException()
             .getMessage());
         assertEquals(1, summary.getTestsSucceededCount());
+    }
+
+    @Test
+    void disableRulesOnMethod()
+    {
+        TestExecutionSummary summary = executeJUnit(DisabledRulesPageTest.class);
+
+        assertEquals(1, summary.getTestsSucceededCount());
+        assertEquals(1, summary.getTestsFailedCount());
+        String failureMessage = summary.getFailures().getFirst().getException().getMessage();
+        assertTrue(failureMessage.contains("Rule ID: link-name"), failureMessage);
+        assertFalse(failureMessage.contains("Rule ID: button-name"), failureMessage);
     }
 
     @Test

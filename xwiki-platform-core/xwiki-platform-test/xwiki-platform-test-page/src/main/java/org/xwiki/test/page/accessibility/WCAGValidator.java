@@ -68,19 +68,15 @@ public final class WCAGValidator
     }
 
     /**
-     * Validates several rendered pages, all with the default configuration.
+     * Validates several rendered pages, all with the same configuration.
      *
      * @param pages the pages to validate, as rendered HTML mapped to the label identifying each page in the
      *     report
      * @param testMethodName the name of the test method the validation happens in, or {@code null} when
      *     unknown
+     * @param customizer the configuration of the validation
      */
-    static void validate(Map<String, String> pages, String testMethodName)
-    {
-        validate(pages, testMethodName, new WCAGCustomizer());
-    }
-
-    private static void validate(Map<String, String> pages, String testMethodName, WCAGCustomizer customizer)
+    static void validate(Map<String, String> pages, String testMethodName, WCAGCustomizer customizer)
     {
         if (Boolean.getBoolean(SKIP_PROPERTY)) {
             return;

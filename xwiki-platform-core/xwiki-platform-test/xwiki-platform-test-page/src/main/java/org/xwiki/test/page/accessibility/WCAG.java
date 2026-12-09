@@ -61,4 +61,12 @@ public @interface WCAG
      *     precedence over the value set on the enclosing class.
      */
     boolean enabled() default true;
+
+    /**
+     * @return the ids of the axe-core rules to disable on top of the default ones (see {@link WCAGCustomizer}), for
+     *     outputs a rule does not apply to (e.g. escaping fixtures putting markup in identifiers). On a method,
+     *     replaces the value set on the enclosing class. Prefer fixing the output or the fixtures over disabling a
+     *     rule.
+     */
+    String[] disabledRules() default {};
 }

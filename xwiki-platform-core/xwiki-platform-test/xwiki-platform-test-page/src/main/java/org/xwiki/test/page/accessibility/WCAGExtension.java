@@ -49,6 +49,8 @@ public class WCAGExtension implements BeforeEachCallback, AfterEachCallback
 
     private String testMethodName;
 
+    private String[] disabledRules;
+
     private final Map<String, String> renderedPages = new LinkedHashMap<>();
 
     /**
@@ -64,13 +66,12 @@ public class WCAGExtension implements BeforeEachCallback, AfterEachCallback
         this.depth = 0;
         Method testMethod = context.getRequiredTestMethod();
         this.testMethodName = testMethod.getName();
-        WCAG methodWCAG = testMethod.getAnnotation(WCAG.class);
-        if (methodWCAG != null) {
-            this.enabled = methodWCAG.enabled();
-        } else {
-            WCAG classWCAG = context.getRequiredTestClass().getAnnotation(WCAG.class);
-            this.enabled = classWCAG != null && classWCAG.enabled();
+        WCAG wcag = testMethod.getAnnotation(WCAG.class);
+        if (wcag == null) {
+            wcag = context.getRequiredTestClass().getAnnotation(WCAG.class);
         }
+        this.enabled = wcag != null && wcag.enabled();
+        this.disabledRules = wcag != null ? wcag.disabledRules() : new String[0];
     }
 
     @Override
@@ -78,7 +79,8 @@ public class WCAGExtension implements BeforeEachCallback, AfterEachCallback
     {
         try {
             if (this.enabled && !this.renderedPages.isEmpty()) {
-                WCAGValidator.validate(this.renderedPages, this.testMethodName);
+                WCAGValidator.validate(this.renderedPages, this.testMethodName,
+                    new WCAGCustomizer().withDisabledRules(this.disabledRules));
             }
         } finally {
             this.enabled = false;

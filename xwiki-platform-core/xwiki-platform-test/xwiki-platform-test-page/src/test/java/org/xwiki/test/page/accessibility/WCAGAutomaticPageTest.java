@@ -84,6 +84,13 @@ class WCAGAutomaticPageTest
     }
 
     /**
+     * Inherits the class level {@code @WCAG} and the test method of its superclass.
+     */
+    static class InheritedAnnotationPageTest extends AnnotatedClassPageTest
+    {
+    }
+
+    /**
      * A class level {@code @WCAG} the method opts out of.
      */
     @WCAG
@@ -259,6 +266,16 @@ class WCAGAutomaticPageTest
         assertFalse(failureMessage.contains("xwiki:WCAG.GoodPage"), failureMessage);
         assertEquals(1, StringUtils.countMatches(failureMessage, "Check for page [xwiki:WCAG.BadPage]."),
             failureMessage);
+    }
+
+    @Test
+    void validatePagesRenderedBySubclassOfAnnotatedClass()
+    {
+        TestExecutionSummary summary = executeJUnit(InheritedAnnotationPageTest.class);
+
+        assertEquals(1, summary.getTestsFailedCount());
+        String failureMessage = summary.getFailures().getFirst().getException().getMessage();
+        assertTrue(failureMessage.contains("Check for page [xwiki:WCAG.BadPage]."), failureMessage);
     }
 
     @Test

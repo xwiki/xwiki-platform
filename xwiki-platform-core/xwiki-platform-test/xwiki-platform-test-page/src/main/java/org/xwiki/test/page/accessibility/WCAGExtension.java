@@ -86,7 +86,7 @@ public class WCAGExtension implements BeforeEachCallback, AfterEachCallback
     /**
      * @return {@code true} when the pages rendered during the current test are validated
      */
-    public boolean isEnabled()
+    boolean isEnabled()
     {
         return this.enabled;
     }

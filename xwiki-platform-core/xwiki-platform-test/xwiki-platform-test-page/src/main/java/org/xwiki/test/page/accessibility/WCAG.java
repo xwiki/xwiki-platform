@@ -21,6 +21,7 @@ package org.xwiki.test.page.accessibility;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
+import java.lang.annotation.Inherited;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
@@ -38,6 +39,8 @@ import org.xwiki.test.page.PageTest;
  * part of the outermost output only. Every output is validated as HTML: a test method rendering anything else
  * (e.g. JSON) opts out with {@code @WCAG(enabled = false)}; {@link PageTest#renderJSONPage} is never validated.
  * <p>
+ * A class annotation applies to the subclasses too, but not to the {@code @Nested} classes, which need their own.
+ * <p>
  * See {@link WCAGCustomizer} for the rules taken into account, and {@link PageTest#assertWCAG} for the way to
  * skip the validation when no Node.js executable is available.
  *
@@ -45,6 +48,7 @@ import org.xwiki.test.page.PageTest;
  * @since 19.0.0RC1
  */
 @Documented
+@Inherited
 @Target({ ElementType.TYPE, ElementType.METHOD })
 @Retention(RetentionPolicy.RUNTIME)
 public @interface WCAG

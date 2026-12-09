@@ -54,6 +54,9 @@ import org.apache.commons.lang3.StringUtils;
  * @param script the bundled bridge script, extracted from the jar
  * @version $Id$
  * @since 19.0.0RC1
+ * @since 18.10.1
+ * @since 18.4.10
+ * @since 17.10.16
  */
 record AxeBridgeEnvironment(Path node, Path script)
 {

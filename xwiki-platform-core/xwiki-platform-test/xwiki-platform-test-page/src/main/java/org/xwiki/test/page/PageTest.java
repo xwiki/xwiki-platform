@@ -283,6 +283,9 @@ public class PageTest
      *
      * @param pageHTML the rendered HTML of the page to validate
      * @since 19.0.0RC1
+     * @since 18.10.1
+     * @since 18.4.10
+     * @since 17.10.16
      */
     protected void assertWCAG(String pageHTML)
     {
@@ -295,6 +298,9 @@ public class PageTest
      * @param pageHTML the rendered HTML of the page to validate
      * @param customizer the configuration of the validation: extra disabled rules, tags override, page label
      * @since 19.0.0RC1
+     * @since 18.10.1
+     * @since 18.4.10
+     * @since 17.10.16
      */
     protected void assertWCAG(String pageHTML, WCAGCustomizer customizer)
     {

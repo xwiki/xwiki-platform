@@ -28,6 +28,9 @@ package org.xwiki.test.page.accessibility;
  *     those never fail the validation
  * @version $Id$
  * @since 19.0.0RC1
+ * @since 18.10.1
+ * @since 18.4.10
+ * @since 17.10.16
  */
 record AxePageResult(int violationCount, String violations, String incomplete)
 {

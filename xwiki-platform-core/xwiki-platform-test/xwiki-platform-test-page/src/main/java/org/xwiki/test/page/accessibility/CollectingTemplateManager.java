@@ -54,6 +54,9 @@ import com.xpn.xwiki.internal.template.DefaultTemplateManager;
  *
  * @version $Id$
  * @since 19.0.0RC1
+ * @since 18.10.1
+ * @since 18.4.10
+ * @since 17.10.16
  */
 @Component(roles = TemplateManager.class)
 @Singleton

@@ -49,6 +49,9 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *
  * @version $Id$
  * @since 19.0.0RC1
+ * @since 18.10.1
+ * @since 18.4.10
+ * @since 17.10.16
  */
 @ExtendWith(XWikiTempDirExtension.class)
 class AxeBridgeEnvironmentTest

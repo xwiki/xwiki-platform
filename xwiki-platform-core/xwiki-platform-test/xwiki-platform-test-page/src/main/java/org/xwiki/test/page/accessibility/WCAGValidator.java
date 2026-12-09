@@ -37,6 +37,9 @@ import org.slf4j.LoggerFactory;
  *
  * @version $Id$
  * @since 19.0.0RC1
+ * @since 18.10.1
+ * @since 18.4.10
+ * @since 17.10.16
  */
 public final class WCAGValidator
 {

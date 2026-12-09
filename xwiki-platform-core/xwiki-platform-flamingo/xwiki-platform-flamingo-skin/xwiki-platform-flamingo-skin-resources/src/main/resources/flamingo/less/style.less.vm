@@ -32,7 +32,6 @@
 @import "general";
 @import "grid";
 @import "layout";
-@import "livetable";
 @import "messages";
 @import "misc";
 @import "panels";

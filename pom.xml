@@ -137,6 +137,18 @@
     <xwiki.npm.snapshot.registry>https://nexus-snapshots.xwiki.org/repository/npmhosted/</xwiki.npm.snapshot.registry>
     <xwiki.npm.release.registry>https://registry.npmjs.org</xwiki.npm.release.registry>
 
+    <!-- SonarQube only honors the issue exclusions set on the root module of the analysis. The list keeps the
+         exclusions inherited from xwiki-commons (e1, e2) and adds the platform ones. -->
+    <sonar.issue.ignore.multicriteria>e1,e2,mixinOverride</sonar.issue.ignore.multicriteria>
+    <!-- The mixins of the patched Hibernate are resolved against the patched classes of the build output, where
+         their methods are already merged into the classes they patch: SonarQube then reports each of these methods
+         as overriding itself, while adding @Override would fail the compilation against the original Hibernate
+         classes. -->
+    <sonar.issue.ignore.multicriteria.mixinOverride.ruleKey>java:S1161</sonar.issue.ignore.multicriteria.mixinOverride.ruleKey>
+    <sonar.issue.ignore.multicriteria.mixinOverride.resourceKey>
+      **/xwiki-platform-store-hibernate-core/src/main/java/org/xwiki/store/hibernate/internal/mixin/**
+    </sonar.issue.ignore.multicriteria.mixinOverride.resourceKey>
+
     <!-- Enable reproducible builds -->
     <project.build.outputTimestamp>2026-11-18T16:46:04Z</project.build.outputTimestamp>
   </properties>

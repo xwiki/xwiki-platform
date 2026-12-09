@@ -46,12 +46,6 @@
     <xwiki.checkstyle.skip>true</xwiki.checkstyle.skip>
     <!-- Spoon resolves the tests against the original Hibernate JAR instead of the patched classes -->
     <xwiki.spoon.skip>true</xwiki.spoon.skip>
-    <!-- Sonar resolves the types against the patched classes of the build output, where the methods of the mixins are
-         already merged into the classes they patch: it then reports each method of a mixin as overriding itself (and
-         adding @Override would fail the compilation against the original Hibernate classes) -->
-    <sonar.issue.ignore.multicriteria>mixinOverride</sonar.issue.ignore.multicriteria>
-    <sonar.issue.ignore.multicriteria.mixinOverride.ruleKey>java:S1161</sonar.issue.ignore.multicriteria.mixinOverride.ruleKey>
-    <sonar.issue.ignore.multicriteria.mixinOverride.resourceKey>**/internal/mixin/**</sonar.issue.ignore.multicriteria.mixinOverride.resourceKey>
     <!-- TODO: remove once a version of this module has been released -->
     <xwiki.revapi.skip>true</xwiki.revapi.skip>
     <xwiki.jacoco.instructionRatio>0.13</xwiki.jacoco.instructionRatio>

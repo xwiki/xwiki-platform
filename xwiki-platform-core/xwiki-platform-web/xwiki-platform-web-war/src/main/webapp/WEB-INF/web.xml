@@ -158,19 +158,7 @@
        own domain) only if the response allows it. Only fonts need it. -->
   <filter>
     <filter-name>Set CORS policy for fonts</filter-name>
-    <filter-class>org.xwiki.container.servlet.filters.internal.SetHTTPHeaderFilter</filter-class>
-    <init-param>
-      <param-name>name</param-name>
-      <param-value>Access-Control-Allow-Origin</param-value>
-    </init-param>
-    <init-param>
-      <param-name>value</param-name>
-      <param-value>*</param-value>
-    </init-param>
-    <init-param>
-      <param-name>fileExtensions</param-name>
-      <param-value>woff,woff2,ttf,otf,eot</param-value>
-    </init-param>
+    <filter-class>org.xwiki.container.servlet.filters.internal.CrossOriginFontFilter</filter-class>
   </filter>
 
   <!-- The encoding filter MUST always be the first one, as setting the encoding does not work after accessing the

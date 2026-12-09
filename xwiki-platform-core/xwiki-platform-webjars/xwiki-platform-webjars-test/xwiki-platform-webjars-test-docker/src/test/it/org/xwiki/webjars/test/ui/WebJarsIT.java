@@ -25,10 +25,8 @@ import org.apache.commons.lang3.Strings;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
 import org.apache.hc.core5.http.Header;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestMethodOrder;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.xwiki.test.docker.junit5.UITest;
@@ -48,7 +46,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @since 18.7.0RC1
  */
 @UITest
-@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class WebJarsIT
 {
     private static final String ALLOW_ORIGIN_HEADER = "Access-Control-Allow-Origin";

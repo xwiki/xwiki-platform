@@ -17,19 +17,19 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-package org.xwiki.container.servlet.internal;
+package org.xwiki.container.servlet.filters.internal;
 
 import jakarta.servlet.FilterChain;
-import jakarta.servlet.FilterConfig;
 import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.xwiki.container.servlet.filters.internal.SetHTTPHeaderFilter;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -37,11 +37,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Validate {@link SetHTTPHeaderFilter}.
+ * Validate {@link CrossOriginFontFilter}.
  *
  * @version $Id$
  */
-class SetHTTPHeaderFilterTest
+class CrossOriginFontFilterTest
 {
     private static final String HEADER = "Access-Control-Allow-Origin";
 
@@ -51,30 +51,14 @@ class SetHTTPHeaderFilterTest
 
     private final FilterChain chain = mock();
 
-    private SetHTTPHeaderFilter createFilter(String fileExtensions) throws Exception
-    {
-        FilterConfig config = mock();
-        when(config.getInitParameter("name")).thenReturn(HEADER);
-        when(config.getInitParameter("value")).thenReturn("*");
-        when(config.getInitParameter("fileExtensions")).thenReturn(fileExtensions);
-
-        SetHTTPHeaderFilter filter = new SetHTTPHeaderFilter();
-        filter.init(config);
-        return filter;
-    }
-
-    @Test
-    void doFilterWithoutFileExtensions() throws Exception
-    {
-        createFilter(null).doFilter(this.request, this.response, this.chain);
-
-        verify(this.response).addHeader(HEADER, "*");
-        verify(this.chain).doFilter(this.request, this.response);
-    }
+    private final CrossOriginFontFilter filter = new CrossOriginFontFilter();
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
         "/resources/fonts/font.woff2 | | true",
+        "/resources/fonts/font.woff | | true",
+        "/resources/fonts/font.otf | | true",
+        "/resources/fonts/font.eot | | true",
         "/skins | /myskin/FONT.TTF | true",
         "/resources/icons/xwiki/favicon16.png | | false",
         "/resources/font.woff2.html | | false",
@@ -82,25 +66,36 @@ class SetHTTPHeaderFilterTest
         "/resources/woff2 | | false",
         "/skins | /myskin.woff2/style.css | false"
     })
-    void doFilterWithFileExtensions(String servletPath, String pathInfo, boolean expected) throws Exception
+    void doFilter(String servletPath, String pathInfo, boolean expected) throws Exception
     {
         when(this.request.getServletPath()).thenReturn(servletPath);
         when(this.request.getPathInfo()).thenReturn(pathInfo);
 
-        createFilter(" woff2 , ttf,").doFilter(this.request, this.response, this.chain);
+        this.filter.doFilter(this.request, this.response, this.chain);
 
-        verify(this.response, times(expected ? 1 : 0)).addHeader(HEADER, "*");
+        verify(this.response, times(expected ? 1 : 0)).setHeader(HEADER, "*");
         verify(this.chain).doFilter(this.request, this.response);
     }
 
     @Test
-    void doFilterWithFileExtensionsAndNonHTTPRequest() throws Exception
+    void doFilterWithNonHTTPRequest() throws Exception
     {
         ServletRequest servletRequest = mock();
 
-        createFilter("woff2").doFilter(servletRequest, this.response, this.chain);
+        this.filter.doFilter(servletRequest, this.response, this.chain);
 
-        verify(this.response, never()).addHeader(HEADER, "*");
+        verify(this.response, never()).setHeader(any(), any());
         verify(this.chain).doFilter(servletRequest, this.response);
+    }
+
+    @Test
+    void doFilterWithNonHTTPResponse() throws Exception
+    {
+        when(this.request.getServletPath()).thenReturn("/resources/fonts/font.woff2");
+        ServletResponse servletResponse = mock();
+
+        this.filter.doFilter(this.request, servletResponse, this.chain);
+
+        verify(this.chain).doFilter(this.request, servletResponse);
     }
 }

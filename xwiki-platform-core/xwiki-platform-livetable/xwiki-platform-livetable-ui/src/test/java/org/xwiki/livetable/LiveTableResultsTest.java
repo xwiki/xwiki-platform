@@ -458,6 +458,77 @@ class LiveTableResultsTest extends PageTest
         verify(this.query).bindValues(values);
     }
 
+    private static Stream<Arguments> provideDocumentFieldMatchTypes()
+    {
+        return Stream.of(
+            Arguments.of(null, "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
+            Arguments.of("", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
+            Arguments.of("unknown", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
+            Arguments.of("partial", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
+            Arguments.of("prefix", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "Hide%"),
+            Arguments.of("exact", "str(doc.title) = :doc_title_filter_1", "Hide")
+        );
+    }
+
+    /**
+     * Verify that the filters on document fields honour the requested match type, and match partially when it is
+     * missing, empty or unknown.
+     */
+    @ParameterizedTest(name = "match type {0}")
+    @MethodSource("provideDocumentFieldMatchTypes")
+    void filterDocumentFieldWithMatchType(String matchType, String expectedConstraint, String expectedValue)
+        throws Exception
+    {
+        setColumns("doc.title");
+        if (matchType != null) {
+            setFilter("doc.title_match", matchType);
+        }
+        setFilter("doc.title", "Hide");
+
+        when(this.queryService.hql(anyString())).thenReturn(this.query);
+        when(this.query.setLimit(anyInt())).thenReturn(this.query);
+        when(this.query.setOffset(anyInt())).thenReturn(this.query);
+        when(this.query.bindValues(any(Map.class))).thenReturn(this.query);
+        when(this.query.count()).thenReturn(1L);
+
+        renderPage();
+
+        verify(this.queryService).hql("  where 1=1  and (%s) ".formatted(expectedConstraint));
+        verify(this.query).bindValues(Map.of("doc_title_filter_1", expectedValue));
+    }
+
+    /**
+     * Verify that a document field can be filtered by several values with different match types.
+     */
+    @Test
+    void filterDocumentFieldMultipleValues() throws Exception
+    {
+        setColumns("doc.fullName");
+        setFilter("doc.fullName_match", "exact");
+        setFilter("doc.fullName", "Sandbox.Foo\\.Bar");
+        setFilter("doc.fullName_match", "prefix");
+        setFilter("doc.fullName", "Main.");
+        setFilter("doc.fullName_match", "exact");
+        setFilter("doc.fullName", "Sandbox.WebHome");
+        setJoinMode("doc.fullName", "OR");
+
+        when(this.queryService.hql(anyString())).thenReturn(this.query);
+        when(this.query.setLimit(anyInt())).thenReturn(this.query);
+        when(this.query.setOffset(anyInt())).thenReturn(this.query);
+        when(this.query.bindValues(any(Map.class))).thenReturn(this.query);
+        when(this.query.count()).thenReturn(1L);
+
+        renderPage();
+
+        verify(this.queryService).hql("  where 1=1  and (str(doc.fullName) in (:doc_fullName_filter_1, "
+            + ":doc_fullName_filter_2) OR upper(str(doc.fullName)) like upper(:doc_fullName_filter_3)) ");
+        verify(this.query).bindValues(Map.of(
+            "doc_fullName_filter_1", "Sandbox.Foo\\.Bar",
+            "doc_fullName_filter_2", "Sandbox.WebHome",
+            "doc_fullName_filter_3", "Main.%"
+        ));
+    }
+
     @Test
     void nonViewableResultsAreObfuscated() throws Exception
     {

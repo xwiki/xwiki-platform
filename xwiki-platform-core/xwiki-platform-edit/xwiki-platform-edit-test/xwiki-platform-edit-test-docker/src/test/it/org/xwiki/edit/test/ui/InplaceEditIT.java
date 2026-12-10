@@ -706,7 +706,7 @@ class InplaceEditIT
 
             //three//""").clickSubmit();
 
-        // Type right after submitting the modal: the caret should be in the edited content.
+        // The caret is now at the start of the macro title.
         richTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.SHIFT, Keys.RIGHT));
         richTextArea.sendKeys("Final");
         richTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.HOME));

@@ -364,6 +364,10 @@
             syntaxId: editor.config.sourceSyntax,
           };
           let output;
+          // The macro modal takes the focus and, for the in-line editor (where the modal and the editing area share the
+          // same document), it also takes the document selection. Cache the current selection so that it's restored
+          // when we give the focus back to the editor below, before the macro is refreshed (which saves the selection
+          // in order to restore it after the macro is re-rendered).
           CKEDITOR.plugins.xwikiSelection.cacheSelection(editor);
           try {
             output = await macroWizard(input);
@@ -828,12 +832,15 @@
     cleanupEditables: function (editor, widget) {
       // remove the inplace editable elements only if the configuration allows to edit them in the macro config UI.
       if ((editor.config['xwiki-macro'] || {}).showInlineEditableParameters === true) {
+        const activeElement = widget.wrapper.$.ownerDocument.activeElement;
+        if (Object.values(widget.editables).some(editable => editable.$.contains(activeElement))) {
+          // Select the edited macro before removing its focused nested editable, otherwise the focus moves out of the
+          // editing area (to the page body, for the in-line editor) and the selection can't be restored after the
+          // macro is refreshed.
+          widget.focus();
+        }
         for (let item in widget.editables) {
-          const nestedEditable = widget.editables[item].$;
-          if (nestedEditable.contains(nestedEditable.ownerDocument.activeElement)) {
-            moveCaretBefore(editor, nestedEditable);
-          }
-          nestedEditable.remove();
+          widget.editables[item].$.remove();
         }
       }
     },
@@ -1057,19 +1064,6 @@
 
   function isElementVisible(element) {
     return element.offsetHeight > 0 && element.offsetWidth > 0;
-  }
-
-  // Removing the focused element moves the focus to the page body when the editor is in-line, out of the editing area,
-  // and the selection can't be restored afterwards. We keep the focus in the editing area, with the caret where the
-  // removal would put it.
-  function moveCaretBefore(editor, element) {
-    const range = element.ownerDocument.createRange();
-    range.setStartBefore(element);
-    range.collapse(true);
-    editor.editable().$.focus({preventScroll: true});
-    const selection = element.ownerDocument.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
   }
 
   CKEDITOR.plugins.xwikiMacro = {

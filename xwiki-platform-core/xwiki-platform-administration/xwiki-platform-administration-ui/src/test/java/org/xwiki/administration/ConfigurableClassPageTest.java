@@ -28,6 +28,7 @@ import java.util.concurrent.Callable;
 
 import org.apache.http.client.utils.URLEncodedUtils;
 import org.jsoup.nodes.Document;
+import org.jsoup.select.Elements;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -54,6 +55,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.UserReferenceComponentList;
 import org.xwiki.user.internal.converter.DocumentUserReferenceConverter;
 import org.xwiki.user.internal.document.DocumentUserReference;
@@ -66,6 +68,7 @@ import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.objects.classes.BaseClass;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -98,6 +101,7 @@ import static org.mockito.Mockito.when;
     VelocityObjectPropertyEvaluator.class,
     ConfigurableObjectEvaluator.class
 })
+@WCAG
 class ConfigurableClassPageTest extends PageTest
 {
     private static final String WIKI_NAME = "xwiki";
@@ -276,6 +280,9 @@ class ConfigurableClassPageTest extends PageTest
     }
 
     @Test
+    // Without a section, the sheet renders the section icons as list items for the list of the including sheet:
+    // validated explicitly below, inside such a list.
+    @WCAG(enabled = false)
     void escapeSectionLink() throws Exception
     {
         // Create a new section document.
@@ -308,6 +315,10 @@ class ConfigurableClassPageTest extends PageTest
             .filter(pair -> pair.getName().equals("space"))
             .findFirst()
             .ifPresentOrElse(pair -> assertEquals(spaceName, pair.getValue()), () -> fail("No space parameter in URL"));
+
+        Elements sectionIcons = htmlPage.select("body > li");
+        assertFalse(sectionIcons.isEmpty());
+        assertWCAG(String.format("<ul>%s</ul>", sectionIcons.outerHtml()));
     }
 
     @Test

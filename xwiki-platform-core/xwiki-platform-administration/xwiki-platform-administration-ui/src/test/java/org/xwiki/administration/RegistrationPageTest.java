@@ -44,6 +44,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax20ComponentList;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -79,6 +80,7 @@ import static org.mockito.Mockito.when;
     RegistrationScriptService.class,
     TemplateMacro.class
 })
+@WCAG
 class RegistrationPageTest extends PageTest
 {
     private static final DocumentReference REGISTRATION =

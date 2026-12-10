@@ -22,6 +22,7 @@ package org.xwiki.yjs.websocket.internal;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.List;
+import java.util.Optional;
 
 import jakarta.websocket.CloseReason;
 import jakarta.websocket.RemoteEndpoint.Basic;
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
+import org.mockito.InOrder;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.observation.ObservationManager;
 import org.xwiki.test.LogLevel;
@@ -40,10 +42,12 @@ import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.user.CurrentUserReference;
+import org.xwiki.user.GuestUserReference;
 import org.xwiki.user.UserReference;
 import org.xwiki.user.UserReferenceResolver;
 import org.xwiki.websocket.AbstractPartialBinaryMessageHandler;
 import org.xwiki.websocket.WebSocketContext;
+import org.xwiki.yjs.websocket.internal.ScriptAuthorChange.ScriptLevel;
 import org.xwiki.yjs.websocket.internal.event.RoomMessageEvent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -51,9 +55,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -94,6 +100,12 @@ class DefaultRoomManagerTest
     @MockComponent
     private WebSocketContext context;
 
+    @MockComponent
+    private RoomScriptAuthorTracker scriptAuthorTracker;
+
+    @MockComponent
+    private ScriptAuthorTokens scriptAuthorTokens;
+
     @Captor
     private ArgumentCaptor<AbstractPartialBinaryMessageHandler> messageHandlerCaptor;
 
@@ -110,6 +122,227 @@ class DefaultRoomManagerTest
             runnable.run();
             return null;
         }).when(this.context).run(any(Session.class), any(Runnable.class));
+
+        // Each token names its script author.
+        when(this.scriptAuthorTokens.issue(eq(this.documentReference), any(ScriptAuthorChange.class)))
+            .thenAnswer(invocation -> "token-" + invocation.<ScriptAuthorChange>getArgument(1).getAuthor());
+    }
+
+    @Test
+    void sendScriptAuthorTokenBeforeChange() throws Exception
+    {
+        when(this.configuration.getMaxHistorySize()).thenReturn(1000L);
+
+        Session aliceSession = mockSession("alice");
+        AbstractPartialBinaryMessageHandler aliceMessageHandler = join(aliceSession, "alice", 13);
+        Session bobSession = mockSession("bob");
+        AbstractPartialBinaryMessageHandler bobMessageHandler = join(bobSession, "bob", 27);
+        Session carolSession = mockSession("carol");
+        join(carolSession, "carol", 42);
+
+        // Alice changes the content first, so she becomes the script author of the room.
+        ScriptAuthorChange aliceChange = new ScriptAuthorChange(mock(UserReference.class, "alice"),
+            ScriptLevel.SCRIPT);
+        when(this.scriptAuthorTracker.maybeSetScriptAuthor(eq(this.documentReference), any()))
+            .thenReturn(Optional.of(aliceChange));
+        byte[] aliceToken = Message.scriptAuthorToken("token-alice");
+        // Carol fails to receive the token.
+        Basic carolBasicRemote = carolSession.getBasicRemote();
+        doThrow(new IOException("Send failed")).when(carolBasicRemote).sendBinary(ByteBuffer.wrap(aliceToken));
+
+        byte[] aliceUpdate = createSyncUpdateMessage("alice");
+        aliceMessageHandler.onMessage(aliceUpdate);
+
+        // Everyone gets the token, Alice included, and the other clients get the change after the token.
+        verify(aliceSession.getBasicRemote()).sendBinary(ByteBuffer.wrap(aliceToken));
+        InOrder inOrder = inOrder(bobSession.getBasicRemote(), this.observationManager);
+        inOrder.verify(this.observationManager).notify(any(RoomMessageEvent.class), eq(aliceToken));
+        inOrder.verify(bobSession.getBasicRemote()).sendBinary(ByteBuffer.wrap(aliceToken));
+        inOrder.verify(this.observationManager).notify(any(RoomMessageEvent.class), eq(aliceUpdate));
+        inOrder.verify(bobSession.getBasicRemote()).sendBinary(ByteBuffer.wrap(aliceUpdate));
+        // A client that didn't get the token doesn't get the change either.
+        verify(carolSession.getBasicRemote(), never()).sendBinary(ByteBuffer.wrap(aliceUpdate));
+        verify(carolSession).close(any(CloseReason.class));
+        assertEquals("Failed to send message to client [Client{id=42, userReference=carol-reference}]."
+            + " Cause: [IOException: Send failed]", this.logCapture.getMessage(0));
+
+        // The script author doesn't change when Bob changes the content: no token is sent.
+        when(this.scriptAuthorTracker.maybeSetScriptAuthor(eq(this.documentReference), any()))
+            .thenReturn(Optional.empty());
+        byte[] bobUpdate = createSyncUpdateMessage("bob");
+        bobMessageHandler.onMessage(bobUpdate);
+        verify(aliceSession.getBasicRemote()).sendBinary(ByteBuffer.wrap(bobUpdate));
+        verify(aliceSession.getBasicRemote()).sendBinary(ByteBuffer.wrap(aliceToken));
+
+        // A client that synchronizes gets the token of the room before its history.
+        when(this.scriptAuthorTracker.getRecordedScriptAuthor(this.documentReference))
+            .thenReturn(Optional.of(aliceChange));
+        Session daveSession = mockSession("dave");
+        AbstractPartialBinaryMessageHandler daveMessageHandler = join(daveSession, "dave", 51);
+        daveMessageHandler.onMessage(createSyncStep1Message());
+        inOrder = inOrder(daveSession.getBasicRemote());
+        inOrder.verify(daveSession.getBasicRemote()).sendBinary(ByteBuffer.wrap(aliceToken));
+        inOrder.verify(daveSession.getBasicRemote()).sendBinary(ByteBuffer.wrap(aliceUpdate));
+        inOrder.verify(daveSession.getBasicRemote()).sendBinary(ByteBuffer.wrap(bobUpdate));
+        inOrder.verify(daveSession.getBasicRemote()).sendBinary(ByteBuffer.wrap(Message.emptySyncStep2()));
+    }
+
+    @Test
+    void scriptAuthorTokenFromClient() throws Exception
+    {
+        when(this.configuration.getMaxHistorySize()).thenReturn(1000L);
+
+        Session aliceSession = mockSession("alice");
+        AbstractPartialBinaryMessageHandler aliceMessageHandler = join(aliceSession, "alice", 13);
+        Session bobSession = mockSession("bob");
+        join(bobSession, "bob", 27);
+
+        // Alice resumes the collaboration session, after the room was re-created, with a token naming Carol.
+        ScriptAuthorChange carolChange =
+            new ScriptAuthorChange(mock(UserReference.class, "carol"), ScriptLevel.NO_SCRIPT);
+        when(this.scriptAuthorTokens.verify("carol token"))
+            .thenReturn(Optional.of(new ScriptAuthorToken(this.documentReference, carolChange)));
+        when(this.scriptAuthorTracker.maybeLower(this.documentReference, carolChange))
+            .thenReturn(Optional.of(carolChange));
+        byte[] clientToken = Message.scriptAuthorToken("carol token");
+        aliceMessageHandler.onMessage(clientToken);
+
+        // The token sent by the client is not relayed: the server sends its own, to the other clients.
+        byte[] serverToken = Message.scriptAuthorToken("token-carol");
+        verify(bobSession.getBasicRemote()).sendBinary(ByteBuffer.wrap(serverToken));
+        verify(aliceSession.getBasicRemote(), never()).sendBinary(ByteBuffer.wrap(serverToken));
+        verify(bobSession.getBasicRemote(), never()).sendBinary(ByteBuffer.wrap(clientToken));
+        verify(this.observationManager, never()).notify(any(RoomMessageEvent.class), eq(clientToken));
+        verify(this.observationManager).notify(any(RoomMessageEvent.class), eq(serverToken));
+
+        // A token that doesn't lower the script author of the room isn't sent to anyone.
+        ScriptAuthorChange daveChange = new ScriptAuthorChange(mock(UserReference.class, "dave"), ScriptLevel.SCRIPT);
+        when(this.scriptAuthorTokens.verify("dave token"))
+            .thenReturn(Optional.of(new ScriptAuthorToken(this.documentReference, daveChange)));
+        when(this.scriptAuthorTracker.maybeLower(this.documentReference, daveChange)).thenReturn(Optional.empty());
+        aliceMessageHandler.onMessage(Message.scriptAuthorToken("dave token"));
+        verify(bobSession.getBasicRemote(), never()).sendBinary(ByteBuffer.wrap(Message.scriptAuthorToken("token-dave")));
+    }
+
+    @Test
+    void rejectInvalidScriptAuthorToken() throws Exception
+    {
+        when(this.configuration.getMaxHistorySize()).thenReturn(1000L);
+
+        Session aliceSession = mockSession("alice");
+        AbstractPartialBinaryMessageHandler aliceMessageHandler = join(aliceSession, "alice", 13);
+        Session bobSession = mockSession("bob");
+        join(bobSession, "bob", 27);
+
+        // A forged token, and a valid token issued for a different room.
+        when(this.scriptAuthorTokens.verify("forged")).thenReturn(Optional.empty());
+        DocumentReference otherRoom = new DocumentReference("xwiki", "Other", "Page");
+        when(this.scriptAuthorTokens.verify("other room")).thenReturn(
+            Optional.of(new ScriptAuthorToken(otherRoom, ScriptAuthorChange.guest())));
+
+        int logIndex = 0;
+        for (String token : List.of("forged", "other room")) {
+            aliceMessageHandler.onMessage(Message.scriptAuthorToken(token));
+
+            verify(aliceSession).close(this.closeReasonCaptor.capture());
+            assertEquals(CloseReason.CloseCodes.VIOLATED_POLICY, this.closeReasonCaptor.getValue().getCloseCode());
+            assertEquals("Invalid script author token.", this.closeReasonCaptor.getValue().getReasonPhrase());
+            assertEquals("Rejecting client [Client{id=13, userReference=alice-reference}] from room [xwiki:Some.Page]"
+                + " because it sent an invalid script author token.", this.logCapture.getMessage(logIndex++));
+            verify(this.scriptAuthorTracker, never()).maybeLower(any(), any());
+
+            // The changes the client sends after the rejected token are ignored.
+            byte[] aliceUpdate = createSyncUpdateMessage("alice " + token);
+            aliceMessageHandler.onMessage(aliceUpdate);
+            verify(bobSession.getBasicRemote(), never()).sendBinary(ByteBuffer.wrap(aliceUpdate));
+            verify(this.observationManager, never()).notify(any(RoomMessageEvent.class), eq(aliceUpdate));
+
+            // Join again, for the next token.
+            aliceSession = mockSession("alice");
+            aliceMessageHandler = join(aliceSession, "alice", 13);
+        }
+        verify(bobSession, never()).close(any(CloseReason.class));
+    }
+
+    @Test
+    void scriptAuthorTokenFromOtherClusterNode() throws Exception
+    {
+        when(this.configuration.getMaxHistorySize()).thenReturn(1000L);
+
+        Session aliceSession = mockSession("alice");
+        join(aliceSession, "alice", 13);
+        Client carol = new Client(mock(UserReference.class, "carol-reference"), 42L);
+        Room room = this.roomManager.get(this.documentReference);
+
+        // A valid token that doesn't lower the script author of the room: the clients connected to the current cluster
+        // node already hold a token that is at least as low.
+        UserReference carolReference = mock(UserReference.class, "carol");
+        ScriptAuthorChange carolChange = new ScriptAuthorChange(carolReference, ScriptLevel.NO_SCRIPT);
+        when(this.scriptAuthorTokens.verify("carol token"))
+            .thenReturn(Optional.of(new ScriptAuthorToken(this.documentReference, carolChange)));
+        byte[] carolToken = Message.scriptAuthorToken("carol token");
+        byte[] issuedCarolToken = Message.scriptAuthorToken("token-" + carolReference);
+        room.onMessage(carol, carolToken);
+        verify(this.scriptAuthorTracker).maybeLower(this.documentReference, carolChange);
+        verify(aliceSession.getBasicRemote(), never()).sendBinary(ByteBuffer.wrap(carolToken));
+        verify(aliceSession.getBasicRemote(), never())
+            .sendBinary(ByteBuffer.wrap(issuedCarolToken));
+
+        // A valid token that lowers the script author of the room: the clients connected to the current cluster node
+        // get a token issued by the current cluster node, not the received one.
+        when(this.scriptAuthorTracker.maybeLower(this.documentReference, carolChange))
+            .thenReturn(Optional.of(carolChange));
+        room.onMessage(carol, carolToken);
+        verify(aliceSession.getBasicRemote())
+            .sendBinary(ByteBuffer.wrap(issuedCarolToken));
+        verify(aliceSession.getBasicRemote(), never()).sendBinary(ByteBuffer.wrap(carolToken));
+        // The cluster node where the token was issued sent it to all the other cluster nodes already.
+        verify(this.observationManager, never()).notify(any(RoomMessageEvent.class), eq(carolToken));
+        verify(this.observationManager, never()).notify(any(RoomMessageEvent.class), eq(issuedCarolToken));
+
+        // A token that fails verification (e.g. the cluster nodes don't use the same key) lowers the room to guest.
+        when(this.scriptAuthorTokens.verify("invalid")).thenReturn(Optional.empty());
+        when(this.scriptAuthorTracker.maybeLower(eq(this.documentReference),
+            argThat(change -> change.getAuthor() == GuestUserReference.INSTANCE)))
+                .thenAnswer(invocation -> Optional.of(invocation.getArgument(1)));
+        room.onMessage(carol, Message.scriptAuthorToken("invalid"));
+        verify(aliceSession.getBasicRemote())
+            .sendBinary(ByteBuffer.wrap(Message.scriptAuthorToken("token-" + GuestUserReference.INSTANCE)));
+        assertEquals("Received an invalid script author token for room [xwiki:Some.Page] from another cluster node."
+            + " Make sure all the cluster nodes use the same authentication validation key.",
+            this.logCapture.getMessage(0));
+    }
+
+    @Test
+    void changeFromOtherClusterNodeWithoutScriptAuthor() throws Exception
+    {
+        when(this.configuration.getMaxHistorySize()).thenReturn(1000L);
+
+        Session aliceSession = mockSession("alice");
+        join(aliceSession, "alice", 13);
+        Client carol = new Client(mock(UserReference.class, "carol-reference"), 42L);
+        Room room = this.roomManager.get(this.documentReference);
+
+        // We missed the token covering the change (e.g. the current cluster node joined the cluster in the middle of
+        // the collaboration session), so we can't tell who contributed the content.
+        when(this.scriptAuthorTracker.maybeLower(eq(this.documentReference),
+            argThat(change -> change.getAuthor() == GuestUserReference.INSTANCE)))
+                .thenAnswer(invocation -> Optional.of(invocation.getArgument(1)));
+        byte[] carolUpdate = createSyncUpdateMessage("carol");
+        room.onMessage(carol, carolUpdate);
+
+        InOrder inOrder = inOrder(aliceSession.getBasicRemote());
+        inOrder.verify(aliceSession.getBasicRemote())
+            .sendBinary(ByteBuffer.wrap(Message.scriptAuthorToken("token-" + GuestUserReference.INSTANCE)));
+        inOrder.verify(aliceSession.getBasicRemote()).sendBinary(ByteBuffer.wrap(carolUpdate));
+        // The rights of the clients connected to other cluster nodes can't be checked.
+        verify(this.scriptAuthorTracker, never()).maybeSetScriptAuthor(any(), any());
+
+        // Once the room has a script author, the changes from the other cluster nodes don't change it.
+        when(this.scriptAuthorTracker.getRecordedScriptAuthor(this.documentReference))
+            .thenReturn(Optional.of(ScriptAuthorChange.guest()));
+        room.onMessage(carol, createSyncUpdateMessage("carol again"));
+        verify(this.scriptAuthorTracker).maybeLower(any(), any());
     }
 
     @Test
@@ -347,7 +580,7 @@ class DefaultRoomManagerTest
         byte[] aliceLeave = Message.leave(27L);
         aliceMessageHandler.onMessage(aliceLeave);
 
-        byte[] aliceUnknown = new byte[] { 5, 1 };
+        byte[] aliceUnknown = new byte[] { 6, 1 };
         aliceMessageHandler.onMessage(aliceUnknown);
 
         for (byte[] message : List.of(aliceSyncStep2, carolSyncStep2, aliceLeave, aliceUnknown)) {

@@ -68,7 +68,18 @@ public enum MessageType
     /**
      * Sent by the server to notify the members of a room that someone has left the room.
      */
-    LEAVE;
+    LEAVE,
+
+    /**
+     * Carries a signed token naming the user with the least script rights among those who contributed to the content
+     * of a room. The server sends it to the clients before the content it covers, and the clients send it back when
+     * they push their changes to a new room (for example, after reconnecting), so that the server doesn't lose track of
+     * who contributed the content they hold.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    SCRIPT_AUTHOR_TOKEN;
 
     /**
      * Extracts the type of a message from the given byte array.
@@ -103,6 +114,7 @@ public enum MessageType
             case 2 -> JOIN;
             case 3 -> AWARENESS_QUERY;
             case 4 -> LEAVE;
+            case 5 -> SCRIPT_AUTHOR_TOKEN;
             default -> null;
         };
     }

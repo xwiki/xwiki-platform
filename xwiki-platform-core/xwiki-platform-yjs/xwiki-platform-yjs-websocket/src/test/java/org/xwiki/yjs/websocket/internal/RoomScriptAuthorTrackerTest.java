@@ -25,7 +25,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
-import org.xwiki.observation.ObservationManager;
 import org.xwiki.security.authorization.DocumentAuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.test.junit5.mockito.ComponentTest;
@@ -36,12 +35,10 @@ import org.xwiki.user.UserReference;
 import org.xwiki.user.UserReferenceResolver;
 import org.xwiki.user.UserReferenceSerializer;
 import org.xwiki.yjs.websocket.internal.ScriptAuthorChange.ScriptLevel;
-import org.xwiki.yjs.websocket.internal.event.RoomScriptAuthorChangeEvent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -66,9 +63,6 @@ class RoomScriptAuthorTrackerTest
     @MockComponent
     private UserReferenceResolver<CurrentUserReference> currentUserResolver;
 
-    @MockComponent
-    private ObservationManager observation;
-
     DocumentReference roomReference = new DocumentReference("test", "Some", "Page");
 
     UserReference noScriptUser = mock(UserReference.class, "noScriptUser");
@@ -92,75 +86,86 @@ class RoomScriptAuthorTrackerTest
         when(this.documentUserReferenceSerializer.serialize(superUser)).thenReturn(superUserDocRef);
         when(this.authorizationManager.hasAccess(Right.PROGRAM, null, superUserDocRef, roomReference)).thenReturn(true);
 
-        doAnswer(invocation -> {
-            RoomScriptAuthorChangeEvent event = invocation.getArgument(0);
-            ScriptAuthorChange scriptAuthorChange = invocation.getArgument(1);
-            this.scriptAuthorTracker.setScriptAuthor(event.getRoomReference(), scriptAuthorChange);
-            return null;
-        }).when(this.observation).notify(any(RoomScriptAuthorChangeEvent.class), any(ScriptAuthorChange.class));
     }
 
     @Test
-    void getScriptAuthor()
+    void maybeSetScriptAuthor()
     {
-        assertTrue(this.scriptAuthorTracker.getScriptAuthor(roomReference).isEmpty());
+        assertTrue(this.scriptAuthorTracker.getRecordedScriptAuthor(roomReference).isEmpty());
 
-        this.scriptAuthorTracker.maybeSetScriptAuthor(roomReference, this.superUser);
+        // The first author of the room.
+        ScriptAuthorChange superUserChange =
+            this.scriptAuthorTracker.maybeSetScriptAuthor(roomReference, this.superUser).orElseThrow();
+        assertEquals(this.superUser, superUserChange.getAuthor());
+        assertEquals(ScriptLevel.PROGRAMMING, superUserChange.getScriptLevel());
+        assertEquals(superUserChange, this.scriptAuthorTracker.getRecordedScriptAuthor(roomReference).orElseThrow());
 
-        // Current user has less script rights than the room script author. The current user is the effective author.
-        when(this.currentUserResolver.resolve(CurrentUserReference.INSTANCE)).thenReturn(this.scriptUser);
-        assertTrue(this.scriptAuthorTracker.getScriptAuthor(roomReference).isEmpty());
-
-        // Current user has the same script rights as the room script author. The current user is the effective author.
-        when(this.currentUserResolver.resolve(CurrentUserReference.INSTANCE)).thenReturn(this.superUser);
-        assertTrue(this.scriptAuthorTracker.getScriptAuthor(roomReference).isEmpty());
+        // Same author, same script level: nothing changes.
+        assertTrue(this.scriptAuthorTracker.maybeSetScriptAuthor(roomReference, this.superUser).isEmpty());
 
         // Lower the script level for the room.
-        this.scriptAuthorTracker.maybeSetScriptAuthor(roomReference, this.scriptUser);
-
-        // Current user has more script rights than the room script author. The room script author is the effective
-        // author.
-        ScriptAuthorChange scriptAuthorChange = this.scriptAuthorTracker.getScriptAuthor(roomReference).orElseThrow();
-        assertEquals(this.scriptUser, scriptAuthorChange.getAuthor());
-        assertEquals(ScriptLevel.SCRIPT, scriptAuthorChange.getScriptLevel());
+        ScriptAuthorChange scriptUserChange =
+            this.scriptAuthorTracker.maybeSetScriptAuthor(roomReference, this.scriptUser).orElseThrow();
+        assertEquals(this.scriptUser, scriptUserChange.getAuthor());
+        assertEquals(ScriptLevel.SCRIPT, scriptUserChange.getScriptLevel());
 
         // The script level cannot increase.
-        this.scriptAuthorTracker.maybeSetScriptAuthor(roomReference, this.superUser);
+        assertTrue(this.scriptAuthorTracker.maybeSetScriptAuthor(roomReference, this.superUser).isEmpty());
+        assertEquals(scriptUserChange, this.scriptAuthorTracker.getRecordedScriptAuthor(roomReference).orElseThrow());
 
-        // Current user still has more script rights than the room script author. The room script author is the
-        // effective author.
-        scriptAuthorChange = this.scriptAuthorTracker.getScriptAuthor(roomReference).orElseThrow();
-        assertEquals(this.scriptUser, scriptAuthorChange.getAuthor());
-        assertEquals(ScriptLevel.SCRIPT, scriptAuthorChange.getScriptLevel());
-
-        // Current user has less script rights than the room script author. The current user is the effective author.
-        when(this.currentUserResolver.resolve(CurrentUserReference.INSTANCE)).thenReturn(this.noScriptUser);
-        assertTrue(this.scriptAuthorTracker.getScriptAuthor(roomReference).isEmpty());
-
-        // Lower the room script level even more.
-        this.scriptAuthorTracker.maybeSetScriptAuthor(roomReference, this.noScriptUser);
-
-        // Current user has the same script rights as the room script author. The current user is the effective author.
-        assertTrue(this.scriptAuthorTracker.getScriptAuthor(roomReference).isEmpty());
-
-        // Current user has more script rights than the room script author. The room script author is the effective
-        // author.
-        when(this.currentUserResolver.resolve(CurrentUserReference.INSTANCE)).thenReturn(this.scriptUser);
-        scriptAuthorChange = this.scriptAuthorTracker.getScriptAuthor(roomReference).orElseThrow();
-        assertEquals(this.noScriptUser, scriptAuthorChange.getAuthor());
-        assertEquals(ScriptLevel.NO_SCRIPT, scriptAuthorChange.getScriptLevel());
-
-        //
-        // Verify room script author cleanup.
-        //
-
-        // Get the script author again.
-        scriptAuthorChange = this.scriptAuthorTracker.getScriptAuthor(roomReference).orElseThrow();
-        assertEquals(this.noScriptUser, scriptAuthorChange.getAuthor());
-        assertEquals(ScriptLevel.NO_SCRIPT, scriptAuthorChange.getScriptLevel());
+        // Another author with the same script level becomes the script author, but the script level doesn't drop so
+        // the clients don't need a new token.
+        UserReference otherScriptUser = mock(UserReference.class, "otherScriptUser");
+        DocumentReference otherScriptUserDocRef = new DocumentReference("test", "XWiki", "otherScriptUser");
+        when(this.documentUserReferenceSerializer.serialize(otherScriptUser)).thenReturn(otherScriptUserDocRef);
+        when(this.authorizationManager.hasAccess(Right.SCRIPT, EntityType.DOCUMENT, otherScriptUserDocRef,
+            roomReference)).thenReturn(true);
+        assertTrue(this.scriptAuthorTracker.maybeSetScriptAuthor(roomReference, otherScriptUser).isEmpty());
+        assertEquals(otherScriptUser,
+            this.scriptAuthorTracker.getRecordedScriptAuthor(roomReference).orElseThrow().getAuthor());
 
         // The room is recreated.
         this.scriptAuthorTracker.setScriptAuthor(roomReference, null);
-        assertTrue(this.scriptAuthorTracker.getScriptAuthor(roomReference).isEmpty());
+        assertTrue(this.scriptAuthorTracker.getRecordedScriptAuthor(roomReference).isEmpty());
+    }
+
+    @Test
+    void maybeLower()
+    {
+        ScriptAuthorChange scriptUserChange = new ScriptAuthorChange(this.scriptUser, ScriptLevel.SCRIPT, 1L);
+        assertEquals(scriptUserChange,
+            this.scriptAuthorTracker.maybeLower(roomReference, scriptUserChange).orElseThrow());
+        assertEquals(scriptUserChange, this.scriptAuthorTracker.getRecordedScriptAuthor(roomReference).orElseThrow());
+
+        // Tokens can't raise the script level, nor replace an author with the same script level.
+        assertTrue(this.scriptAuthorTracker
+            .maybeLower(roomReference, new ScriptAuthorChange(this.superUser, ScriptLevel.PROGRAMMING, 2L)).isEmpty());
+        assertTrue(this.scriptAuthorTracker
+            .maybeLower(roomReference, new ScriptAuthorChange(this.superUser, ScriptLevel.SCRIPT, 3L)).isEmpty());
+        assertEquals(scriptUserChange, this.scriptAuthorTracker.getRecordedScriptAuthor(roomReference).orElseThrow());
+
+        // Lower the script level.
+        ScriptAuthorChange guestChange = ScriptAuthorChange.guest();
+        assertEquals(guestChange, this.scriptAuthorTracker.maybeLower(roomReference, guestChange).orElseThrow());
+        assertEquals(guestChange, this.scriptAuthorTracker.getRecordedScriptAuthor(roomReference).orElseThrow());
+
+        // A user changing the content doesn't raise the script level either.
+        assertTrue(this.scriptAuthorTracker.maybeSetScriptAuthor(roomReference, this.scriptUser).isEmpty());
+        assertEquals(guestChange, this.scriptAuthorTracker.getRecordedScriptAuthor(roomReference).orElseThrow());
+    }
+
+    @Test
+    void hasLessScriptRightsThanCurrentUser()
+    {
+        ScriptAuthorChange scriptUserChange = new ScriptAuthorChange(this.scriptUser, ScriptLevel.SCRIPT);
+
+        when(this.currentUserResolver.resolve(CurrentUserReference.INSTANCE)).thenReturn(this.superUser);
+        assertTrue(this.scriptAuthorTracker.hasLessScriptRightsThanCurrentUser(roomReference, scriptUserChange));
+
+        when(this.currentUserResolver.resolve(CurrentUserReference.INSTANCE)).thenReturn(this.scriptUser);
+        assertFalse(this.scriptAuthorTracker.hasLessScriptRightsThanCurrentUser(roomReference, scriptUserChange));
+
+        when(this.currentUserResolver.resolve(CurrentUserReference.INSTANCE)).thenReturn(this.noScriptUser);
+        assertFalse(this.scriptAuthorTracker.hasLessScriptRightsThanCurrentUser(roomReference, scriptUserChange));
     }
 }

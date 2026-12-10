@@ -17,7 +17,11 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-import { SESSION_REPLACED_EVENT } from "./events";
+import {
+  SCRIPT_AUTHOR_TOKEN_EVENT,
+  SCRIPT_AUTHOR_TOKEN_REJECTED_EVENT,
+  SESSION_REPLACED_EVENT,
+} from "./events";
 import {
   AbstractCollaborationManager,
   ConnectionStatus,
@@ -29,6 +33,7 @@ import type { CristalApp } from "@xwiki/platform-api";
 import type { AuthenticationManagerProvider } from "@xwiki/platform-authentication-api";
 import type {
   Collaboration,
+  CollaborationWarning,
   Collaborator,
 } from "@xwiki/platform-collaboration-api";
 import type { DocumentService } from "@xwiki/platform-document-api";
@@ -96,11 +101,10 @@ export class XWikiCollaborationManager extends AbstractCollaborationManager {
     collaborator: Collaborator,
   ): Promise<Collaboration> {
     collaborator.id = `${provider.doc.clientID}`;
-    const { room, locale } = provider.params;
     const collaboration: Collaboration = {
-      // The collaboration room, as expected by the "collaboration" request parameter: the server uses it to find the
-      // participant of the session whose rights apply to the edited content it receives.
-      id: `${encodeURIComponent(room)}/${encodeURIComponent(locale)}`,
+      // Sent as the "collaboration" request parameter along with the edited content: the server uses it to find the
+      // participant of the session whose rights apply to the content it receives.
+      token: ref(undefined),
       connectionStatus: ref(ConnectionStatus.Connecting),
       collaborators: ref([]),
       warnings: ref([]),
@@ -110,6 +114,7 @@ export class XWikiCollaborationManager extends AbstractCollaborationManager {
     };
     this.watchAwarenessChange(collaboration);
     this.watchConnectionStatus(collaboration);
+    this.watchScriptAuthorToken(collaboration);
     await this.sync(collaboration);
     return collaboration;
   }
@@ -149,13 +154,30 @@ export class XWikiCollaborationManager extends AbstractCollaborationManager {
           break;
       }
     });
-    // The provider stops synchronizing (so we are disconnected) when the session is replaced.
+    // The provider stops synchronizing (so we are disconnected) when the session is replaced, or when the server
+    // rejects its script author token.
     // @ts-expect-error The provider doesn't declare our custom event.
     provider.on(SESSION_REPLACED_EVENT, () => {
-      collaboration.warnings!.value = [
-        ...collaboration.warnings!.value,
-        "sessionReplaced",
-      ];
+      this.addWarning(collaboration, "sessionReplaced");
+    });
+    // @ts-expect-error The provider doesn't declare our custom event.
+    provider.on(SCRIPT_AUTHOR_TOKEN_REJECTED_EVENT, () => {
+      this.addWarning(collaboration, "scriptAuthorTokenRejected");
+    });
+  }
+
+  private addWarning(
+    collaboration: Collaboration,
+    warning: CollaborationWarning,
+  ): void {
+    collaboration.warnings!.value = [...collaboration.warnings!.value, warning];
+  }
+
+  private watchScriptAuthorToken(collaboration: Collaboration): void {
+    const provider: WebsocketProvider = collaboration.provider;
+    // @ts-expect-error The provider doesn't declare our custom event.
+    provider.on(SCRIPT_AUTHOR_TOKEN_EVENT, (token: string | undefined) => {
+      collaboration.token!.value = token;
     });
   }
 

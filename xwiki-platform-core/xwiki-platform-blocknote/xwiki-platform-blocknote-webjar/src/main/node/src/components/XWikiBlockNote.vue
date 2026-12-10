@@ -63,11 +63,13 @@
       :form
       :disabled
     />
+    <!-- Tells the server who contributed to the content edited in realtime, so that it doesn't save it with the rights
+      of the current user if some of the collaborators have less rights. -->
     <input
-      v-if="collaboration?.id"
+      v-if="collaboration?.token?.value"
       type="hidden"
       name="collaboration"
-      :value="collaboration.id"
+      :value="collaboration.token.value"
       :form
       :disabled
     />

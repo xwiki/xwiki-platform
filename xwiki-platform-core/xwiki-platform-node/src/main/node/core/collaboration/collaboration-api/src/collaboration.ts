@@ -30,11 +30,14 @@ import type { Doc } from "yjs";
  *   share its history with ours (e.g. all the other participants left and someone started a new session from the saved
  *   document). The synchronization is stopped, in order to avoid duplicating the content, so the local changes are kept
  *   but not shared anymore.
+ * - `scriptAuthorTokenRejected`: the collaboration server rejected the token, held by the collaboration provider, that
+ *   names who contributed to the edited content. The synchronization is stopped, so the local changes are kept but not
+ *   shared anymore.
  *
  * @since 18.9.0
  * @beta
  */
-type CollaborationWarning = "sessionReplaced";
+type CollaborationWarning = "sessionReplaced" | "scriptAuthorTokenRejected";
 
 /**
  * Holds information about a collaboration session.
@@ -44,14 +47,17 @@ type CollaborationWarning = "sessionReplaced";
  */
 type Collaboration = {
   /**
-   * Identifies the collaboration session for the server where the content is saved, e.g. to tell it, along with the
-   * content edited in this session, which session the content comes from. Undefined when the collaboration provider
-   * doesn't identify its sessions.
+   * The token, issued by the collaboration server, that names the user with the least script rights among those who
+   * contributed to the content edited in this session. It must be sent to the server where the content is saved (or
+   * rendered) along with the content, so that the server doesn't execute the scripts added by the other collaborators
+   * with the rights of the current user. The token is reactive: its value is undefined until the server issues the
+   * first token, and it is updated when the server issues a new one. Undefined when the collaboration provider doesn't
+   * issue tokens.
    *
    * @since 19.0.0RC1
    * @since 18.10.1
    */
-  id?: string;
+  token?: Ref<string | undefined>;
 
   /**
    * Specifies whether the current user is connected, connecting or disconnected from this collaboration. The connection

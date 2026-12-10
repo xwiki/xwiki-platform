@@ -204,11 +204,12 @@ describe("createXWikiWebSocketProvider", () => {
       "xwiki:Space.Page",
       "",
     ) as ProviderMock & { ws: { send: ReturnType<typeof vi.fn> } };
-    const [eventName, onStatus] = vi.mocked(provider.on).mock.calls[0] as [
+    const [, onStatus] = vi
+      .mocked(provider.on)
+      .mock.calls.find(([eventName]) => eventName === "status") as [
       string,
       (event: { status: string }) => void,
     ];
-    expect(eventName).toBe("status");
 
     onStatus({ status: "connecting" });
     expect(provider.ws.send).not.toHaveBeenCalled();

@@ -22,6 +22,7 @@ package org.xwiki.test.page;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 import org.apache.commons.lang3.StringUtils;
 import org.jsoup.Jsoup;
@@ -218,14 +219,14 @@ public class PageTest
      */
     protected String renderPage(DocumentReference reference) throws Exception
     {
-        return renderPage(reference, Function.identity());
+        return renderPage(reference, UnaryOperator.identity());
     }
 
     /**
      * @param toHTML converts the rendered page to the HTML validated by {@code @WCAG}, or to {@code null} to
      *     validate nothing; the templates rendered by the page are never validated on their own
      */
-    private String renderPage(DocumentReference reference, Function<String, String> toHTML) throws Exception
+    private String renderPage(DocumentReference reference, UnaryOperator<String> toHTML) throws Exception
     {
         XWikiDocument doc = loadPage(reference);
 

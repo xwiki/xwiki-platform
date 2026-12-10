@@ -92,9 +92,9 @@ public final class WCAGValidator
         }
 
         Map<String, AxePageResult> results = new LinkedHashMap<>();
-        for (String page : pages.keySet()) {
+        for (Map.Entry<String, String> page : pages.entrySet()) {
             try {
-                results.put(page, bridge.analyze(page, pages.get(page), customizer.getTags(),
+                results.put(page.getKey(), bridge.analyze(page.getKey(), page.getValue(), customizer.getTags(),
                     customizer.getDisabledRules()));
             } catch (IOException e) {
                 throw new IllegalStateException("Failed to run the axe-core Node.js bridge", e);

@@ -25,8 +25,13 @@ import java.util.List;
 
 import javax.script.ScriptContext;
 
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.xwiki.diff.display.UnifiedDiffBlock;
 import org.xwiki.diff.display.UnifiedDiffElement;
@@ -40,6 +45,9 @@ import org.xwiki.icon.IconManagerScriptService;
 import org.xwiki.localization.script.LocalizationScriptService;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.notifications.CompositeEvent;
+import org.xwiki.notifications.preferences.email.NotificationEmailDiffType;
+import org.xwiki.notifications.preferences.script.NotificationPreferenceScriptService;
+import org.xwiki.notifications.script.NotificationScriptService;
 import org.xwiki.platform.date.script.DateScriptService;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.script.ScriptContextManager;
@@ -55,6 +63,9 @@ import org.xwiki.user.DefaultUserComponentList;
 import com.xpn.xwiki.doc.XWikiDocument;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -80,6 +91,12 @@ class NotificationMailDefaultHtmlTest extends PageTest
 
     private static final String MAIL_NOTIF_TEMPLATE = "notification/email/default.html.vm";
 
+    private static final String EMAIL_USER = "xwiki:XWiki.U1";
+
+    private static final String DETAILS_DESCRIPTION = "A page was updated";
+
+    private static final String SEE_DETAILS = "See details";
+
     @Mock
     private EventStreamScriptService eventStreamScriptService;
 
@@ -98,6 +115,12 @@ class NotificationMailDefaultHtmlTest extends PageTest
     @Mock
     private DiffDisplayerScriptService diffDisplayerScriptService;
 
+    @Mock
+    private NotificationScriptService notificationScriptService;
+
+    @Mock
+    private NotificationPreferenceScriptService notificationPreferenceScriptService;
+
     private TemplateManager templateManager;
 
     private ScriptContext scriptContext;
@@ -115,6 +138,134 @@ class NotificationMailDefaultHtmlTest extends PageTest
 
         this.oldcore.getMocker().registerComponent(ScriptService.class, "diff", this.diffScriptService);
         when(this.diffScriptService.get("display")).thenReturn(this.diffDisplayerScriptService);
+
+        this.oldcore.getMocker().registerComponent(ScriptService.class, "notification",
+            this.notificationScriptService);
+        when(this.notificationScriptService.get("preferences")).thenReturn(this.notificationPreferenceScriptService);
+    }
+
+    /**
+     * Automates the
+     * <a href="https://test.xwiki.org/xwiki/bin/view/Notification%20Tests/Configure%20notification%20email%20details">
+     * Configure notification email details</a> manual test for a user whose "Details of the changes" is "Standard":
+     * the notification email of a page update shows the changes as a diff.
+     *
+     * @param grouped whether the email notifies two grouped updates of the page instead of a single one
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void diffTypeStandard(boolean grouped) throws Exception
+    {
+        // Steps 3 and 8: the user receiving the email has "Details of the changes" set to "Standard".
+        // Steps 12 to 14: render the email notifying that a page was updated.
+        Document document = renderPageUpdateEmail(NotificationEmailDiffType.STANDARD, grouped);
+
+        // Expected result 1: the changes are displayed as a diff, the added content being in green.
+        Element diff = document.selectFirst("dl.diff-group");
+        assertNotNull(diff);
+        Element addedLine = diff.selectFirst("td:containsOwn(+Content)");
+        assertNotNull(addedLine);
+        assertEquals("background-color: #ccffcc;", addedLine.attr("style"));
+        // The details of grouped events are listed too, and there's no link replacing the diff.
+        assertEquals(grouped, document.text().contains(DETAILS_DESCRIPTION));
+        assertNull(document.selectFirst("a:containsOwn(" + SEE_DETAILS + ")"));
+    }
+
+    /**
+     * Automates the
+     * <a href="https://test.xwiki.org/xwiki/bin/view/Notification%20Tests/Configure%20notification%20email%20details">
+     * Configure notification email details</a> manual test for a user whose "Details of the changes" is "Nothing":
+     * the notification email of a page update has only links, neither the diff nor the details of the changes.
+     *
+     * @param grouped whether the email notifies two grouped updates of the page instead of a single one
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void diffTypeNothing(boolean grouped) throws Exception
+    {
+        // Steps 16 and 19: the user receiving the email has "Details of the changes" set to "Nothing".
+        // Steps 20 and 21: render the email notifying that a page was updated.
+        Document document = renderPageUpdateEmail(NotificationEmailDiffType.NOTHING, grouped);
+
+        // Expected result 2: the changes are displayed as links, to the page and to its changes.
+        Element pageLink = document.selectFirst("a:containsOwn(Hello & Co)");
+        assertNotNull(pageLink);
+        assertEquals("/xwiki/bin/view/Test/", pageLink.attr("href"));
+        Element changesLink = document.selectFirst("a:containsOwn(" + SEE_DETAILS + ")");
+        assertNotNull(changesLink);
+        String expectedChangesURL = grouped ? "/xwiki/bin/view/Test/?viewer=changes&rev1=1.1&rev2=2.1"
+            : "/xwiki/bin/view/Test/?viewer=changes&rev2=2.1";
+        assertEquals(expectedChangesURL, changesLink.attr("href"));
+        // Neither the diff nor the details of the grouped events are displayed.
+        assertNull(document.selectFirst("dl.diff-group"));
+        assertFalse(document.text().contains("+Content"));
+        assertFalse(document.text().contains(DETAILS_DESCRIPTION));
+    }
+
+    /**
+     * Render the email notifying the update of a page, for a user having the given diff type.
+     *
+     * @param grouped whether the email notifies the two updates of the page (versions 1.1 and 2.1) as a group, or
+     *     only the last one (version 2.1)
+     */
+    private Document renderPageUpdateEmail(NotificationEmailDiffType diffType, boolean grouped) throws Exception
+    {
+        // The page is saved in version 1.1, then updated in version 2.1.
+        XWikiDocument testDocument = new XWikiDocument(TEST_DOCUMENT_REFERENCE);
+        testDocument.setTitle("Hello & Co");
+        testDocument.setSyntax(Syntax.XWIKI_2_1);
+        this.oldcore.getSpyXWiki().saveDocument(testDocument, this.context);
+        testDocument = testDocument.clone();
+        testDocument.setContent("Content");
+        this.oldcore.getSpyXWiki().saveDocument(testDocument, this.context);
+
+        CompositeEvent compositeEvent = new CompositeEvent(createUpdateEvent("2.1", new Date(20)));
+        if (grouped) {
+            compositeEvent.add(createUpdateEvent("1.1", new Date(10)));
+        }
+
+        when(this.notificationPreferenceScriptService.getDiffType(EMAIL_USER)).thenReturn(diffType);
+
+        when(this.dateScriptService.displayTimeAgo(any(Date.class))).thenReturn("A few minutes ago");
+        when(this.oldcore.getSpyXWiki().getPlainUserName(USER_REFERENCE, this.context)).thenReturn("User");
+        RecordableEventDescriptor recordableEventDescriptor = mock(RecordableEventDescriptor.class);
+        when(this.eventStreamScriptService.getDescriptorForEventType("update", true))
+            .thenReturn(recordableEventDescriptor);
+        when(recordableEventDescriptor.getApplicationName()).thenReturn("update.application");
+        when(this.localizationScriptService.render("update.application")).thenReturn("Pages");
+        when(this.localizationScriptService.render(any(List.class), any(Collection.class)))
+            .thenReturn("User updated the page");
+        when(this.localizationScriptService.render("notifications.events.update.description"))
+            .thenReturn(DETAILS_DESCRIPTION);
+        when(this.localizationScriptService.render("notifications.email.linkDetails")).thenReturn(SEE_DETAILS);
+        when(this.localizationScriptService.render("web.history.changes.summary.documentProperties"))
+            .thenReturn("Document properties");
+        when(this.localizationScriptService.render("web.history.changes.document.content")).thenReturn("Content");
+        when(this.iconManagerScriptService.renderHTML("file-text")).thenReturn("Icon file text");
+        when(this.diffDisplayerScriptService.unified(any(String.class), any(String.class), isNull()))
+            .then(invocationOnMock -> {
+                String next = invocationOnMock.getArgument(1);
+                UnifiedDiffBlock<String, Character> result = new UnifiedDiffBlock<>();
+                result.add(0, new UnifiedDiffElement<>(0, UnifiedDiffElement.Type.ADDED, next));
+                return List.of(result);
+            });
+
+        this.scriptContext.setAttribute("event", compositeEvent, ScriptContext.GLOBAL_SCOPE);
+        this.scriptContext.setAttribute("emailUser", EMAIL_USER, ScriptContext.GLOBAL_SCOPE);
+
+        return Jsoup.parse(this.templateManager.render(MAIL_NOTIF_TEMPLATE));
+    }
+
+    private Event createUpdateEvent(String documentVersion, Date date)
+    {
+        Event event = new DefaultEvent();
+        event.setApplication("xwiki");
+        event.setType("update");
+        event.setDate(date);
+        event.setUser(USER_REFERENCE);
+        event.setDocument(TEST_DOCUMENT_REFERENCE);
+        event.setDocumentVersion(documentVersion);
+        return event;
     }
 
     @Test

@@ -60,4 +60,9 @@ public class AllIT
     class NestedMacroTranslationsIT extends MacroTranslationsIT
     {
     }
+
+    @Nested
+    class NestedStandardUsersIT extends StandardUsersIT
+    {
+    }
 }

@@ -26,10 +26,12 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.Cookie;
 import org.openqa.selenium.WebDriver;
 import org.xwiki.administration.test.po.GlobalRightsAdministrationSectionPage;
+import org.xwiki.http.internal.XWikiCredentials;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.integration.junit.LogCaptureConfiguration;
+import org.xwiki.test.ui.StandardUser;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.XWikiWebDriver;
 import org.xwiki.test.ui.po.LoginPage;
@@ -41,7 +43,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.xwiki.test.ui.TestUtils.ADMIN_CREDENTIALS;
 
 /**
  * Test the Login feature.
@@ -52,21 +53,26 @@ import static org.xwiki.test.ui.TestUtils.ADMIN_CREDENTIALS;
 @UITest
 class LoginIT
 {
+    /**
+     * The user logging in: logging in needs no right.
+     */
+    private static XWikiCredentials user;
+
     @BeforeAll
     static void beforeAll(TestUtils setup)
     {
         // By default, the minimal distribution used for the tests doesn't have any rights set up. For this test class
         // we'll need:
         // - Make sure that only authenticated users can edit/save content (for test dataIsPreservedAfterLogin below).
-        // - Create an Admin user.
+        // - A user to log in as.
         setup.loginAsSuperAdmin();
         setup.setGlobalRights("XWiki.XWikiAllGroup", "", "edit", true);
-        setup.createAdminUser();
+        user = setup.createStandardUser(StandardUser.SIMPLE);
     }
 
     @Test
     @Order(1)
-    void loginLogoutAsAdmin(TestUtils setup, TestReference testReference)
+    void loginLogout(TestUtils setup, TestReference testReference)
     {
         // Go to any page in view mode. We choose to go to a non-existing page so that it loads as fast as possible
         // Note: since the page doesn't exist, we need to disable the space redirect feature so that we end up on the
@@ -77,10 +83,10 @@ class LoginIT
         // Force log out (we're using the fast way since this is not part of what we want to test)
         setup.forceGuestUser();
 
-        // Test the click on the login button in the UI and log in as Admin
+        // Test the click on the login button in the UI and log in
         ViewPage vp = new ViewPage();
         LoginPage loginPage = vp.login();
-        loginPage.loginAsAdmin();
+        loginPage.loginAs(user.getUserName(), user.getPassword());
 
         // Verify that after logging in we're redirected to the page on which the login button was clicked, i.e. the
         // non existent page here.
@@ -88,7 +94,7 @@ class LoginIT
         assertTrue(vp.isAuthenticated());
 
         // Also verify that we display the logged-in user name in the UI (in the drawer menu)
-        assertEquals("Admin", vp.getCurrentUser());
+        assertEquals(user.getUserName(), vp.getCurrentUser());
 
         // Test Logout and verify we stay on the same page
         vp.logout();
@@ -102,9 +108,10 @@ class LoginIT
     {
         LoginPage.gotoPage();
         LoginPage loginPage = new LoginPage();
-        loginPage.loginAs("Admin", "wrong password");
+        loginPage.loginAs(user.getUserName(), "wrong password");
         assertTrue(loginPage.hasInvalidCredentialsErrorMessage(), "Obtained message: "+ loginPage.getErrorMessages());
-        logCaptureConfiguration.registerExpected("Authentication failure with login [Admin]");
+        logCaptureConfiguration.registerExpected(
+            String.format("Authentication failure with login [%s]", user.getUserName()));
 
         loginPage.loginAs("non existent user", "admin");
         assertTrue(loginPage.hasInvalidCredentialsErrorMessage());
@@ -122,6 +129,13 @@ class LoginIT
         try {
             // Test setup: disallow view right for unauthenticated users. Note that we use the UI to perform this
             // since this allows us to verify that the UI works.
+            // TODO: Use StandardUser.ADMIN instead of superadmin once opening the administration doesn't leave
+            // XWiki.XWikiPreferences locked. Opening the administration locks XWiki.XWikiPreferences for the current
+            // user and logging out doesn't remove that lock (XWIKI-22430: Logging out does not unlock pages that were
+            // being edited), so the tests executed next as another user would find XWiki.XWikiPreferences locked by
+            // that admin. Superadmin is a workaround: the tests that edit XWiki.XWikiPreferences use it too, and a
+            // user isn't blocked by their own lock. See https://forum.xwiki.org/t/19173 for the discussion about not
+            // locking the administration page when it's only viewed.
             setup.loginAsSuperAdmin();
             GlobalRightsAdministrationSectionPage grasp = GlobalRightsAdministrationSectionPage.gotoPage();
             grasp.forceAuthenticatedView();
@@ -138,11 +152,11 @@ class LoginIT
             driver.manage().deleteAllCookies();
 
             // Log in again and verify we're redirected to the right page.
-            loginPage.loginAsAdmin();
+            loginPage.loginAs(user.getUserName(), user.getPassword());
             setup.assertOnPage(testReference);
         } finally {
             // Make sure we're logged-in since the test could fail when we're not logged in and we need to be admin
-            // to go to the Rights UI.
+            // to go to the Rights UI. Superadmin rather than StandardUser.ADMIN for the lock reason given above.
             setup.loginAsSuperAdmin();
             GlobalRightsAdministrationSectionPage grasp = GlobalRightsAdministrationSectionPage.gotoPage();
             grasp.unforceAuthenticatedView();
@@ -156,7 +170,7 @@ class LoginIT
     void correctUrlIsAccessedAfterLogin(TestUtils setup, TestReference testReference)
     {
         // Create a page that can only be viewed by logged-in users.
-        setup.loginAsAdmin();
+        setup.loginAsSuperAdmin();
         setup.deletePage(testReference);
         setup.createPage(testReference, "whatever");
         setup.setRights(testReference, null, "XWiki.XWikiGuest", "view", false);
@@ -169,7 +183,7 @@ class LoginIT
         assertFalse(loginPage.isAuthenticated());
 
         // Log in
-        loginPage.loginAsAdmin();
+        loginPage.loginAs(user.getUserName(), user.getPassword());
 
         // We should be redirected back to the page. Verify we're on the right page.
         setup.assertOnPage(testReference);
@@ -178,7 +192,7 @@ class LoginIT
     @Test
     @Order(5)
     void dataIsPreservedAfterLogin(TestUtils setup, TestReference testReference,
-        LogCaptureConfiguration logCaptureConfiguration)
+        LogCaptureConfiguration logCaptureConfiguration) throws Exception
     {
         // Force guest user so that the save will redirect to the login page
         setup.forceGuestUser();
@@ -187,17 +201,15 @@ class LoginIT
         loginPage.assertOnPage();
 
         // Now login
-        loginPage.loginAsAdmin();
+        loginPage.loginAs(user.getUserName(), user.getPassword());
 
-        // Since we switched user (from guest to Admin), the CSRF protection will ask for confirmation
+        // Since we switched user (from guest to a logged-in user), the CSRF protection will ask for confirmation
         ResubmissionPage resubmissionPage = new ResubmissionPage();
         assertTrue(resubmissionPage.isOnResubmissionPage());
 
         // We used a GET request so we cannot resubmit this.
         assertFalse(resubmissionPage.requestCanBeResubmitted());
 
-        setup.gotoPage(testReference);
-        setup.recacheSecretToken();
 
         DocumentReference testPage = new DocumentReference("TestPage", testReference.getLastSpaceReference());
         String pageContent = String.format("{{html clean=\"false\"}}"
@@ -206,7 +218,8 @@ class LoginIT
             + "</form>"
             + "{{/html}}", setup.serializeLocalReference(testPage).replace('.', '/'));
 
-        setup.createPage(testReference, pageContent);
+        // The HTML macro needs the script right to keep the form as is.
+        setup.rest().runAsPrivileged(rest -> rest.savePage(testReference, pageContent, null));
 
         // Force guest user so that the save will redirect to the login page
         setup.forceGuestUser();
@@ -217,9 +230,9 @@ class LoginIT
         loginPage.assertOnPage();
 
         // Now login
-        loginPage.loginAsAdmin();
+        loginPage.loginAs(user.getUserName(), user.getPassword());
 
-        // Since we switched user (from guest to Admin), the CSRF protection will ask for confirmation
+        // Since we switched user (from guest to a logged-in user), the CSRF protection will ask for confirmation
         resubmissionPage = new ResubmissionPage();
         assertTrue(resubmissionPage.isOnResubmissionPage());
         assertTrue(resubmissionPage.requestCanBeResubmitted());
@@ -239,10 +252,9 @@ class LoginIT
     @Order(6)
     void persistentLoginWhenSessionExpired(TestUtils setup, TestReference testReference)
     {
-        // Login as Admin.
-        setup.loginAsAdmin();
+        setup.loginAs(StandardUser.SIMPLE);
         ViewPage viewPage = setup.gotoPage(testReference);
-        assertEquals(ADMIN_CREDENTIALS.getUserName(), viewPage.getCurrentUser());
+        assertEquals(user.getUserName(), viewPage.getCurrentUser());
 
         WebDriver.Options options = setup.getDriver().manage();
         Cookie sessionId = options.getCookieNamed("JSESSIONID");
@@ -256,7 +268,7 @@ class LoginIT
         viewPage = new ViewPage();
         // Verify that we're still logged-in thanks to the persistent login feature.
         assertTrue(viewPage.isAuthenticated());
-        assertEquals(ADMIN_CREDENTIALS.getUserName(), viewPage.getCurrentUser());
+        assertEquals(user.getUserName(), viewPage.getCurrentUser());
 
         // Verify that the cookies for persistent login are HttpOnly for better security. Only verify the username
         // cookie since all cookies are set by the same code path and should have the same HttpOnly attribute.

@@ -70,7 +70,11 @@
     <jetty.client.version>10.0.26</jetty.client.version>
     <jetty.version>${jetty.client.version}</jetty.version>
     <netty.version>4.2.22.Final</netty.version>
-    <hibernate.version>5.6.15.Final</hibernate.version>
+    <hibernate.version>7.4.18.Final</hibernate.version>
+    <!-- The version of JAXB 4 embedded in xwiki-platform-store-hibernate-core (the one Hibernate depends on) -->
+    <jaxb4.version>4.0.7</jaxb4.version>
+    <!-- The version of the Jakarta Persistence API embedded in xwiki-platform-store-hibernate-core -->
+    <jakarta.persistence.version>3.2.0</jakarta.persistence.version>
     <!-- Used for CVSS score calculation -->
     <metaeffekt.version>0.160.1</metaeffekt.version>
     <solr.major.version>9</solr.major.version>
@@ -133,6 +137,22 @@
     <xwiki.npm.snapshot.registry>https://nexus-snapshots.xwiki.org/repository/npmhosted/</xwiki.npm.snapshot.registry>
     <xwiki.npm.release.registry>https://registry.npmjs.org</xwiki.npm.release.registry>
 
+    <!-- SonarQube only honors the issue exclusions set on the root module of the analysis. The list keeps the
+         exclusions inherited from xwiki-commons (e1, e2) and adds the platform ones. -->
+    <sonar.issue.ignore.multicriteria>e1,e2,mixinOverride,mixinCast</sonar.issue.ignore.multicriteria>
+    <!-- The mixins of the patched Hibernate are resolved against the patched classes of the build output, where
+         their methods are already merged into the classes they patch, while they are compiled against the original
+         Hibernate classes. So SonarQube reports each of these methods as overriding itself (but adding @Override
+         would fail the compilation), and the casts needed to choose the right method or type as unnecessary. -->
+    <sonar.issue.ignore.multicriteria.mixinOverride.ruleKey>java:S1161</sonar.issue.ignore.multicriteria.mixinOverride.ruleKey>
+    <sonar.issue.ignore.multicriteria.mixinOverride.resourceKey>
+      **/xwiki-platform-store-hibernate-core/src/main/java/org/xwiki/store/hibernate/internal/mixin/**
+    </sonar.issue.ignore.multicriteria.mixinOverride.resourceKey>
+    <sonar.issue.ignore.multicriteria.mixinCast.ruleKey>java:S1905</sonar.issue.ignore.multicriteria.mixinCast.ruleKey>
+    <sonar.issue.ignore.multicriteria.mixinCast.resourceKey>
+      **/xwiki-platform-store-hibernate-core/src/main/java/org/xwiki/store/hibernate/internal/mixin/**
+    </sonar.issue.ignore.multicriteria.mixinCast.resourceKey>
+
     <!-- Enable reproducible builds -->
     <project.build.outputTimestamp>2026-11-18T16:46:04Z</project.build.outputTimestamp>
   </properties>
@@ -153,16 +173,32 @@
     <dependencies>
       <!-- Hibernate -->
       <dependency>
-        <groupId>org.hibernate</groupId>
+        <groupId>org.hibernate.orm</groupId>
         <artifactId>hibernate-core</artifactId>
         <version>${hibernate.version}</version>
         <exclusions>
-          <!-- Wrong ids -->
+          <!-- JAXB 4 is embedded in xwiki-platform-store-hibernate-core -->
           <exclusion>
-            <groupId>org.jboss.spec.javax.transaction</groupId>
-            <artifactId>jboss-transaction-api_1.2_spec</artifactId>
+            <groupId>org.glassfish.jaxb</groupId>
+            <artifactId>jaxb-runtime</artifactId>
           </exclusion>
         </exclusions>
+      </dependency>
+      <dependency>
+        <groupId>org.hibernate.models</groupId>
+        <artifactId>hibernate-models</artifactId>
+        <version>1.1.2</version>
+      </dependency>
+      <dependency>
+        <groupId>jakarta.persistence</groupId>
+        <artifactId>jakarta.persistence-api</artifactId>
+        <version>${jakarta.persistence.version}</version>
+      </dependency>
+      <!-- Still needed at runtime by the code compiled against Hibernate 5 (see xwiki-platform-store-hibernate-core) -->
+      <dependency>
+        <groupId>javax.persistence</groupId>
+        <artifactId>javax.persistence-api</artifactId>
+        <version>2.2</version>
       </dependency>
       <!-- Liquibase -->
       <dependency>

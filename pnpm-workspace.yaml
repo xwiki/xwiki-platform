@@ -107,7 +107,7 @@ catalog:
   "@mantine/core": 9.8.3
   "@mantine/hooks": 9.8.3
   "@microsoft/api-extractor": 7.60.2
-  "@oxc-project/runtime": 0.161.0
+  "@oxc-project/runtime": 0.162.0
   "@playwright/experimental-ct-react": 1.62.1
   "@playwright/experimental-ct-vue": 1.62.1
   "@playwright/test": 1.65.2

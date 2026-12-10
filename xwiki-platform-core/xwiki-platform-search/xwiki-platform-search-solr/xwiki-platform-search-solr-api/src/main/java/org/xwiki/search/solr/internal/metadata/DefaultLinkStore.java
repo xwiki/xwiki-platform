@@ -44,6 +44,7 @@ import org.xwiki.model.reference.PageReference;
 import org.xwiki.search.solr.Solr;
 import org.xwiki.search.solr.SolrException;
 import org.xwiki.search.solr.SolrUtils;
+import org.xwiki.search.solr.XWikiSolrCore;
 import org.xwiki.search.solr.internal.SolrClientInstance;
 import org.xwiki.search.solr.internal.SolrSearchCoreUtils;
 import org.xwiki.search.solr.internal.api.FieldUtils;
@@ -85,11 +86,18 @@ public class DefaultLinkStore implements LinkStore
 
     private SolrClient getClient() throws LinkException
     {
+        XWikiSolrCore core;
         try {
-            return this.solr.getClient(SolrClientInstance.CORE_NAME);
+            core = this.solr.getCore(SolrClientInstance.CORE_NAME);
         } catch (SolrException e) {
             throw new LinkException("Failed to access Solr search core", e);
         }
+
+        if (core == null) {
+            throw new LinkException("The Solr search core is not available");
+        }
+
+        return core.getClient();
     }
 
     @Override

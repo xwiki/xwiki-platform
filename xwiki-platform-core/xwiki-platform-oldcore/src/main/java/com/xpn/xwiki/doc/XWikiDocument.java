@@ -161,6 +161,7 @@ import org.xwiki.rendering.transformation.Transformation;
 import org.xwiki.rendering.util.ErrorBlockGenerator;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.stability.Unstable;
 import org.xwiki.store.TemporaryAttachmentSessionsManager;
 import org.xwiki.store.merge.MergeDocumentResult;
 import org.xwiki.store.merge.MergeManager;
@@ -6064,14 +6065,14 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * resolution of these references depends on.
      * <p>
      * For example the untyped link {@code [[Space.Page]]} targets the terminal document {@code Space.Page} when it
-     * exists and the document {@code Space.Page.WebHome} otherwise: whatever the returned reference, both documents
-     * are recorded since creating or deleting any of them can change the target of the link.
+     * exists and the document {@code Space.Page.WebHome} otherwise: whatever the returned reference, {@code Space.Page}
+     * is recorded since creating or deleting it changes the target of the link.
      *
      * @param context the XWiki context
      * @param existenceCheckRecorder collects the documents whose existence the resolution of the references depends on,
      *     {@code null} if not needed
      * @return the entity references pointing to either document or attachments. If {@code null}, an error happened
-     * @since 18.10.0RC1
+     * @since 19.0.0RC1
      */
     @Unstable
     public Set<EntityReference> getUniqueLinkedEntities(XWikiContext context,

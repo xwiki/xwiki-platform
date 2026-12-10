@@ -147,7 +147,8 @@ public abstract class AbstractResourceReferenceEntityReferenceResolver
             }
         }
 
-        return null;
+        // Nobody is interested in the checks, but recording them is cheap and avoids null checks.
+        return new DocumentExistenceCheckRecorder();
     }
 
     protected EntityReference getBaseReference(ResourceReference resourceReference, Object... parameters)

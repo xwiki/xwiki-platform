@@ -38,7 +38,7 @@ import org.xwiki.stability.Unstable;
  * This class is not thread safe: an instance is meant to be used by a single resolution process.
  *
  * @version $Id$
- * @since 18.10.0RC1
+ * @since 19.0.0RC1
  */
 @Unstable
 public final class DocumentExistenceCheckRecorder

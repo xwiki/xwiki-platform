@@ -186,10 +186,13 @@ class DefaultSolrIndexerTest
         // The source document is indexed while the target document doesn't exist yet, then the target is created.
         this.indexer.index(sourceReference, false);
         this.indexer.indexExistenceDependents(new DocumentReference(targetReference, Locale.FRENCH));
+        // Wait for the ready indicator before queuing the last entry, so that its marker reaches the index queue in the
+        // same batch as the creation of the target, before the entry releasing the extraction of the source.
+        ReadyIndicator readyIndicator = this.indexer.waitReady();
         this.indexer.index(lastReference, false);
 
         // Indexing the dependents is part of what the ready indicator waits for.
-        this.indexer.waitReady().get(10, TimeUnit.SECONDS);
+        readyIndicator.get(10, TimeUnit.SECONDS);
 
         // The dependents are searched only once the source document indexed before the creation of the target is
         // visible to the search, otherwise it would be missed and keep its outdated links.
@@ -227,7 +230,7 @@ class DefaultSolrIndexerTest
         // The failure doesn't prevent the indexer from becoming ready.
         this.indexer.waitReady().get(10, TimeUnit.SECONDS);
 
-        assertEquals("Failed to search the documents to index after the creation or deletion of [[wiki:Space.Target]]",
+        assertEquals("Failed to search the documents to index after the creation or deletion of [wiki:Space.Target]",
             this.logCapture.getMessage(0));
         verify(this.documentExtractor, never()).getSolrDocument(any());
     }

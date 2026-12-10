@@ -27,10 +27,10 @@ import org.xwiki.rendering.resolver.DocumentExistenceOverride;
 
 /**
  * Checks the existence of documents during the resolution of a resource reference: the existence overridden by the
- * caller if any, the actual state of the document otherwise. Each check is reported to the caller's recorder, if any.
+ * caller if any, the actual state of the document otherwise. Each check is reported to a recorder.
  *
  * @version $Id$
- * @since 18.10.0RC1
+ * @since 19.0.0RC1
  */
 public final class DocumentExistenceChecker
 {
@@ -44,7 +44,7 @@ public final class DocumentExistenceChecker
 
     /**
      * @param existenceOverride the existence to assume for some documents
-     * @param recorder the recorder to report the checked documents to, {@code null} if none
+     * @param recorder the recorder to report the checked documents to
      * @param documentAccessBridge used to check the actual existence of the documents
      * @param logger used to report the failures to check the existence of a document
      */
@@ -63,9 +63,7 @@ public final class DocumentExistenceChecker
      */
     public boolean exists(DocumentReference documentReference)
     {
-        if (this.recorder != null) {
-            this.recorder.add(documentReference);
-        }
+        this.recorder.add(documentReference);
 
         return this.existenceOverride.getExistence(documentReference)
             .orElseGet(() -> actuallyExists(documentReference));

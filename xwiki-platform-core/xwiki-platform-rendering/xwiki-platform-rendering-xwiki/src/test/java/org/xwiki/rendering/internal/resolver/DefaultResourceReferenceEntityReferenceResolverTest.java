@@ -507,7 +507,8 @@ class DefaultResourceReferenceEntityReferenceResolverTest
             "WebHome");
         EntityReference baseReference = sourceReference;
         DocumentExistenceChecker existenceChecker =
-            new DocumentExistenceChecker(DocumentExistenceOverride.NONE, null, this.bridge, mock(Logger.class));
+            new DocumentExistenceChecker(DocumentExistenceOverride.NONE,
+                new DocumentExistenceCheckRecorder(), this.bridge, mock(Logger.class));
 
         assertFalse(voidResolver.trySpaceSiblingFallback(sourceReference, finalReference, null,
             defaultDocumentName, existenceChecker));

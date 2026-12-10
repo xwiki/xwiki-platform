@@ -40,7 +40,7 @@ public enum IndexOperation
     /**
      * Index the entries containing links whose target depends on the existence of the entry.
      *
-     * @since 18.10.0RC1
+     * @since 19.0.0RC1
      */
     INDEX_EXISTENCE_DEPENDENTS,
 

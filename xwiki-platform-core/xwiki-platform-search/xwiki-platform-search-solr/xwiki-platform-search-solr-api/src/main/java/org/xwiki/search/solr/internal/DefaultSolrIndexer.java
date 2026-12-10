@@ -280,6 +280,12 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
                             queueEntry.operation));
                     }
                     break;
+                case INDEX_EXISTENCE_DEPENDENTS:
+                    // Only the document whose existence changed: its dependents are searched by the index thread.
+                    indexQueue.put(new IndexQueueEntry(
+                        DefaultSolrIndexer.this.entityReferenceFactory.getReference(queueEntry.reference),
+                        queueEntry.operation));
+                    break;
                 default:
                     if (queueEntry.recurse) {
                         indexQueue.put(new IndexQueueEntry(solrRefereceResolver.getQuery(queueEntry.reference),
@@ -682,8 +688,10 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
             Set<DocumentReference> dependents;
             try {
                 dependents = this.linkExistenceDependencies.getDependents(changes);
-            } catch (SolrIndexerException e) {
-                this.logger.error("Failed to search the documents to index after the creation or deletion of [{}]",
+            } catch (Exception e) {
+                // Not only SolrIndexerException: this runs in the indexer thread, which must not stop whatever the
+                // failure.
+                this.logger.error("Failed to search the documents to index after the creation or deletion of {}",
                     changes, e);
 
                 return;

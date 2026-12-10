@@ -151,7 +151,7 @@ public class LinkParser
      * @param existenceCheckRecorder collects the documents whose existence the resolution of the references depends on,
      *     {@code null} if not needed
      * @return a set of references contained in the XDOM
-     * @since 18.10.0RC1
+     * @since 19.0.0RC1
      */
     public Set<EntityReference> getUniqueLinkedEntityReferences(XDOM dom,
         Map<EntityType, Set<ResourceType>> entityTypes, DocumentReference currentReference,

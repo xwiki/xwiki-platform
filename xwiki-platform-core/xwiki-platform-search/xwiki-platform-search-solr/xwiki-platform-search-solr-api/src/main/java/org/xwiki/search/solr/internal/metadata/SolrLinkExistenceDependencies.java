@@ -25,14 +25,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import javax.inject.Inject;
-import javax.inject.Named;
-import javax.inject.Singleton;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
 
-import org.apache.solr.client.solrj.SolrQuery;
-import org.apache.solr.client.solrj.response.QueryResponse;
-import org.apache.solr.common.SolrDocument;
-import org.apache.solr.common.params.CursorMarkParams;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
@@ -46,14 +42,12 @@ import org.xwiki.search.solr.internal.api.SolrInstance;
  * Find the indexed documents whose links target depends on the existence of some documents.
  *
  * @version $Id$
- * @since 18.10.0RC1
+ * @since 19.0.0RC1
  */
 @Component(roles = SolrLinkExistenceDependencies.class)
 @Singleton
 public class SolrLinkExistenceDependencies
 {
-    private static final int ROWS = 1000;
-
     /**
      * The maximum number of documents to search in a single query, to stay far from the maximum number of clauses
      * accepted by Solr.
@@ -103,34 +97,17 @@ public class SolrLinkExistenceDependencies
 
     private void addDependents(List<String> values, Set<DocumentReference> dependents) throws SolrIndexerException
     {
-        SolrQuery solrQuery = new SolrQuery(FieldUtils.LINKS_EXISTENCE + ":(" + String.join(" OR ", values) + ')');
+        List<String> references;
+        try {
+            references = SolrReferenceSearch.searchReferences(
+                FieldUtils.LINKS_EXISTENCE + ":(" + String.join(" OR ", values) + ')', this.solrInstance::query);
+        } catch (Exception e) {
+            throw new SolrIndexerException(
+                "Failed to search the documents with links depending on the existence of documents", e);
+        }
 
-        solrQuery.setRows(ROWS);
-        // Set sorting based on the ID for cursor-based pagination to work.
-        solrQuery.addSort(FieldUtils.ID, SolrQuery.ORDER.asc);
-        solrQuery.set(CursorMarkParams.CURSOR_MARK_PARAM, CursorMarkParams.CURSOR_MARK_START);
-
-        // Load only the field we need
-        solrQuery.setFields(FieldUtils.REFERENCE);
-
-        QueryResponse response;
-        do {
-            try {
-                response = this.solrInstance.query(solrQuery);
-            } catch (Exception e) {
-                throw new SolrIndexerException(
-                    "Failed to search the documents with links depending on the existence of documents", e);
-            }
-
-            for (SolrDocument solrDocument : response.getResults()) {
-                String referenceString = (String) solrDocument.getFieldValue(FieldUtils.REFERENCE);
-
-                if (referenceString != null) {
-                    dependents.add(new DocumentReference(this.referenceResolver.resolve(referenceString, null)));
-                }
-            }
-
-            solrQuery.set(CursorMarkParams.CURSOR_MARK_PARAM, response.getNextCursorMark());
-        } while (response.getResults().size() == ROWS);
+        for (String reference : references) {
+            dependents.add(new DocumentReference(this.referenceResolver.resolve(reference, null)));
+        }
     }
 }

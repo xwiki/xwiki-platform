@@ -153,7 +153,7 @@ public final class FieldUtils
      * The documents whose existence the resolution of the links found in the entity depends on: creating or deleting
      * one of them can change the target of the links.
      * 
-     * @since 18.10.0RC1
+     * @since 19.0.0RC1
      */
     public static final String LINKS_EXISTENCE = "links_existence";
 

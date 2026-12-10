@@ -66,7 +66,7 @@ public interface SolrIndexer
      * {@code Space.Page} is created, so that its backlinks are right.
      *
      * @param documentReference the reference of the document which was created or deleted
-     * @since 18.10.0RC1
+     * @since 19.0.0RC1
      */
     void indexExistenceDependents(DocumentReference documentReference);
 

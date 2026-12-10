@@ -92,6 +92,8 @@
         18.10.0 (181000000):
           * upgraded to the Solr 9.11 default configuration, including schema version 1.7 (docValues enabled by default, uninverting disabled by default), which is not compatible with data indexed with the previous configuration
           * at startup, the index is deleted (and filled again by the synchronization with the database) when it contains fields which are not compliant with their definition in the schema
+
+        19.0.0 (190000000) (migration):
           * added field "links_existence"
     -->
     <!-- XWIKI: the versions of the schema from XWiki point of view.
@@ -108,7 +110,7 @@
            * it better support customizations of the Solr configuration (i.e. they are not reset)
     -->
     <fieldType name="__cversion" class="solr.TextField"  positionIncrementGap="181000000"/>
-    <fieldType name="__cmversion" class="solr.TextField" positionIncrementGap="181000000"/>
+    <fieldType name="__cmversion" class="solr.TextField" positionIncrementGap="190000000"/>
 
     <!-- Valid attributes for fields:
      name: mandatory - the name for the field

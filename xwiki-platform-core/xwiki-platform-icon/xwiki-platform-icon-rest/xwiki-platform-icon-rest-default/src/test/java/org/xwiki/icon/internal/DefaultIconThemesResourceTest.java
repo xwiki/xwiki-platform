@@ -155,6 +155,7 @@ class DefaultIconThemesResourceTest
         iconBMetaData.put("cssClass", "");
 
         when(this.iconSetManager.getIconSet("testTheme")).thenReturn(new IconSet("testTheme"));
+        when(this.iconSetManager.getDefaultIconSet()).thenReturn(new IconSet("default"));
         when(this.iconManager.hasIcon("testTheme","iconA")).thenReturn(true);
         when(this.iconManager.hasIcon("testTheme", "iconB")).thenReturn(true);
         when(this.iconManager.getMetaData("iconA", "testTheme")).thenReturn(iconAMetaData);
@@ -198,6 +199,7 @@ class DefaultIconThemesResourceTest
         iconBMetaData.put("cssClass", "");
 
         when(this.iconSetManager.getCurrentIconSet()).thenReturn(new IconSet("testTheme"));
+        when(this.iconSetManager.getDefaultIconSet()).thenReturn(new IconSet("default"));
         when(this.iconManager.hasIcon("testTheme", "iconA")).thenReturn(true);
         when(this.iconManager.hasIcon("testTheme", "iconB")).thenReturn(true);
         when(this.iconManager.getMetaData("iconA", "testTheme")).thenReturn(iconAMetaData);
@@ -223,7 +225,56 @@ class DefaultIconThemesResourceTest
         assertEquals(marshal(expected), marshal(response));
         verify(this.modelContext).setCurrentEntityReference(new WikiReference("wikiTest"));
         verify(this.modelContext).setCurrentEntityReference(CURRENT_ENTITY);
-        verify(this.iconSetManager, never()).getDefaultIconSet();
+    }
+
+    @Test
+    void getIconsByThemeFallsBackToDefaultIconSet() throws Exception
+    {
+        IconSet iconSet = new IconSet("testTheme");
+        when(this.iconSetManager.getIconSet("testTheme")).thenReturn(iconSet);
+        when(this.iconManager.hasIcon("testTheme", "iconA")).thenReturn(true);
+        Map<String, Object> iconAMetaData = new HashMap<>();
+        iconAMetaData.put(META_DATA_ICON_SET_TYPE, "FONT");
+        when(this.iconManager.getMetaData("iconA", "testTheme")).thenReturn(iconAMetaData);
+
+        IconSet defaultIconSet = new IconSet("default");
+        when(this.iconSetManager.getDefaultIconSet()).thenReturn(defaultIconSet);
+        when(this.iconManager.hasIcon("default", "iconB")).thenReturn(true);
+        Map<String, Object> iconBMetaData = new HashMap<>();
+        iconBMetaData.put(META_DATA_ICON_SET_TYPE, "IMAGE");
+        when(this.iconManager.getMetaData("iconB", "default")).thenReturn(iconBMetaData);
+
+        Icons response = this.iconThemesResource
+            .getIconsByTheme("wikiTest", "testTheme", asList("iconA", "iconB", "unknownIcon", "iconB"));
+
+        ObjectFactory objectFactory = new ObjectFactory();
+        Icons expected = objectFactory.createIcons();
+        Icon iconA = objectFactory.createIcon();
+        iconA.setName("iconA");
+        iconA.setIconSetName("testTheme");
+        iconA.setIconSetType("FONT");
+        expected.getIcons().add(iconA);
+        Icon iconB = objectFactory.createIcon();
+        iconB.setName("iconB");
+        iconB.setIconSetName("default");
+        iconB.setIconSetType("IMAGE");
+        expected.getIcons().add(iconB);
+        expected.getIcons().add(iconB);
+        expected.getMissingIcons().add("unknownIcon");
+        assertEquals(marshal(expected), marshal(response));
+    }
+
+    @Test
+    void getIconsWithDefaultIconSetMissingIcon() throws Exception
+    {
+        IconSet defaultIconSet = new IconSet("default");
+        when(this.iconSetManager.getDefaultIconSet()).thenReturn(defaultIconSet);
+
+        Icons response = this.iconThemesResource.getIcons("wikiTest", singletonList("unknownIcon"));
+
+        Icons expected = new ObjectFactory().createIcons();
+        expected.getMissingIcons().add("unknownIcon");
+        assertEquals(marshal(expected), marshal(response));
     }
 
     @Test

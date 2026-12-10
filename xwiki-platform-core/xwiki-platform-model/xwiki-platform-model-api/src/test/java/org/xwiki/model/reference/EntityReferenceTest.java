@@ -299,6 +299,58 @@ class EntityReferenceTest
     }
 
     @Test
+    void hashCodeIsComputedOnce() throws Exception
+    {
+        HashCountingValue value = new HashCountingValue();
+        EntityReference reference = new EntityReference(PAGE_NAME, EntityType.DOCUMENT,
+            new EntityReference(SPACE_NAME, EntityType.SPACE, new EntityReference(WIKI_NAME, EntityType.WIKI)),
+            Map.of("counter", value));
+
+        int hashCode = reference.hashCode();
+
+        assertEquals(hashCode, reference.hashCode());
+        assertEquals(1, value.count);
+
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream output = new ObjectOutputStream(bytes)) {
+            output.writeObject(reference);
+        }
+        EntityReference copy;
+        try (ObjectInputStream input = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            copy = (EntityReference) input.readObject();
+        }
+
+        // The cached value isn't serialized: the copy computes the hash code again, and gets the same value.
+        HashCountingValue copiedValue = copy.getParameter("counter");
+        assertEquals(0, copiedValue.count);
+        assertEquals(hashCode, copy.hashCode());
+        assertEquals(1, copiedValue.count);
+    }
+
+    /**
+     * A parameter value counting how many times its hash code is computed.
+     */
+    private static final class HashCountingValue implements Serializable
+    {
+        private static final long serialVersionUID = 1L;
+
+        private transient int count;
+
+        @Override
+        public int hashCode()
+        {
+            this.count++;
+            return 42;
+        }
+
+        @Override
+        public boolean equals(Object obj)
+        {
+            return obj instanceof HashCountingValue;
+        }
+    }
+
+    @Test
     void compareTo()
     {
         EntityReference reference = new EntityReference("f", EntityType.DOCUMENT,

@@ -36,7 +36,9 @@ import static org.xwiki.rest.internal.resources.KeywordSearchScope.TITLE;
  */
 class BaseSearchResultTest
 {
-    /** Exposes the protected method under test. */
+    /**
+     * Exposes the protected method under test.
+     */
     private static final class TestableSearchResult extends BaseSearchResult
     {
         List<KeywordSearchScope> parse(List<String> scopes)

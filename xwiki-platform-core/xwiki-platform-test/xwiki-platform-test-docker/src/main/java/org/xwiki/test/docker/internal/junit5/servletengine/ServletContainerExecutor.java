@@ -216,6 +216,8 @@ public class ServletContainerExecutor extends AbstractContainerExecutor
                 // http://www.eclipse.org/jetty/documentation/9.4.x/embedding-jetty.html) but we decided against that
                 // as it would mean maintaining 2 Jetty configurations (one for the Jetty standalone packaging and
                 // one for Jetty in embedded mode).
+                // When the XWiki instance has been prepared outside of the test framework (see
+                // TestConfiguration#getInstanceDirectory()), it's started as is from where it has been prepared.
                 executor = this.jettyStandaloneExecutor.start();
                 break;
             default:

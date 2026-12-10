@@ -36,6 +36,8 @@ import type { WebsocketProvider } from "y-websocket";
 class FakeProvider {
   public readonly doc = { clientID: 42 };
 
+  public readonly params = { room: "xwiki:Space.Page/Child", locale: "fr" };
+
   public readonly awareness = {
     on: vi.fn(),
     getStates: () => new Map(),
@@ -138,6 +140,8 @@ describe("XWikiCollaborationManager", () => {
     const collaboration = await joined;
     expect(collaboration.provider).toBe(provider);
     expect(collaboration.collaborator.id).toBe("42");
+    // The server didn't issue a script author token yet.
+    expect(collaboration.token!.value).toBeUndefined();
     expect(collaboration.connectionStatus.value).toBe(
       ConnectionStatus.Connected,
     );
@@ -207,5 +211,35 @@ describe("XWikiCollaborationManager", () => {
       ConnectionStatus.Disconnected,
     );
     expect(warn).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the script author token held by the provider", async () => {
+    const joined = new TestCollaborationManager().createCollaborationForTest(
+      provider,
+    );
+    provider.connect();
+    provider.emit("sync", true);
+    const collaboration = await joined;
+
+    provider.emit("script-author-token", "first token");
+    expect(collaboration.token!.value).toBe("first token");
+
+    provider.emit("script-author-token", "second token");
+    expect(collaboration.token!.value).toBe("second token");
+  });
+
+  it("warns the user when the server rejects the script author token", async () => {
+    const joined = new TestCollaborationManager().createCollaborationForTest(
+      provider,
+    );
+    provider.connect();
+    provider.emit("sync", true);
+    const collaboration = await joined;
+
+    provider.emit("script-author-token-rejected");
+
+    expect(collaboration.warnings!.value).toEqual([
+      "scriptAuthorTokenRejected",
+    ]);
   });
 });

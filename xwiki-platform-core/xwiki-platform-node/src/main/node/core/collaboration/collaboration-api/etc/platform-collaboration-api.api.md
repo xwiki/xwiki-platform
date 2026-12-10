@@ -44,6 +44,7 @@ export abstract class AbstractCollaborationManager implements CollaborationManag
 
 // @beta
 export type Collaboration = {
+    token?: Ref<string | undefined>;
     connectionStatus: Ref<ConnectionStatus>;
     collaborators: Ref<Collaborator[]>;
     warnings?: Ref<CollaborationWarning[]>;
@@ -72,7 +73,7 @@ export interface CollaborationManagerProvider {
 export const collaborationManagerProviderName: string;
 
 // @beta
-export type CollaborationWarning = "sessionReplaced";
+export type CollaborationWarning = "sessionReplaced" | "scriptAuthorTokenRejected";
 
 // @beta
 export type Collaborator = {

@@ -147,7 +147,6 @@ public class BasePage extends BaseElement
         return getDriver().getTitle();
     }
 
-    // TODO I think this should be in the AbstractTest instead -cjdelisle
     public String getPageURL()
     {
         return getDriver().getCurrentUrl();

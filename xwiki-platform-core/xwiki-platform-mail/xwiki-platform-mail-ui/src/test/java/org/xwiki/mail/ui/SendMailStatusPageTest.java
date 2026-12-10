@@ -41,6 +41,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -65,6 +66,7 @@ import static org.mockito.Mockito.when;
     SuccessMessageMacro.class,
     TestNoScriptMacro.class
 })
+@WCAG
 class SendMailStatusPageTest extends PageTest
 {
     private static final DocumentReference SEND_MAIL_STATUS_REFERENCE =

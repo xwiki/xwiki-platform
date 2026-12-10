@@ -32,6 +32,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 
@@ -52,6 +53,7 @@ import static org.xwiki.test.page.WikiMacroSetup.loadWikiMacro;
 @XWikiSyntax21ComponentList
 @HTML50ComponentList
 @WikiMacroFactoryComponentClass
+@WCAG
 class VFSTreeMacroPageTest extends PageTest
 {
     private static final DocumentReference PAGE_REFERENCE = new DocumentReference("xwiki", "Space", "Page");

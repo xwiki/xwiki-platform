@@ -55,6 +55,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax20ComponentList;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.url.internal.DefaultURLConfiguration;
 import org.xwiki.url.internal.DefaultURLSecurityManager;
 import org.xwiki.url.script.URLSecurityScriptService;
@@ -105,6 +106,7 @@ import static org.xwiki.test.LogLevel.INFO;
     DefaultURLConfiguration.class
     // URL Security script server end
 })
+@WCAG
 class AnnotationCodeMacrosPageTest extends PageTest
 {
     private static final DocumentReference MACROS = new DocumentReference("xwiki", "AnnotationCode", "Macros");

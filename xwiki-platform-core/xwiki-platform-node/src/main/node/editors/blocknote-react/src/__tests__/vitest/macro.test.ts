@@ -19,17 +19,13 @@
  */
 // @vitest-environment jsdom
 
-import { EditorInstanceContext } from "../../contexts";
-import { setMacroOutput } from "../../features/macros/macroMetadata";
 import { MacroOutput } from "../../features/macros/macroOutput";
-import { createBlockMetadataStore } from "../../misc/blockMetadata";
+import { MacroOutputCache } from "../../features/macros/macroOutputCache";
 import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { describe, expect, test } from "vitest";
-import type { EditorInstance } from "../../editorInstance";
-import type { MacroCall } from "../../features/macros/utils";
-import type { BlockMetadataStore } from "../../misc/blockMetadata";
+import type { MacroCall } from "../../misc/macroInvocation";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Nodes = any[];
@@ -39,19 +35,12 @@ function render(
   nodes: Nodes,
   call: MacroCall,
   inline = false,
-  metadata: BlockMetadataStore = createBlockMetadataStore(),
+  outputs = new MacroOutputCache(),
 ): HTMLElement {
   const container = document.createElement("div");
   const root = createRoot(container);
   flushSync(() => {
-    root.render(
-      createElement(
-        EditorInstanceContext.Provider,
-        // The macro output only needs the metadata of the editor instance.
-        { value: { metadata } as EditorInstance },
-        createElement(MacroOutput, { nodes, call, inline }),
-      ),
-    );
+    root.render(createElement(MacroOutput, { nodes, call, inline, outputs }));
   });
   return container;
 }
@@ -146,6 +135,37 @@ describe("MacroOutput (mixed inline/block group content)", () => {
     const span = container.querySelector<HTMLElement>("span.sr-only");
     expect(span).not.toBeNull();
     expect(span!.textContent).toBe("label");
+  });
+
+  test("prefixes the xwikiParameters that the HTML sanitizer rejects inside macro output", () => {
+    const output = [
+      {
+        type: "xwikiGroup",
+        props: { xwikiParameters: { class: "box", onclick: "alert(1)" } },
+        children: [
+          {
+            type: "text",
+            text: "label",
+            styles: {
+              xwikiParameters: { class: "label", onmouseover: "alert(2)" },
+            },
+          },
+        ],
+      },
+    ];
+
+    const container = render(output, { name: "info", parameters: {} });
+
+    const box = container.querySelector<HTMLElement>("div.box")!;
+    expect(box.hasAttribute("onclick")).toBe(false);
+    expect(box.getAttribute("data-xwiki-translated-attribute-onclick")).toBe(
+      "alert(1)",
+    );
+    const span = container.querySelector<HTMLElement>("span.label")!;
+    expect(span.hasAttribute("onmouseover")).toBe(false);
+    expect(
+      span.getAttribute("data-xwiki-translated-attribute-onmouseover"),
+    ).toBe("alert(2)");
   });
 
   test("substitutes an editable parameter marker matched case-insensitively", () => {
@@ -341,8 +361,9 @@ describe("MacroOutput (nested macro output lookup)", () => {
     },
   ];
   const editableOutput = [{ type: "xwikiEditable" }];
-  const metadata = createBlockMetadataStore();
-  setMacroOutput(metadata, "nested-1", JSON.stringify(errorCall), errorOutput);
+  const outputs = new MacroOutputCache({
+    "nested-1": { call: JSON.stringify(errorCall), output: errorOutput },
+  });
 
   /** @returns an info macro call whose content holds an error macro call, without its output */
   function infoCallWithNestedError(nestedCall: MacroCall): MacroCall {
@@ -358,12 +379,12 @@ describe("MacroOutput (nested macro output lookup)", () => {
     };
   }
 
-  test("retrieves the output of a macro nested in the macro content from the block metadata", () => {
+  test("retrieves the output of a macro nested in the macro content from the macro outputs", () => {
     const container = render(
       editableOutput,
       infoCallWithNestedError(errorCall),
       false,
-      metadata,
+      outputs,
     );
 
     const nested = container.querySelector<HTMLElement>(
@@ -373,7 +394,7 @@ describe("MacroOutput (nested macro output lookup)", () => {
     expect(nested!.textContent).toBe("test");
   });
 
-  test("displays a placeholder for a nested macro without output when its output is not in the block metadata", () => {
+  test("displays a placeholder for a nested macro without output when its output is not in the macro outputs", () => {
     const container = render(
       editableOutput,
       infoCallWithNestedError(errorCall),
@@ -389,11 +410,31 @@ describe("MacroOutput (nested macro output lookup)", () => {
       editableOutput,
       infoCallWithNestedError({ ...errorCall, content: "changed" }),
       false,
-      metadata,
+      outputs,
     );
 
     expect(
       container.querySelector('[data-macro-name="error"]')!.textContent,
     ).toBe("macro:error");
+  });
+
+  test("displays the output of a nested macro once it is rendered", () => {
+    const freshOutputs = new MacroOutputCache();
+    const container = render(
+      editableOutput,
+      infoCallWithNestedError(errorCall),
+      false,
+      freshOutputs,
+    );
+    const nested = () =>
+      container.querySelector<HTMLElement>('[data-macro-name="error"]')!;
+    expect(nested().textContent).toBe("macro:error");
+
+    flushSync(() =>
+      freshOutputs.set("nested-1", JSON.stringify(errorCall), errorOutput),
+    );
+
+    expect(nested().querySelector("div.box.errormessage")).not.toBeNull();
+    expect(nested().textContent).toBe("test");
   });
 });

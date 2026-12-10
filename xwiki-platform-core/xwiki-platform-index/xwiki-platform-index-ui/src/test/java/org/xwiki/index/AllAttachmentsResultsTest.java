@@ -52,6 +52,7 @@ import org.xwiki.template.internal.macro.TemplateMacro;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax20ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.velocity.internal.XWikiDateTool;
 import org.xwiki.velocity.tools.CollectionTool;
 import org.xwiki.velocity.tools.EscapeTool;
@@ -93,6 +94,7 @@ import static org.mockito.Mockito.when;
     // XWikiDateTool
     XWikiDateTool.class
 })
+@WCAG
 class AllAttachmentsResultsTest extends PageTest
 {
     @Mock

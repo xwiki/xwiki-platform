@@ -15,3 +15,11 @@ org.xwiki.skinx.internal.JavascriptExtensionDocumentInitializer
 org.xwiki.skinx.internal.StyleSheetExtensionDocumentInitializer
 org.xwiki.skinx.internal.async.SkinExtensionAsync
 org.xwiki.skinx.internal.async.SkinExtensionAsyncContextHandler
+com.xpn.xwiki.plugin.skinx.CssResourceSkinExtensionPlugin
+com.xpn.xwiki.plugin.skinx.CssSkinExtensionPlugin
+com.xpn.xwiki.plugin.skinx.CssSkinFileExtensionPlugin
+com.xpn.xwiki.plugin.skinx.JsResourceSkinExtensionPlugin
+com.xpn.xwiki.plugin.skinx.JsSkinExtensionPlugin
+com.xpn.xwiki.plugin.skinx.JsSkinFileExtensionPlugin
+com.xpn.xwiki.plugin.skinx.LinkExtensionPlugin
+org.xwiki.skinx.internal.SkinExtensionMinifier

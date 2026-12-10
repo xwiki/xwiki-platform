@@ -24,6 +24,6 @@ package org.xwiki.test.ui;
  * 
  * @version $Id$
  */
-public class Upgrade1310Test extends UpgradeTest
+class Upgrade1310Test extends UpgradeTest
 {
 }

@@ -17,7 +17,11 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-import { SESSION_REPLACED_EVENT } from "./events";
+import {
+  SCRIPT_AUTHOR_TOKEN_EVENT,
+  SCRIPT_AUTHOR_TOKEN_REJECTED_EVENT,
+  SESSION_REPLACED_EVENT,
+} from "./events";
 import * as decoding from "lib0/decoding";
 import * as encoding from "lib0/encoding";
 import { removeAwarenessStates } from "y-protocols/awareness";
@@ -43,6 +47,25 @@ import {
 const MESSAGE_SYNC = 0;
 
 /**
+ * The type of the messages carrying a script author token: `[5, varString token]`. The server sends them before the
+ * content they cover, and we send ours back when we push our changes to the server.
+ */
+const MESSAGE_SCRIPT_AUTHOR_TOKEN = 5;
+
+/**
+ * The close code used by the server when it rejects the script author token we sent (policy violation).
+ */
+const CLOSE_CODE_POLICY_VIOLATION = 1008;
+
+/**
+ * The script author token held by the provider, i.e. the one naming the user with the least script rights among those
+ * who contributed to the content of our document. It is kept as long as the document, across connections.
+ */
+type ScriptAuthorTokenHolder = {
+  token?: string;
+};
+
+/**
  * The state of the synchronization with the server, for the current connection.
  */
 type SyncGate = {
@@ -60,7 +83,186 @@ type SyncGate = {
    * Whether the document was modified locally since the end of the last synchronization with the server.
    */
   changedSinceLastSync: boolean;
+
+  /**
+   * The lowest script author token received from the server while syncing, held back with the updates it covers.
+   */
+  token?: string;
+
+  /**
+   * The script author token held by the provider.
+   */
+  tokenHolder: ScriptAuthorTokenHolder;
 };
+
+/**
+ * The part of the script author token payload needed to compare tokens.
+ */
+type ScriptAuthorTokenPayload = {
+  /**
+   * The script level of the script author: 0 for no script, 1 for script, 2 for programming.
+   */
+  s: number;
+
+  /**
+   * When the token was issued, in milliseconds since the epoch.
+   */
+  t: number;
+};
+
+/**
+ * @param token - a script author token
+ * @returns the payload of the given token, or undefined if the token is malformed; the signature isn't verified, only
+ *   the server can do that
+ */
+function readScriptAuthorTokenPayload(
+  token: string,
+): ScriptAuthorTokenPayload | undefined {
+  try {
+    const encodedPayload = token.split(".")[0]!;
+    const base64 = encodedPayload.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+    const payload = JSON.parse(
+      new TextDecoder().decode(
+        Uint8Array.from(binary, (char) => char.charCodeAt(0)),
+      ),
+    ) as Partial<ScriptAuthorTokenPayload>;
+    if (typeof payload.s === "number" && typeof payload.t === "number") {
+      return { s: payload.s, t: payload.t };
+    }
+  } catch {
+    // Malformed token.
+  }
+  return undefined;
+}
+
+/**
+ * @param token - a script author token
+ * @param otherToken - another script author token
+ * @returns the token naming the user with the least script rights, or the most recent one if they have the same
+ *   script rights; a malformed token is never preferred to a well-formed one
+ */
+function getLowestScriptAuthorToken(
+  token: string | undefined,
+  otherToken: string | undefined,
+): string | undefined {
+  const payload = token ? readScriptAuthorTokenPayload(token) : undefined;
+  const otherPayload = otherToken
+    ? readScriptAuthorTokenPayload(otherToken)
+    : undefined;
+  if (!otherPayload) {
+    return payload ? token : (token ?? otherToken);
+  } else if (!payload) {
+    return otherToken;
+  } else if (otherPayload.s !== payload.s) {
+    return otherPayload.s < payload.s ? otherToken : token;
+  } else {
+    return otherPayload.t > payload.t ? otherToken : token;
+  }
+}
+
+/**
+ * Keeps the given token if it is lower than the one held by the provider, and notifies the listeners of the
+ * {@link SCRIPT_AUTHOR_TOKEN_EVENT} if the held token changed.
+ *
+ * @param provider - the websocket provider holding the token
+ * @param tokenHolder - the script author token held by the provider
+ * @param token - a script author token received from the server
+ */
+function adoptScriptAuthorToken(
+  provider: WebsocketProvider,
+  tokenHolder: ScriptAuthorTokenHolder,
+  token: string | undefined,
+): void {
+  const lowestToken = getLowestScriptAuthorToken(tokenHolder.token, token);
+  if (lowestToken !== tokenHolder.token) {
+    tokenHolder.token = lowestToken;
+    // @ts-expect-error The provider doesn't declare our custom event.
+    provider.emit(SCRIPT_AUTHOR_TOKEN_EVENT, [lowestToken]);
+  }
+}
+
+/**
+ * Handles the script author tokens sent by the server. A token received while syncing is held back with the updates
+ * it covers, until we know whether they belong to our collaboration session.
+ *
+ * @param websocketProvider - the websocket provider receiving the tokens
+ * @param gate - the synchronization state
+ */
+function receiveScriptAuthorTokens(
+  websocketProvider: WebsocketProvider,
+  gate: SyncGate,
+): void {
+  websocketProvider.messageHandlers[MESSAGE_SCRIPT_AUTHOR_TOKEN] = (
+    _encoder,
+    decoder: decoding.Decoder,
+    provider: WebsocketProvider,
+  ): void => {
+    const token = decoding.readVarString(decoder);
+    if (gate.syncing) {
+      gate.token = getLowestScriptAuthorToken(gate.token, token);
+    } else {
+      adoptScriptAuthorToken(provider, gate.tokenHolder, token);
+    }
+  };
+}
+
+/**
+ * Stops the synchronization when the server rejects our script author token, which it does by closing the connection
+ * with a policy violation: reconnecting would send the same token again. The listeners of the
+ * {@link SCRIPT_AUTHOR_TOKEN_REJECTED_EVENT} are notified.
+ *
+ * @param websocketProvider - the websocket provider to stop
+ */
+function stopOnScriptAuthorTokenRejection(
+  websocketProvider: WebsocketProvider,
+): void {
+  const shouldReconnect = websocketProvider.shouldReconnect;
+  websocketProvider.shouldReconnect = (event, provider) =>
+    event.code !== CLOSE_CODE_POLICY_VIOLATION &&
+    shouldReconnect(event, provider);
+  websocketProvider.on("closed", ({ code }) => {
+    if (code === CLOSE_CODE_POLICY_VIOLATION) {
+      console.warn(
+        "The collaboration server rejected our script author token. Stopping the synchronization.",
+      );
+      // @ts-expect-error The provider doesn't declare our custom event.
+      websocketProvider.emit(SCRIPT_AUTHOR_TOKEN_REJECTED_EVENT, []);
+    }
+  });
+}
+
+/**
+ * Handles the script author tokens sent by the server, and sent back to it. See {@link SCRIPT_AUTHOR_TOKEN_EVENT}.
+ *
+ * @param websocketProvider - the websocket provider
+ * @param gate - the synchronization state
+ */
+function handleScriptAuthorTokens(
+  websocketProvider: WebsocketProvider,
+  gate: SyncGate,
+): void {
+  receiveScriptAuthorTokens(websocketProvider, gate);
+  stopOnScriptAuthorTokenRejection(websocketProvider);
+}
+
+/**
+ * Sends our script author token to the server, so that it knows who contributed to the content we are about to push.
+ *
+ * @param provider - the websocket provider
+ * @param token - the script author token held by the provider
+ */
+function sendScriptAuthorToken(
+  provider: WebsocketProvider,
+  token: string | undefined,
+): void {
+  if (token) {
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, MESSAGE_SCRIPT_AUTHOR_TOKEN);
+    encoding.writeVarString(encoder, token);
+    provider.ws?.send(encoding.toUint8Array(encoder));
+  }
+}
 
 /**
  * Note that this is not an order relation: state vectors are only partially ordered, so two documents that were modified
@@ -128,6 +330,7 @@ function pushMissingUpdatesOnSync(
     syncing: false,
     updates: [],
     changedSinceLastSync: false,
+    tokenHolder: {},
   };
 
   websocketProvider.doc.on("update", (_update: Uint8Array, origin: unknown) => {
@@ -144,9 +347,7 @@ function pushMissingUpdatesOnSync(
     emitSynced,
     messageType,
   ) => {
-    // Messages received through the BroadcastChannel (emitSynced is false) come from other browser tabs, that are
-    // responsible for synchronizing their own changes with the server.
-    if (!gate.syncing || !emitSynced || !holdBack(provider, gate, decoder)) {
+    if (!gate.syncing || !holdBack(provider, gate, decoder)) {
       handleSyncMessage?.(encoder, decoder, provider, emitSynced, messageType);
     }
   };
@@ -182,11 +383,12 @@ function holdBack(
     return true;
   }
   // The server finished sending its history, with an (empty) sync step 2.
-  const synced = endSync(provider, gate.updates, gate.changedSinceLastSync);
+  const synced = endSync(provider, gate);
   Object.assign(gate, {
     syncing: false,
     updates: [],
     changedSinceLastSync: false,
+    token: undefined,
   });
   // Let the provider handle the sync step 2 (which marks the end of the synchronization) only if we're still synced.
   return !synced;
@@ -226,39 +428,56 @@ function stopReplacedSession(provider: WebsocketProvider): void {
  * Called when the server finishes sending its history.
  *
  * @param provider - the websocket provider being synchronized
- * @param serverUpdates - the updates received from the server while synchronizing
- * @param changedSinceLastSync - whether the document was modified locally since the last synchronization
+ * @param gate - the synchronization state: the updates and the script author token received from the server while
+ *   synchronizing, and whether the document was modified locally since the last synchronization
  * @returns whether the synchronization succeeded, false if the room was replaced by a new collaboration session
  */
-function endSync(
-  provider: WebsocketProvider,
-  serverUpdates: Uint8Array[],
-  changedSinceLastSync: boolean,
-): boolean {
-  const serverUpdate = mergeUpdates(serverUpdates);
+function endSync(provider: WebsocketProvider, gate: SyncGate): boolean {
+  const serverUpdate = mergeUpdates(gate.updates);
   // Stops counting a client at the first missing update, so the updates that didn't reach the server are counted as
   // missing.
   const encodedServerStateVector = encodeStateVectorFromUpdate(serverUpdate);
   const serverStateVector = decodeStateVector(encodedServerStateVector);
 
   if (!sharesSession(provider.doc, serverStateVector)) {
+    // The token received from the server covers the content of the new session, which we don't take.
     stopReplacedSession(provider);
     return false;
   }
 
+  // Take the token covering the server history before the history itself.
+  adoptScriptAuthorToken(provider, gate.tokenHolder, gate.token);
   applyUpdate(provider.doc, serverUpdate, provider);
+  pushMissingUpdates(provider, gate, encodedServerStateVector);
+  return true;
+}
+
+/**
+ * Sends to the server the updates it misses, if any, preceded by our script author token.
+ *
+ * @param provider - the websocket provider being synchronized
+ * @param gate - the synchronization state
+ * @param encodedServerStateVector - the encoded state vector of the server history
+ */
+function pushMissingUpdates(
+  provider: WebsocketProvider,
+  gate: SyncGate,
+  encodedServerStateVector: Uint8Array,
+): void {
   // Deletions don't advance the clock so we can't tell whether the server misses some of our deletions. We push all of
   // them (the update includes the entire delete set) if we made local changes since the last synchronization.
   if (
-    changedSinceLastSync ||
+    gate.changedSinceLastSync ||
     hasUpdatesMissingFrom(
       decodeStateVector(encodeStateVector(provider.doc)),
-      serverStateVector,
+      decodeStateVector(encodedServerStateVector),
     )
   ) {
+    // Tell the server who contributed to the content we push, which the server may have forgotten (e.g. the room was
+    // re-created after everyone left, or the server was restarted).
+    sendScriptAuthorToken(provider, gate.tokenHolder.token);
     sendMissingUpdates(provider, encodedServerStateVector);
   }
-  return true;
 }
 
 /**
@@ -306,26 +525,47 @@ function readClientId(handlerDecoder: decoding.Decoder) {
 
 /**
  * Remove our awareness state when the page is hidden (closed, reloaded or left), so that the other clients see us
- * leave right away. Browser tabs of the same origin also exchange awareness updates directly, through a
- * BroadcastChannel, so the updates we send while leaving can reach them after the server announced our departure, and
- * bring us back to their list of collaborators until our awareness times out (30 seconds). The removal has a higher
- * clock than any of these updates, and it's the last message we send on both channels, so it wins whatever order the
- * messages arrive in.
+ * leave right away, instead of when our awareness state times out (30 seconds).
+ *
+ * The browser may also keep the page in its back/forward cache (bfcache) instead of destroying it. The page is then
+ * frozen with its WebSocket connection still open, so the server keeps the room, and its history, as long as the page
+ * stays in the cache: the next session for the same document (e.g. after the document was saved from another editor)
+ * would join this room instead of loading the saved document. So we also disconnect in this case, and when the page is
+ * restored from the cache we join back, which synchronizes with the current state of the room (or detects that the
+ * room was replaced by a new session in the mean time).
  *
  * @param websocketProvider - the websocket provider whose local awareness state is removed
  */
-function removeAwarenessOnPageHide(websocketProvider: WebsocketProvider) {
-  const onPageHide = () => {
+function leaveOnPageHide(websocketProvider: WebsocketProvider) {
+  let hiddenLocalState: Record<string, unknown> | null = null;
+  let disconnectedOnPageHide = false;
+  const onPageHide = (event: PageTransitionEvent) => {
+    hiddenLocalState = websocketProvider.awareness.getLocalState();
     removeAwarenessStates(
       websocketProvider.awareness,
       [websocketProvider.doc.clientID],
       "page hide",
     );
+    // Don't reconnect later if the synchronization was stopped on purpose (e.g. because the session was replaced).
+    disconnectedOnPageHide = event.persisted && websocketProvider.shouldConnect;
+    if (disconnectedOnPageHide) {
+      websocketProvider.disconnect();
+    }
+  };
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (event.persisted && disconnectedOnPageHide) {
+      disconnectedOnPageHide = false;
+      // The awareness state is sent to the others once connected.
+      websocketProvider.awareness.setLocalState(hiddenLocalState);
+      websocketProvider.connect();
+    }
   };
   window.addEventListener("pagehide", onPageHide);
+  window.addEventListener("pageshow", onPageShow);
   const destroy = websocketProvider.destroy.bind(websocketProvider);
   websocketProvider.destroy = () => {
     window.removeEventListener("pagehide", onPageHide);
+    window.removeEventListener("pageshow", onPageShow);
     destroy();
   };
 }
@@ -364,8 +604,9 @@ export function createXWikiWebSocketProvider(
       disableBc: true,
     },
   );
-  removeAwarenessOnPageHide(websocketProvider);
+  leaveOnPageHide(websocketProvider);
   const syncGate = pushMissingUpdatesOnSync(websocketProvider);
+  handleScriptAuthorTokens(websocketProvider, syncGate);
 
   websocketProvider.messageHandlers[4] = (
     encoder,
@@ -388,6 +629,7 @@ export function createXWikiWebSocketProvider(
       // The server sends its history in response to the sync step 1 that the provider sends after this event.
       syncGate.syncing = true;
       syncGate.updates = [];
+      syncGate.token = undefined;
       registerClient(websocketProvider);
       queryAwareness(websocketProvider);
     }

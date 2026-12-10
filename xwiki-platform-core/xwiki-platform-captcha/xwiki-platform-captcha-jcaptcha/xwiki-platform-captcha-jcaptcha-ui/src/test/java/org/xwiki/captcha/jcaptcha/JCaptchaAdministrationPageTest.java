@@ -37,6 +37,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.uiextension.internal.UIExtensionClassDocumentInitializer;
 import org.xwiki.uiextension.script.UIExtensionScriptServiceComponentList;
 
@@ -69,6 +70,7 @@ import static org.xwiki.uiextension.internal.WikiUIExtensionConstants.UI_EXTENSI
 @DefaultRenderingConfigurationComponentList
 @HTML50ComponentList
 @XWikiSyntax21ComponentList
+@WCAG
 class JCaptchaAdministrationPageTest extends PageTest
 {
     private static final String WIKI_NAME = "xwiki";

@@ -19,17 +19,19 @@
  */
 package org.xwiki.test.ui;
 
+import org.xwiki.test.integration.junit.LogCaptureConfiguration;
+
 /**
  * Execute upgrade tests.
  * 
  * @version $Id$
  */
-public class Upgrade84Test extends UpgradeTest
+class Upgrade84Test extends UpgradeTest
 {
     @Override
-    protected void setupLogs()
+    protected void setupLogs(LogCaptureConfiguration logCaptureConfiguration)
     {
-        validateConsole.getLogCaptureConfiguration().registerExpected(
+        logCaptureConfiguration.registerExpected(
             // Caused by the fact that we upgrade from an old version of XWiki having these deprecated uses
             "Deprecated usage of getter [com.xpn.xwiki.api.Document.getName]",
 

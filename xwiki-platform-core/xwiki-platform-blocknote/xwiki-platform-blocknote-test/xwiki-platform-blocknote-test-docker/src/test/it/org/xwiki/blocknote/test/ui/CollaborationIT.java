@@ -34,6 +34,7 @@ import org.xwiki.blocknote.test.po.BlockNoteEditor;
 import org.xwiki.blocknote.test.po.BlockNoteInplaceEditPage;
 import org.xwiki.blocknote.test.po.BlockNoteRichTextArea;
 import org.xwiki.blocknote.test.po.BlockNoteStandaloneEditPage;
+import org.xwiki.blocknote.test.po.SlashMenu;
 import org.xwiki.edit.test.po.InplaceEditablePage;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.realtime.test.po.CoeditorElement;
@@ -50,6 +51,8 @@ import org.xwiki.test.ui.po.HistoryPane;
 import org.xwiki.test.ui.po.ViewPage;
 import org.xwiki.test.ui.po.editor.ForceEditLockModal;
 import org.xwiki.test.ui.po.editor.ForceEditLockPage;
+import org.xwiki.test.ui.po.editor.WikiEditPage;
+import org.xwiki.wysiwyg.test.po.MacroDialogSelectModal;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -67,6 +70,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class CollaborationIT extends AbstractBlockNoteIT
 {
+    private static final String VELOCITY_NOT_ALLOWED = "Failed to execute the [velocity] macro";
+
     @Test
     @Order(1)
     void editDifferentParagraphs(TestReference testReference, TestUtils setup, MultiUserTestUtils multiUserSetup)
@@ -727,6 +732,20 @@ class CollaborationIT extends AbstractBlockNoteIT
         HistoryPane historyPane = inplaceEditablePage.openHistoryDocExtraPane().showMinorEdits();
         assertEquals(3, historyPane.getNumberOfVersions());
         assertEquals("Summarize changes", historyPane.getCurrentVersionComment());
+
+        // Edit in-place again, then switch to the wiki editor while editing. The browser may keep the page, with its
+        // in-place editor, in its back/forward cache, in which case the editor must leave the realtime editing
+        // session, otherwise the next editing session would join it instead of loading the saved content.
+        inplaceEditablePage = BlockNoteInplaceEditPage.gotoPage(testReference).editInplace();
+        WikiEditPage wikiEditPage = inplaceEditablePage.editWiki();
+        wikiEditPage.setContent("one\n\ntwo\n\nfour");
+        wikiEditPage.clickSaveAndView();
+
+        inplaceEditablePage.editInplace();
+        textArea = inplaceEditablePage.getContentEditor().getRichTextArea();
+        textArea.waitUntilTextContains("four");
+        assertEquals("one\ntwo\nfour", textArea.getText());
+        assertEquals("one\ntwo\nfour", inplaceEditablePage.done().getContent());
     }
 
     @Test
@@ -1036,6 +1055,14 @@ class CollaborationIT extends AbstractBlockNoteIT
         // the changes made while disconnected are shared.
         firstEditPage.restoreCollaborationServer();
         firstToolbar.waitUntilEditingAlone();
+
+        // The user, editing alone, loses the connection to the collaboration server while editing, then reconnects.
+        // The toolbar lists the user again among the coeditors.
+        firstEditPage.simulateUnreachableCollaborationServer();
+        // The coeditors are not listed while disconnected.
+        assertEquals(0, firstToolbar.getVisibleCoeditorCount());
+        firstEditPage.restoreCollaborationServer();
+        firstToolbar.waitUntilEditingAlone();
         firstTextArea.appendParagraph("three").waitUntilTextContains("three");
 
         //
@@ -1111,8 +1138,9 @@ class CollaborationIT extends AbstractBlockNoteIT
         BlockNoteInplaceEditPage secondEditPage = BlockNoteInplaceEditPage.gotoPage(testReference);
         joinSessionConfirmingRequiredRightsWarning(secondEditPage);
         BlockNoteRichTextArea secondTextArea = secondEditPage.getContentEditor().getRichTextArea();
-        // John gets the macro calls but not their output (which was rendered for superadmin).
-        secondTextArea.waitUntilTextContains("Hello macro:velocity!");
+        // John gets the macro calls but not their output (which was rendered for superadmin). The macro calls are
+        // rendered for John, with his rights, which don't allow him to execute the velocity macro.
+        secondTextArea.waitUntilTextContains(VELOCITY_NOT_ALLOWED);
         String secondText = secondTextArea.getText();
         assertMacroOutputNotShared(secondText);
 
@@ -1259,11 +1287,208 @@ class CollaborationIT extends AbstractBlockNoteIT
             five""", setup.rest().<Page>get(testReference).getContent());
     }
 
+    @Test
+    @Order(16)
+    void renderMacroModifiedByAnotherUser(TestUtils setup, TestReference testReference,
+        MultiUserTestUtils multiUserSetup) throws Exception
+    {
+        //
+        // First Tab
+        //
+
+        // Start fresh.
+        loginAsJohn(setup);
+        setup.deletePage(testReference);
+        setup.createPage(testReference, """
+            {{info}}one{{/info}}
+
+            end""", "");
+
+        BlockNoteInplaceEditPage firstEditPage = BlockNoteInplaceEditPage.gotoPage(testReference).editInplace();
+        BlockNoteRichTextArea firstTextArea = firstEditPage.getContentEditor().getRichTextArea();
+        firstTextArea.waitUntilTextContains("one");
+
+        //
+        // Second Tab
+        //
+
+        String secondTabHandle = multiUserSetup.openNewBrowserTab(XWIKI_ALIAS);
+        loginAsAlice(setup);
+        BlockNoteInplaceEditPage secondEditPage = BlockNoteInplaceEditPage.gotoPage(testReference);
+        joinSession(secondEditPage, setup);
+        BlockNoteRichTextArea secondTextArea = secondEditPage.getContentEditor().getRichTextArea();
+        // The macro call is rendered for Alice, since the macro output is not shared.
+        secondTextArea.waitUntilTextContains("one");
+
+        // Alice modifies the macro call.
+        secondTextArea.doubleClickMacro(0).setMacroContent("two").clickSubmit();
+        secondTextArea.waitUntilTextContains("two");
+
+        //
+        // First Tab
+        //
+
+        // The macro call modified by Alice is rendered again for John.
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
+        firstTextArea.waitUntilTextContains("two");
+        assertThat(firstTextArea.getText(), not(containsString("one")));
+
+        // John inserts a macro call, which is rendered for both users.
+        firstTextArea.clickBlock(1).sendKeys(Keys.END, Keys.ENTER, "/");
+        SlashMenu slashMenu = new SlashMenu();
+        firstTextArea.sendKeys("macro");
+        slashMenu.waitForItemSelected("Macro");
+        firstTextArea.sendKeys(Keys.ENTER);
+        slashMenu.waitForItemSubmitted();
+        MacroDialogSelectModal macroSelectModal = new MacroDialogSelectModal();
+        macroSelectModal.filterByText("success", 1).getFirstMacro().orElseThrow().click();
+        macroSelectModal.clickSelect().setMacroContent("three").clickSubmit();
+        firstTextArea.waitUntilTextContains("three");
+
+        //
+        // Second Tab
+        //
+
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
+        secondTextArea.waitUntilTextContains("three");
+        secondEditPage.cancel();
+
+        //
+        // First Tab
+        //
+
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
+        firstEditPage.getToolbar().waitUntilEditingAlone();
+        firstEditPage.done();
+        // The macro output is not saved, only the macro calls. BlockNote adds an empty paragraph after the block
+        // inserted at the end of the content.
+        assertEquals("""
+            {{info}}
+            two
+            {{/info}}
+
+            end
+
+            {{success}}
+            three
+            {{/success}}""", setup.rest().<Page>get(testReference).getContent().strip());
+    }
+
+    @Test
+    @Order(17)
+    void keepScriptAuthorAfterReconnectingToNewSession(TestUtils setup, TestReference testReference,
+        MultiUserTestUtils multiUserSetup) throws Exception
+    {
+        //
+        // Second Tab
+        //
+
+        // Alice is given script right on the test page, which she creates with a script macro and edits in-place.
+        String secondTabHandle = multiUserSetup.openNewBrowserTab(XWIKI_ALIAS);
+        setup.loginAsSuperAdmin();
+        setup.deletePage(testReference);
+        setup.setRightsOnSpace(testReference.getLastSpaceReference(), "", "XWiki.Alice", "script", true);
+        loginAsAlice(setup);
+        setup.createPage(testReference, """
+            one
+
+            {{velocity}}
+            Welcome $xcontext.userReference.name
+            {{/velocity}}""", "");
+        BlockNoteInplaceEditPage secondEditPage =
+            new BlockNoteInplaceEditPage().interceptCollaborationServerConnections().editInplace();
+        BlockNoteRichTextArea secondTextArea = secondEditPage.getContentEditor().getRichTextArea();
+        secondTextArea.waitUntilTextContains("Welcome Alice");
+
+        //
+        // First Tab
+        //
+
+        // John (no script rights) joins the collaboration session and modifies the script macro, which makes him the
+        // effective script author of the session.
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
+        BlockNoteInplaceEditPage firstEditPage = BlockNoteInplaceEditPage.gotoPage(testReference);
+        joinSessionConfirmingRequiredRightsWarning(firstEditPage);
+        BlockNoteRichTextArea firstTextArea = firstEditPage.getContentEditor().getRichTextArea();
+        firstTextArea.waitUntilTextContains(VELOCITY_NOT_ALLOWED);
+        firstTextArea.doubleClickMacro(0).setMacroContent("Hello $xcontext.userReference.name").clickSubmit();
+
+        //
+        // Second Tab
+        //
+
+        // The script macro modified by John is not executed for Alice either.
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
+        secondTextArea.waitUntilTextContains(VELOCITY_NOT_ALLOWED);
+        assertThat(secondTextArea.getText(), not(containsString("Hello Alice")));
+
+        // Alice loses the connection to the collaboration server.
+        secondEditPage.simulateUnreachableCollaborationServer();
+
+        //
+        // First Tab
+        //
+
+        // John leaves the collaboration session without saving. Nobody is left in the collaboration session, so it
+        // ends.
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
+        firstEditPage.cancel();
+
+        //
+        // Second Tab
+        //
+
+        // Alice reconnects, which starts a new collaboration session with the content modified by John. She saves
+        // without leaving the edit mode, which makes John the content author because he remains the effective script
+        // author even if the collaboration session where he made his change has ended.
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
+        secondEditPage.restoreCollaborationServer();
+        secondEditPage.getToolbar().waitUntilEditingAlone();
+        secondEditPage.save();
+
+        //
+        // First Tab
+        //
+
+        // Superadmin (has script rights) joins the new collaboration session from the standalone edit mode. John, the
+        // content author, doesn't have script right, so superadmin is warned that editing the page would allow the
+        // velocity macro to be executed.
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
+        setup.loginAsSuperAdmin();
+        setup.gotoPage(testReference).editWYSIWYG();
+        new ForceEditLockPage().clickForceEdit();
+        BlockNoteStandaloneEditPage thirdEditPage = new BlockNoteStandaloneEditPage();
+        BlockNoteRichTextArea thirdTextArea = thirdEditPage.getContentEditor().getRichTextArea();
+        // The script macro modified by John is not executed for superadmin either: the new collaboration session
+        // passed on John's script author token.
+        thirdTextArea.waitUntilTextContains(VELOCITY_NOT_ALLOWED);
+        assertThat(thirdTextArea.getText(), not(containsString("Hello superadmin")));
+
+        // Superadmin makes a change, saves and checks that the script macro is not executed.
+        thirdTextArea.sendKeys(Keys.PAGE_UP, Keys.END, " two");
+        String content = thirdEditPage.clickDone().getContent();
+        assertThat(content, containsString("The execution of the [velocity] script macro is not allowed"));
+        assertThat(content, not(containsString("Hello superadmin")));
+
+        //
+        // Second Tab
+        //
+
+        // Alice saves and checks that the script macro is not executed.
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
+        secondTextArea.waitUntilTextContains("two");
+        content = secondEditPage.done().getContent();
+        assertThat(content, containsString("The execution of the [velocity] script macro is not allowed"));
+        assertThat(content, not(containsString("Hello Alice")));
+        assertThat(setup.rest().<Page>get(testReference).getContent(),
+            containsString("Hello $xcontext.userReference.name"));
+    }
+
     private void assertMacroOutputNotShared(String text)
     {
         // We can't simply check that the text doesn't contain "superadmin" because the text includes the labels of the
         // coeditor carets.
-        assertEquals(2, StringUtils.countMatches(text, "macro:velocity"), "Unexpected content: " + text);
+        assertEquals(2, StringUtils.countMatches(text, VELOCITY_NOT_ALLOWED), "Unexpected content: " + text);
         assertThat(text, not(containsString("Hello superadmin")));
         assertThat(text, not(containsString("Welcome superadmin")));
     }

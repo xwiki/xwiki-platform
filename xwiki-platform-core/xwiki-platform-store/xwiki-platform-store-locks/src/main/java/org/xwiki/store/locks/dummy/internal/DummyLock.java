@@ -33,7 +33,9 @@ import java.util.concurrent.locks.Lock;
  */
 public class DummyLock implements Lock
 {
-    /** a default instance, can be always used, as this {@link Lock} is stateless. */
+    /**
+     * a default instance, can be always used, as this {@link Lock} is stateless.
+     */
     public static final DummyLock INSTANCE = new DummyLock();
 
     @Override

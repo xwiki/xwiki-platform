@@ -1501,4 +1501,20 @@ public privileged aspect XWikiCompatibilityAspect
     {
         return addTooltip(html, message, "this.WIDTH='300'", context);
     }
+
+    /**
+     * Find the document reference corresponding to the entity reference based on what exist in the database (page
+     * reference can means two different documents for example).
+     * 
+     * @param reference the reference to resolve
+     * @param context the XWiki context
+     * @return the document reference
+     * @since 10.6RC1
+     * @deprecated use {@link XWiki#getDocumentReference(EntityReference, Object...)} instead
+     */
+    @Deprecated(since = "18.10.1,19.0.0RC1")
+    public DocumentReference XWiki.getDocumentReference(EntityReference reference, XWikiContext context)
+    {
+        return getDocumentReference(reference);
+    }
 }

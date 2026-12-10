@@ -70,8 +70,10 @@ public class RealtimeEditToolbar extends BaseElement
      */
     public RealtimeEditToolbar waitUntilConnected()
     {
-        getDriver().waitUntilCondition(
-            ExpectedConditions.attributeToBe(By.cssSelector(CONNECTION_STATUS_SELECTOR), STATUS_ATTRIBUTE, CONNECTED));
+        // The toolbar is replaced when the editor joins a new realtime session (e.g. after reconnecting while editing
+        // alone), so the status element can become stale between its lookup and the read of its status.
+        getDriver().waitUntilElementHasAttributeValue(By.cssSelector(CONNECTION_STATUS_SELECTOR), STATUS_ATTRIBUTE,
+            CONNECTED);
         return this;
     }
 
@@ -251,6 +253,9 @@ public class RealtimeEditToolbar extends BaseElement
     }
 
     /**
+     * Counts the coeditors currently listed directly on the toolbar, without waiting for them to be listed (e.g. use
+     * {@link #waitForCoeditor(String)} first).
+     *
      * @return the number of coeditors listed directly on the toolbar
      * @since 18.7.0RC1
      * @since 18.4.4
@@ -259,7 +264,7 @@ public class RealtimeEditToolbar extends BaseElement
      */
     public int getVisibleCoeditorCount()
     {
-        return getDriver().findElements(VISIBLE_COEDITORS).size();
+        return getDriver().findElementsWithoutWaiting(VISIBLE_COEDITORS).size();
     }
 
     /**

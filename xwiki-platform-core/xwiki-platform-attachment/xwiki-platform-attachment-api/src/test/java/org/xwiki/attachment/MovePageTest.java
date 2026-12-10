@@ -46,6 +46,7 @@ import org.xwiki.template.script.TemplateScriptService;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.internal.model.reference.DocumentReferenceConverter;
@@ -70,6 +71,7 @@ import static org.mockito.Mockito.when;
     EntityReferenceConverter.class,
     TemplateScriptService.class
 })
+@WCAG
 class MovePageTest extends PageTest
 {
     private static final String MOVE_TEMPLATE = "attachment/move.vm";

@@ -93,8 +93,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
         // Starting or stopping the Office server requires PR (for the current user, on the main wiki reference).
         // Enabling debug logs also requires PR.
         "xwikiPropertiesAdditionalProperties=test.prchecker.excludePattern="
-            + ".*:(XWiki\\.OfficeImporterAdmin|PDFExportIT\\.EnableDebugLogs)",
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.image.ImagePlugin",
+            + ".*:(XWiki\\.OfficeImporterAdmin|PDFExportIT\\.EnableDebugLogs)"
     }
 )
 @ExtendWith(PDFExportExecutionCondition.class)

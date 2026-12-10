@@ -23,6 +23,11 @@ package com.xpn.xwiki.plugin.skinx;
 import java.util.Collections;
 import java.util.Set;
 
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
+import org.xwiki.component.annotation.Component;
+import org.xwiki.stability.Unstable;
 import org.xwiki.xml.XMLUtils;
 
 import com.xpn.xwiki.XWikiContext;
@@ -35,6 +40,9 @@ import com.xpn.xwiki.plugin.XWikiPluginInterface;
  * @version $Id$
  * @since 1.6
  */
+@Component(roles = XWikiPluginInterface.class)
+@Named(CssSkinFileExtensionPlugin.PLUGIN_NAME)
+@Singleton
 public class CssSkinFileExtensionPlugin extends AbstractSkinExtensionPlugin
 {
     /**
@@ -44,22 +52,30 @@ public class CssSkinFileExtensionPlugin extends AbstractSkinExtensionPlugin
     public static final String PLUGIN_NAME = "ssfx";
 
     /**
+     * Create the plugin, used by the component manager.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    public CssSkinFileExtensionPlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
+
+    /**
      * XWiki plugin constructor.
      *
      * @param name The name of the plugin, which can be used for retrieving the plugin API from velocity. Unused.
      * @param className The canonical classname of the plugin. Unused.
      * @param context The current request context.
      * @see com.xpn.xwiki.plugin.XWikiDefaultPlugin#XWikiDefaultPlugin(String, String, com.xpn.xwiki.XWikiContext)
+     * @deprecated the plugin is a component, get it from the component manager instead of creating it
      */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     public CssSkinFileExtensionPlugin(String name, String className, XWikiContext context)
     {
-        super(name, className, context);
-    }
-
-    @Override
-    public String getName()
-    {
-        return PLUGIN_NAME;
+        super(PLUGIN_NAME, className, context);
     }
 
     @Override

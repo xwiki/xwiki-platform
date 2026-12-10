@@ -143,6 +143,9 @@ public class XWikiDockerExtension extends AbstractExecutionConditionExtension
 
         TestConfiguration testConfiguration = computeTestConfiguration(extensionContext);
 
+        // Fail early if the configuration cannot start the XWiki instance prepared outside of the test framework.
+        InstanceDirectoryValidator.validate(testConfiguration);
+
         // Programmatically enable logging for TestContainers code when verbose is on so that we can get the maximum
         // of debugging information.
         if (testConfiguration.isVerbose()) {
@@ -168,8 +171,11 @@ public class XWikiDockerExtension extends AbstractExecutionConditionExtension
         MavenResolver mavenResolver =
             new MavenResolver(testConfiguration.getProfiles(), artifactResolver, repositoryResolver);
 
-        // If the Servlet Engine is external then consider XWiki is already configured, provisioned and running.
-        if (!testConfiguration.getServletEngine().equals(ServletEngine.EXTERNAL)) {
+        // If the Servlet Engine is external then consider XWiki is already configured, provisioned and running. If the
+        // XWiki instance has been prepared outside of the test framework, it's already configured and provisioned and
+        // holds its database.
+        if (!testConfiguration.getServletEngine().equals(ServletEngine.EXTERNAL)
+            && testConfiguration.getInstanceDirectory() == null) {
             // Start the containers which are shared by all the XWiki instances.
 
             // Start the Database.
@@ -192,27 +198,8 @@ public class XWikiDockerExtension extends AbstractExecutionConditionExtension
             if (testConfiguration.getServletEngine().equals(ServletEngine.EXTERNAL)) {
                 beforeAllExternal(index, extensionContext);
             } else {
-                // Build the XWiki WAR
-                LOGGER.info("(*) Building custom XWiki WAR...");
-                ServletContainerExecutor containerExecutor = getServletContainerExecutor(index, testConfiguration,
-                    artifactResolver, mavenResolver, repositoryResolver, extensionContext);
-                File targetWARDirectory = containerExecutor.getWARDirectory();
-                WARBuilder builder = new WARBuilder(testConfiguration, targetWARDirectory, artifactResolver,
-                    mavenResolver, repositoryResolver);
-                builder.build();
-
-                // Start the Servlet Engine
-                LOGGER.info("(*) Starting Servlet container [{}]...", testConfiguration.getServletEngine());
-                XWikiExecutor executor = containerExecutor.start(targetWARDirectory);
-
-                // Store the XWikiExecutor in the context
-                DockerTestUtils.addXWikiExecutor(extensionContext, executor);
-
-                // Switch the context executor to the new one (so that extensions are provisioned on the right instance)
-                DockerTestUtils.setCurrentXWikiExecutor(index, extensionContext);
-
-                // Install required extensions
-                provisionExtensions(artifactResolver, mavenResolver, extensionContext);
+                startXWikiInstance(index, testConfiguration, artifactResolver, mavenResolver, repositoryResolver,
+                    extensionContext);
             }
         }
 
@@ -221,6 +208,43 @@ public class XWikiDockerExtension extends AbstractExecutionConditionExtension
 
         // Start the Browser (this creates and initializes the PersistentTestContext, XWikiWebDriver objects)
         startBrowser(testConfiguration, extensionContext);
+    }
+
+    private void startXWikiInstance(int index, TestConfiguration testConfiguration, ArtifactResolver artifactResolver,
+        MavenResolver mavenResolver, RepositoryResolver repositoryResolver, ExtensionContext extensionContext)
+        throws Exception
+    {
+        ServletContainerExecutor containerExecutor = getServletContainerExecutor(index, testConfiguration,
+            artifactResolver, mavenResolver, repositoryResolver, extensionContext);
+        File targetWARDirectory = containerExecutor.getWARDirectory();
+
+        // An XWiki instance prepared outside of the test framework already holds its WAR and its extensions.
+        boolean isPrepared = testConfiguration.getInstanceDirectory() != null;
+
+        if (isPrepared) {
+            LOGGER.info("(*) Using the XWiki instance prepared in [{}]...", testConfiguration.getInstanceDirectory());
+        } else {
+            // Build the XWiki WAR
+            LOGGER.info("(*) Building custom XWiki WAR...");
+            WARBuilder builder = new WARBuilder(testConfiguration, targetWARDirectory, artifactResolver,
+                mavenResolver, repositoryResolver);
+            builder.build();
+        }
+
+        // Start the Servlet Engine
+        LOGGER.info("(*) Starting Servlet container [{}]...", testConfiguration.getServletEngine());
+        XWikiExecutor executor = containerExecutor.start(targetWARDirectory);
+
+        // Store the XWikiExecutor in the context
+        DockerTestUtils.addXWikiExecutor(extensionContext, executor);
+
+        // Switch the context executor to the new one (so that extensions are provisioned on the right instance)
+        DockerTestUtils.setCurrentXWikiExecutor(index, extensionContext);
+
+        if (!isPrepared) {
+            // Install required extensions
+            provisionExtensions(artifactResolver, mavenResolver, extensionContext);
+        }
     }
 
     private void beforeAllExternal(int index, ExtensionContext extensionContext)
@@ -424,7 +448,13 @@ public class XWikiDockerExtension extends AbstractExecutionConditionExtension
 
             LOGGER.info("XWiki is kept running for manual inspection ([{}]=[{}]).", KEEP_RUNNING_PROPERTY, true);
             LOGGER.info("Access XWiki at: [{}]", url);
-            LOGGER.info("You can log in as [{}] with password [{}]", SUPERADMIN, SUPERADMIN_PASSWORD);
+            if (testConfiguration.getInstanceDirectory() == null) {
+                LOGGER.info("You can log in as [{}] with password [{}]", SUPERADMIN, SUPERADMIN_PASSWORD);
+            } else {
+                // The test framework doesn't configure an XWiki instance prepared outside of it.
+                LOGGER.info("You can log in with the users of the XWiki instance prepared in [{}]",
+                    testConfiguration.getInstanceDirectory());
+            }
 
             // Wait for the user to create the file "stop.txt" in the current directory.
             Path target = Paths.get("").toAbsolutePath().normalize().resolve(STOP_FILENAME);

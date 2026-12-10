@@ -22,7 +22,10 @@ package org.xwiki.wiki.user.internal;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import javax.inject.Inject;
 import javax.inject.Provider;
@@ -236,7 +239,14 @@ public class DefaultWikiUserManager implements WikiUserManager
     @Override
     public void addMembers(Collection<String> userIds, String wikiId) throws WikiUserManagerException
     {
-        Collection<String> members = getMembers(wikiId);
+        // Only add the users who are not members yet, each of them once, in the given order.
+        Set<String> newMembers = new LinkedHashSet<>(userIds);
+        newMembers.removeAll(new HashSet<>(getMembers(wikiId)));
+
+        if (newMembers.isEmpty()) {
+            // Nothing to do, don't save a new version of the group.
+            return;
+        }
 
         // Get the group document
         XWikiDocument groupDoc = getMembersGroupDocument(wikiId);
@@ -251,11 +261,8 @@ public class DefaultWikiUserManager implements WikiUserManager
         }
 
         // Add members
-        for (String userId : userIds) {
-            if (!members.contains(userId)) {
-                // Add a member object
-                addMemberObject(groupDoc, userId);
-            }
+        for (String userId : newMembers) {
+            addMemberObject(groupDoc, userId);
         }
 
         // Save the document

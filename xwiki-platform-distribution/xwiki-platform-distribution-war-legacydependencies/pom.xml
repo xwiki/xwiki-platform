@@ -76,6 +76,7 @@
                     <exclude>org.xwiki.platform:xwiki-platform-notifications-api:*:jar:*</exclude>
                     <exclude>org.xwiki.platform:xwiki-platform-notifications-filters-api:*:jar:*</exclude>
                     <exclude>org.xwiki.platform:xwiki-platform-bridge:*:jar:*</exclude>
+                    <exclude>org.xwiki.platform:xwiki-platform-security-authentication-api:*:jar:*</exclude>
                   </excludes>
                   <message>We should not get both the clean and the legacy JARs</message>
                 </bannedDependencies>
@@ -169,15 +170,7 @@
         </exclusion>
         <exclusion>
           <groupId>org.xwiki.platform</groupId>
-          <artifactId>xwiki-platform-notifications-notifiers-default</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.xwiki.platform</groupId>
           <artifactId>xwiki-platform-notifications-filters-api</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.xwiki.platform</groupId>
-          <artifactId>xwiki-platform-notifications-notifiers-api</artifactId>
         </exclusion>
         <exclusion>
           <groupId>org.xwiki.platform</groupId>
@@ -186,6 +179,10 @@
         <exclusion>
           <groupId>org.xwiki.platform</groupId>
           <artifactId>xwiki-platform-bridge</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.xwiki.platform</groupId>
+          <artifactId>xwiki-platform-security-authentication-api</artifactId>
         </exclusion>
       </exclusions>
     </dependency>
@@ -302,6 +299,10 @@
         <exclusion>
           <groupId>org.xwiki.platform</groupId>
           <artifactId>xwiki-platform-bridge</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.xwiki.platform</groupId>
+          <artifactId>xwiki-platform-security-authentication-api</artifactId>
         </exclusion>
       </exclusions>
     </dependency>
@@ -613,6 +614,11 @@
     <dependency>
       <groupId>org.xwiki.platform</groupId>
       <artifactId>xwiki-platform-legacy-notifications-api</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.xwiki.platform</groupId>
+      <artifactId>xwiki-platform-legacy-security-authentication-api</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>

@@ -19,27 +19,20 @@
  */
 package org.xwiki.yjs.websocket.internal.event;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.Mock;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.observation.remote.RemoteObservationManagerContext;
-import org.xwiki.test.LogLevel;
-import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.user.UserReference;
 import org.xwiki.yjs.websocket.internal.Client;
-import org.xwiki.yjs.websocket.internal.MessageTestUtils;
 import org.xwiki.yjs.websocket.internal.Room;
 import org.xwiki.yjs.websocket.internal.RoomManager;
-import org.xwiki.yjs.websocket.internal.RoomScriptAuthorTracker;
-import org.xwiki.yjs.websocket.internal.ScriptAuthorChange;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -56,14 +49,8 @@ class RoomListenerTest
     @InjectMockComponents
     private RoomListener roomListener;
 
-    @RegisterExtension
-    private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
-
     @MockComponent
     private RoomManager roomManager;
-
-    @MockComponent
-    private RoomScriptAuthorTracker roomScriptAuthorTracker;
 
     @MockComponent
     private RemoteObservationManagerContext remoteObservationManagerContext;
@@ -73,60 +60,28 @@ class RoomListenerTest
     @Mock(name = "alice")
     private UserReference alice;
 
-    private RoomMessageEvent roomMessageEvent;
-
     @Mock
     private Room room;
 
-    @BeforeEach
-    void beforeEach()
-    {
-        this.roomMessageEvent = new RoomMessageEvent(new Client(alice), roomReference);
-    }
-
     @Test
-    void onScriptAuthorChange()
+    void onLocalMessage()
     {
-        RoomScriptAuthorChangeEvent event = new RoomScriptAuthorChangeEvent(roomReference);
-        ScriptAuthorChange scriptAuthorChange = mock(ScriptAuthorChange.class);
-
-        this.roomListener.onEvent(event, scriptAuthorChange, null);
-
-        verify(this.roomScriptAuthorTracker).setScriptAuthor(roomReference, scriptAuthorChange);
-    }
-
-    @Test
-    void onLocalMessage() throws Exception
-    {
-        // Only local update messages should trigger the update of the script author.
-        byte[] awarenessMessage = MessageTestUtils.createAwarenessMessage("one");
-        this.roomListener.onEvent(this.roomMessageEvent, awarenessMessage, null);
-        verify(this.roomScriptAuthorTracker, never()).maybeSetScriptAuthor(roomReference, alice);
-
-        // Invalid local message.
-        this.roomListener.onEvent(this.roomMessageEvent, new byte[0], null);
-        verify(this.roomScriptAuthorTracker, never()).maybeSetScriptAuthor(roomReference, alice);
-        assertEquals(1, this.logCapture.size());
-        assertEquals("Failed to determine the message type. Root cause: [InvalidProtocolBufferException:"
-            + " While parsing a protocol message, the input ended unexpectedly in the middle of a field.  This could"
-            + " mean either that the input has been truncated or that an embedded message misreported its own length.].",
-            this.logCapture.getMessage(0));
-
-        // Valid local update message.
-        byte[] updateMessage = MessageTestUtils.createSyncUpdateMessage("two");
-        this.roomListener.onEvent(this.roomMessageEvent, updateMessage, null);
-        verify(this.roomScriptAuthorTracker).maybeSetScriptAuthor(roomReference, alice);
+        // The room handled the message already.
+        this.roomListener.onEvent(new RoomMessageEvent(new Client(this.alice), this.roomReference), "local".getBytes(),
+            null);
+        verify(this.roomManager, never()).get(any(), anyBoolean());
     }
 
     @Test
     void onRemoteMessage()
     {
         when(this.remoteObservationManagerContext.isRemoteState()).thenReturn(true);
-        when(this.roomManager.get(roomReference, true)).thenReturn(this.room);
+        when(this.roomManager.get(this.roomReference, true)).thenReturn(this.room);
 
-        // Should re-broadcast the message to the room if it exists.
+        // Should re-broadcast the message to the room, creating it if needed.
+        RoomMessageEvent event = new RoomMessageEvent(new Client(this.alice), this.roomReference);
         byte[] message = "remote".getBytes();
-        this.roomListener.onEvent(this.roomMessageEvent, message, null);
-        verify(this.room).onMessage(this.roomMessageEvent.getClient(), message);
+        this.roomListener.onEvent(event, message, null);
+        verify(this.room).onMessage(event.getClient(), message);
     }
 }

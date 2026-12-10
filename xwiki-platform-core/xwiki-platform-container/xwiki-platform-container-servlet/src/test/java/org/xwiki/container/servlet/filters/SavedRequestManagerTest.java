@@ -50,7 +50,9 @@ import static org.mockito.Mockito.when;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class SavedRequestManagerTest
 {
-    /** Fake test URL. */
+    /**
+     * Fake test URL.
+     */
     private static final String TEST_URL = "http://localhost/xwiki/bin/view/Test/Page";
 
     @Mock

@@ -90,27 +90,41 @@ import io.sf.carte.doc.xml.dtd.DefaultEntityResolver;
  */
 public class PdfExportImpl implements PdfExport
 {
-    /** The name of the default XHTML2FOP transformation file. */
+    /**
+     * The name of the default XHTML2FOP transformation file.
+     */
     private static final String DEFAULT_XHTML2FOP_XSLT = "xhtml2fo.xsl";
 
-    /** The name of the default FOP post-processing transformation file. */
+    /**
+     * The name of the default FOP post-processing transformation file.
+     */
     private static final String DEFAULT_CLEANUP_XSLT = "fop.xsl";
 
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(PdfExportImpl.class);
 
-    /** Document name resolver. */
+    /**
+     * Document name resolver.
+     */
     private final DocumentReferenceResolver<String> referenceResolver =
         Utils.getComponent(DocumentReferenceResolver.TYPE_STRING, "currentmixed");
 
-    /** Document name serializer. */
+    /**
+     * Document name serializer.
+     */
     private final EntityReferenceSerializer<String> referenceSerializer =
         Utils.getComponent(EntityReferenceSerializer.TYPE_STRING);
 
-    /** Provides access to document properties. */
+    /**
+     * Provides access to document properties.
+     */
     private final DocumentAccessBridge dab = Utils.getComponent(DocumentAccessBridge.class);
 
-    /** Velocity engine manager, used for interpreting velocity. */
+    /**
+     * Velocity engine manager, used for interpreting velocity.
+     */
     private final VelocityManager velocityManager = Utils.getComponent(VelocityManager.class);
 
     private final XMLReaderFactory xmlReaderFactory = Utils.getComponent(XMLReaderFactory.class);

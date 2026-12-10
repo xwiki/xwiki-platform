@@ -52,6 +52,30 @@ $response.setContentType("application/json")
 #addLocationFilter($whereQueryPart, $queryParams, $!request.get('doc.location'))
 #addLocationFilter($whereQueryPart, $queryParams, $!request.get('doc.title'))
 ##
+## Author filter, matched like the document fields of LiveTableResults: "exact" is case sensitive, while "prefix" and
+## "partial" (the default) are not, so that a user name typed in the filter (e.g. "admin") matches the stored reference
+## (e.g. "XWiki.Admin"). The LIKE values are literals so that "%" and "_" typed by the user are not wildcards.
+## "empty" ignores the value, which Live Data sets to a placeholder, and also matches null because Oracle stores the
+## empty string as null.
+##
+#set ($authorFilter = $request.get('doc.author'))
+#if ("$!authorFilter" != '')
+  #set ($authorMatchType = "$!request.get('doc.author_match')")
+  #if ($authorMatchType == 'empty')
+    #set ($whereQueryPart = "${whereQueryPart} AND (doc.author = '' or doc.author is null)")
+  #elseif ($authorMatchType == 'exact')
+    #set ($discard = $queryParams.add($authorFilter))
+    #set ($whereQueryPart = "${whereQueryPart} AND doc.author = ?${queryParams.size()}")
+  #else
+    #set ($authorParameter = $services.query.parameter())
+    #if ($authorMatchType != 'prefix')
+      #set ($authorParameter = $authorParameter.anyChars())
+    #end
+    #set ($discard = $queryParams.add($authorParameter.literal($authorFilter).anyChars()))
+    #set ($whereQueryPart = "${whereQueryPart} AND upper(doc.author) like upper(?${queryParams.size()})")
+  #end
+#end
+##
 ## date filter
 ##
 #set ($dateFilter = $request.get("doc.date"))

@@ -45,13 +45,19 @@ import org.xwiki.text.XWikiToStringBuilder;
  */
 abstract class AbstractAuthorizationSettler implements AuthorizationSettler
 {
-    /** Cache the initial tie resolution. */
+    /**
+     * Cache the initial tie resolution.
+     */
     private static RightSet initialAllowTie;
 
-    /** Cache the initial no override inheritance policy. */
+    /**
+     * Cache the initial no override inheritance policy.
+     */
     private static RightSet initialNoOverride;
 
-    /** The initial policy size. Check to update initial policies if a new Right is added. */
+    /**
+     * The initial policy size. Check to update initial policies if a new Right is added.
+     */
     private static int initialPolicySize;
 
     /**
@@ -59,13 +65,19 @@ abstract class AbstractAuthorizationSettler implements AuthorizationSettler
      */
     private final class InternalSecurityAccessEntry extends AbstractSecurityAccessEntry implements GroupSecurityEntry
     {
-        /** User reference. */
+        /**
+         * User reference.
+         */
         private UserSecurityReference userReference;
 
-        /** Entity reference. */
+        /**
+         * Entity reference.
+         */
         private final SecurityReference reference;
 
-        /** Security access. */
+        /**
+         * Security access.
+         */
         private final SecurityAccess access;
 
         /**
@@ -122,10 +134,14 @@ abstract class AbstractAuthorizationSettler implements AuthorizationSettler
      */
     protected final class Policies
     {
-        /** Current right which has an allow tie. */
+        /**
+         * Current right which has an allow tie.
+         */
         private Set<Right> allowTie;
 
-        /** Current right which has an no override inheritance policy. */
+        /**
+         * Current right which has an no override inheritance policy.
+         */
         private Set<Right> noOverride;
 
         /**

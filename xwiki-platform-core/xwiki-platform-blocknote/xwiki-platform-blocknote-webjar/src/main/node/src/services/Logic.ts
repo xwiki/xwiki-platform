@@ -62,10 +62,15 @@ export class Logic {
     // is resolved on the component manager side, then passed as a constant value to the Blocknote container. This
     // is working as long as the graph of components from the component manager does not need to inject components
     // from Blocknote's container.
-    container
-      .bind("DesignSystemLoader")
-      .toConstantValue(designSystemLoader)
-      .whenNamed("xwiki");
+    // The container is shared by all the BlockNote instances created on the page (e.g. when editing in-place multiple
+    // times without reloading the page) and the design system loader can't be resolved anymore if it's bound twice
+    // (ambiguous binding), so bind it only once.
+    if (!container.isBound("DesignSystemLoader", { name: "xwiki" })) {
+      container
+        .bind("DesignSystemLoader")
+        .toConstantValue(designSystemLoader)
+        .whenNamed("xwiki");
+    }
 
     const skinManager: SkinManager = container.get("SkinManager");
 

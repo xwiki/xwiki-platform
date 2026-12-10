@@ -271,14 +271,22 @@ public class EditConflictModal extends BaseModal
     {
         ConflictChoice currentChoice = getCurrentChoice();
         this.submitButton.click();
-        try {
-            this.waitForClosed();
-            if (waitSuccess && currentChoice == ConflictChoice.OVERRIDE) {
-                new EditPage().waitForNotificationSuccessMessage("Saved");
-            }
-        } catch (StaleElementReferenceException e) {
-            // the JS remove the modal so the element might be stale
+        if (waitSuccess && currentChoice == ConflictChoice.OVERRIDE) {
+            // Look for the success notification first: it is displayed for 2 seconds only, and the modal is removed
+            // before the save request is sent anyway.
+            new EditPage().waitForNotificationSuccessMessage("Saved");
         }
+        // Wait for this modal to be removed rather than for no modal to be open: when the save is in conflict again,
+        // a new modal can replace this one between two checks. The element is also stale when the reload choice
+        // replaces the whole page.
+        getDriver().waitUntilCondition(driver -> {
+            try {
+                this.container.getTagName();
+                return false;
+            } catch (StaleElementReferenceException e) {
+                return true;
+            }
+        });
     }
 
     /**

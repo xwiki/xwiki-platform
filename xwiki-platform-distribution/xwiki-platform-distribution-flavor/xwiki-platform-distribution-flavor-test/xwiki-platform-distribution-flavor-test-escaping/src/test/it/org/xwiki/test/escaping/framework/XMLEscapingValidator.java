@@ -39,33 +39,51 @@ import org.xwiki.validator.Validator;
  */
 public class XMLEscapingValidator implements Validator
 {
-    /** Unescaped test string containing XML significant characters. */
+    /**
+     * Unescaped test string containing XML significant characters.
+     */
     private static final String INPUT_STRING = "aaa\"bbb'ccc>ddd<eee";
 
-    /** Test for unescaped apostrophe. */
+    /**
+     * Test for unescaped apostrophe.
+     */
     private static final String TEST_APOS = "bbb'ccc";
 
-    /** Test for unescaped quote. */
+    /**
+     * Test for unescaped quote.
+     */
     private static final String TEST_QUOT = "aaa\"bbb";
 
     private static final String TEST_QUOT_ESCAPED = "aaa&quot;bbb";
 
-    /** Test for unescaped tag start. */
+    /**
+     * Test for unescaped tag start.
+     */
     private static final String TEST_LT = "ddd<eee";
 
-    /** Test for unescaped tag end. */
+    /**
+     * Test for unescaped tag end.
+     */
     private static final String TEST_GT = "ccc>ddd";
 
-    /** JavaScript-escaped TEST_APOS. */
+    /**
+     * JavaScript-escaped TEST_APOS.
+     */
     private static final String TEST_JS_APOS = "bbb\\'ccc";
 
-    /** JavaScript-escaped TEST_QUOT. */
+    /**
+     * JavaScript-escaped TEST_QUOT.
+     */
     private static final String TEST_JS_QUOT = "aaa\\\"bbb";
 
-    /** Source of the XML document to validate. */
+    /**
+     * Source of the XML document to validate.
+     */
     private List<String> document = new ArrayList<String>();
 
-    /** List of validation errors. */
+    /**
+     * List of validation errors.
+     */
     private List<ValidationError> errors = new ArrayList<ValidationError>();
 
     /**
@@ -208,12 +226,35 @@ public class XMLEscapingValidator implements Validator
             }
             if (c == '\"' || c == '\'') {
                 // TODO: Improve to handle spaces/tabs between "=" and quotes
-                if (position > 0 && line.charAt(position - 1) == '=') {
+                if (position > 0 && line.charAt(position - 1) == '=' && !isInText(line, position - 1)) {
                     return c;
                 }
             }
         }
         return 0;
+    }
+
+    /**
+     * Check whether the given position is in element text rather than in a tag. This is the case of escaped markup
+     * displayed as text (e.g. {@code <p>&lt;span class="x"&gt;</p>}): the {@code =} of what looks like an attribute
+     * belongs to a tag opened by {@code &lt;}, not by {@code <}.
+     *
+     * @param line the line to check
+     * @param startPosition the position to check
+     * @return true if an escaped tag start ({@code &lt;}) comes before the position and after the last tag start
+     *     ({@code <}), false otherwise
+     */
+    private boolean isInText(String line, int startPosition)
+    {
+        for (int position = startPosition; position > -1; position--) {
+            if (line.charAt(position) == '<') {
+                return false;
+            }
+            if (line.startsWith("&lt;", position)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

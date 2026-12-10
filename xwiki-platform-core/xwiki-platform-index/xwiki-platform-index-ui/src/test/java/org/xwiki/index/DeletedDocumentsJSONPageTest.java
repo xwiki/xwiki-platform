@@ -44,6 +44,7 @@ import org.xwiki.script.service.ScriptService;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax20ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -63,6 +64,7 @@ import static org.mockito.Mockito.when;
     HqlQueryScriptService.class,
     DefaultHQLStatementValidator.class
 })
+@WCAG
 class DeletedDocumentsJSONPageTest extends PageTest
 {
     private static final DocumentReference DELETED_DOCUMENTS_JSON =

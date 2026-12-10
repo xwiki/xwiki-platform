@@ -23,7 +23,10 @@ import { fileTransferFeature } from "./features/fileTransfer/fileTransfer";
 import { imagesFeature } from "./features/images/images";
 import { linksFeature } from "./features/links/links";
 import { macrosFeature } from "./features/macros/macros";
+import { mentionsFeature } from "./features/mentions/mentions";
+import { pasteFilterFeature } from "./features/pasteFilter/pasteFilter";
 import { textStylesFeature } from "./features/textStyles/textStyles";
+import { DefaultBlockNoteIterator } from "./services/defaultBlockNoteIterator";
 import type { EditorFeature } from "./features/editorFeature";
 import type { Container } from "inversify";
 
@@ -41,13 +44,18 @@ export class ComponentInit {
   constructor(container: Container) {
     for (const feature of [
       fileTransferFeature,
+      pasteFilterFeature,
       codeBlocksFeature,
       textStylesFeature,
       imagesFeature,
       linksFeature,
       macrosFeature,
+      mentionsFeature,
     ]) {
       container.bind<EditorFeature>(editorFeatureName).toConstantValue(feature);
     }
+    // Iterates the edited content, without entering the macro calls (an implementation that knows the structure of the
+    // macro calls can replace it).
+    DefaultBlockNoteIterator.bind(container);
   }
 }

@@ -178,9 +178,9 @@
 #if("$!flamingoColorThemeVariables" != '')
 #set($discard = $mappedVariables.addAll($!flamingoColorThemeVariables.keySet()))
 #end
-#if("$!xsVariablesValuesCSS" != '')#set($discard = $mappedVariables.putAll($!xsVariablesValuesCSS.keySet()))#end
-#if("$!bootstrapVariables" != '')#set($discard = $mappedVariables.putAll($!bootstrapVariables.keySet()))#end
-#if("$!oldColorThemeVariables" != '')#set($discard = $mappedVariables.putAll($!oldColorThemeVariables.keySet()))#end
+#if("$!xsVariablesValuesCSS" != '')#set($discard = $mappedVariables.addAll($!xsVariablesValuesCSS.keySet()))#end
+#if("$!bootstrapVariables" != '')#set($discard = $mappedVariables.addAll($!bootstrapVariables.keySet()))#end
+#if("$!oldColorThemeVariables" != '')#set($discard = $mappedVariables.addAll($!oldColorThemeVariables.keySet()))#end
 ## List all of the CSS property names where we don't want to inherit the value from LESS.
 ## Adding a variable name here will make sure its CSS property will stay unrelated to the corresponding LESS variable.
 ## By default, most CSS variables should inherit their values, to make sure that LESS customizations are still taken

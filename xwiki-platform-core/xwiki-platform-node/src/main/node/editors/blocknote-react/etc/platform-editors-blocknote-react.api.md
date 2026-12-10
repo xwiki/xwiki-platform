@@ -30,7 +30,6 @@ import * as locales from '@blocknote/core/locales';
 import { LooseBlockSpec } from '@blocknote/core';
 import { MacroBlockInvocation as MacroBlockInvocation_2 } from '@xwiki/platform-uniast-api';
 import { MacroWithUnknownParamsType } from '@xwiki/platform-macros-api';
-import { Map as Map_2 } from 'yjs';
 import { PartialLink } from '@blocknote/core';
 import { ReactElement } from 'react';
 import { ReactNode } from 'react';
@@ -40,6 +39,7 @@ import { StyleImplementation } from '@blocknote/core';
 import { StyleSchemaFromSpecs } from '@blocknote/core';
 import { StyleSpec } from '@blocknote/core';
 import { StyleSpecs } from '@blocknote/core';
+import { SuggestedUser } from '@xwiki/platform-user-suggest-api';
 import { SyntaxConfig } from '@xwiki/platform-syntaxes-config';
 
 // @beta
@@ -48,17 +48,36 @@ export type BlockMetadata = Record<string, unknown>;
 // @beta
 export type BlockMetadataKey = {
     name: string;
-    shared?: boolean;
+    filterPasted?: (value: unknown, context: PastedMetadataContext) => unknown;
 };
 
 // @beta
-export interface BlockMetadataStore {
-    connect(sharedMetadata: SharedBlockMetadata, options: {
-        initialize: boolean;
-    }): () => void;
-    get(id: string): Readonly<BlockMetadata> | undefined;
-    set(id: string, key: BlockMetadataKey, value: unknown): void;
+export const blockMetadataKeyName = "BlockMetadataKey";
+
+// @beta
+export class BlockNoteDocument {
+    constructor(content: BlockType[]);
+    // (undocumented)
+    content: BlockType[];
+    readonly macroOutputs: NonNullable<MacroFeatureOptions["outputs"]>;
 }
+
+// @beta
+export interface BlockNoteIterator {
+    iterate(blockNoteContent: BlockType[], visitor: BlockNoteVisitor): void;
+}
+
+// @beta
+export const blockNoteIteratorName = "BlockNoteIterator";
+
+// @beta
+export interface BlockNoteProcessor {
+    load(blockNoteJSON: string): BlockNoteDocument;
+    save(blockNoteDocument: BlockNoteDocument, options?: SaveOptions): string;
+}
+
+// @beta
+export const blockNoteProcessorName = "BlockNoteProcessor";
 
 // @beta
 export type BlockNoteViewWrapperProps = {
@@ -69,6 +88,11 @@ export type BlockNoteViewWrapperProps = {
         setInstance?: (instance: EditorInstance) => void;
     };
 };
+
+// @beta
+export interface BlockNoteVisitor {
+    visit(node: NodeType, macro?: object): boolean;
+}
 
 // @beta
 export type BlockOfType<B extends BlockType["type"]> = Extract<BlockType, {
@@ -101,7 +125,18 @@ export class ComponentInit {
 export type ContributedBlockNoteOptions = Partial<Pick<BlockNoteEditorOptions<EditorBlockSchema, EditorInlineContentSchema, EditorStyleSchema>, "uploadFile">>;
 
 // @beta
-export function createBlockMetadataStore(): BlockMetadataStore;
+export function createMacro(invocation: MacroBlockInvocation): BlockType;
+
+// @beta
+export function createMacro(invocation: InlineMacroInvocation): InlineContentType;
+
+// @beta
+export class DefaultBlockNoteIterator implements BlockNoteIterator {
+    // (undocumented)
+    static bind(container: Container): void;
+    // (undocumented)
+    iterate(blocks: BlockType[], visitor: BlockNoteVisitor): void;
+}
 
 // @beta
 export type EditorAppearance = {
@@ -127,6 +162,8 @@ export interface EditorFeatures {
     images?: false;
     links?: object | false;
     macros?: MacroFeatureOptions | false;
+    mentions?: false;
+    pasteFilter?: false;
     textStyles?: false;
     xwikiRendering?: false;
 }
@@ -137,8 +174,7 @@ export type EditorInlineContentSchema = EditorSchema extends BlockNoteSchema<inf
 // @beta
 export type EditorInstance = {
     editor: EditorType;
-    options: Readonly<Omit<EditorOptions, "serviceContainer" | "metadata">>;
-    metadata: BlockMetadataStore;
+    options: Readonly<Omit<EditorOptions, "serviceContainer">>;
     serviceContainer: Container;
 };
 
@@ -156,13 +192,13 @@ export type EditorOptions = {
     name?: string;
     sourceDocumentReference?: DocumentReference;
     syntax: string;
+    restricted?: boolean;
     lang: EditorLanguage;
     label: string;
     autofocus?: boolean;
     appearance?: EditorAppearance;
     collaboration?: Collaboration;
     upload?: boolean;
-    metadata?: BlockMetadataStore;
     features?: EditorFeatures;
 };
 
@@ -231,7 +267,13 @@ export type FormattingToolbarContribution = {
 };
 
 // @beta
-export function getMacroOutput(metadata: BlockMetadataStore | undefined, id: string, call: string): unknown[] | undefined;
+export function getBlockMetadata(block: Pick<BlockType, "props">): BlockMetadata;
+
+// @beta
+export function getLinkMetadata(href: string): BlockMetadata;
+
+// @beta
+export function getMacroCalls(content: BlockType[], iterator: BlockNoteIterator): MacroCallEntry[];
 
 // @beta
 export type ImageEditionData = Partial<BlockOfType<"image">["props"]> & {
@@ -274,6 +316,9 @@ export type InlineMacroInvocation = Omit<InlineMacroInvocation_2, "body"> & {
         type: "none";
     };
 };
+
+// @beta
+export const LINK_METADATA_PARAM = "__xwikiMetadata";
 
 // @beta
 export type LinkEditionData = {
@@ -328,6 +373,12 @@ export type MacroCall = {
 };
 
 // @beta
+export type MacroCallEntry = {
+    id: string;
+    call: string;
+};
+
+// @beta
 export type MacroCallParams = Record<string, boolean | number | string>;
 
 // @beta
@@ -342,6 +393,10 @@ export const macroEditorName = "MacroEditor";
 // @beta
 export type MacroFeatureOptions = {
     list?: MacroWithUnknownParamsType[];
+    outputs?: Record<string, {
+        call: string;
+        output: unknown[];
+    }>;
 };
 
 // @beta
@@ -353,11 +408,55 @@ export type MacroInsertionEditorPrefillData = {
 };
 
 // @beta
+export interface MacroRenderer {
+    render(instance: EditorInstance): Promise<NonNullable<MacroFeatureOptions["outputs"]>>;
+}
+
+// @beta
+export const macroRendererName = "MacroRenderer";
+
+// @beta
 export const macrosFeature: EditorFeature;
+
+// @beta
+export interface MentionFactory {
+    createMention(user: SuggestedUser): InlineContentType;
+}
+
+// @beta
+export const mentionFactoryName = "MentionFactory";
+
+// @beta
+export const mentionsFeature: EditorFeature;
+
+// @beta
+export const METADATA_PROP = "metadata";
 
 // @beta
 export function mountBlockNote(containerEl: HTMLElement, props: BlockNoteViewWrapperProps): {
     unmount: () => void;
+};
+
+// @beta
+export type NodeType = BlockType | {
+    type: "tableCell";
+    content: InlineContentType[];
+} | InlineContentType | string;
+
+// @beta
+export function parseMetadata(value: unknown): BlockMetadata;
+
+// @beta
+export type PastedMetadataContext = {
+    url?: string;
+};
+
+// @beta
+export const pasteFilterFeature: EditorFeature;
+
+// @beta
+export type SaveOptions = {
+    macroIds?: boolean;
 };
 
 // @beta
@@ -368,15 +467,21 @@ export type SchemaContribution = {
 };
 
 // @beta
-export function setMacroOutput(metadata: BlockMetadataStore, id: string, call: string, output: unknown[]): void;
+export function setBlockMetadata(editor: EditorType, block: BlockType | string, key: BlockMetadataKey, value: unknown): void;
 
 // @beta
-export type SharedBlockMetadata = Map_2<Map_2<unknown>>;
+export function setLinkMetadata(href: string, metadata: BlockMetadata): string;
 
 // @beta
 export type SlashMenuItem = DefaultReactSuggestionItem & {
     key?: string;
 };
+
+// @beta
+export function stringifyMetadata(metadata: BlockMetadata): string;
+
+// @beta
+export function stripLinkMetadata(href: string): string;
 
 // @beta
 export const textStylesFeature: EditorFeature;
@@ -390,6 +495,30 @@ export type UploadedFile = {
 
 // @beta
 export function uploadFile(instance: EditorInstance, file: File): Promise<UploadedFile>;
+
+// @beta
+export const XWIKI_FREESTANDING: BlockMetadataKey;
+
+// @beta
+export const XWIKI_GENERATED_LABEL: BlockMetadataKey;
+
+// @beta
+export const XWIKI_LEADING_NEW_LINE: BlockMetadataKey;
+
+// @beta
+export const XWIKI_METADATA_KEYS: readonly BlockMetadataKey[];
+
+// @beta
+export const XWIKI_PARAMETERS: BlockMetadataKey;
+
+// @beta
+export const XWIKI_REFERENCE: BlockMetadataKey;
+
+// @beta
+export const XWIKI_TRAILING_NEW_LINE: BlockMetadataKey;
+
+// @beta
+export const XWIKI_VERBATIM: BlockMetadataKey;
 
 // @beta
 export const xwikiRenderingFeature: EditorFeature;

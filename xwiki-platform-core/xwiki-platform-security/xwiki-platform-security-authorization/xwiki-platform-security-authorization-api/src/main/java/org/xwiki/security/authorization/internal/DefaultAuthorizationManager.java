@@ -73,33 +73,49 @@ public class DefaultAuthorizationManager implements AuthorizationManager
      */
     private static final List<Right> DEFAULT_IMPLIED_BY_RIGHTS = Arrays.asList(Right.ADMIN, Right.PROGRAM);
 
-    /** Value displayed in logs for a null entity reference. */
+    /**
+     * Value displayed in logs for a null entity reference.
+     */
     private static final String NULL_ENTITY = "Main Wiki";
 
-    /** Value displayed in logs for a null user reference. */
+    /**
+     * Value displayed in logs for a null user reference.
+     */
     private static final String NULL_USER = "Public";
 
-    /** Logger. **/
+    /**
+     * Logger. *
+     */
     @Inject
     private Logger logger;
     
-    /** The cached rights. */
+    /**
+     * The cached rights.
+     */
     @Inject
     private SecurityCache securityCache;
 
-    /** The loader for filling the cache. */
+    /**
+     * The loader for filling the cache.
+     */
     @Inject
     private SecurityCacheLoader securityCacheLoader;
 
-    /** The security reference factory. */
+    /**
+     * The security reference factory.
+     */
     @Inject
     private SecurityReferenceFactory securityReferenceFactory;
 
-    /** Serializer. */
+    /**
+     * Serializer.
+     */
     @Inject
     private EntityReferenceSerializer<String> entityReferenceSerializer;
 
-    /** XWiki bridge to check for read only wiki. */
+    /**
+     * XWiki bridge to check for read only wiki.
+     */
     @Inject
     private XWikiBridge xwikiBridge;
 

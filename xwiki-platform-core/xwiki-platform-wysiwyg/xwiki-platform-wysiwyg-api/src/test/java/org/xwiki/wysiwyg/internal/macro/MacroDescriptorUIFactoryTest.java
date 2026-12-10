@@ -437,6 +437,36 @@ class MacroDescriptorUIFactoryTest
         assertEquals(expectedMacroDescriptorUI, macroDescriptorUI);
     }
 
+    @Test
+    void buildMacroDescriptorUIWithCollectionParameters()
+    {
+        ParameterDescriptor listParameter = mock(ParameterDescriptor.class);
+        when(listParameter.getId()).thenReturn("list");
+        when(listParameter.getDisplayType()).thenReturn(new DefaultParameterizedType(null, List.class, String.class));
+
+        ParameterDescriptor arrayParameter = mock(ParameterDescriptor.class);
+        when(arrayParameter.getId()).thenReturn("array");
+        when(arrayParameter.getDisplayType()).thenReturn(String[].class);
+
+        ParameterDescriptor stringParameter = mock(ParameterDescriptor.class);
+        when(stringParameter.getId()).thenReturn("string");
+        when(stringParameter.getDisplayType()).thenReturn(String.class);
+
+        MacroDescriptor macroDescriptor = mock(MacroDescriptor.class);
+        when(macroDescriptor.getId()).thenReturn(new MacroId("myMacro"));
+        when(macroDescriptor.getParameterDescriptorMap()).thenReturn(Map.of(
+            "list", listParameter,
+            "array", arrayParameter,
+            "string", stringParameter
+        ));
+
+        Map<String, AbstractMacroUINode> parametersMap =
+            this.helper.buildMacroDescriptorUI(macroDescriptor).getParametersMap();
+        assertTrue(((MacroUINodeParameter) parametersMap.get("PARAMETER:list")).isCollection());
+        assertTrue(((MacroUINodeParameter) parametersMap.get("PARAMETER:array")).isCollection());
+        assertFalse(((MacroUINodeParameter) parametersMap.get("PARAMETER:string")).isCollection());
+    }
+
     enum TestEnum
     {
         VALUE1,

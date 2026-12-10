@@ -4,4 +4,5 @@ org.xwiki.yjs.websocket.internal.DefaultPingPongManager
 org.xwiki.yjs.websocket.internal.DefaultRoomManager
 org.xwiki.yjs.websocket.internal.DefaultYjsEndpointConfiguration
 org.xwiki.yjs.websocket.internal.RoomScriptAuthorTracker
+org.xwiki.yjs.websocket.internal.ScriptAuthorTokens
 org.xwiki.yjs.websocket.internal.YjsEndpoint

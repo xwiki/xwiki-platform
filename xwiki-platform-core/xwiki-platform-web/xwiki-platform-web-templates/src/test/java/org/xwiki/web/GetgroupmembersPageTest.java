@@ -36,6 +36,7 @@ import org.xwiki.script.service.ScriptService;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.DefaultUserComponentList;
 import org.xwiki.user.internal.group.AbstractGroupCache.GroupCacheEntry;
 import org.xwiki.user.internal.group.GroupMembersCache;
@@ -70,6 +71,7 @@ import static org.mockito.Mockito.when;
     GroupScriptService.class
 })
 @DefaultUserComponentList
+@WCAG
 class GetgroupmembersPageTest extends PageTest
 {
     private static final String GETGROUPMEMBERS = "getgroupmembers.vm";

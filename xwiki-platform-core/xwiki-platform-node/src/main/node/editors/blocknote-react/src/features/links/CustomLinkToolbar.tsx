@@ -19,6 +19,8 @@
  */
 import { useLinkEditing } from "./linkEditing";
 import { EditorInstanceContext } from "../../contexts";
+import { stripLinkMetadata } from "../../misc/contentMetadata";
+import { isSafeURL } from "../../misc/url";
 import { getEditedLink, updateLink } from "../../services/linkEditor";
 import { LinkToolbarExtension } from "@blocknote/core/extensions";
 import { useComponentsContext, useExtension } from "@blocknote/react";
@@ -45,6 +47,9 @@ export const CustomLinkToolbar: React.FC<CustomLinkToolbarProps> = ({
   const { t } = useTranslation();
 
   const { deleteLink } = useExtension(LinkToolbarExtension);
+  // The metadata carried by the URL isn't for the link target.
+  const targetURL = stripLinkMetadata(linkToolbarProps.url);
+  const canOpen = isSafeURL(targetURL);
 
   return (
     <>
@@ -57,8 +62,8 @@ export const CustomLinkToolbar: React.FC<CustomLinkToolbarProps> = ({
           icon={<RiPencilLine />}
           onClick={async () => {
             // The link data exactly as stored in the content. The link metadata handler may transform what the link
-            // editor is pre-filled with (e.g. hide the synthetic id carried by the URL), but it needs the
-            // untransformed data before the update to be able to recover that id, so keep it aside.
+            // editor is pre-filled with (e.g. hide the metadata carried by the URL), but it needs the untransformed
+            // data before the update to be able to recover what the link editor doesn't edit, so keep it aside.
             const previous: LinkEditionData = {
               url: linkToolbarProps.url,
               title: linkToolbarProps.text,
@@ -76,7 +81,8 @@ export const CustomLinkToolbar: React.FC<CustomLinkToolbarProps> = ({
         data-test="openLink"
         label={t("blocknote.linkToolbar.buttons.open")}
         icon={<RiExternalLinkLine />}
-        onClick={() => window.open(linkToolbarProps.url)}
+        isDisabled={!canOpen}
+        onClick={() => window.open(targetURL)}
       />
 
       <Components.FormattingToolbar.Button

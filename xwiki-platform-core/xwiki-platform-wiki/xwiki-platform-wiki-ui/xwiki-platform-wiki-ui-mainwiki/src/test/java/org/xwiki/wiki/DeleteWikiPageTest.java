@@ -31,6 +31,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -51,6 +52,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
     DefaultExtendedRenderingConfiguration.class,
     RenderingConfigClassDocumentConfigurationSource.class
 })
+@WCAG
 class DeleteWikiPageTest extends PageTest
 {
     @Test

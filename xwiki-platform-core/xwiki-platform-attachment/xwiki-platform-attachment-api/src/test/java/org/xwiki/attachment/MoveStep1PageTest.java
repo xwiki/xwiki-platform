@@ -33,6 +33,7 @@ import org.xwiki.template.TemplateManager;
 import org.xwiki.template.script.TemplateScriptService;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.velocity.VelocityManager;
 
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -51,6 +52,7 @@ import static org.mockito.Mockito.when;
 @ComponentList({
     TemplateScriptService.class
 })
+@WCAG
 class MoveStep1PageTest extends PageTest
 {
     private static final String MOVE_STEP1_TEMPLATE = "attachment/moveStep1.vm";
@@ -76,6 +78,8 @@ class MoveStep1PageTest extends PageTest
     }
 
     @Test
+    // Without the icon service, the wiki of the location falls back to a house image without alt text.
+    @WCAG(enabled = false)
     void escapedValues() throws Exception
     {
         XWikiDocument document = this.xwiki.getDocument(DOC_REF, this.context);

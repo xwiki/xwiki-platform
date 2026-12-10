@@ -322,6 +322,9 @@ public interface SessionMixin extends Session
      * @deprecated use {@link #refresh(Object, RefreshOption...)} instead
      */
     @Deprecated(since = "19.0.0RC1")
+    // Without the explicit array, the call would resolve to this method instead of the one with a variable number of
+    // options
+    @SuppressWarnings("java:S3878")
     default void refresh(Object object, LockMode lockMode)
     {
         refresh(object, new RefreshOption[] {lockMode});

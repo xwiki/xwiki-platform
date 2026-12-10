@@ -77,7 +77,9 @@ import org.hibernate.type.StandardBasicTypes;
  * @version $Id$
  * @since 19.0.0RC1
  */
-@SuppressWarnings({ "deprecation", "checkstyle:InterfaceIsType" })
+// The constants must be declared in an interface, the only kind of type which can be added to the super types of
+// StandardBasicTypes
+@SuppressWarnings({ "deprecation", "checkstyle:InterfaceIsType", "java:S1214" })
 public interface LegacyStandardBasicTypes
 {
     /**

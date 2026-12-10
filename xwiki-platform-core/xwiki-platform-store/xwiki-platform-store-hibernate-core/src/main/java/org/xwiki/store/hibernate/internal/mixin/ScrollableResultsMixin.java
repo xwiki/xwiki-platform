@@ -40,6 +40,8 @@ import org.xwiki.store.hibernate.internal.patcher.Mixin;
  * @version $Id$
  */
 @Mixin
+// Restores the Hibernate 5 API, which returns java.util date and time classes
+@SuppressWarnings("java:S2143")
 public interface ScrollableResultsMixin<R> extends ScrollableResults<R>
 {
     private static Object[] toRow(Object result)

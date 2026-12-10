@@ -179,6 +179,8 @@ public final class LegacySessionOperations
      * @param object the instance to refresh
      * @param lockOptions the lock options, or {@code null}
      */
+    // Emulates the Hibernate 5 methods, which take the lock options
+    @SuppressWarnings("java:S5738")
     public static void refresh(Session session, String entityName, Object object, LockOptions lockOptions)
     {
         if (entityName == null) {
@@ -204,6 +206,8 @@ public final class LegacySessionOperations
      * @param object the instance to lock
      * @param lockMode the lock level
      */
+    // Locking an instance by entity name requires lock options
+    @SuppressWarnings("java:S5738")
     public static void lock(Session session, String entityName, Object object, LockMode lockMode)
     {
         if (entityName != null) {

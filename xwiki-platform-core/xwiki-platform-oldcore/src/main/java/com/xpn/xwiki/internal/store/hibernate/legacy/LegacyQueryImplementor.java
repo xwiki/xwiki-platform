@@ -49,6 +49,8 @@ import static net.bytebuddy.matcher.ElementMatchers.not;
  * @deprecated
  */
 @Deprecated
+// Converts the legacy positional parameters, still used by the queries written for Hibernate 5
+@SuppressWarnings("java:S1133")
 public final class LegacyQueryImplementor<R> implements InvocationHandler
 {
     /**
@@ -93,7 +95,9 @@ public final class LegacyQueryImplementor<R> implements InvocationHandler
      * @return the query converting the positional parameters
      * @since 19.0.0RC1
      */
-    @SuppressWarnings("unchecked")
+    // The handler field is public but declared by the class generated at runtime, so it can only be set through
+    // reflection
+    @SuppressWarnings({ "unchecked", "java:S3011" })
     public static <R> QueryImplementor<R> wrap(QueryImplementor<R> delegate)
     {
         try {

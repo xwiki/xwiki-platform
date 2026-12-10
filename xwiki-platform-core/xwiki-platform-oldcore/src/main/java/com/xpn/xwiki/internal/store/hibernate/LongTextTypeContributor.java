@@ -161,12 +161,16 @@ public class LongTextTypeContributor implements TypeContributor, Integrator
         }
 
         @Override
+        // Hibernate still calls this method, which is delegated to the wrapped type
+        @SuppressWarnings("java:S5738")
         public String getCastTypeName(JdbcType jdbcType, JavaType<?> javaType)
         {
             return this.varchar.getCastTypeName(jdbcType, javaType);
         }
 
         @Override
+        // Hibernate still calls this method, which is delegated to the wrapped type
+        @SuppressWarnings("java:S5738")
         public String getCastTypeName(JdbcType jdbcType, JavaType<?> javaType, Long length, Integer precision,
             Integer scale)
         {

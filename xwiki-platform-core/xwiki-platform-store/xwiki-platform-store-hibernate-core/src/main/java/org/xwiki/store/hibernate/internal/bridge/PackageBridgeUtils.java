@@ -55,8 +55,10 @@ public final class PackageBridgeUtils
     /**
      * @param value the array to convert
      * @param componentType the component type of the array to return
-     * @return a new array containing the converted elements
+     * @return a new array containing the converted elements, or {@code null} if the passed array is {@code null}
      */
+    // The bridged method gets a null array when the caller passes a null array
+    @SuppressWarnings("java:S1168")
     public static Object[] toArray(Object[] value, Class<?> componentType)
     {
         if (value == null) {

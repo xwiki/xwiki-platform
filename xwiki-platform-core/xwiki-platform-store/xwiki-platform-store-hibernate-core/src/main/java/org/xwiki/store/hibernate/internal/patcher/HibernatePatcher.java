@@ -717,6 +717,8 @@ public final class HibernatePatcher
         Files.write(file, content);
     }
 
+    // The patcher is a command line tool run by the build, whose standard output is the build log
+    @SuppressWarnings("java:S106")
     private void finish() throws IOException
     {
         for (Map.Entry<String, StringBuilder> entry : this.serviceFiles.entrySet()) {

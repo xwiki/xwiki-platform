@@ -1791,6 +1791,9 @@ public class XWikiHibernateStore extends XWikiHibernateBaseStore implements XWik
         }
     }
 
+    // The cast to Object makes the call target the Hibernate 7 Session#load(Object, Object) method instead of the
+    // restored Hibernate 5 Session#load(Object, Serializable) one
+    @SuppressWarnings("java:S1905")
     private void loadXWikiProperty(PropertyInterface property, XWikiContext context)
         throws XWikiException
     {

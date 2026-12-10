@@ -139,15 +139,19 @@
 
     <!-- SonarQube only honors the issue exclusions set on the root module of the analysis. The list keeps the
          exclusions inherited from xwiki-commons (e1, e2) and adds the platform ones. -->
-    <sonar.issue.ignore.multicriteria>e1,e2,mixinOverride</sonar.issue.ignore.multicriteria>
+    <sonar.issue.ignore.multicriteria>e1,e2,mixinOverride,mixinCast</sonar.issue.ignore.multicriteria>
     <!-- The mixins of the patched Hibernate are resolved against the patched classes of the build output, where
-         their methods are already merged into the classes they patch: SonarQube then reports each of these methods
-         as overriding itself, while adding @Override would fail the compilation against the original Hibernate
-         classes. -->
+         their methods are already merged into the classes they patch, while they are compiled against the original
+         Hibernate classes. So SonarQube reports each of these methods as overriding itself (but adding @Override
+         would fail the compilation), and the casts needed to choose the right method or type as unnecessary. -->
     <sonar.issue.ignore.multicriteria.mixinOverride.ruleKey>java:S1161</sonar.issue.ignore.multicriteria.mixinOverride.ruleKey>
     <sonar.issue.ignore.multicriteria.mixinOverride.resourceKey>
       **/xwiki-platform-store-hibernate-core/src/main/java/org/xwiki/store/hibernate/internal/mixin/**
     </sonar.issue.ignore.multicriteria.mixinOverride.resourceKey>
+    <sonar.issue.ignore.multicriteria.mixinCast.ruleKey>java:S1905</sonar.issue.ignore.multicriteria.mixinCast.ruleKey>
+    <sonar.issue.ignore.multicriteria.mixinCast.resourceKey>
+      **/xwiki-platform-store-hibernate-core/src/main/java/org/xwiki/store/hibernate/internal/mixin/**
+    </sonar.issue.ignore.multicriteria.mixinCast.resourceKey>
 
     <!-- Enable reproducible builds -->
     <project.build.outputTimestamp>2026-11-18T16:46:04Z</project.build.outputTimestamp>

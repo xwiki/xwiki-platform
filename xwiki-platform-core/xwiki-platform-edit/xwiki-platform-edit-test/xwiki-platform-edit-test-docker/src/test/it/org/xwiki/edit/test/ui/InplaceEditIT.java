@@ -664,4 +664,68 @@ class InplaceEditIT
         assertEquals("updated title", viewPage.getDocumentTitle());
         assertFalse(viewPage.hasRestrictedModeWarning());
     }
+
+    @Test
+    @Order(14)
+    void editMacroWithTheModal(TestUtils setup, TestReference testReference)
+    {
+        setup.createPage(testReference, """
+            before
+
+            {{info title="Parent Info"}}
+            **one**
+
+            {{success title="Child Success"}}
+            __two__
+            {{/success}}
+
+            //three//
+            {{/info}}
+
+            after""", "");
+
+        InplaceEditablePage viewPage = new InplaceEditablePage().editInplace();
+        CKEditor ckeditor = new CKEditor("content");
+        RichTextAreaElement richTextArea = ckeditor.getRichTextArea();
+
+        // Change the title parameter and the macro content inline.
+        // Firefox keeps the Control key pressed until the end of the sendKeys call, so we send the shortcut alone.
+        richTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.HOME));
+        richTextArea.sendKeys(Keys.DOWN, Keys.HOME, "The ", Keys.DOWN, Keys.END, ".1");
+
+        // Edit the outer macro with the modal.
+        MacroDialogEditModal macroEditModal = ckeditor.getBalloonToolBar().editMacro();
+        assertEquals("The Parent Info", macroEditModal.getMacroParameter("title"));
+        macroEditModal.setMacroParameter("title", "Modified Parent Info");
+        macroEditModal.setMacroContent("""
+            **one.1**
+
+            {{success title="Child Success"}}
+            --two--
+            {{/success}}
+
+            //three//""").clickSubmit();
+
+        // The caret is now at the start of the macro title.
+        richTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.SHIFT, Keys.RIGHT));
+        richTextArea.sendKeys("Final");
+        richTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.HOME));
+        richTextArea.sendKeys(Keys.DOWN, Keys.DOWN, Keys.HOME, "zero ");
+
+        viewPage.saveAndView();
+        assertEquals("""
+            before
+
+            {{info title="Final Parent Info"}}
+            **zero one.1**
+
+            {{success title="Child Success"}}
+            --two--
+            {{/success}}
+
+            //three//
+            {{/info}}
+
+            after""", WikiEditPage.gotoPage(testReference).getContent());
+    }
 }

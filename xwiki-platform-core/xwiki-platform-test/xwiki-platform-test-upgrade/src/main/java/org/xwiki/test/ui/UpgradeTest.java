@@ -19,22 +19,29 @@
  */
 package org.xwiki.test.ui;
 
+import java.io.File;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.apache.commons.configuration2.PropertiesConfiguration;
+import org.apache.commons.configuration2.builder.FileBasedConfigurationBuilder;
+import org.apache.commons.configuration2.builder.fluent.Parameters;
+import org.apache.commons.configuration2.convert.DefaultListDelimiterHandler;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.BeforeAllCallback;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.ExtensionContext;
 import org.xwiki.extension.ExtensionId;
 import org.xwiki.extension.internal.ExtensionUtils;
 import org.xwiki.extension.internal.converter.ExtensionIdConverter;
-import org.xwiki.extension.test.ExtensionTestUtils;
+import org.xwiki.extension.test.junit5.ExtensionTestUtils;
 import org.xwiki.extension.test.po.ExtensionPane;
 import org.xwiki.extension.test.po.ExtensionProgressPane;
 import org.xwiki.extension.test.po.LogItemPane;
@@ -57,22 +64,31 @@ import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.model.reference.ObjectPropertyReference;
 import org.xwiki.model.reference.ObjectReference;
 import org.xwiki.rest.model.jaxb.Property;
-import org.xwiki.test.integration.XWikiExecutor;
+import org.xwiki.test.docker.junit5.UITest;
+import org.xwiki.test.docker.junit5.servletengine.ServletEngine;
+import org.xwiki.test.integration.junit.LogCaptureConfiguration;
 import org.xwiki.test.integration.junit.LogCaptureValidator;
 import org.xwiki.test.ui.po.ViewPage;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * Validate the Distribution Wizard part of the upgrade process.
+ * Validate the Distribution Wizard part of the upgrade process, as a Docker functional test starting the XWiki instance
+ * prepared by Maven (an XWiki distribution with the data of an older version), which is located by the
+ * {@code xwiki.test.ui.instanceDirectory} System property.
  *
  * @version $Id$
  * @since 10.7RC1
  */
-public class UpgradeTest extends AbstractTest
+// Note: The instance needs to be configured before the test framework starts it, and thus the extension configuring
+// it must be registered before the ones registered by @UITest.
+@ExtendWith(UpgradeTest.InstanceConfigurer.class)
+@UITest(servletEngine = ServletEngine.JETTY_STANDALONE)
+@SuppressWarnings("checkstyle:ClassFanOutComplexity")
+public class UpgradeTest
 {
     protected static final ExtensionId EXTENSIONID_WATCHLIST_UI =
         new ExtensionId("org.xwiki.platform:xwiki-platform-watchlist-ui");
@@ -80,9 +96,11 @@ public class UpgradeTest extends AbstractTest
     protected static final ExtensionId EXTENSIONID_CODEMIRROR_58 = new ExtensionId("org.webjars:codemirror", "5.8");
 
     protected static final ExtensionId EXTENSIONID_CODEMIRROR_5242 =
-        new ExtensionId("org.webjars:codemirror", "5.24.2");
+        new ExtensionId(EXTENSIONID_CODEMIRROR_58.getId(), "5.24.2");
 
-    protected static ExtensionTestUtils extensionTestUtil;
+    private static final String MAIN_WIKI = "xwiki";
+
+    private static final String UPGRADE_SPACE = "Upgrade";
 
     private static final String PREVIOUSFLAVOR_NAME = System.getProperty("previousFlavorName");
 
@@ -121,52 +139,62 @@ public class UpgradeTest extends AbstractTest
 
     private static final int STEP_EXTENSIONS_ID = 3;
 
+    private static ExtensionTestUtils extensionTestUtil;
+
     /**
-     * Prepare and start XWiki.
-     *
-     * @throws Exception when failing to configure XWiki
+     * Configures the XWiki instance prepared by Maven before the test framework starts it.
      */
-    @BeforeClass
-    public static void init() throws Exception
+    static class InstanceConfigurer implements BeforeAllCallback
     {
-        XWikiExecutor executor = new XWikiExecutor(0);
+        private static final String INSTANCE_DIRECTORY_PROPERTY = "xwiki.test.ui.instanceDirectory";
 
-        // Initializing XWiki takes longer with the migrations
-        executor.setTimeoutSeconds(300);
+        @Override
+        public void beforeAll(ExtensionContext context) throws Exception
+        {
+            // Note: XWikiExecutor is not used to access the configuration of the instance since its static
+            // configuration would be initialized before the test framework sets it up for starting XWiki.
+            String instanceDirectory = System.getProperty(INSTANCE_DIRECTORY_PROPERTY);
+            if (StringUtils.isBlank(instanceDirectory)) {
+                throw new IllegalStateException(String.format(
+                    "The [%s] System property must point to the XWiki instance prepared for the upgrade test",
+                    INSTANCE_DIRECTORY_PROPERTY));
+            }
 
-        /////////////////////
-        // Configure
+            FileBasedConfigurationBuilder<PropertiesConfiguration> builder =
+                new FileBasedConfigurationBuilder<>(PropertiesConfiguration.class)
+                    .configure(new Parameters().properties()
+                        .setListDelimiterHandler(new DefaultListDelimiterHandler(','))
+                        .setFile(new File(instanceDirectory, "webapps/xwiki/WEB-INF/xwiki.properties")));
+            PropertiesConfiguration properties = builder.getConfiguration();
 
-        PropertiesConfiguration properties = executor.loadXWikiPropertiesConfiguration();
+            // Disable extension repositories to make sure it only look at local extensions
+            properties.setProperty("extension.repositories", "");
 
-        // Disable extension repositories to make sure it only look at local extensions
-        properties.setProperty("extension.repositories", "");
+            // Disable Active Installs ping since there's no ElasticSearch instance setup and it's not required by the
+            // test.
+            properties.setProperty("activeinstalls.pingURL", "");
 
-        // Disable Active Installs ping since there's no ElasticSearch instance setup and it's not required by the
-        // test.
-        properties.setProperty("activeinstalls.pingURL", "");
+            builder.save();
+        }
+    }
 
-        executor.saveXWikiProperties();
-
-        /////////////////////
-        // Init and start
-
-        init(Arrays.asList(executor));
-
+    @BeforeAll
+    static void beforeAll(TestUtils setup)
+    {
         // Use Admin credentials since superadmin is not enabled by default
-        getUtil().setPrivilegedCredentials(TestUtils.ADMIN_CREDENTIALS);
-        getUtil().setDefaultCredentials(TestUtils.ADMIN_CREDENTIALS);
-        extensionTestUtil = new ExtensionTestUtils(getUtil(), TestUtils.ADMIN_CREDENTIALS);
+        setup.setPrivilegedCredentials(TestUtils.ADMIN_CREDENTIALS);
+        setup.setDefaultCredentials(TestUtils.ADMIN_CREDENTIALS);
+        extensionTestUtil = new ExtensionTestUtils(setup, TestUtils.ADMIN_CREDENTIALS);
     }
 
     protected void assertInstalledOnMainWiki(ExtensionId extensionId) throws Exception
     {
-        assertTrue(extensionTestUtil.isInstalled(extensionId, new WikiNamespace("xwiki")));
+        assertTrue(extensionTestUtil.isInstalled(extensionId, new WikiNamespace(MAIN_WIKI)));
     }
 
     protected void assertNotInstalledOnMainWiki(ExtensionId extensionId) throws Exception
     {
-        assertFalse(extensionTestUtil.isInstalled(extensionId, new WikiNamespace("xwiki")));
+        assertFalse(extensionTestUtil.isInstalled(extensionId, new WikiNamespace(MAIN_WIKI)));
     }
 
     /**
@@ -179,7 +207,14 @@ public class UpgradeTest extends AbstractTest
 
     // Test
 
-    protected void setupLogs()
+    /**
+     * Extended to register the logs expected or excluded during the upgrade.
+     *
+     * @param logCaptureConfiguration the configuration of the validation of the logs
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    protected void setupLogs(LogCaptureConfiguration logCaptureConfiguration)
     {
         // Extended to ignore expected logs
     }
@@ -187,25 +222,28 @@ public class UpgradeTest extends AbstractTest
     /**
      * Execute the Distribution Wizard for an upgrade from previous version to current SNAPSHOT.
      *
+     * @param setup the test utilities
+     * @param logCaptureConfiguration the configuration of the validation of the logs
      * @throws Exception when failing the test
      */
     @Test
-    public void upgrade() throws Exception
+    @Order(1)
+    void upgrade(TestUtils setup, LogCaptureConfiguration logCaptureConfiguration) throws Exception
     {
         // Setup logs ignores
-        setupLogs();
+        setupLogs(logCaptureConfiguration);
 
         // Access the home page.
-        ViewPage viewPage = getUtil().gotoPage("Main", "WebHome");
-        assertFalse("Unexpected URL", getUtil().getDriver().getCurrentUrl().contains("/distribution/"));
+        ViewPage viewPage = setup.gotoPage("Main", "WebHome");
+        assertFalse(setup.getDriver().getCurrentUrl().contains("/distribution/"), "Unexpected URL");
         // Login as Admin and be automatically redirected to the Distribution Wizard.
         viewPage.login().loginAsAdmin();
 
         // Make sure we are redirected to the Distribution Wizard
         assertEquals(
-            getUtil().getBaseBinURL() + "distribution/XWiki/Distribution?xredirect="
+            setup.getBaseBinURL() + "distribution/XWiki/Distribution?xredirect="
                 + URLEncoder.encode("/xwiki/bin/view/Main/WebHome", StandardCharsets.UTF_8.name()),
-            getUtil().getDriver().getCurrentUrl());
+            setup.getDriver().getCurrentUrl());
 
         ////////////////////
         // Validate Welcome step
@@ -215,7 +253,7 @@ public class UpgradeTest extends AbstractTest
         ////////////////////
         // Validate Flavor step
 
-        flavorStep();
+        flavorStep(setup, logCaptureConfiguration);
 
         ////////////////////
         // Validate Orphaned Dependencies step
@@ -248,29 +286,37 @@ public class UpgradeTest extends AbstractTest
         assertNotInstalled(EXTENSIONID_CODEMIRROR_5242);
 
         // Make sure it's possible to create a page with 768 characters in the reference
-        getUtil().rest()
-            .savePage(new LocalDocumentReference("Upgrade", StringUtils.repeat("a", 768 - "Upgrade".length() - 1)));
+        setup.rest().savePage(
+            new LocalDocumentReference(UPGRADE_SPACE, StringUtils.repeat("a", 768 - UPGRADE_SPACE.length() - 1)));
         // TODO: Remove once XWIKI-18536 (Data too long for column 'nfp_page_only' error when saving a page with 768
         // characters when it must be added as a filter preference) is fixed. When the page is automatically watched,
         // its reference is stored with the wiki prefix, which doesn't fit in the 768 characters of the column.
-        validateConsole.getLogCaptureConfiguration().registerExcludes(
+        logCaptureConfiguration.registerExcludes(
             "right truncation ; size limit: 768 table: NOTIFICATION_FILTER_PREFS column: NFP_PAGE_ONLY");
 
         // Make sure the 'meta' field is set to the empty field by R170400000XWIKI23160DataMigrationTest
         assertEquals("",
-            getUtil().rest().<Property>get(new ObjectPropertyReference("meta",
+            setup.rest().<Property>get(new ObjectPropertyReference("meta",
                 new ObjectReference("XWiki.XWikiPreferences[0]",
-                    new DocumentReference("xwiki", "XWiki", "XWikiPreferences")))).getValue());
+                    new DocumentReference(MAIN_WIKI, "XWiki", "XWikiPreferences")))).getValue());
 
         ////////////////////
         // Custom validation
 
-        postUpdateValidate();
+        postUpdateValidate(setup);
     }
 
-    protected void postUpdateValidate() throws Exception
+    /**
+     * Extended to validate what is specific to the upgraded data, once the Distribution Wizard is done.
+     *
+     * @param setup the test utilities
+     * @throws Exception when failing the validation
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    protected void postUpdateValidate(TestUtils setup) throws Exception
     {
-
+        // Extended to add custom validations
     }
 
     private void welcomeStep()
@@ -305,7 +351,7 @@ public class UpgradeTest extends AbstractTest
         step.clickCompleteStep();
     }
 
-    private void flavorStep() throws Exception
+    private void flavorStep(TestUtils setup, LogCaptureConfiguration logCaptureConfiguration)
     {
         FlavorDistributionStep step = new FlavorDistributionStep();
 
@@ -336,24 +382,26 @@ public class UpgradeTest extends AbstractTest
 
         // Flavor upgrade
         if (KNOW_VALID_FLAVORS.contains(PREVIOUSFLAVOR_ID.getId())) {
-            flavorStepKnownValidUpgrade(step);
+            flavorStepKnownValidUpgrade(step, setup, logCaptureConfiguration);
         } else if (KNOW_INVALID_FLAVORS.contains(PREVIOUSFLAVOR_ID.getId())) {
-            flavorStepKnownInvalidUpgrade(step);
+            flavorStepKnownInvalidUpgrade(step, setup, logCaptureConfiguration);
         } else {
             // TODO
             fail("Unsupported Flavor step use case");
         }
     }
 
-    private void flavorStepKnownValidUpgrade(FlavorDistributionStep flavorStep) throws Exception
+    private void flavorStepKnownValidUpgrade(FlavorDistributionStep flavorStep, TestUtils setup,
+        LogCaptureConfiguration logCaptureConfiguration)
     {
-        upgrade(flavorStep.getKnownValieFlavorUpgradeExtensionPane());
+        upgrade(flavorStep.getKnownValieFlavorUpgradeExtensionPane(), setup, logCaptureConfiguration);
 
         // Go to next step
         flavorStep.clickCompleteStep();
     }
 
-    private void flavorStepKnownInvalidUpgrade(FlavorDistributionStep flavorStep) throws Exception
+    private void flavorStepKnownInvalidUpgrade(FlavorDistributionStep flavorStep, TestUtils setup,
+        LogCaptureConfiguration logCaptureConfiguration)
     {
         FlavorPicker flavorPicker = flavorStep.getKnowInvalidFlavorFlavorPicker();
 
@@ -376,13 +424,13 @@ public class UpgradeTest extends AbstractTest
         // Install the flavor
         FlavorPickerInstallStep flavorInstall = flavorPicker.installSelectedFlavor();
 
-        upgrade(flavorInstall.getFlavorExtensionPane());
+        upgrade(flavorInstall.getFlavorExtensionPane(), setup, logCaptureConfiguration);
 
         // Go to next step
         flavorInstall.clickCompleteStep();
     }
 
-    private void upgrade(ExtensionPane extension)
+    private void upgrade(ExtensionPane extension, TestUtils setup, LogCaptureConfiguration logCaptureConfiguration)
     {
         ExtensionPane upgradeFlavor = extension;
         assertEquals(FLAVOR_NAME, upgradeFlavor.getName());
@@ -390,16 +438,16 @@ public class UpgradeTest extends AbstractTest
         assertEquals("remote-installed-invalid", upgradeFlavor.getStatus());
 
         // Upgrade the flavor
-        int timeout = getUtil().getDriver().getTimeout();
+        int timeout = setup.getDriver().getTimeout();
         try {
             // 20 minutes should be more than enough to calculate the install plan and do the install
-            getUtil().getDriver().setTimeout(1200);
+            setup.getDriver().setTimeout(1200);
 
             // Start upgrade
             upgradeFlavor = upgradeFlavor.upgrade();
 
             // Make sure there hasn't been any error or warning during the install plan
-            assertNoErrorWarningLog(upgradeFlavor.openProgressSection());
+            assertNoErrorWarningLog(upgradeFlavor.openProgressSection(), logCaptureConfiguration);
 
             // Confirm upgrade
             upgradeFlavor = upgradeFlavor.confirm();
@@ -418,21 +466,22 @@ public class UpgradeTest extends AbstractTest
             }
 
             // Make sure there hasn't been any error or warning during the install
-            assertNoErrorWarningLog(upgradeFlavor.openProgressSection());
+            assertNoErrorWarningLog(upgradeFlavor.openProgressSection(), logCaptureConfiguration);
         } finally {
-            getUtil().getDriver().setTimeout(timeout);
+            setup.getDriver().setTimeout(timeout);
         }
 
         assertEquals("installed", upgradeFlavor.getStatus());
     }
 
-    private void assertNoErrorWarningLog(ExtensionProgressPane progress)
+    private void assertNoErrorWarningLog(ExtensionProgressPane progress,
+        LogCaptureConfiguration logCaptureConfiguration)
     {
         List<LogItemPane> logs = progress.getJobLog(LogLevel.WARN, LogLevel.ERROR);
 
         LogCaptureValidator validator = new LogCaptureValidator();
         validator.validate(
-            logs.stream().map(LogItemPane::getMessage), validateConsole.getLogCaptureConfiguration(), false, true);
+            logs.stream().map(LogItemPane::getMessage), logCaptureConfiguration, false, true);
     }
 
     private void orphanedDependenciesStep()

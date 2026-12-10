@@ -19,17 +19,19 @@
  */
 package org.xwiki.test.ui;
 
+import org.xwiki.test.integration.junit.LogCaptureConfiguration;
+
 /**
  * Execute upgrade tests.
  * 
  * @version $Id$
  */
-public class Upgrade1410Test extends UpgradeTest
+class Upgrade1410Test extends UpgradeTest
 {
     @Override
-    protected void setupLogs()
+    protected void setupLogs(LogCaptureConfiguration logCaptureConfiguration)
     {
-        validateConsole.getLogCaptureConfiguration().registerExpected(
+        logCaptureConfiguration.registerExpected(
             // The PDF export API extension installed by the previous version depends on the ScriptSafeProvider
             // class which is not internal anymore since 16.2, so it cannot be initialized until the flavor is
             // upgraded, and neither can the PDF export extensions depending on it.

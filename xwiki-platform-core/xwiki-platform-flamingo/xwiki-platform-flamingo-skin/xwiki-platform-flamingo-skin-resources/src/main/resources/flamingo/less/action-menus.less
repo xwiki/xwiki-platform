@@ -88,9 +88,13 @@
 
 // Top navbar
 #xwikimainmenu .nav > li {
-  min-height: @navbar-height;
+  // On small screens, the vertical margins of the navbar list take up part of the navbar height.
+  min-height: @navbar-height - @navbar-padding-vertical;
   & > a, & > button, & > form, & > form > button {
     height: 100%;
+  }
+  @media (min-width: @grid-float-breakpoint) {
+    min-height: @navbar-height;
   }
 }
 

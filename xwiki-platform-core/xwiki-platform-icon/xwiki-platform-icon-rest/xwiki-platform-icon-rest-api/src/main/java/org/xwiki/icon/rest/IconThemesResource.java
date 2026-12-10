@@ -37,7 +37,9 @@ import javax.ws.rs.core.Response;
 public interface IconThemesResource
 {
     /**
-     * Returns the icons metadata of the requested icons list, for a given icon theme.
+     * Returns the icons metadata of the requested icons list, for a given icon theme. An icon missing from the
+     * requested icon theme is taken from the default icon theme, and the icon set name of its metadata is then the
+     * name of the default icon theme. The icons missing from both icon themes are listed in the missing icons.
      *
      * @param wikiName the name of the wiki holding the icons
      * @param iconTheme the name of the icon theme holding the icons
@@ -50,7 +52,10 @@ public interface IconThemesResource
         @QueryParam("name") List<String> names);
 
     /**
-     * Returns the icons metadata of the requested icons list, for the default icon theme.
+     * Returns the icons metadata of the requested icons list, for the current icon theme (the default icon theme
+     * when no current icon theme is set). An icon missing from the current icon theme is taken from the default icon
+     * theme, and the icon set name of its metadata is then the name of the default icon theme. The icons missing from
+     * both icon themes are listed in the missing icons.
      *
      * @param wikiName the name of the wiki holding the icons
      * @param names a list of icon names to return

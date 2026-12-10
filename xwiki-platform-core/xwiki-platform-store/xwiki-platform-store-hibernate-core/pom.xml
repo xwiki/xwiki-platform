@@ -46,8 +46,6 @@
     <xwiki.checkstyle.skip>true</xwiki.checkstyle.skip>
     <!-- Spoon resolves the tests against the original Hibernate JAR instead of the patched classes -->
     <xwiki.spoon.skip>true</xwiki.spoon.skip>
-    <!-- TODO: remove once a version of this module has been released -->
-    <xwiki.revapi.skip>true</xwiki.revapi.skip>
     <xwiki.jacoco.instructionRatio>0.13</xwiki.jacoco.instructionRatio>
 
     <!-- The classes embedded in the JAR -->

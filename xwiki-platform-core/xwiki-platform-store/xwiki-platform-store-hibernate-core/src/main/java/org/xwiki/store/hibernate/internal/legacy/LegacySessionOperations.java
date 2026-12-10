@@ -239,7 +239,7 @@ public final class LegacySessionOperations
 
         persister.afterReassociate(entity, source);
 
-        // TODO: cascade the update to the associations mapped with cascade="save-update" (not used by XWiki core
-        // mappings)
+        // Limitation of this emulation: the update is not cascaded to the associations mapped with
+        // cascade="save-update", which none of the XWiki mappings uses
     }
 }

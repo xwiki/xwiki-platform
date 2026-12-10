@@ -25,15 +25,13 @@
   <parent>
     <groupId>org.xwiki.platform</groupId>
     <artifactId>xwiki-platform-legacy-office</artifactId>
-    <version>18.9.0-SNAPSHOT</version>
+    <version>19.0.0-SNAPSHOT</version>
   </parent>
   <artifactId>xwiki-platform-legacy-office-viewer</artifactId>
   <name>XWiki Platform - Legacy - Office Viewer</name>
   <packaging>jar</packaging>
-  <description>Repackages xwiki-platform-office-viewer including the legacy code/APIs</description>
+  <description>Legacy package for xwiki-platform-office-viewer, adding its legacy APIs next to it</description>
   <properties>
-    <!-- The features provided by this module so that it's found when resolving extension -->
-    <xwiki.extension.features>org.xwiki.platform:xwiki-platform-office-viewer</xwiki.extension.features>
     <xwiki.jacoco.instructionRatio>0.00</xwiki.jacoco.instructionRatio>
   </properties>
   <dependencies>

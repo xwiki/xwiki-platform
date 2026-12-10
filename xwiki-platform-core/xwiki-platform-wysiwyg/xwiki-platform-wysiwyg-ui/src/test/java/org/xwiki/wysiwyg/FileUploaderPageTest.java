@@ -19,9 +19,9 @@
  */
 package org.xwiki.wysiwyg;
 
+import java.util.Date;
 import java.util.List;
 
-import javax.script.ScriptContext;
 import javax.servlet.http.Part;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -31,9 +31,10 @@ import org.xwiki.attachment.validation.AttachmentValidationException;
 import org.xwiki.csrf.script.CSRFTokenScriptService;
 import org.xwiki.model.internal.reference.converter.EntityReferenceConverter;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.script.ModelScriptService;
 import org.xwiki.rendering.syntax.Syntax;
-import org.xwiki.script.ScriptContextManager;
 import org.xwiki.script.service.ScriptService;
+import org.xwiki.security.authorization.Right;
 import org.xwiki.store.TemporaryAttachmentException;
 import org.xwiki.store.script.TemporaryAttachmentsScriptService;
 import org.xwiki.test.annotation.ComponentList;
@@ -43,15 +44,17 @@ import org.xwiki.test.page.XWikiSyntax21ComponentList;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.xpn.xwiki.api.Attachment;
+import com.xpn.xwiki.doc.XWikiAttachment;
 import com.xpn.xwiki.internal.model.reference.DocumentReferenceConverter;
-import com.xpn.xwiki.render.ScriptXWikiServletRequest;
+import com.xpn.xwiki.plugin.fileupload.FileUploadPluginApi;
+import com.xpn.xwiki.test.reference.ReferenceComponentList;
 
-import static javax.script.ScriptContext.GLOBAL_SCOPE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.matches;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
@@ -63,14 +66,14 @@ import static org.mockito.Mockito.when;
  */
 @XWikiSyntax21ComponentList
 @HTML50ComponentList
+@ReferenceComponentList
 @ComponentList({
     DocumentReferenceConverter.class,
-    EntityReferenceConverter.class
+    EntityReferenceConverter.class,
+    ModelScriptService.class
 })
 class FileUploaderPageTest extends PageTest
 {
-    private ScriptContext scriptContext;
-
     @Mock
     private CSRFTokenScriptService csrfScriptService;
 
@@ -86,8 +89,6 @@ class FileUploaderPageTest extends PageTest
     @BeforeEach
     void setUp() throws Exception
     {
-        ScriptContextManager scriptContextManager = this.oldcore.getMocker().getInstance(ScriptContextManager.class);
-        this.scriptContext = scriptContextManager.getScriptContext();
         this.componentManager.registerComponent(ScriptService.class, "csrf", this.csrfScriptService);
         this.componentManager.registerComponent(ScriptService.class, "temporaryAttachments",
             this.temporaryAttachmentsScriptService);
@@ -109,12 +110,59 @@ class FileUploaderPageTest extends PageTest
             "test.txt")).thenReturn(attachment);
 
         when(attachment.getFilename()).thenReturn("test.txt");
+        when(attachment.getLongSize()).thenReturn(42L);
+        when(attachment.getMimeType()).thenReturn("text/plain");
+        when(attachment.getDate()).thenReturn(new Date(1000));
+        when(attachment.getAuthorReference()).thenReturn(new DocumentReference("xwiki", "XWiki", "Alice"));
 
         JsonNode json = renderJSONPage(documentReference);
 
         assertEquals(1, json.get("uploaded").asInt());
         assertEquals("/xwiki/bin/download/XWiki/WYSIWYG/FileUploader/test.txt", json.get("url").asText());
         assertEquals("test.txt", json.get("fileName").asText());
+
+        // The uploaded attachment is described like the REST API describes attachments.
+        JsonNode uploadedAttachment = json.get("attachment");
+        assertEquals("xwiki:XWiki.WYSIWYG.FileUploader@test.txt", uploadedAttachment.get("id").asText());
+        assertEquals("test.txt", uploadedAttachment.get("name").asText());
+        assertEquals(42, uploadedAttachment.get("size").asLong());
+        assertEquals("text/plain", uploadedAttachment.get("mimeType").asText());
+        assertEquals(1000, uploadedAttachment.get("date").asLong());
+        assertEquals("xwiki:XWiki.Alice", uploadedAttachment.get("author").asText());
+    }
+
+    @Test
+    void renderUploadSuccessWithoutTemporaryAttachmentSupport() throws Exception
+    {
+        this.context.setAction("get");
+        this.context.setUserReference(new DocumentReference("xwiki", "XWiki", "Alice"));
+        // The current user is allowed to upload, and the page author to save the document holding the attachment.
+        when(this.oldcore.getMockRightService().hasAccessLevel(eq("edit"), any(), any(), any())).thenReturn(true);
+        when(this.oldcore.getMockAuthorizationManager().hasAccess(Right.EDIT,
+            new DocumentReference("xwiki", "XWiki", "Admin"), documentReference)).thenReturn(true);
+        setAttachmentSupportStatus(false);
+
+        FileUploadPluginApi fileUploadPluginApi = mock();
+        when(this.oldcore.getSpyXWiki().getPluginApi("fileupload", this.context)).thenReturn(fileUploadPluginApi);
+        when(fileUploadPluginApi.getFileName("upload")).thenReturn("test.txt");
+        when(fileUploadPluginApi.getFileItemData("upload")).thenReturn("content".getBytes());
+
+        JsonNode json = renderJSONPage(documentReference);
+
+        assertEquals(1, json.get("uploaded").asInt());
+        assertEquals("/xwiki/bin/download/XWiki/WYSIWYG/FileUploader/test.txt", json.get("url").asText());
+        assertEquals("test.txt", json.get("fileName").asText());
+
+        // The attachment is saved right away, and described like the REST API describes attachments.
+        XWikiAttachment savedAttachment =
+            this.xwiki.getDocument(documentReference, this.context).getAttachment("test.txt");
+        JsonNode uploadedAttachment = json.get("attachment");
+        assertEquals("xwiki:XWiki.WYSIWYG.FileUploader@test.txt", uploadedAttachment.get("id").asText());
+        assertEquals("test.txt", uploadedAttachment.get("name").asText());
+        assertEquals(7, uploadedAttachment.get("size").asLong());
+        assertEquals("text/plain", uploadedAttachment.get("mimeType").asText());
+        assertEquals(savedAttachment.getDate().getTime(), uploadedAttachment.get("date").asLong());
+        assertEquals("xwiki:XWiki.Alice", uploadedAttachment.get("author").asText());
     }
 
     @Test
@@ -205,9 +253,12 @@ class FileUploaderPageTest extends PageTest
 
     private void setAttachmentSupportStatus(boolean status)
     {
-        ScriptXWikiServletRequest requestSpy =
-            spy((ScriptXWikiServletRequest) this.scriptContext.getAttribute("request"));
-        this.scriptContext.setAttribute("request", requestSpy, GLOBAL_SCOPE);
-        when(requestSpy.getHeader("X-XWiki-Temporary-Attachment-Support")).thenReturn(Boolean.toString(status));
+        // The script context initializers wrap the context request again on each script execution, so the header has
+        // to be set on the context request rather than on the request script binding.
+        if (!mockingDetails(this.request).isSpy()) {
+            this.request = spy(this.request);
+            this.context.setRequest(this.request);
+        }
+        when(this.request.getHeader("X-XWiki-Temporary-Attachment-Support")).thenReturn(Boolean.toString(status));
     }
 }

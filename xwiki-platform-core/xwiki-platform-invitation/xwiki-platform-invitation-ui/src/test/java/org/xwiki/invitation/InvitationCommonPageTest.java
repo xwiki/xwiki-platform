@@ -19,19 +19,19 @@
  */
 package org.xwiki.invitation;
 
-import java.util.stream.IntStream;
+import java.util.List;
 
 import javax.script.ScriptContext;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jsoup.nodes.TextNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.rendering.RenderingScriptServiceComponentList;
 import org.xwiki.rendering.internal.configuration.DefaultRenderingConfigurationComponentList;
-import org.xwiki.rendering.internal.macro.message.ErrorMessageMacro;
 import org.xwiki.rendering.internal.macro.message.InfoMessageMacro;
 import org.xwiki.script.ScriptContextManager;
 import org.xwiki.security.authorization.AuthorizationManager;
@@ -42,13 +42,13 @@ import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
 import org.xwiki.user.UserReferenceComponentList;
 
-import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.api.Object;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 
 import static javax.script.ScriptContext.GLOBAL_SCOPE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.xwiki.rendering.syntax.Syntax.PLAIN_1_0;
@@ -71,13 +71,18 @@ import static org.xwiki.rendering.syntax.Syntax.XWIKI_2_1;
 @UserReferenceComponentList
 @ComponentList({
     InfoMessageMacro.class,
-    ErrorMessageMacro.class,
     TestNoScriptMacro.class
 })
 class InvitationCommonPageTest extends PageTest
 {
     public static final DocumentReference INVITATION_COMMON_REFERENCE =
         new DocumentReference("xwiki", "Invitation", "InvitationCommon");
+
+    private static final DocumentReference INVITATION_CLASS_REFERENCE =
+        new DocumentReference("xwiki", "Invitation", "WebHome");
+
+    private static final DocumentReference INVITATION_CONFIG_REFERENCE =
+        new DocumentReference("xwiki", "Invitation", "InvitationConfig");
 
     private ScriptContext scriptContext;
 
@@ -103,147 +108,52 @@ class InvitationCommonPageTest extends PageTest
     }
 
     @Test
-    void testEq1ConfigClassIsNew() throws Exception
+    void loadInvitationConfigCreatesMissingConfiguration() throws Exception
     {
-        String spaceName = "<script>console.log</script>]]{{noscript/}}";
+        loadPage(INVITATION_COMMON_REFERENCE);
+        loadPage(INVITATION_CLASS_REFERENCE);
 
-        XWikiDocument doc =
-            this.xwiki.getDocument(new DocumentReference("xwiki", spaceName, "InvitationCommon"), this.context);
-        this.xwiki.saveDocument(doc, this.context);
-        this.context.setDoc(doc);
+        Document document = renderHTMLPage(createLoadInvitationConfigPage());
 
-        this.request.put("test", "1");
-
-        Document document = Jsoup.parse(loadPage(INVITATION_COMMON_REFERENCE).getRenderedContent(this.context));
-
-        assertEquals("testLoadInvitationConfig", document.selectFirst(".infomessage").text());
-        Element errorMessage = document.selectFirst(".errormessage");
-        assertEquals("Class document <script>console\\.log</script>]]{{noscript/}}.WebHome not found. "
-            + "can't run test.", errorMessage.text());
-        Element errorLink = errorMessage.selectFirst("a");
-        assertEquals("<script>console\\.log</script>]]{{noscript/}}.WebHome", errorLink.text());
-        assertEquals("<script>console\\.log</script>]]{{noscript/}}.WebHome", errorLink.attr("href"));
+        assertEquals("no-reply@localhost.localdomain", document.selectFirst("p").text());
+        XWikiDocument configDoc = this.xwiki.getDocument(INVITATION_CONFIG_REFERENCE, this.context);
+        assertFalse(configDoc.isNew());
+        assertEquals("no-reply@localhost.localdomain",
+            configDoc.getXObject(INVITATION_CLASS_REFERENCE).getStringValue("from_address"));
     }
 
     @Test
-    void testEq1ConfigClassExistsInvalidFromAddress() throws Exception
+    void loadInvitationConfigReadsExistingConfiguration() throws Exception
     {
-        // Create an InvitationCommon file.
-        DocumentReference documentReference =
-            new DocumentReference("xwiki", "<script>console.log</script>", "InvitationCommon");
-        XWikiDocument doc = this.xwiki.getDocument(documentReference, this.context);
-        this.xwiki.saveDocument(doc, this.context);
-        this.context.setDoc(doc);
+        loadPage(INVITATION_COMMON_REFERENCE);
+        loadPage(INVITATION_CLASS_REFERENCE);
 
-        // Create a WebHome file in the same space as InvitationCommon, with an XClass containing the expected fields.
-        DocumentReference configDocumentReference =
-            new DocumentReference("xwiki", "<script>console.log</script>", "WebHome");
-        XWikiDocument configDoc = this.xwiki.getDocument(configDocumentReference, this.context);
-        configDoc.getXClass().addTextField("from_address", "From Address", 30);
+        XWikiDocument configDoc = this.xwiki.getDocument(INVITATION_CONFIG_REFERENCE, this.context);
+        configDoc.newXObject(INVITATION_CLASS_REFERENCE, this.context)
+            .setStringValue("from_address", "invitations@example.org");
         this.xwiki.saveDocument(configDoc, this.context);
 
-        // Initialize the document in the same space as InvitationCommon, containing an XObject with a WebHome XObject.
-        XWikiDocument hopefullyNonExistantSpaceDoc = this.xwiki.getDocument(
-            new DocumentReference("xwiki", "<script>console.log</script>", "HopefullyNonexistantSpace"), this.context);
-        BaseObject invitationConfigXObject =
-            hopefullyNonExistantSpaceDoc.newXObject(configDocumentReference, this.context);
-        invitationConfigXObject.set("from_address", "<script>console.log('from_address')</script>", this.context);
-        this.xwiki.saveDocument(hopefullyNonExistantSpaceDoc, this.context);
+        Document document = renderHTMLPage(createLoadInvitationConfigPage());
 
-        this.request.put("test", "1");
-
-        XWikiDocument invitationCommonDoc = loadPage(INVITATION_COMMON_REFERENCE);
-        Document document = Jsoup.parse(invitationCommonDoc.getRenderedContent(this.context));
-
-        assertEquals("testLoadInvitationConfig", document.selectFirst(".infomessage").text());
-        Element firstErrorMessage = document.selectFirst(".errormessage");
-        assertEquals("Config map too small", firstErrorMessage.text());
-        Element secondErrorMessage = document.select(".errormessage").get(1);
-        assertEquals("form_address incorrect, expecting \"no-reply@localhost.localdomain\" "
-            + "got \"<script>console.log('from_address')</script>\"", secondErrorMessage.text());
+        assertEquals("invitations@example.org", document.selectFirst("p").text());
     }
 
-    @Test
-    void testEq1ConfigClassExistsConfigMapTooSmall() throws Exception
+    private XWikiDocument createLoadInvitationConfigPage() throws Exception
     {
-        // Create an InvitationCommon file.
-        XWikiDocument doc = this.xwiki
-            .getDocument(new DocumentReference("xwiki", "<script>console.log</script>", "InvitationCommon"),
-                this.context);
-        this.xwiki.saveDocument(doc, this.context);
-        this.context.setDoc(doc);
+        // The macro loads the configuration from the space of the current document ($doc).
+        XWikiDocument page =
+            this.xwiki.getDocument(new DocumentReference("xwiki", "Invitation", "Page"), this.context);
+        page.setSyntax(XWIKI_2_1);
+        page.setContent("""
+            {{include reference="Invitation.InvitationCommon"/}}
 
-        // Create a WebHome file in the same space as InvitationCommon, with an XClass containing the expected fields.
-        DocumentReference configDocumentReference =
-            new DocumentReference("xwiki", "<script>console.log</script>", "WebHome");
-        XWikiDocument configDoc = this.xwiki.getDocument(configDocumentReference, this.context);
-        configDoc.getXClass().addTextField("from_address", "From Address", 30);
-
-        this.xwiki.saveDocument(configDoc, this.context);
-
-        // Initialize the document in the same space as InvitationCommon, containing an XObject with a WebHome XObject.
-        XWikiDocument hopefullyNonExistantSpaceDoc = this.xwiki.getDocument(
-            new DocumentReference("xwiki", "<script>console.log</script>", "HopefullyNonexistantSpace"), this.context);
-        BaseObject invitationConfigXObject =
-            hopefullyNonExistantSpaceDoc.newXObject(configDocumentReference, this.context);
-        invitationConfigXObject.set("from_address", "no-reply@localhost.localdomain", this.context);
-        this.xwiki.saveDocument(hopefullyNonExistantSpaceDoc, this.context);
-
-        this.request.put("test", "1");
-
-        XWikiDocument invitationCommonDoc = loadPage(INVITATION_COMMON_REFERENCE);
-        Document document = Jsoup.parse(invitationCommonDoc.getRenderedContent(this.context));
-
-        assertEquals("testLoadInvitationConfig", document.selectFirst(".infomessage").text());
-        Element firstErrorMessage = document.selectFirst(".errormessage");
-        assertEquals("Config map too small", firstErrorMessage.text());
-        Element secondErrorMessage = document.select(".errormessage").get(1);
-        assertEquals("Config document not created", secondErrorMessage.text());
-    }
-
-    @Test
-    void testEq1ConfigClassExistsNewInvitationConfig() throws Exception
-    {
-        // Create an InvitationCommon file.
-        XWikiDocument doc = this.xwiki.getDocument(
-            new DocumentReference("xwiki", "<script>console.log</script>", "InvitationCommon"), this.context);
-        this.xwiki.saveDocument(doc, this.context);
-        this.context.setDoc(doc);
-
-        // Create a WebHome file in the same space as InvitationCommon, with an XClass containing the expected fields.
-        DocumentReference configDocumentReference =
-            new DocumentReference("xwiki", "<script>console.log</script>", "WebHome");
-        XWikiDocument configDoc = this.xwiki.getDocument(configDocumentReference, this.context);
-        configDoc.getXClass().addTextField("from_address", "From Address", 30);
-        // Initialize 8 fields, because that's the only check performed in the document currently.
-        IntStream.range(0, 8)
-            .forEach(value -> configDoc.getXClass().addTextField("field" + value, "Field " + value, 30));
-        this.xwiki.saveDocument(configDoc, this.context);
-
-        // Initialize the document in the same space as InvitationCommon, containing an XObject with a WebHome XObject.
-        XWikiDocument hopefullyNonExistantSpaceDoc = this.xwiki.getDocument(
-            new DocumentReference("xwiki", "<script>console.log</script>", "HopefullyNonexistantSpace"), this.context);
-        BaseObject invitationConfigXObject =
-            hopefullyNonExistantSpaceDoc.newXObject(configDocumentReference, this.context);
-        invitationConfigXObject.set("from_address", "no-reply@localhost.localdomain", this.context);
-        IntStream.range(0, 8)
-            .forEach(value -> {
-                try {
-                    invitationConfigXObject.set("field" + value, "value " + value, this.context);
-                } catch (XWikiException e) {
-                    throw new RuntimeException(e);
-                }
-            });
-        this.xwiki.saveDocument(hopefullyNonExistantSpaceDoc, this.context);
-
-        this.request.put("test", "1");
-
-        XWikiDocument invitationCommonDoc = loadPage(INVITATION_COMMON_REFERENCE);
-        Document document = Jsoup.parse(invitationCommonDoc.getRenderedContent(this.context));
-
-        assertEquals("testLoadInvitationConfig", document.selectFirst(".infomessage").text());
-        Element firstErrorMessage = document.selectFirst(".errormessage");
-        assertEquals("Config document not created", firstErrorMessage.text());
+            {{velocity}}
+            #set($config = {})
+            #loadInvitationConfig($config)
+            $config.get('from_address')
+            {{/velocity}}""");
+        this.context.setDoc(page);
+        return page;
     }
 
     @Test
@@ -288,5 +198,27 @@ class InvitationCommonPageTest extends PageTest
             this.xwiki.getDocument(new DocumentReference("xwiki", "Space", "Test"), this.context), this.context);
         String renderedContent = testDocument.getRenderedContent(value, XWIKI_2_0.toIdString(), PLAIN_1_0.toIdString());
         assertEquals("xe.invitation.emailContent.subjectLine [XWikiGuest, null, {{noscript/}}]", renderedContent);
+    }
+
+    /**
+     * Check that the line breaks of the user message are kept, and that the message is still escaped.
+     */
+    @Test
+    void messageBodyTemplate() throws Exception
+    {
+        com.xpn.xwiki.api.Document invitationCommonDocument =
+            new com.xpn.xwiki.api.Document(loadPage(INVITATION_COMMON_REFERENCE), this.context);
+        String value = String.valueOf(
+            invitationCommonDocument.getObject("xwiki:Invitation.WebHome").getProperty("messageBodyTemplate")
+                .getValue());
+        this.oldcore.getScriptContext().setAttribute("messageBody", "first line\nsecond <b>line</b>\r\nthird line",
+            GLOBAL_SCOPE);
+        com.xpn.xwiki.api.Document testDocument = new com.xpn.xwiki.api.Document(
+            this.xwiki.getDocument(new DocumentReference("xwiki", "Space", "Test"), this.context), this.context);
+        Document document = Jsoup.parse(testDocument.getRenderedContent(value, XWIKI_2_0.toIdString()));
+        Element message = document.selectFirst("p[style*=font-size]");
+        assertEquals(List.of("first line", "second <b>line</b>", "third line"),
+            message.textNodes().stream().map(TextNode::text).map(String::trim).toList());
+        assertEquals(2, message.select("br").size());
     }
 }

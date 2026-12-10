@@ -23,22 +23,22 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.Keys;
 import org.xwiki.blocknote.test.po.BlockNoteEditor;
+import org.xwiki.blocknote.test.po.BlockNoteInplaceEditPage;
 import org.xwiki.blocknote.test.po.BlockNoteRichTextArea;
 import org.xwiki.blocknote.test.po.BlockNoteToolBar;
 import org.xwiki.blocknote.test.po.SlashMenu;
-import org.xwiki.edit.test.po.InplaceEditablePage;
 import org.xwiki.test.docker.junit5.TestReference;
-import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
-import org.xwiki.test.ui.po.editor.WYSIWYGEditPage;
 import org.xwiki.test.ui.po.editor.WikiEditPage;
 import org.xwiki.wysiwyg.test.po.MacroDialogEditModal;
 import org.xwiki.wysiwyg.test.po.MacroDialogSelectModal;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Verify macro related features of the BlockNote editor integration.
@@ -46,25 +46,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  * @version $Id$
  * @since 18.3.0RC1
  */
-@UITest(
-    properties = {
-        // The Image Wizard needs this to be able to upload images.
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.fileupload.FileUploadPlugin"
-    },
-    extraJARs = {
-        // The WebSocket end-point implementation based on XWiki components needs to be installed as core extension.
-        "org.xwiki.platform:xwiki-platform-websocket",
-
-        // The macro service uses the extension index script service to get the list of uninstalled macros (from
-        // extensions) which expects an implementation of the extension index. The extension index script service is a
-        // core extension so we need to make the extension index also core.
-        "org.xwiki.platform:xwiki-platform-extension-index",
-
-        // Solr search is used to get suggestions for the link quick action.
-        "org.xwiki.platform:xwiki-platform-search-solr-query"
-    },
-    servletEngineNetworkAliases = AbstractBlockNoteIT.XWIKI_ALIAS
-)
 class MacroIT extends AbstractBlockNoteIT
 {
     @Test
@@ -90,15 +71,15 @@ class MacroIT extends AbstractBlockNoteIT
 
             end""");
 
-        InplaceEditablePage page = new InplaceEditablePage().editInplace();
+        BlockNoteInplaceEditPage page = new BlockNoteInplaceEditPage().editInplace();
 
-        BlockNoteEditor editor = new BlockNoteEditor("content");
+        BlockNoteEditor editor = page.getContentEditor();
         BlockNoteRichTextArea textArea = editor.getRichTextArea();
 
         // Verify the macro output is rendered.
-        String text = textArea.getText();
-        assertThat(text, containsString("green"));
-        assertThat(text, containsString("and a warning."));
+        String initialText = textArea.getText();
+        assertThat(initialText, containsString("green"));
+        assertThat(initialText, containsString("and a warning."));
 
         // Edit the inline macro.
         MacroDialogEditModal macroEditModal = textArea.doubleClickMacro(0);
@@ -110,9 +91,8 @@ class MacroIT extends AbstractBlockNoteIT
         macroEditModal.setMacroParameter("title", "Inline title").setMacroParameter("cssClass", "two")
             .setMacroContent("Red {{error}}Green{{/error}} Blue").clickSubmit();
 
-        // The content is currently not reloaded after a macro is updated. Instead of showing the old macro output we
-        // show the macro placeholder.
-        assertThat(textArea.getText(), containsString("macro:success"));
+        // The edited content is rendered again, to show the output of the updated macro call.
+        textArea.waitUntilTextContains("Green");
 
         // Edit the block macro.
         macroEditModal = textArea.doubleClickMacro(1);
@@ -132,12 +112,8 @@ class MacroIT extends AbstractBlockNoteIT
         macroEditModal.setMacroParameter("title", "New title").setMacroParameter("cssClass", "test")
             .setMacroContent("New content.").clickSubmit();
 
-        // The content is currently not reloaded after a macro is updated. Instead of showing the old macro output we
-        // show the macro placeholder.
-        assertEquals("""
-            first macro:success line
-            macro:info
-            end""", textArea.getText());
+        textArea.waitUntilTextContains("New content.");
+        assertThat(textArea.getText(), not(containsString("My content.")));
 
         // Edit again the inline macro.
         macroEditModal = textArea.doubleClickMacro(0);
@@ -148,6 +124,8 @@ class MacroIT extends AbstractBlockNoteIT
 
         macroEditModal.setMacroParameter("title", "My Inline Title").setMacroParameter("cssClass", "three")
             .clickSubmit();
+        // Wait for the updated macro call to be rendered before editing another macro call.
+        textArea.waitUntilMacrosAreRendered();
 
         // Edit again the block macro.
         macroEditModal = textArea.doubleClickMacro(1);
@@ -174,7 +152,7 @@ class MacroIT extends AbstractBlockNoteIT
         wikiEditor.clickCancel();
         page.editInplace();
 
-        editor = new BlockNoteEditor("content");
+        editor = page.getContentEditor();
         textArea = editor.getRichTextArea();
 
         // Change the inline macro from success to error.
@@ -194,6 +172,8 @@ class MacroIT extends AbstractBlockNoteIT
         assertEquals("", macroEditModal.getMacroParameter("cssClass"));
         assertEquals("Red {{error}}Green{{/error}} Blue", macroEditModal.getMacroContent());
         macroEditModal.setMacroParameter("cssClass", "four").setMacroContent("**Failed**!").clickSubmit();
+        // Wait for the updated macro call to be rendered before editing another macro call.
+        textArea.waitUntilMacrosAreRendered();
 
         // Change the block macro from info to warning.
         macroEditModal = textArea.doubleClickMacro(1);
@@ -215,6 +195,8 @@ class MacroIT extends AbstractBlockNoteIT
             //Some//
 
             {{box}}warning{{/box}}!""").clickSubmit();
+        // Wait for the updated macro call to be rendered before editing another macro call.
+        textArea.waitUntilMacrosAreRendered();
 
         // Edit again the inline macro.
         macroEditModal = textArea.doubleClickMacro(0);
@@ -257,13 +239,17 @@ class MacroIT extends AbstractBlockNoteIT
         setup.deletePage(testReference);
         setup.createPage(testReference, "", "");
 
-        WYSIWYGEditPage page = WYSIWYGEditPage.gotoPage(testReference);
-        BlockNoteEditor editor = new BlockNoteEditor("content");
+        BlockNoteInplaceEditPage page = new BlockNoteInplaceEditPage().editInplace();
+        BlockNoteEditor editor = page.getContentEditor();
         BlockNoteRichTextArea textArea = editor.getRichTextArea();
 
-        // Insert a macro using the slash menu.
-        textArea.click().sendKeys("/").sendKeys("macro");
-        SlashMenu slashMenu = new SlashMenu().waitForItemSelected("Macro");
+        // Insert a macro using the slash menu. The page is empty, which used to squeeze the slash menu to the height of
+        // the page content in the in-place edit mode.
+        textArea.click().sendKeys("/");
+        SlashMenu slashMenu = new SlashMenu();
+        assertTrue(slashMenu.isSelectedItemInView(), "The selected slash menu item is out of view.");
+        textArea.sendKeys("macro");
+        slashMenu.waitForItemSelected("Macro");
         textArea.sendKeys(Keys.ENTER);
         slashMenu.waitForItemSubmitted();
 
@@ -272,11 +258,10 @@ class MacroIT extends AbstractBlockNoteIT
         MacroDialogEditModal macroEditModal = macroSelectModal.clickSelect();
         macroEditModal.setMacroContent("foo").setMacroParameter("title", "bar").clickSubmit();
 
-        // The content is currently not reloaded after a macro is updated. Instead of showing the old macro output we
-        // show the macro placeholder.
-        assertEquals("macro:info", textArea.getText());
+        // The edited content is rendered again, to show the output of the inserted macro call.
+        textArea.waitUntilTextContains("foo");
 
-        page.clickSaveAndView();
+        page.save();
         WikiEditPage wikiEditor = page.editWiki();
         assertEquals("""
             {{info title="bar"}}
@@ -292,8 +277,8 @@ class MacroIT extends AbstractBlockNoteIT
         setup.deletePage(testReference);
         setup.createPage(testReference, "", "");
 
-        InplaceEditablePage page = new InplaceEditablePage().editInplace();
-        BlockNoteEditor editor = new BlockNoteEditor("content");
+        BlockNoteInplaceEditPage page = new BlockNoteInplaceEditPage().editInplace();
+        BlockNoteEditor editor = page.getContentEditor();
         BlockNoteRichTextArea textArea = editor.getRichTextArea();
 
         // Insert a macro using the toolbar. We need to select some text in order to get the toolbar.
@@ -304,9 +289,8 @@ class MacroIT extends AbstractBlockNoteIT
         MacroDialogEditModal macroEditModal = macroSelectModal.clickSelect();
         macroEditModal.setMacroContent("foo").setMacroParameter("title", "bar").clickSubmit();
 
-        // The content is currently not reloaded after a macro is updated. Instead of showing the old macro output we
-        // show the macro placeholder.
-        assertEquals("macro:success", textArea.getText());
+        // The edited content is rendered again, to show the output of the inserted macro call.
+        textArea.waitUntilTextContains("foo");
 
         page.save();
         WikiEditPage wikiEditor = page.editWiki();
@@ -320,7 +304,7 @@ class MacroIT extends AbstractBlockNoteIT
         wikiEditor.clickCancel();
         page.editInplace();
 
-        editor = new BlockNoteEditor("content");
+        editor = page.getContentEditor();
         textArea = editor.getRichTextArea();
 
         textArea.selectMacro(0);
@@ -333,9 +317,26 @@ class MacroIT extends AbstractBlockNoteIT
 
         macroEditModal.setMacroParameter("title", "baz").clickSubmit();
 
-        // The content is currently not reloaded after a macro is updated. Instead of showing the old macro output we
-        // show the macro placeholder.
-        assertEquals("macro:success", textArea.getText());
+        // The edited content is rendered again, to show the output of the updated macro call.
+        textArea.waitUntilTextContains("baz");
+
+        // Undo the macro call update, without changing the selection: the previous macro call is restored, rendered
+        // again, and edited by the toolbar. The undo shortcut is sent alone, so that the modifier key is released
+        // afterwards.
+        textArea.sendKeys(Keys.chord(Keys.CONTROL, "z"));
+        textArea.waitUntilTextContains("bar");
+        assertThat(textArea.getText(), not(containsString("baz")));
+        macroEditModal = editor.getToolBar().editMacro();
+        assertEquals("bar", macroEditModal.getMacroParameter("title"));
+        macroEditModal.clickCancel();
+
+        // Redo the macro call update: the updated macro call is restored, rendered again, and edited by the toolbar.
+        textArea.sendKeys(Keys.chord(Keys.CONTROL, "y"));
+        textArea.waitUntilTextContains("baz");
+        assertThat(textArea.getText(), not(containsString("bar")));
+        macroEditModal = editor.getToolBar().editMacro();
+        assertEquals("baz", macroEditModal.getMacroParameter("title"));
+        macroEditModal.clickCancel();
 
         page.save();
         wikiEditor = page.editWiki();
@@ -343,5 +344,31 @@ class MacroIT extends AbstractBlockNoteIT
             {{success title="baz"}}
             foo
             {{/success}}""", wikiEditor.getContent());
+    }
+
+    @Test
+    @Order(4)
+    void editCodeMacro(TestUtils setup, TestReference testReference)
+    {
+        // Start fresh.
+        setup.deletePage(testReference);
+        setup.createPage(testReference, """
+            {{code language="java" layout="linenumbers"}}
+            int count = 0;
+            {{/code}}""", "");
+
+        BlockNoteInplaceEditPage page = new BlockNoteInplaceEditPage().editInplace();
+        BlockNoteEditor editor = page.getContentEditor();
+        BlockNoteRichTextArea textArea = editor.getRichTextArea();
+
+        // The code macro is edited as a code block, so its content can be modified directly.
+        textArea.clickBlock(0).moveCaretTo(0).sendKeys("final ").waitUntilTextContains("final int count = 0;");
+
+        page.save();
+        WikiEditPage wikiEditor = page.editWiki();
+        assertEquals("""
+            {{code language="java" layout="linenumbers"}}
+            final int count = 0;
+            {{/code}}""", wikiEditor.getContent());
     }
 }

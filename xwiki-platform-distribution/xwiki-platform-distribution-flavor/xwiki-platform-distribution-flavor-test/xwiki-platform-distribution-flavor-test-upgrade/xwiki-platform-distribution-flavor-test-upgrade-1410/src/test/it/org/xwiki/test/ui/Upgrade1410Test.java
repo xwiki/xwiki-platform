@@ -19,11 +19,27 @@
  */
 package org.xwiki.test.ui;
 
+import org.xwiki.test.integration.junit.LogCaptureConfiguration;
+
 /**
  * Execute upgrade tests.
  * 
  * @version $Id$
  */
-public class Upgrade1410Test extends UpgradeTest
+class Upgrade1410Test extends UpgradeTest
 {
+    @Override
+    protected void setupLogs(LogCaptureConfiguration logCaptureConfiguration)
+    {
+        logCaptureConfiguration.registerExpected(
+            // The PDF export API extension installed by the previous version depends on the ScriptSafeProvider
+            // class which is not internal anymore since 16.2, so it cannot be initialized until the flavor is
+            // upgraded, and neither can the PDF export extensions depending on it.
+            // Only the error about the first extension of the chain to be initialized contains the
+            // ScriptSafeProvider root cause, which is globally excluded. The errors about the others only say that a
+            // dependency could not be initialized, and which extensions they are depends on the initialization order
+            // of the installed extensions, which is not deterministic.
+            "Failed to initialize local extension [org.xwiki.platform:xwiki-platform-export-pdf-"
+        );
+    }
 }

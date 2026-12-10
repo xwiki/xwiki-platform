@@ -18,6 +18,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { BlockNoteForTest } from "./BlockNote.story";
+import { pressKeySettled } from "./utils";
 import { expect, test } from "@playwright/experimental-ct-react";
 import type { BlockOfType, BlockType } from "../../blocknote";
 import type { MacroWithUnknownParamsType } from "@xwiki/platform-macros-api";
@@ -25,7 +26,7 @@ import type { SyntaxConfig } from "@xwiki/platform-syntaxes-config";
 
 test("BlockNote shows with empty content", async ({ mount }) => {
   const component = await mount(
-    <BlockNoteForTest content={[]} macros={false} syntax={FULL_SYNTAX} />,
+    <BlockNoteForTest content={[]} options={{ syntax: FULL_SYNTAX }} />,
   );
 
   await expect(component).toBeVisible();
@@ -36,8 +37,7 @@ test("BlockNote shows with initial content", async ({ mount }) => {
   const component = await mount(
     <BlockNoteForTest
       content={buildParagraphs(["Hello,", "world!"])}
-      macros={false}
-      syntax={FULL_SYNTAX}
+      options={{ syntax: FULL_SYNTAX }}
     />,
   );
 
@@ -47,7 +47,7 @@ test("BlockNote shows with initial content", async ({ mount }) => {
 
 test("BlockNote's content can be modified", async ({ mount }) => {
   const component = await mount(
-    <BlockNoteForTest content={[]} macros={false} syntax={FULL_SYNTAX} />,
+    <BlockNoteForTest content={[]} options={{ syntax: FULL_SYNTAX }} />,
   );
 
   const editorEl = component.locator(".bn-editor");
@@ -61,50 +61,9 @@ test("BlockNote's content can be modified", async ({ mount }) => {
   await expect(editorEl).toHaveText("Some basic content");
 });
 
-// eslint-disable-next-line max-statements
-test("Image insertion UI can be overridden", async ({ mount, page }) => {
-  let overrideFnCalledWithUrl: string | null = null;
-
-  const component = await mount(
-    <BlockNoteForTest
-      content={[buildImage(SMALL_IMG_DATA_URL)]}
-      macros={false}
-      overrides={{
-        // Unfortunately we can't call the "update" image handler here as functions don't cross Playwright's headless browser's boundaries
-        imageEdition: (block) => {
-          overrideFnCalledWithUrl = block.props.url;
-        },
-      }}
-      syntax={FULL_SYNTAX}
-    />,
-  );
-
-  const editorEl = component.locator(".bn-editor");
-
-  const imgEl = editorEl.locator("img.bn-visual-media");
-  await imgEl.waitFor({ state: "attached" });
-
-  // Trigger the toolbar by selecting the image.
-  await imgEl.click();
-
-  // The toolbar is rendered via FloatingPortal into document.body (outside the component root),
-  // so we must use page.locator instead of component.locator
-  const toolbarEl = page.locator(".bn-toolbar.bn-formatting-toolbar");
-  await toolbarEl.waitFor({ state: "attached" });
-
-  // Trigger the image edition UI
-  const imgEditBtnEl = page.locator(
-    'button[data-test="blocknote.imageToolbar.buttons.edit"]',
-  );
-  await imgEditBtnEl.waitFor({ state: "attached" });
-  await imgEditBtnEl.click();
-
-  expect(overrideFnCalledWithUrl).toBe(SMALL_IMG_DATA_URL);
-});
-
 test("Allowed syntax features should be available", async ({ mount, page }) => {
   const component = await mount(
-    <BlockNoteForTest macros={false} content={[]} syntax={FULL_SYNTAX} />,
+    <BlockNoteForTest content={[]} options={{ syntax: FULL_SYNTAX }} />,
   );
 
   const editorEl = component.locator(".bn-editor");
@@ -127,6 +86,10 @@ test("Allowed syntax features should be available", async ({ mount, page }) => {
 
   expect(menuItemsText).toContain("Table");
   expect(menuItemsText).toContain("Quote");
+  // The images feature replaces BlockNote's "Image" item, which keeps its place.
+  expect(menuItemsText.indexOf("Image")).toBeLessThan(
+    menuItemsText.indexOf("Video"),
+  );
 });
 
 test("Disallowed syntax features should be unavailable", async ({
@@ -137,9 +100,10 @@ test("Disallowed syntax features should be unavailable", async ({
   const syntax = structuredClone(FULL_SYNTAX);
   syntax.features.blocks.tables.basicTables = false;
   syntax.features.blocks.quotes = false;
+  syntax.features.blocks.images.basicImages = false;
 
   const component = await mount(
-    <BlockNoteForTest macros={false} content={[]} syntax={syntax} />,
+    <BlockNoteForTest content={[]} options={{ syntax }} />,
   );
 
   const editorEl = component.locator(".bn-editor");
@@ -162,60 +126,472 @@ test("Disallowed syntax features should be unavailable", async ({
 
   expect(menuItemsText).not.toContain("Table");
   expect(menuItemsText).not.toContain("Quote");
+  expect(menuItemsText).not.toContain("Image");
 });
 
-// eslint-disable-next-line max-statements
-test("Macros can be inserted", async ({ mount, page }) => {
-  let macroInsertionModalTriggered = false;
+test("A disabled editor feature leaves BlockNote's default slash menu item", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(
+    <BlockNoteForTest
+      content={[]}
+      options={{ syntax: FULL_SYNTAX, features: { images: false } }}
+    />,
+  );
 
+  await component.locator(".bn-editor").click();
+  await page.keyboard.type("/image");
+  await expect(
+    page.locator('.bn-suggestion-menu-item[aria-selected="true"]'),
+  ).toContainText("Image");
+  await page.keyboard.press("Enter");
+
+  // BlockNote's "Image" item inserts an empty image block, instead of opening the image suggestions.
+  await expect(
+    component.locator('.bn-block-content[data-content-type="image"]'),
+  ).toHaveCount(1);
+  await expect(page.locator(".bn-suggestion-menu")).toHaveCount(0);
+});
+
+test("The links feature can be disabled", async ({ mount, page }) => {
+  const component = await mount(
+    <BlockNoteForTest
+      content={[]}
+      options={{ syntax: FULL_SYNTAX, features: { links: false } }}
+    />,
+  );
+
+  await component.locator(".bn-editor").press("/");
+
+  const slashMenuEl = page.locator(
+    "[data-floating-ui-portal] .bn-suggestion-menu",
+  );
+  await slashMenuEl.waitFor({ state: "attached" });
+  const menuItems = slashMenuEl.locator(
+    ".bn-suggestion-menu-item p:first-child",
+  );
+  await expect(menuItems.filter({ hasText: /^Table$/ })).toHaveCount(1);
+  await expect(menuItems.filter({ hasText: /^Link$/ })).toHaveCount(0);
+});
+
+test("The formatting toolbar offers only the text styles that the syntax supports", async ({
+  mount,
+  page,
+}) => {
+  const syntax = structuredClone(FULL_SYNTAX);
+  syntax.features.inlineContents.textStyles.superscript = false;
+  const component = await mount(
+    <BlockNoteForTest
+      content={buildParagraphs(["Yeah"])}
+      options={{ syntax }}
+    />,
+  );
+
+  // Trigger the formatting toolbar.
+  await component.locator("p.bn-inline-content").dblclick();
+  await page.locator('button[data-test="subscript"]').waitFor();
+  await expect(page.locator('button[data-test="superscript"]')).toHaveCount(0);
+});
+
+test("Macros can be inserted with the macro editor", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(
+    <BlockNoteForTest
+      content={buildParagraphs(["Yeah"])}
+      options={{ syntax: FULL_SYNTAX, features: { macros: { list: macros } } }}
+      macroEditor={{
+        result: {
+          kind: "block",
+          id: "info",
+          params: { title: "Note" },
+          body: { type: "none" },
+        },
+      }}
+    />,
+  );
+
+  // Trigger the formatting toolbar.
+  await component.locator("p.bn-inline-content").dblclick();
+  await page.locator('button[data-test="insertMacro"]').click();
+
+  // The macro editor gets the editor instance, and its prefill data.
+  const calls = JSON.parse(
+    await page.locator('output[data-test="macroEditorCalls"]').innerText(),
+  );
+  expect(calls).toEqual([
+    {
+      action: "insert",
+      syntax: FULL_SYNTAX.id,
+      prefill: {
+        kind: "block",
+        id: null,
+        params: null,
+        body: {
+          type: "inlineContents",
+          content: [{ type: "text", text: "Yeah", styles: {} }],
+        },
+      },
+    },
+  ]);
+  // The macro call returned by the macro editor replaces the selected block.
+  await expect(
+    component.locator('.xwiki-macro-block[data-macro-name="info"]'),
+  ).toHaveText("macro:info");
+});
+
+test("Macros are edited with the macro editor", async ({ mount, page }) => {
+  const call = { name: "info", parameters: { title: "Note" } };
   const component = await mount(
     <BlockNoteForTest
       content={[
         {
-          id: Math.random().toString(),
-          type: "paragraph",
+          id: "macro",
+          type: "xwikiMacroBlock",
+          props: { call: JSON.stringify(call) },
           children: [],
-          content: [{ type: "text", text: "Yeah", styles: {} }],
-          props: {
-            backgroundColor: "default",
-            textAlignment: "left",
-            textColor: "default",
-          },
-        },
+        } as unknown as BlockType,
       ]}
-      macros={{
-        ctx: {
-          openParamsEditor() {
-            throw new Error("Unreachable");
-          },
-
-          openInsertionEditor() {
-            macroInsertionModalTriggered = true;
-          },
+      options={{ syntax: FULL_SYNTAX }}
+      macroEditor={{
+        result: {
+          kind: "block",
+          id: "warning",
+          params: {},
+          body: { type: "none" },
         },
-        list: macros,
       }}
-      syntax={FULL_SYNTAX}
     />,
   );
 
-  const editorEl = component.locator(".bn-editor");
+  await component
+    .locator('.xwiki-macro-block[data-macro-name="info"]')
+    .dblclick();
 
-  const paragraph = editorEl.locator(
-    // 'div.bn-block-content[data-content-type="paragraph"]',
-    "p.bn-inline-content",
+  const calls = JSON.parse(
+    await page.locator('output[data-test="macroEditorCalls"]').innerText(),
+  );
+  expect(calls).toEqual([
+    {
+      action: "edit",
+      syntax: FULL_SYNTAX.id,
+      invocation: {
+        kind: "block",
+        id: "info",
+        params: { title: "Note" },
+        body: { type: "none" },
+      },
+    },
+  ]);
+  // The edited macro call is replaced by the one returned by the macro editor.
+  await expect(
+    component.locator('.xwiki-macro-block[data-macro-name="warning"]'),
+  ).toHaveText("macro:warning");
+});
+
+test("A canceled macro edition leaves the macro unchanged", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(
+    <BlockNoteForTest
+      content={[
+        {
+          id: "macro",
+          type: "xwikiMacroBlock",
+          props: { call: JSON.stringify({ name: "info", parameters: {} }) },
+          children: [],
+        } as unknown as BlockType,
+      ]}
+      options={{ syntax: FULL_SYNTAX }}
+      macroEditor={{}}
+    />,
   );
 
-  await paragraph.waitFor({ state: "attached" });
+  const macro = component.locator('.xwiki-macro-block[data-macro-name="info"]');
+  await macro.dblclick();
 
-  // Trigger the formatting toolbar
-  await paragraph.dblclick();
-  const macroInsertBtnEl = page.locator('button[data-test="insertMacro"]');
-  await macroInsertBtnEl.waitFor({ state: "attached" });
+  await page.locator('output[data-test="macroEditorCalls"]').waitFor();
+  await expect(macro).toHaveText("macro:info");
+});
 
-  expect(macroInsertionModalTriggered).toBe(false);
-  await macroInsertBtnEl.click();
-  expect(macroInsertionModalTriggered).toBe(true);
+test("Macros can't be inserted without a macro editor, when disabled, or when the syntax can't save them", async ({
+  mount,
+  page,
+}) => {
+  const syntaxWithoutMacros = structuredClone(FULL_SYNTAX);
+  syntaxWithoutMacros.features.blocks.macros = false;
+  syntaxWithoutMacros.features.inlineContents.macros = false;
+  for (const props of [
+    { options: { syntax: FULL_SYNTAX } },
+    {
+      options: { syntax: FULL_SYNTAX, features: { macros: false as const } },
+      macroEditor: {},
+    },
+    { options: { syntax: syntaxWithoutMacros }, macroEditor: {} },
+  ]) {
+    const component = await mount(
+      <BlockNoteForTest content={buildParagraphs(["Yeah"])} {...props} />,
+    );
+
+    await component.locator("p.bn-inline-content").dblclick();
+    // The formatting toolbar is shown, without the macro insertion action.
+    await page.locator('button[data-test="subscript"]').waitFor();
+    await expect(page.locator('button[data-test="insertMacro"]')).toHaveCount(
+      0,
+    );
+
+    await component.unmount();
+  }
+});
+
+test("Macro blocks show their output from the metadata store", async ({
+  mount,
+}) => {
+  const call = JSON.stringify({ name: "info", parameters: {} });
+  const component = await mount(
+    <BlockNoteForTest
+      content={[
+        {
+          id: "with-output",
+          type: "xwikiMacroBlock",
+          props: { call },
+          children: [],
+        } as unknown as BlockType,
+        {
+          id: "modified",
+          type: "xwikiMacroBlock",
+          props: { call: JSON.stringify({ name: "warning", parameters: {} }) },
+          children: [],
+        } as unknown as BlockType,
+      ]}
+      options={{
+        syntax: FULL_SYNTAX,
+        features: {
+          macros: {
+            outputs: {
+              "with-output": {
+                call,
+                output: [{ type: "paragraph", content: "Some information" }],
+              },
+              // The output of a macro call that was modified since it was rendered.
+              modified: {
+                call: JSON.stringify({
+                  name: "warning",
+                  parameters: { a: "b" },
+                }),
+                output: [{ type: "paragraph", content: "Some warning" }],
+              },
+            },
+          },
+        },
+      }}
+    />,
+  );
+
+  await expect(
+    component.locator('.xwiki-macro-block[data-macro-name="info"]'),
+  ).toHaveText("Some information");
+  await expect(
+    component.locator('.xwiki-macro-block[data-macro-name="warning"]'),
+  ).toHaveText("macro:warning");
+});
+
+test("Code blocks with supported and unsupported languages", async ({
+  mount,
+  page,
+  // eslint-disable-next-line max-statements
+}) => {
+  // Unsupported languages used to make the editor fail with an uncaught error, or log a syntax highlighting error.
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      errors.push(message.text());
+    }
+  });
+
+  // The code block with the unsupported language comes first because it used to prevent the next code blocks from
+  // being highlighted.
+  const languages = ["velocity", "java", "js"];
+  const component = await mount(
+    <BlockNoteForTest
+      content={languages.map((language) =>
+        buildCodeBlock(language, "if (true) { return 'foo'; }"),
+      )}
+      options={{ syntax: FULL_SYNTAX }}
+    />,
+  );
+
+  const codeBlocks = component.locator(
+    '.bn-block-content[data-content-type="codeBlock"]',
+  );
+  await expect(codeBlocks).toHaveCount(languages.length);
+  for (const [index, language] of languages.entries()) {
+    const codeBlock = codeBlocks.nth(index);
+    await expect(codeBlock).toHaveAttribute("data-language", language);
+    await expect(codeBlock.locator("code")).toHaveText(
+      "if (true) { return 'foo'; }",
+    );
+    await expect(codeBlock.locator("select")).toHaveValue(language);
+  }
+
+  // Supported languages (including aliases) are highlighted, unsupported ones are displayed as plain text.
+  const highlightedTokens = 'code span[style*="--shiki-light"]';
+  await expect(
+    codeBlocks.nth(1).locator(highlightedTokens).first(),
+  ).toBeAttached();
+  await expect(
+    codeBlocks.nth(2).locator(highlightedTokens).first(),
+  ).toBeAttached();
+  await expect(codeBlocks.nth(0).locator(highlightedTokens)).toHaveCount(0);
+
+  expect(errors).toEqual([]);
+});
+
+test("Code block languages use ids known by the code macro", async ({
+  mount,
+  // eslint-disable-next-line max-statements
+}) => {
+  const component = await mount(
+    <BlockNoteForTest
+      content={[
+        buildCodeBlock("bash", "echo 'foo'"),
+        buildCodeBlock("md", "**foo**"),
+        buildCodeBlock("text", "foo"),
+      ]}
+      options={{ syntax: FULL_SYNTAX }}
+    />,
+  );
+
+  const codeBlocks = component.locator(
+    '.bn-block-content[data-content-type="codeBlock"]',
+  );
+  await expect(codeBlocks).toHaveCount(3);
+
+  // The code macro languages are selectable, and highlighted.
+  const highlightedTokens = 'code span[style*="--shiki-light"]';
+  for (const [index, [language, name]] of [
+    ["bash", "Shell"],
+    ["md", "Markdown"],
+  ].entries()) {
+    const select = codeBlocks.nth(index).locator("select");
+    await expect(select).toHaveValue(language);
+    await expect(select.locator("option:checked")).toHaveText(name);
+    await expect(
+      codeBlocks.nth(index).locator(highlightedTokens).first(),
+    ).toBeAttached();
+  }
+
+  // Selecting a language sets the id known by the code macro.
+  const codeBlock = codeBlocks.nth(2);
+  await codeBlock.locator("select").selectOption({ label: "Shell" });
+  await expect(codeBlock).toHaveAttribute("data-language", "bash");
+  await codeBlock.locator("select").selectOption({ label: "Markdown" });
+  await expect(codeBlock).toHaveAttribute("data-language", "md");
+});
+
+test("Code blocks created by typing ``` use the typed language or Plain Text", async ({
+  mount,
+  page,
+  // eslint-disable-next-line max-statements
+}) => {
+  const component = await mount(
+    <BlockNoteForTest
+      content={buildParagraphs(["", ""])}
+      options={{ syntax: FULL_SYNTAX }}
+    />,
+  );
+
+  // Each paragraph becomes a code block, so the next one to type in is always the first remaining paragraph.
+  const paragraph = component.locator("p.bn-inline-content").first();
+  for (const text of ["``` ", "```py "]) {
+    await paragraph.click();
+    for (const key of text) {
+      await pressKeySettled(page, key === " " ? "Space" : key);
+    }
+  }
+
+  const codeBlocks = component.locator(
+    '.bn-block-content[data-content-type="codeBlock"]',
+  );
+  await expect(codeBlocks).toHaveCount(2);
+  // Plain Text is the default language, which is not exposed as a data attribute.
+  await expect(codeBlocks.nth(0)).not.toHaveAttribute("data-language");
+  await expect(codeBlocks.nth(0).locator("select")).toHaveValue("text");
+  await expect(codeBlocks.nth(1)).toHaveAttribute("data-language", "python");
+  await expect(codeBlocks.nth(1).locator("select")).toHaveValue("python");
+});
+
+test("Ctrl+Alt+C turns the current block into a code block", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(
+    <BlockNoteForTest
+      content={buildParagraphs(["foo"])}
+      options={{ syntax: FULL_SYNTAX }}
+    />,
+  );
+
+  await component.locator("p.bn-inline-content").click();
+  await pressKeySettled(page, "ControlOrMeta+Alt+c");
+
+  const codeBlock = component.locator(
+    '.bn-block-content[data-content-type="codeBlock"]',
+  );
+  await expect(codeBlock).toHaveCount(1);
+  await expect(codeBlock.locator("code")).toHaveText("foo");
+  await expect(codeBlock.locator("select")).toHaveValue("text");
+  await expect(component.locator("p.bn-inline-content")).toHaveCount(0);
+});
+
+test("The code blocks have the CSS classes set in the options of the code blocks feature", async ({
+  mount,
+}) => {
+  const component = await mount(
+    <BlockNoteForTest
+      content={[buildCodeBlock("java", "int count = 0;")]}
+      options={{
+        syntax: FULL_SYNTAX,
+        features: { codeBlocks: { className: "box code" } },
+      }}
+    />,
+  );
+
+  await expect(
+    component.locator(
+      '.bn-block-content[data-content-type="codeBlock"] pre.box.code',
+    ),
+  ).toHaveCount(1);
+});
+
+test("The language selector keeps the focus when changing the language", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(
+    <BlockNoteForTest
+      content={[buildCodeBlock("java", "int count = 0;")]}
+      options={{ syntax: FULL_SYNTAX }}
+    />,
+  );
+
+  const codeBlock = component.locator(
+    '.bn-block-content[data-content-type="codeBlock"]',
+  );
+  // Changing the language renders the code block again, which replaces the language selector.
+  await codeBlock.locator("select").focus();
+  await pressKeySettled(page, "s");
+  await expect(codeBlock).toHaveAttribute("data-language", "sass");
+  await expect(codeBlock.locator("select")).toBeFocused();
+
+  // The next keys are still handled by the language selector.
+  await pressKeySettled(page, "ArrowDown");
+  await expect(codeBlock).toHaveAttribute("data-language", "scss");
+  await expect(codeBlock.locator("select")).toBeFocused();
 });
 
 function buildParagraphs(blocks: string[]): BlockType[] {
@@ -238,26 +614,18 @@ function buildParagraphs(blocks: string[]): BlockType[] {
   }));
 }
 
-function buildImage(url: string): BlockOfType<"image"> {
+function buildCodeBlock(
+  language: string,
+  code: string,
+): BlockOfType<"codeBlock"> {
   return {
-    type: "image",
-    props: {
-      url,
-      backgroundColor: "default",
-      caption: "",
-      name: "",
-      previewWidth: 100,
-      showPreview: true,
-      textAlignment: "left",
-    },
-    children: [],
-    content: undefined,
     id: Math.random().toString(),
+    type: "codeBlock",
+    props: { language },
+    content: [{ type: "text", text: code, styles: {} }],
+    children: [],
   };
 }
-
-const SMALL_IMG_DATA_URL =
-  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 const FULL_SYNTAX: SyntaxConfig = {
   id: "default-syntax",
@@ -326,6 +694,7 @@ const FULL_SYNTAX: SyntaxConfig = {
         language: true,
       },
       macros: true,
+      mentions: true,
       rawHtml: true,
       textStyles: {
         bold: true,

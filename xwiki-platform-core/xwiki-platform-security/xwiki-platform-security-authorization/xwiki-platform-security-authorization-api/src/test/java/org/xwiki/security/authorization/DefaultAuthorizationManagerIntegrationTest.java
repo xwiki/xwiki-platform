@@ -57,6 +57,7 @@ import org.xwiki.security.authorization.cache.internal.DefaultSecurityCache;
 import org.xwiki.security.authorization.cache.internal.DefaultSecurityCacheLoader;
 import org.xwiki.security.authorization.cache.internal.TestCache;
 import org.xwiki.security.authorization.internal.AbstractSecurityRuleEntry;
+import org.xwiki.security.authorization.internal.DefaultAuthorizationManager;
 import org.xwiki.security.authorization.internal.DefaultAuthorizationSettler;
 import org.xwiki.security.authorization.internal.DocumentRequiredRightsChecker;
 import org.xwiki.security.authorization.requiredrights.DocumentRequiredRight;
@@ -129,32 +130,44 @@ class DefaultAuthorizationManagerIntegrationTest extends AbstractAuthorizationTe
     @RegisterExtension
     private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
 
-    /** Mocked xWikiBridge */
+    /**
+     * Mocked xWikiBridge
+     */
     @MockComponent
     private XWikiBridge xWikiBridge;
 
-    /** Mocked userBridge */
+    /**
+     * Mocked userBridge
+     */
     @MockComponent
     private UserBridge userBridge;
 
     @MockComponent
     private ModelContext modelContext;
 
-    /** Mocked securityEntryReader */
+    /**
+     * Mocked securityEntryReader
+     */
     @MockComponent
     private SecurityEntryReader securityEntryReader;
 
-    /** Mocked securityCacheRulesInvalidator */
+    /**
+     * Mocked securityCacheRulesInvalidator
+     */
     @MockComponent
     private SecurityCacheRulesInvalidator securityCacheRulesInvalidator;
 
     @MockComponent
     private DocumentRequiredRightsManager documentRequiredRightsManager;
 
-    /** Mocked cache */
+    /**
+     * Mocked cache
+     */
     private TestCache<Object> cache;
 
-    /** Factory for security reference */
+    /**
+     * Factory for security reference
+     */
     private SecurityReferenceFactory securityReferenceFactory;
 
     private DocumentReference currentEntityReference = new DocumentReference("xwiki", "Page", "Space");
@@ -932,7 +945,9 @@ class DefaultAuthorizationManagerIntegrationTest extends AbstractAuthorizationTe
         assertAccess(ALL_RIGHTS_EXCEPT_ADMIN_AND_CREATE_WIKI, getXUser("userA"),
             getDoc("docAllowGroupC", "any space", "subwiki"));
 
-        /** Test XWIKI-13574 **/
+        /**
+         * Test XWIKI-13574 *
+         */
         assertAccess(ALL_RIGHTS_EXCEPT_ADMIN_AND_CREATE_WIKI, getXUser("userD"),
             getXDoc("docAllowGroupB", "any space"));
         assertAccess(ALL_RIGHTS_EXCEPT_ADMIN_AND_CREATE_WIKI, getXUser("userC"),
@@ -1107,7 +1122,7 @@ class DefaultAuthorizationManagerIntegrationTest extends AbstractAuthorizationTe
             nullValue());
     }
 
-    private final class CustomRightDescription implements RightDescription
+    private class CustomRightDescription implements RightDescription
     {
         @Override
         public String getName()
@@ -1172,6 +1187,61 @@ class DefaultAuthorizationManagerIntegrationTest extends AbstractAuthorizationTe
             Right otherRegisteredRight = this.authorizationManager.register(new CustomRightDescription());
             assertSame(registeredRight, otherRegisteredRight);
             assertSame(registeredRight, Right.toRight("foo"));
+        } finally {
+            if (registeredRight != null) {
+                registeredRight.unregister();
+            }
+        }
+    }
+
+    @Test
+    void registerWithConflictingDescription() throws AuthorizationException
+    {
+        Right registeredRight = null;
+        try {
+            registeredRight = this.authorizationManager.register(new CustomRightDescription());
+
+            RightDescription conflictingDescription = new CustomRightDescription()
+            {
+                @Override
+                public RuleState getDefaultState()
+                {
+                    return RuleState.ALLOW;
+                }
+            };
+            assertThrows(UnableToRegisterRightException.class,
+                () -> this.authorizationManager.register(conflictingDescription));
+            assertSame(registeredRight, Right.toRight("foo"));
+        } finally {
+            if (registeredRight != null) {
+                registeredRight.unregister();
+            }
+        }
+    }
+
+    @Test
+    void registerWithEmptyImpliedRightsWhenRegisteredWithNull() throws AuthorizationException
+    {
+        Right registeredRight = null;
+        try {
+            registeredRight = this.authorizationManager.register(new CustomRightDescription()
+            {
+                @Override
+                public Set<Right> getImpliedRights()
+                {
+                    return null;
+                }
+            });
+
+            Right otherRegisteredRight = this.authorizationManager.register(new CustomRightDescription()
+            {
+                @Override
+                public Set<Right> getImpliedRights()
+                {
+                    return Collections.emptySet();
+                }
+            });
+            assertSame(registeredRight, otherRegisteredRight);
         } finally {
             if (registeredRight != null) {
                 registeredRight.unregister();

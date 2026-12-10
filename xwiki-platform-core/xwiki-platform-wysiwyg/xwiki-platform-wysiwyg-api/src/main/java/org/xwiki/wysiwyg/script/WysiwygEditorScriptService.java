@@ -21,6 +21,7 @@ package org.xwiki.wysiwyg.script;
 
 import java.util.Collection;
 import java.util.Map;
+import java.util.Objects;
 
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -45,15 +46,19 @@ import org.xwiki.rendering.macro.descriptor.MacroDescriptor;
 import org.xwiki.rendering.parser.ParseException;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.script.service.ScriptService;
+import org.xwiki.security.authorization.AccessDeniedException;
 import org.xwiki.security.authorization.AuthorExecutor;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.stability.Unstable;
 import org.xwiki.store.TemporaryAttachmentSessionsManager;
+import org.xwiki.user.CurrentUserReference;
 import org.xwiki.user.UserReference;
+import org.xwiki.user.UserReferenceResolver;
 import org.xwiki.user.UserReferenceSerializer;
 import org.xwiki.wysiwyg.converter.HTMLConverter;
 import org.xwiki.wysiwyg.importer.AttachmentImporter;
+import org.xwiki.wysiwyg.internal.converter.EditedContentRefresher;
 import org.xwiki.wysiwyg.internal.macro.MacroDescriptorUIFactory;
 import org.xwiki.wysiwyg.macro.MacroDescriptorUI;
 
@@ -63,6 +68,8 @@ import com.xpn.xwiki.doc.XWikiAttachment;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.internal.edit.EditModeResolver;
 import com.xpn.xwiki.objects.BaseObject;
+import com.xpn.xwiki.objects.classes.BaseClass;
+import com.xpn.xwiki.objects.classes.TextAreaClass;
 
 /**
  * The WYSIWYG editor API exposed to server-side scripts like Velocity.
@@ -82,6 +89,16 @@ public class WysiwygEditorScriptService implements ScriptService
      * @see #parseAndRender(String, String)
      */
     private static final String IS_IN_RENDERING_ENGINE = "isInRenderingEngine";
+
+    /**
+     * The user whose rights are used to execute the converted content and whether the execution is restricted.
+     *
+     * @param author the user whose rights are used to execute the content
+     * @param restricted {@code true} if the content is executed in a restricted context
+     */
+    private record ContentExecution(DocumentReference author, boolean restricted)
+    {
+    }
 
     @Inject
     private Logger logger;
@@ -133,6 +150,12 @@ public class WysiwygEditorScriptService implements ScriptService
     @Inject
     @Named("document")
     private UserReferenceSerializer<DocumentReference> userDocumentReferenceSerializer;
+
+    @Inject
+    private UserReferenceResolver<CurrentUserReference> currentUserReferenceResolver;
+
+    @Inject
+    private EditedContentRefresher editedContentRefresher;
 
     /**
      * Checks if there is a parser and a renderer available for the specified syntax.
@@ -346,15 +369,16 @@ public class WysiwygEditorScriptService implements ScriptService
             // templates using only Velocity for example).
             this.xcontextProvider.get().put(IS_IN_RENDERING_ENGINE, true);
 
-            DocumentReference userAuthorReference = getAuthorExecutor(source, sourceReference);
+            ContentExecution contentExecution = getContentExecution(source, syntax, sourceReference, restricted);
             // The source reference can be an object property reference (e.g. when editing a TextArea property),
             // but the converter and the author executor work at the document level, so we resolve the document
             // reference from the source reference.
             DocumentReference sourceDocumentReference =
                 new DocumentReference(sourceReference.extractReference(EntityType.DOCUMENT));
             return this.authorExecutor.call(
-                () -> this.htmlConverter.toHTML(source, syntax, sourceDocumentReference, restricted),
-                userAuthorReference,
+                () -> this.htmlConverter.toHTML(source, syntax, sourceDocumentReference,
+                    contentExecution.restricted()),
+                contentExecution.author(),
                 sourceDocumentReference);
         } catch (Exception e) {
             // Return the source text in case of an exception.
@@ -371,26 +395,132 @@ public class WysiwygEditorScriptService implements ScriptService
         }
     }
 
-    private DocumentReference getAuthorExecutor(String source, EntityReference sourceReference) throws XWikiException
+    /**
+     * Executes the macro calls of the content edited with a WYSIWYG editor whose content syntax is not HTML (for
+     * example BlockNote), so that the editor can show the output of the macro calls that were inserted or modified
+     * since the content was loaded. All the macro calls are executed, not only those that were modified, because the
+     * output of a macro call can depend on the rest of the content (for example the table of contents, or the
+     * variables set by a script macro and used by another).
+     * <p>
+     * The edited content is not the stored content, so it is executed with the rights of the request effective author
+     * (see {@code XWikiRequest#getEffectiveAuthor()}), which is the current user, unless the content is edited in a
+     * realtime collaboration session indicated by the request: then it's the session participant with the least script
+     * rights among those that changed the content, so that the current user doesn't execute, with their own rights,
+     * the scripts inserted by the other participants.
+     *
+     * @param content the edited content, in the syntax of the editor (for example the BlockNote JSON)
+     * @param editorSyntax the syntax of the editor (for example {@code blocknote/1.0}), used to parse the given content
+     *            and to render the result
+     * @param sourceSyntax the syntax used to save the edited content (for example {@code xwiki/2.1}): the content and
+     *            the parameters of the macro calls that are edited in-place are converted to this syntax before the
+     *            macros are executed, like when the content is saved
+     * @param sourceReference the document where the edited content is saved, which is the context of the macro calls
+     *            (for example to resolve the relative references)
+     * @param restricted {@code true} to execute the macros in a restricted context (for example when editing a
+     *            comment), where the macros that are not safe (for example the script macros) are not executed
+     * @return the content with the output of its macro calls, in the syntax of the editor
+     * @throws AccessDeniedException if the author of the calling script doesn't have programming right, because the
+     *             macros are executed with the rights of the request effective author (for example the user viewing
+     *             the page that holds the calling script)
+     * @throws Exception if the syntax of the editor is not supported (missing parser or renderer), or if the content
+     *             can't be parsed or its macros can't be executed
+     * @since 19.0.0RC1
+     * @since 18.10.0
+     */
+    @Unstable
+    public String refresh(String content, Syntax editorSyntax, Syntax sourceSyntax, DocumentReference sourceReference,
+        boolean restricted) throws Exception
     {
-        XWikiContext context = this.xcontextProvider.get();
-        DocumentReference result = context.getUserReference();
-        if (sourceReference instanceof DocumentReference documentReference) {
-            XWikiDocument document = context.getWiki().getDocument(documentReference, context);
-            if (document.getContent().equals(source)) {
-                UserReference contentAuthor = document.getAuthors().getContentAuthor();
-                result = this.userDocumentReferenceSerializer.serialize(contentAuthor);
-            }
-        } else if (sourceReference instanceof ObjectPropertyReference objectPropertyReference) {
-            XWikiDocument document = context.getWiki().getDocument(objectPropertyReference, context);
-            // getXObject() doesn't accept an object property reference, so we extract the object reference from it.
-            BaseObject object = document.getXObject(objectPropertyReference.extractReference(EntityType.OBJECT));
-            if (object != null && source.equals(object.getStringValue(objectPropertyReference.getName()))) {
-                UserReference author = document.getAuthors().getEffectiveMetadataAuthor();
-                result = this.userDocumentReferenceSerializer.serialize(author);
+        this.authorization.checkAccess(Right.PROGRAM);
+
+        XWikiContext xcontext = this.xcontextProvider.get();
+        // Save the value of the "is in rendering engine" context property.
+        Object isInRenderingEngine = xcontext.get(IS_IN_RENDERING_ENGINE);
+        try {
+            // This tells display() methods that we are inside the rendering engine and thus that they can return wiki
+            // syntax and not HTML syntax.
+            xcontext.put(IS_IN_RENDERING_ENGINE, true);
+            DocumentReference author = xcontext.getRequest().getEffectiveAuthor()
+                .map(this.userDocumentReferenceSerializer::serialize).orElseGet(xcontext::getUserReference);
+            // The author executor sets the security document itself, with the given author as content author.
+            return this.authorExecutor.call(() -> this.editedContentRefresher.refresh(content, editorSyntax,
+                sourceSyntax, sourceReference, restricted), author, sourceReference);
+        } finally {
+            if (isInRenderingEngine != null) {
+                xcontext.put(IS_IN_RENDERING_ENGINE, isInRenderingEngine);
+            } else {
+                xcontext.remove(IS_IN_RENDERING_ENGINE);
             }
         }
-        return result;
+    }
+
+    /**
+     * Determines how the given source is executed. The source is executed with the rights of the author of the
+     * stored content it comes from only when it is executed the same way as the stored content is when viewed: same
+     * text, same syntax and at least the same restrictions. Otherwise, the source is executed with the rights of the
+     * current user.
+     *
+     * @param source the text to be converted
+     * @param syntax the syntax the source is parsed with
+     * @param sourceReference the reference of the stored content the source comes from
+     * @param restricted {@code true} if the caller requested a restricted execution
+     * @return the author to execute the source with and whether the execution is restricted
+     */
+    private ContentExecution getContentExecution(String source, Syntax syntax, EntityReference sourceReference,
+        boolean restricted) throws XWikiException
+    {
+        ContentExecution storedContentExecution = null;
+        if (sourceReference instanceof DocumentReference documentReference) {
+            storedContentExecution = getDocumentContentExecution(source, syntax, documentReference, restricted);
+        } else if (sourceReference instanceof ObjectPropertyReference objectPropertyReference) {
+            storedContentExecution =
+                getObjectPropertyContentExecution(source, syntax, objectPropertyReference, restricted);
+        }
+        if (storedContentExecution != null) {
+            return storedContentExecution;
+        }
+        return new ContentExecution(this.xcontextProvider.get().getUserReference(), restricted);
+    }
+
+    private ContentExecution getDocumentContentExecution(String source, Syntax syntax,
+        DocumentReference documentReference, boolean restricted) throws XWikiException
+    {
+        XWikiContext context = this.xcontextProvider.get();
+        XWikiDocument document = context.getWiki().getDocument(documentReference, context);
+        if (document.getContent().equals(source) && Objects.equals(document.getSyntax(), syntax)) {
+            UserReference contentAuthor = document.getAuthors().getContentAuthor();
+            return new ContentExecution(this.userDocumentReferenceSerializer.serialize(contentAuthor),
+                restricted || document.isRestricted());
+        }
+        return null;
+    }
+
+    private ContentExecution getObjectPropertyContentExecution(String source, Syntax syntax,
+        ObjectPropertyReference objectPropertyReference, boolean restricted) throws XWikiException
+    {
+        XWikiContext context = this.xcontextProvider.get();
+        XWikiDocument document = context.getWiki().getDocument(objectPropertyReference, context);
+        // getXObject() doesn't accept an object property reference, so we extract the object reference from it.
+        BaseObject object = document.getXObject(objectPropertyReference.extractReference(EntityType.OBJECT));
+        String propertyName = objectPropertyReference.getName();
+        // TextArea properties holding wiki content are parsed with the syntax of their document.
+        if (object != null && source.equals(object.getStringValue(propertyName))
+            && Objects.equals(document.getSyntax(), syntax))
+        {
+            UserReference author = document.getAuthors().getEffectiveMetadataAuthor();
+            return new ContentExecution(this.userDocumentReferenceSerializer.serialize(author),
+                restricted || document.isRestricted() || isRestrictedProperty(object, propertyName, context));
+        }
+        return null;
+    }
+
+    private boolean isRestrictedProperty(BaseObject object, String propertyName, XWikiContext context)
+    {
+        // The class is null when it couldn't be loaded, in which case we can't tell if the property is restricted, so
+        // we consider it restricted to be safe.
+        BaseClass xclass = object.getXClass(context);
+        return xclass == null
+            || xclass.get(propertyName) instanceof TextAreaClass textAreaClass && textAreaClass.isRestricted();
     }
 
     /**
@@ -441,7 +571,10 @@ public class WysiwygEditorScriptService implements ScriptService
         XWikiContext xwikiContext = this.xcontextProvider.get();
         // We clone the document in order to not impact the environment (the document cache for example).
         XWikiDocument clonedDocument = xwikiContext.getDoc().clone();
-        xwikiContext.getRequest().getEffectiveAuthor().ifPresent(clonedDocument.getAuthors()::setContentAuthor);
+        // In cases where there is no effective author (e.g., a REST request), fallback to the current user
+        UserReference contentAuthor = xwikiContext.getRequest().getEffectiveAuthor()
+            .orElseGet(() -> this.currentUserReferenceResolver.resolve(CurrentUserReference.INSTANCE));
+        clonedDocument.getAuthors().setContentAuthor(contentAuthor);
         this.injectTemoraryAttachments(clonedDocument);
         return clonedDocument;
     }
@@ -469,18 +602,21 @@ public class WysiwygEditorScriptService implements ScriptService
     }
 
     /**
-     * Builds the annotated XHTML needed to import the specified office attachment in the WYSIWYG editor.
+     * Builds the content needed to import the specified office attachment in the WYSIWYG editor.
      *
      * @param attachmentReference the office attachment to import
      * @param parameters the import parameters; {@code filterStyles} controls whether styles are filtered when
      *     importing office text documents; {@code useOfficeViewer} controls whether the office viewer macro is used
-     *     instead of converting the content of the office file to wiki syntax
-     * @return the annotated XHTML needed to import the specified attachment into the content of the WYSIWYG editor
+     *     instead of converting the content of the office file to wiki syntax;
+     *     {@link AttachmentImporter#OUTPUT_SYNTAX} (since 18.10.1, 19.0.0RC1) holds the {@link Syntax} the office content
+     *     is converted to, annotated XHTML by default
+     * @return the content needed to import the specified attachment into the content of the WYSIWYG editor, in the
+     *     requested output syntax
      */
     public String importOfficeAttachment(AttachmentReference attachmentReference, Map<String, Object> parameters)
     {
         try {
-            return this.officeAttachmentImporter.toHTML(attachmentReference, parameters);
+            return this.officeAttachmentImporter.importAttachment(attachmentReference, parameters);
         } catch (Exception e) {
             this.logger.warn("Failed to import office attachment [{}]. Root cause is [{}]",
                 this.entityReferenceSerializer.serialize(attachmentReference), ExceptionUtils.getRootCauseMessage(e));
@@ -505,7 +641,6 @@ public class WysiwygEditorScriptService implements ScriptService
      *     it couldn't be found or initialized.
      * @since 17.5.0
      */
-    @Unstable
     public MacroDescriptorUI getMacroDescriptorUI(String macroIdAsString)
     {
         try {

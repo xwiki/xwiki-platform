@@ -54,7 +54,9 @@ class BooleanClassTest
     @Named("local")
     private EntityReferenceSerializer<String> entityReferenceSerializer;
 
-    /** Test localization. */
+    /**
+     * Test localization.
+     */
     @Test
     void localization()
     {

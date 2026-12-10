@@ -110,19 +110,29 @@ public class R35102XWIKI7771DataMigration extends AbstractHibernateDataMigration
      */
     private static class R35102Work implements Work
     {
-        /** Logging helper object. */
+        /**
+         * Logging helper object.
+         */
         private static final Logger LOGGER = LoggerFactory.getLogger(R35102Work.class);
 
-        /** The name of the table to fix. */
+        /**
+         * The name of the table to fix.
+         */
         private String tableName;
 
-        /** The name of the column to fix. */
+        /**
+         * The name of the column to fix.
+         */
         private String columnName;
 
-        /** The name of the column holding an identifier which can be printed in the logs when a migration fails. */
+        /**
+         * The name of the column holding an identifier which can be printed in the logs when a migration fails.
+         */
         private String idColumnName;
 
-        /** What kind of data is corrupt when a migration fails. */
+        /**
+         * What kind of data is corrupt when a migration fails.
+         */
         private String dataType;
 
         /**

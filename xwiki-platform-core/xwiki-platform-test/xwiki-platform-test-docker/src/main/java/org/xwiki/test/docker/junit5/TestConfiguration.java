@@ -42,6 +42,17 @@ import org.xwiki.tool.extension.ExtensionOverride;
  */
 public class TestConfiguration
 {
+    /**
+     * The width, in pixels, of the screen of the browser container when the test doesn't specify one. It is one of
+     * the resolutions most used by our users.
+     */
+    public static final int DEFAULT_SCREEN_WIDTH = 1280;
+
+    /**
+     * The height, in pixels, of the screen of the browser container when the test doesn't specify one.
+     */
+    public static final int DEFAULT_SCREEN_HEIGHT = 960;
+
     private static final String DEFAULT = "default";
 
     private Browser browser;
@@ -63,6 +74,10 @@ public class TestConfiguration
     private String browserTag;
 
     private String jdbcDriverVersion;
+
+    private int screenWidth;
+
+    private int screenHeight;
 
     private boolean vnc;
 
@@ -112,6 +127,8 @@ public class TestConfiguration
 
     private WikiDescriptorTarget wikiDescriptorTarget;
 
+    private String instanceDirectory;
+
     /**
      * @param testConfiguration the configuration to merge with the current one
      * @throws DockerTestException when a merge error occurs
@@ -130,6 +147,8 @@ public class TestConfiguration
         mergeServletEngineTag(testConfiguration.getServletEngineTag());
         mergeJDBCDriverVersion(testConfiguration.getJDBCDriverVersion());
         mergeBrowserTag(testConfiguration.getBrowserTag());
+        mergeScreenWidth(testConfiguration.screenWidth);
+        mergeScreenHeight(testConfiguration.screenHeight);
         mergeVNC(testConfiguration.vnc());
         mergeWCAG(testConfiguration.isWCAG());
         mergeWCAGStopOnError(testConfiguration.shouldWCAGStopOnError());
@@ -153,6 +172,7 @@ public class TestConfiguration
         mergeRemoteSolrTag(testConfiguration.getRemoteSolrTag());
         mergeXWikiInstances(testConfiguration.getXWikiInstances());
         mergeWikiDescriptorTarget(testConfiguration.wikiDescriptorTarget);
+        mergeInstanceDirectory(testConfiguration.getInstanceDirectory());
     }
 
     private void mergeBrowser(Browser browser) throws DockerTestException
@@ -353,11 +373,15 @@ public class TestConfiguration
 
     private void mergeProfiles(List<String> profiles)
     {
-        List<String> mergedProfiles = getProfiles();
-        if (profiles != null) {
-            mergedProfiles.addAll(profiles);
+        this.profiles = mergeWithoutDuplicates(getProfiles(), profiles);
+    }
+
+    private List<String> mergeWithoutDuplicates(List<String> mergedValues, List<String> values)
+    {
+        if (values != null) {
+            values.stream().filter(value -> !mergedValues.contains(value)).forEach(mergedValues::add);
         }
-        this.profiles = mergedProfiles;
+        return mergedValues;
     }
 
     private void mergeForbiddenServletEngines(List<ServletEngine> forbiddenServletEngines)
@@ -392,11 +416,7 @@ public class TestConfiguration
 
     private void mergeServletEngineNetworkAliases(List<String> aliases)
     {
-        List<String> mergedAliases = getServletEngineNetworkAliases();
-        if (aliases != null) {
-            mergedAliases.addAll(aliases);
-        }
-        this.servletEngineNetworkAliases = mergedAliases;
+        this.servletEngineNetworkAliases = mergeWithoutDuplicates(getServletEngineNetworkAliases(), aliases);
     }
 
     private void mergeBlobStore(BlobStore blobStore) throws DockerTestException
@@ -449,6 +469,19 @@ public class TestConfiguration
         }
     }
 
+    private void mergeInstanceDirectory(String instanceDirectory) throws DockerTestException
+    {
+        if (getInstanceDirectory() != null) {
+            if (instanceDirectory != null && !getInstanceDirectory().equals(instanceDirectory)) {
+                throw new DockerTestException(
+                    String.format("Cannot merge instance directory [%s] since it was already specified as [%s]",
+                        instanceDirectory, getInstanceDirectory()));
+            }
+        } else {
+            this.instanceDirectory = instanceDirectory;
+        }
+    }
+
     private void mergeWikiDescriptorTarget(WikiDescriptorTarget wikiDescriptorTarget) throws DockerTestException
     {
         if (this.wikiDescriptorTarget != null) {
@@ -462,6 +495,17 @@ public class TestConfiguration
         }
     }
 
+    private void mergeScreenWidth(int screenWidth)
+    {
+        // The tests merged together share a single browser container, so keep the largest screen asked for.
+        this.screenWidth = Math.max(this.screenWidth, screenWidth);
+    }
+
+    private void mergeScreenHeight(int screenHeight)
+    {
+        this.screenHeight = Math.max(this.screenHeight, screenHeight);
+    }
+
     private void mergeXWikiInstances(XWikiInstances xwikiInstances)
     {
         // Select the configuration with the biggest number of instances.
@@ -469,6 +513,42 @@ public class TestConfiguration
             || (xwikiInstances != null && xwikiInstances.value() > getXWikiInstances().value())) {
             setXWikiInstances(xwikiInstances);
         }
+    }
+
+    /**
+     * @return the width, in pixels, of the screen of the browser container
+     * @since 18.9.0RC1
+     */
+    public int getScreenWidth()
+    {
+        return this.screenWidth > 0 ? this.screenWidth : DEFAULT_SCREEN_WIDTH;
+    }
+
+    /**
+     * @param screenWidth see {@link #getScreenWidth()}
+     * @since 18.9.0RC1
+     */
+    public void setScreenWidth(int screenWidth)
+    {
+        this.screenWidth = screenWidth;
+    }
+
+    /**
+     * @return the height, in pixels, of the screen of the browser container
+     * @since 18.9.0RC1
+     */
+    public int getScreenHeight()
+    {
+        return this.screenHeight > 0 ? this.screenHeight : DEFAULT_SCREEN_HEIGHT;
+    }
+
+    /**
+     * @param screenHeight see {@link #getScreenHeight()}
+     * @since 18.9.0RC1
+     */
+    public void setScreenHeight(int screenHeight)
+    {
+        this.screenHeight = screenHeight;
     }
 
     /**
@@ -950,6 +1030,8 @@ public class TestConfiguration
     /**
      * @return true if the extensions declared in the resources of the module executing the test are made available to
      *     the XWiki instances as an extension repository
+     * @since 17.10.14
+     * @since 18.4.7
      * @since 18.7.0RC1
      */
     public boolean isTestExtensionRepository()
@@ -959,6 +1041,8 @@ public class TestConfiguration
 
     /**
      * @param testExtensionRepository see {@link #isTestExtensionRepository()}
+     * @since 17.10.14
+     * @since 18.4.7
      * @since 18.7.0RC1
      */
     public void setTestExtensionRepository(boolean testExtensionRepository)
@@ -1134,12 +1218,44 @@ public class TestConfiguration
     }
 
     /**
+     * @return the directory holding an XWiki instance already prepared outside of the test framework (e.g. an unpacked
+     *         Jetty/HSQLDB distribution with existing data), to start as is instead of building a WAR and provisioning
+     *         it, or {@code null} if the test framework should build the instance. See
+     *         {@link UITest#instanceDirectory()}.
+     * @since 19.0.0RC1
+     */
+    public String getInstanceDirectory()
+    {
+        return this.instanceDirectory;
+    }
+
+    /**
+     * @param instanceDirectory see {@link #getInstanceDirectory()}
+     * @since 19.0.0RC1
+     */
+    public void setInstanceDirectory(String instanceDirectory)
+    {
+        this.instanceDirectory = instanceDirectory;
+    }
+
+    /**
      * @return true if the test configuration is for a cluster setup (i.e. more than 1 XWiki instance), false otherwise
      * @since 18.3.0RC1
      */
     public boolean isCluster()
     {
         return getXWikiInstances().value() > 1;
+    }
+
+    /**
+     * @return {@code true} if the XWiki instances of the test share a filesystem blob store, i.e. when they form a
+     *     cluster using the filesystem blob store, {@code false} otherwise
+     * @since 18.10.0RC1
+     * @since 18.4.8
+     */
+    public boolean isSharedFileSystemBlobStore()
+    {
+        return isCluster() && getBlobStore() == BlobStore.FILESYSTEM;
     }
 
     /**

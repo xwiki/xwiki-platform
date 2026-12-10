@@ -20,8 +20,7 @@
 package org.xwiki.realtime.wysiwyg.test.po;
 
 import org.xwiki.model.reference.EntityReference;
-import org.xwiki.realtime.test.po.RealtimeEditToolbar;
-import org.xwiki.test.ui.po.ViewPage;
+import org.xwiki.realtime.test.po.RealtimeEditPage;
 import org.xwiki.test.ui.po.editor.WYSIWYGEditPage;
 
 /**
@@ -31,10 +30,8 @@ import org.xwiki.test.ui.po.editor.WYSIWYGEditPage;
  * @since 15.5.4
  * @since 15.9
  */
-public class RealtimeWYSIWYGEditPage extends WYSIWYGEditPage
+public class RealtimeWYSIWYGEditPage extends RealtimeEditPage
 {
-    private RealtimeEditToolbar toolbar;
-
     /**
      * Open the specified page in realtime WYSIWYG edit mode.
      * 
@@ -48,14 +45,6 @@ public class RealtimeWYSIWYGEditPage extends WYSIWYGEditPage
     }
 
     /**
-     * Default constructor. Waits for the realtime connection to be established.
-     */
-    public RealtimeWYSIWYGEditPage()
-    {
-        this.toolbar = new RealtimeEditToolbar().waitUntilConnected();
-    }
-
-    /**
      * @return the editor used to edit the content of the page
      */
     public RealtimeCKEditor getContenEditor()
@@ -64,27 +53,28 @@ public class RealtimeWYSIWYGEditPage extends WYSIWYGEditPage
     }
 
     /**
-     * @return the edit mode toolbar (holding the button to save the changes)
-     * @since 16.10.6
-     * @since 17.3.0RC1
+     * Leaves this edit page using the given action (e.g. by clicking on a link) and then comes back to it using the
+     * browser's Back button. The browser may restore the edit page from its back/forward cache, in which case the edit
+     * page reloads itself, because the editing session it was part of is not valid anymore.
+     *
+     * @param leaveAction the action that makes the browser leave this edit page
+     * @return the edit page, loaded again
+     * @since 18.10.0
+     * @since 18.4.9
+     * @since 17.10.16
+     * @since 16.10.20
      */
-    public RealtimeEditToolbar getToolbar()
+    public RealtimeWYSIWYGEditPage leaveAndGoBack(Runnable leaveAction)
     {
-        return this.toolbar;
-    }
-
-    /**
-     * Clicks on the Done button to leave the edit mode and waits for the page to be loaded in view mode.
-     * 
-     * @return the view page
-     */
-    public ViewPage clickDone()
-    {
+        // The marker is part of the page state that the back/forward cache keeps, so it's gone only once the edit page
+        // has really been loaded again.
         getDriver().addPageNotYetReloadedMarker();
-
-        this.toolbar.clickDone();
-
+        leaveAction.run();
         getDriver().waitUntilPageIsReloaded();
-        return new ViewPage();
+
+        getDriver().navigate().back();
+        getDriver().waitUntilPageIsReloaded();
+
+        return new RealtimeWYSIWYGEditPage();
     }
 }

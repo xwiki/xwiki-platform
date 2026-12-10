@@ -61,7 +61,9 @@ public class DBTreeListClass extends DBListClass
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DBTreeListClass.class);
 
-    /** In-memory cache of the ordered tree values, to be used in case it is supposed to be cached. */
+    /**
+     * In-memory cache of the ordered tree values, to be used in case it is supposed to be cached.
+     */
     private List<ListItem> cachedDBTreeList;
 
     public DBTreeListClass(PropertyMetaClass wclass)

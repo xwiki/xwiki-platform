@@ -27,7 +27,8 @@ import java.util.List;
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Singleton;
-import javax.servlet.http.HttpServletRequest;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
 import org.xwiki.component.annotation.Component;
@@ -52,21 +53,31 @@ import org.xwiki.url.URLNormalizer;
 @Singleton
 public class ContextAndActionURLNormalizer implements URLNormalizer<ExtendedURL>, Initializable
 {
-    /** This will be removed from the context and servlet paths. */
+    /**
+     * This will be removed from the context and servlet paths.
+     */
     private static final String URL_SEGMENT_DELIMITER = "/";
 
-    /** These will be removed from the configured action servlet mappings. */
+    /**
+     * These will be removed from the configured action servlet mappings.
+     */
     private static final String IGNORED_MAPPING_CHARACTERS = "/*";
 
-    /** Provides access to the current request, if any. */
+    /**
+     * Provides access to the current request, if any.
+     */
     @Inject
     private Container container;
 
-    /** Provides access to the application context configuration. */
+    /**
+     * Provides access to the application context configuration.
+     */
     @Inject
     private Environment environment;
 
-    /** The default mapping for the action servlet. */
+    /**
+     * The default mapping for the action servlet.
+     */
     private String defaultServletMapping = "bin";
 
     /**
@@ -79,7 +90,7 @@ public class ContextAndActionURLNormalizer implements URLNormalizer<ExtendedURL>
     public void initialize()
     {
         if (this.environment instanceof ServletEnvironment servletEnvironment) {
-            for (String mapping : servletEnvironment.getServletContext()
+            for (String mapping : servletEnvironment.getJakartaServletContext()
                 .getServletRegistration("action").getMappings()) {
                 this.validServletMappings.add(StringUtils.strip(mapping, IGNORED_MAPPING_CHARACTERS));
             }
@@ -115,7 +126,7 @@ public class ContextAndActionURLNormalizer implements URLNormalizer<ExtendedURL>
     protected String getContextPath()
     {
         if (this.environment instanceof ServletEnvironment servletEnvironment) {
-            return servletEnvironment.getServletContext().getContextPath();
+            return servletEnvironment.getJakartaServletContext().getContextPath();
         }
         return null;
     }
@@ -130,7 +141,7 @@ public class ContextAndActionURLNormalizer implements URLNormalizer<ExtendedURL>
     {
         String result = this.defaultServletMapping;
         if (this.container.getRequest() instanceof ServletRequest servletRequest) {
-            HttpServletRequest hsRequest = servletRequest.getHttpServletRequest();
+            HttpServletRequest hsRequest = servletRequest.getRequest();
             result = StringUtils.strip(hsRequest.getServletPath(), IGNORED_MAPPING_CHARACTERS);
 
             if (!this.validServletMappings.contains(result)) {

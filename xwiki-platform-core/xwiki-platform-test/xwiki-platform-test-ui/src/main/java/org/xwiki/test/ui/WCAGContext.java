@@ -37,6 +37,9 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.deque.html.axecore.args.AxeRuleOptions;
+import com.deque.html.axecore.args.AxeRunOnlyOptions;
+import com.deque.html.axecore.args.AxeRunOptions;
 import com.deque.html.axecore.results.Results;
 import com.deque.html.axecore.results.Rule;
 import com.deque.html.axecore.selenium.AxeBuilder;
@@ -58,7 +61,7 @@ public class WCAGContext
      * Failing rules will fail the test suite on violation, non failing rules will only return a warning if violated.
      * Those rules are identified by ID, and a full list of ids can be found here:
      * <a href="https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md#deprecated-rules">...</a>
-     * Only rules for validating up to WCAG level AA 2.1 are specified here.
+     * Only rules for validating up to WCAG level AA 2.2 are specified here.
      * Rules not defined here will keep their default behavior and not fail the test-suite on violation. See
      * <a href="https://design.xwiki.org/xwiki/bin/view/Proposal/WCAG21validationinbuild#HSeparatingfailsandwarnings">
      *     for more information on how to use and update this list.
@@ -89,8 +92,7 @@ public class WCAGContext
             entry("blink", true),
             entry("button-name", true),
             entry("bypass", true),
-            // Set to true once the build doesn't fail this rule anymore
-            entry("color-contrast", false),
+            entry("color-contrast", true),
             entry("definition-list", true),
             entry("dlitem", true),
             entry("document-title", true),
@@ -109,7 +111,11 @@ public class WCAGContext
             entry("input-image-alt", true),
             // Set to true once the build doesn't fail this rule anymore
             entry("label", false),
-            entry("link-in-text-block", true),
+            // axe-core 4.14.0 counts the text of elements hidden with display: none as text surrounding a link,
+            // which reports false positives on the breadcrumb links followed by a hidden tree description.
+            // Set back to true once axe-core is upgraded to a version including
+            // https://github.com/dequelabs/axe-core/pull/5444 .
+            entry("link-in-text-block", false),
             entry("link-name", true),
             entry("list", true),
             entry("listitem", true),
@@ -120,11 +126,13 @@ public class WCAGContext
             entry("no-autoplay-audio", true),
             entry("object-alt", true),
             entry("role-img-alt", true),
-            // Set to true once the build doesn't fail this rule anymore
-            entry("scrollable-region-focusable", false),
+            entry("scrollable-region-focusable", true),
             entry("select-name", true),
             entry("server-side-image-map", true),
             entry("svg-img-alt", true),
+            // Experimental rule, see ENABLED_RULES.
+            // Set to true once the build doesn't fail this rule anymore
+            entry("td-has-header", false),
             entry("td-headers-attr", true),
             entry("th-has-data-cells", true),
             entry("valid-lang", true),
@@ -135,7 +143,8 @@ public class WCAGContext
             entry("avoid-inline-spacing", true),
 
             // WCAG 2.2 Level A & AA Rules
-            entry("target-size", true)
+            // Set to true once the build doesn't fail this rule anymore
+            entry("target-size", false)
     );
 
     /**
@@ -143,12 +152,20 @@ public class WCAGContext
      * All rules with at least one of those tags will be validated.
      */
     // Note: this list needs to be in sync with the vitest configuration in @xwiki/platform-test-accessibility
-    private static final List<String> VALIDATE_TAGS = Arrays.asList("wcag2a", "wcag2aa", "wcag21a", "wcag21aa");
+    private static final List<String> VALIDATE_TAGS = Arrays.asList("wcag2a", "wcag2aa", "wcag21a", "wcag21aa",
+        "wcag22aa");
 
     /**
      * Rules to disable during axe-core validation.
      */
     private static final List<String> DISABLED_RULES = List.of();
+
+    /**
+     * Rules to enable during axe-core validation, on top of the ones selected by {@link #VALIDATE_TAGS}.
+     * A tag-based selection never includes the rules tagged as experimental by axe-core, so they need to be listed
+     * here to be validated.
+     */
+    private static final List<String> ENABLED_RULES = List.of("td-has-header");
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WCAGContext.class);
 
@@ -313,12 +330,37 @@ public class WCAGContext
      */
     public AxeBuilder getAxeBuilder()
     {
-        AxeBuilder axeBuilder = new AxeBuilder();
-        axeBuilder.withTags(VALIDATE_TAGS);
-        if (!DISABLED_RULES.isEmpty()) {
-            axeBuilder.disableRules(DISABLED_RULES);
-        }
-        return axeBuilder;
+        return new AxeBuilder().withOptions(getAxeRunOptions());
+    }
+
+    /**
+     * Build the options of the axe-core validation. The enabled and disabled rules are set in a single map because
+     * {@link AxeBuilder#withRules(List)} and {@link AxeBuilder#disableRules(List)} each replace the rules set by the
+     * other one.
+     *
+     * @return the options of the axe-core validation
+     */
+    private AxeRunOptions getAxeRunOptions()
+    {
+        AxeRunOnlyOptions runOnly = new AxeRunOnlyOptions();
+        runOnly.setType("tag");
+        runOnly.setValues(VALIDATE_TAGS);
+
+        Map<String, AxeRuleOptions> rules = new HashMap<>();
+        ENABLED_RULES.forEach(rule -> rules.put(rule, getAxeRuleOptions(true)));
+        DISABLED_RULES.forEach(rule -> rules.put(rule, getAxeRuleOptions(false)));
+
+        AxeRunOptions runOptions = new AxeRunOptions();
+        runOptions.setRunOnly(runOnly);
+        runOptions.setRules(rules);
+        return runOptions;
+    }
+
+    private static AxeRuleOptions getAxeRuleOptions(boolean enabled)
+    {
+        AxeRuleOptions ruleOptions = new AxeRuleOptions();
+        ruleOptions.setEnabled(enabled);
+        return ruleOptions;
     }
 
     /**

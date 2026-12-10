@@ -80,10 +80,14 @@ public class BooleanClass extends PropertyClass
 
     private static final String XCLASSNAME = "boolean";
 
-    /** Other string values that might be used to represent "true" values. */
+    /**
+     * Other string values that might be used to represent "true" values.
+     */
     private static final Pattern TRUE_PATTERN = Pattern.compile("yes|true", Pattern.CASE_INSENSITIVE);
 
-    /** Other string values that might be used to represent "false" values. */
+    /**
+     * Other string values that might be used to represent "false" values.
+     */
     private static final Pattern FALSE_PATTERN = Pattern.compile("no|false", Pattern.CASE_INSENSITIVE);
     
     public BooleanClass(PropertyMetaClass wclass)

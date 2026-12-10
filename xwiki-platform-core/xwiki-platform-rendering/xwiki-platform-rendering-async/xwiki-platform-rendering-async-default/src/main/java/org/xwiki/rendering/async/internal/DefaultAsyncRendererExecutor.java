@@ -19,9 +19,17 @@
  */
 package org.xwiki.rendering.async.internal;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.lang.reflect.Array;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.AbstractCollection;
+import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -29,14 +37,17 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Provider;
 import javax.inject.Singleton;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.RandomStringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
 import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.cache.CacheControl;
@@ -53,8 +64,11 @@ import org.xwiki.rendering.RenderingException;
 import org.xwiki.rendering.async.AsyncContext;
 import org.xwiki.rendering.async.AsyncContextHandler;
 import org.xwiki.rendering.async.internal.DefaultAsyncContext.ContextUse;
+import org.xwiki.rendering.transformation.RenderingContext;
 import org.xwiki.security.authorization.AuthorExecutor;
 
+import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.internal.context.XWikiContextContextStore;
 
 /**
@@ -67,6 +81,42 @@ import com.xpn.xwiki.internal.context.XWikiContextContextStore;
 @Singleton
 public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
 {
+    /**
+     * Cache, per class, if the {@code toString()} implementation is the one of {@link AbstractMap}.
+     */
+    private static final ClassValue<Boolean> ABSTRACTMAP_TOSTRING = new ClassValue<>()
+    {
+        @Override
+        protected Boolean computeValue(Class<?> type)
+        {
+            return isToStringDeclaredBy(type, AbstractMap.class);
+        }
+    };
+
+    /**
+     * Cache, per class, if the {@code toString()} implementation is the one of {@link AbstractCollection}.
+     */
+    private static final ClassValue<Boolean> ABSTRACTCOLLECTION_TOSTRING = new ClassValue<>()
+    {
+        @Override
+        protected Boolean computeValue(Class<?> type)
+        {
+            return isToStringDeclaredBy(type, AbstractCollection.class);
+        }
+    };
+
+    /**
+     * Cache, per class, if the {@code toString()} implementation is the one of {@link Object}.
+     */
+    private static final ClassValue<Boolean> OBJECT_TOSTRING = new ClassValue<>()
+    {
+        @Override
+        protected Boolean computeValue(Class<?> type)
+        {
+            return isToStringDeclaredBy(type, Object.class);
+        }
+    };
+
     private static final int CLIENT_ID_RANDOM_LENGTH = 8;
 
     @Inject
@@ -97,6 +147,13 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
 
     @Inject
     private DocumentAccessBridge documentAccessBridge;
+
+    @Inject
+    @Named("readonly")
+    private Provider<XWikiContext> xcontextProvider;
+
+    @Inject
+    private RenderingContext renderingContext;
 
     @Inject
     private Logger logger;
@@ -158,8 +215,8 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
         throws JobException, RenderingException
     {
         // if placeholder is forced, then we always consider it as async.
-        boolean asyncAllowed = configuration.isPlaceHolderForced()
-                                || (renderer.isAsyncAllowed() && this.asyncContext.isEnabled());
+        boolean asyncAllowed = (configuration.isPlaceHolderForced()
+            || (renderer.isAsyncAllowed() && this.asyncContext.isEnabled())) && isAsyncSupported(configuration);
         boolean cacheAllowed = renderer.isCacheAllowed();
 
         // Get context and job id
@@ -229,7 +286,7 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
             AsyncRendererJobStatus status;
 
             // If async is disabled run the renderer in the current thread
-            if (renderer.isCacheAllowed()) {
+            if (renderer.isCacheAllowed() || configuration.isPlaceHolderForced()) {
                 // Prepare to catch stuff to invalidate the cache
                 if (this.asyncContext instanceof DefaultAsyncContext defaultAsyncContext) {
                     defaultAsyncContext.pushContextUse();
@@ -247,7 +304,7 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
                     }
                 }
 
-                AsyncRendererResult result = syncRender(renderer, true, configuration);
+                AsyncRendererResult result = syncRender(renderer, renderer.isCacheAllowed(), configuration);
 
                 // Get suff to invalidate the cache
                 if (this.asyncContext instanceof DefaultAsyncContext defaultAsyncContext) {
@@ -261,6 +318,22 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
                     status = new AsyncRendererJobStatus(request, result, null, null, null, null, null);
                 }
 
+                if (configuration.isPlaceHolderForced()) {
+                    // The caller expects a placeholder, so make the result available to the client resolving it, as
+                    // for an asynchronous execution
+                    String asyncClientId = newClientId();
+
+                    // If cache is disabled make sure the id is unique
+                    if (!renderer.isCacheAllowed()) {
+                        jobId = new ArrayList<>(jobId);
+                        jobId.add(asyncClientId);
+                    }
+
+                    response = new AsyncRendererExecutorResponse(status, asyncClientId);
+                } else {
+                    response = new AsyncRendererExecutorResponse(status);
+                }
+
                 request.setId(jobId);
 
                 this.cache.put(status);
@@ -269,9 +342,9 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
 
                 // Create a pseudo job status
                 status = new AsyncRendererJobStatus(request, result);
-            }
 
-            response = new AsyncRendererExecutorResponse(status);
+                response = new AsyncRendererExecutorResponse(status);
+            }
         }
 
         return response;
@@ -326,22 +399,65 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
                 }
             }
 
-            // If async inject the configured author
-            if (asyncAllowed && configuration.isSecureReferenceSet()) {
-                if (savedContext == null) {
-                    savedContext = new HashMap<>();
-                } else {
-                    // The map generated by #save might not be modifiable
-                    savedContext = new HashMap<>(savedContext);
-                }
-
-                savedContext.put(XWikiContextContextStore.PROP_SECURE_AUTHOR, configuration.getSecureAuthorReference());
-                savedContext.put(XWikiContextContextStore.PROP_SECURE_DOCUMENT,
-                    configuration.getSecureDocumentReference());
-            }
+            // Inject the configured author, or the current one, so that the asynchronous execution is done with the same
+            // rights as a synchronous execution. The result depends on the rights of that author on both paths, so the
+            // author and its document are also part of the identifier of a cached result.
+            savedContext = saveSecureContext(savedContext, configuration);
         }
 
         return savedContext;
+    }
+
+    /**
+     * Without an explicit secure reference, the asynchronous execution reproduces the current secure context, which is
+     * not possible when the current context is restricted or has dropped permissions.
+     */
+    private boolean isAsyncSupported(AsyncRendererConfiguration configuration)
+    {
+        if (configuration.isSecureReferenceSet()) {
+            return true;
+        }
+
+        if (this.renderingContext.isRestricted()) {
+            return false;
+        }
+
+        XWikiContext xcontext = this.xcontextProvider.get();
+        if (xcontext != null) {
+            XWikiDocument secureDocument = xcontext.getSecureDocument();
+
+            return !xcontext.hasDroppedPermissions() && (secureDocument == null || !secureDocument.isRestricted());
+        }
+
+        return true;
+    }
+
+    private Map<String, Serializable> saveSecureContext(Map<String, Serializable> savedContext,
+        AsyncRendererConfiguration configuration)
+    {
+        DocumentReference authorReference;
+        DocumentReference documentReference;
+        if (configuration.isSecureReferenceSet()) {
+            authorReference = configuration.getSecureAuthorReference();
+            documentReference = configuration.getSecureDocumentReference();
+        } else {
+            XWikiContext xcontext = this.xcontextProvider.get();
+            if (xcontext == null) {
+                return savedContext;
+            }
+
+            authorReference = xcontext.getAuthorReference();
+            XWikiDocument secureDocument = xcontext.getSecureDocument();
+            documentReference = secureDocument != null ? secureDocument.getDocumentReference() : null;
+        }
+
+        // The map generated by #save might not be modifiable
+        Map<String, Serializable> result = savedContext != null ? new HashMap<>(savedContext) : new HashMap<>();
+
+        result.put(XWikiContextContextStore.PROP_SECURE_AUTHOR, authorReference);
+        result.put(XWikiContextContextStore.PROP_SECURE_DOCUMENT, documentReference);
+
+        return result;
     }
 
     private AsyncRendererJobStatus getCurrent(List<String> jobId)
@@ -376,59 +492,86 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
         // Order context key to have a reliable job id
         Map<String, Serializable> orderedMap = new TreeMap<>(context);
 
-        List<String> id = new ArrayList<>(rendererId.size() + (orderedMap.size() * 2));
+        // The job id ends up in the HTML and in URLs, so the context is represented by a single digest, which keeps the
+        // job id short whatever the number and the size of the context entries.
+        List<String> id = new ArrayList<>(rendererId.size() + 1);
         id.addAll(rendererId);
-        for (Map.Entry<String, Serializable> entry : orderedMap.entrySet()) {
-            id.add(entry.getKey());
-            // We don't really need actual value so let's play it safe regarding values not well supported by
-            // application servers in URLs
-            id.add(encodeId(String.valueOf(entry.getValue())));
-        }
+        id.add(encode(DigestUtils.sha256(toIdString(orderedMap))));
 
         return id;
     }
 
-    private String encodeId(String value)
+    /**
+     * Produce a string representation of a context value which only depends on its content, so that the same context
+     * always produces the same job identifier (and thus the same key for the cached result). {@link String#valueOf}
+     * is not enough because the string representation of an array is based on its identity, and arrays can be found
+     * in context values (e.g. the values of the request parameters).
+     * <p>
+     * The string representation of the leaf values is URL encoded, so that it cannot contain the characters used to
+     * separate the elements of arrays, maps and collections, and two different values cannot produce the same string
+     * representation (e.g. a map with the entries {@code a=b} and {@code c=d}, and a map with the single entry
+     * {@code a="b, c=d"}).
+     */
+    private String toIdString(Object value)
     {
-        StringBuilder builder = new StringBuilder(value.length() * 3);
-
-        for (int i = 0; i < value.length(); ++i) {
-            char c = value.charAt(i);
-
-            boolean encode = false;
-
-            switch (c) {
-                // '/' and '\' have been known to cause issues with various default server setup (Tomcat for example)
-                case '/', '\\':
-                    encode = true;
-                    break;
-
-                default:
-                    break;
+        if (value != null && value.getClass().isArray()) {
+            int length = Array.getLength(value);
+            List<String> elements = new ArrayList<>(length);
+            for (int i = 0; i < length; ++i) {
+                elements.add(toIdString(Array.get(value, i)));
             }
 
-            if (encode) {
-                encode(c, builder);
-            } else {
-                builder.append(c);
-            }
+            return elements.toString();
+        } else if (value instanceof Map<?, ?> map && Boolean.TRUE.equals(ABSTRACTMAP_TOSTRING.get(map.getClass()))) {
+            // Same format as AbstractMap#toString(), but applied recursively to the keys and values
+            return map.entrySet().stream()
+                .map(entry -> toIdString(entry.getKey()) + '=' + toIdString(entry.getValue()))
+                .collect(Collectors.joining(", ", "{", "}"));
+        } else if (value instanceof Collection<?> collection
+            && Boolean.TRUE.equals(ABSTRACTCOLLECTION_TOSTRING.get(collection.getClass()))) {
+            // Same format as AbstractCollection#toString(), but applied recursively to the elements
+            return collection.stream().map(this::toIdString)
+                .collect(Collectors.joining(", ", "[", "]"));
+        } else if (value instanceof Serializable serializable
+            && Boolean.TRUE.equals(OBJECT_TOSTRING.get(serializable.getClass()))) {
+            // The default toString() implementation is based on the identity of the object, so rely on its serialized
+            // form instead
+            return URLEncoder.encode(toSerializedString(serializable), StandardCharsets.UTF_8);
         }
 
-        return builder.toString();
+        // Respect any custom toString() implementation
+        return URLEncoder.encode(String.valueOf(value), StandardCharsets.UTF_8);
     }
 
-    private void encode(char c, StringBuilder builder)
+    private String toSerializedString(Serializable value)
     {
-        byte[] ba = String.valueOf(c).getBytes(StandardCharsets.UTF_8);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream stream = new ObjectOutputStream(bytes)) {
+            stream.writeObject(value);
+        } catch (IOException e) {
+            // Not much we can do (the value is probably not fully serializable)
+            this.logger.debug("Failed to serialize a context value of type [{}], the job id will depend on its"
+                + " identity, so the cached result won't be reused: {}", value.getClass().getName(),
+                ExceptionUtils.getRootCauseMessage(e));
 
-        for (int j = 0; j < ba.length; j++) {
-            builder.append('%');
+            return String.valueOf(value);
+        }
 
-            char ch = Character.forDigit((ba[j] >> 4) & 0xF, 16);
-            builder.append(ch);
+        return value.getClass().getName() + '@' + encode(DigestUtils.sha256(bytes.toByteArray()));
+    }
 
-            ch = Character.forDigit(ba[j] & 0xF, 16);
-            builder.append(ch);
+    private static String encode(byte[] digest)
+    {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+    }
+
+    private static boolean isToStringDeclaredBy(Class<?> type, Class<?> declaringClass)
+    {
+        try {
+            return type.getMethod("toString").getDeclaringClass() == declaringClass;
+        } catch (NoSuchMethodException e) {
+            // Cannot happen since toString() is declared by Object
+            return false;
         }
     }
 }

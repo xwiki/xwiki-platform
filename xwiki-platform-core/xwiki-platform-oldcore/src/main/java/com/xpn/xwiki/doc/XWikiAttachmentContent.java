@@ -45,16 +45,24 @@ import com.xpn.xwiki.web.Utils;
  */
 public class XWikiAttachmentContent implements Cloneable
 {
-    /** An empty byte array returned for empty attachment contents. */
+    /**
+     * An empty byte array returned for empty attachment contents.
+     */
     private static final byte[] NULLFILE = new byte[0];
 
-    /** The XWikiAttachment (attachment metadata) which this attachment content is associated with. */
+    /**
+     * The XWikiAttachment (attachment metadata) which this attachment content is associated with.
+     */
     private XWikiAttachment attachment;
 
-    /** True if the content is out of sync with the content stored in the database and thus needs to be saved. */
+    /**
+     * True if the content is out of sync with the content stored in the database and thus needs to be saved.
+     */
     private boolean isContentDirty;
 
-    /** Storage which holds the actual content. */
+    /**
+     * Storage which holds the actual content.
+     */
     // TODO: use TemporaryDeferredFileRepository instead (see DeletedAttachment)
     private FileItem file;
 
@@ -293,7 +301,7 @@ public class XWikiAttachmentContent implements Cloneable
             return new ByteArrayInputStream(NULLFILE);
         }
         try {
-            return new AutoCloseInputStream(this.file.getInputStream());
+            return AutoCloseInputStream.builder().setInputStream(this.file.getInputStream()).get();
         } catch (IOException e) {
             throw new RuntimeException("Failed to get InputStream", e);
         }
@@ -345,7 +353,7 @@ public class XWikiAttachmentContent implements Cloneable
      */
     public void setContent(InputStream is, int len) throws IOException
     {
-        this.setContent(new BoundedInputStream(is, len));
+        setContent(BoundedInputStream.builder().setInputStream(is).setMaxCount(len).get());
     }
 
     /**

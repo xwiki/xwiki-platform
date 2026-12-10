@@ -67,7 +67,6 @@ import org.xwiki.security.authorization.Right;
 import org.xwiki.security.authorization.requiredrights.DocumentRequiredRight;
 import org.xwiki.security.authorization.requiredrights.DocumentRequiredRights;
 import org.xwiki.security.authorization.requiredrights.DocumentRequiredRightsManager;
-import org.xwiki.stability.Unstable;
 import org.xwiki.user.CurrentUserReference;
 import org.xwiki.user.UserReference;
 import org.xwiki.user.UserReferenceResolver;
@@ -111,7 +110,9 @@ import com.xpn.xwiki.web.Utils;
  */
 public class Document extends Api
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(Document.class);
 
     private static final String DELETE = "delete";
@@ -1179,7 +1180,6 @@ public class Document extends Api
      * @throws XWikiException if an error occurs while creating the XObject
      * @since 17.4.0RC1
      */
-    @Unstable
     public Object newObject(EntityReference classReference) throws XWikiException
     {
         int index = getDoc().createXObject(classReference, getXWikiContext());
@@ -1257,7 +1257,6 @@ public class Document extends Api
      * @return a list of xobjects corresponding to the given XClass or an empty list.
      * @since 17.4.0RC1
      */
-    @Unstable
     public List<Object> getObjects(EntityReference classReference)
     {
         List<BaseObject> objects = this.getDoc().getXObjects(classReference);
@@ -1432,7 +1431,6 @@ public class Document extends Api
      * @return the XWiki Object
      * @since 17.4.0RC1
      */
-    @Unstable
     public Object getObject(EntityReference classReference, int nb)
     {
         try {
@@ -3099,7 +3097,12 @@ public class Document extends Api
      */
     protected void deleteDocument() throws XWikiException
     {
-        getXWikiContext().getWiki().deleteDocument(this.doc, getXWikiContext());
+        deleteDocument(true);
+    }
+
+    private void deleteDocument(boolean checkDeleting) throws XWikiException
+    {
+        getXWikiContext().getWiki().deleteDocument(this.doc, true, checkDeleting, getXWikiContext());
         this.initialDoc = this.doc;
     }
 
@@ -3146,7 +3149,8 @@ public class Document extends Api
     public void deleteWithProgrammingRights() throws XWikiException
     {
         if (hasProgrammingRights()) {
-            deleteDocument();
+            // Programming right allows bypassing the protections applied to a delete done by the context user
+            deleteDocument(false);
         } else {
             java.lang.Object[] args = { this.getFullName() };
             throw new XWikiException(XWikiException.MODULE_XWIKI_ACCESS, XWikiException.ERROR_XWIKI_ACCESS_DENIED,
@@ -3593,15 +3597,6 @@ public class Document extends Api
     public boolean isTranslation()
     {
         return 1 == this.getDoc().getTranslation();
-    }
-
-    /**
-     * @return the maximum authorized length for a document full name (see {@link #getFullName()}).
-     * @since 11.4RC1
-     */
-    public int getLocalReferenceMaxLength()
-    {
-        return this.doc.getLocalReferenceMaxLength();
     }
 
     /**

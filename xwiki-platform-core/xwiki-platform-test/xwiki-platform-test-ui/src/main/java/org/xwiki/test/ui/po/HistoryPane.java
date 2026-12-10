@@ -158,6 +158,24 @@ public class HistoryPane extends BaseElement
         return new HistoryPane();
     }
 
+    /**
+     * Clicks on the 'Hide Minor Edits' button, which is displayed instead of the 'Show Minor Edits' one once the minor
+     * edits are shown.
+     *
+     * @return the new history pane that excludes the minor edits
+     * @since 17.10.16
+     * @since 18.4.9
+     * @since 18.10.1
+     * @since 19.0.0RC1
+     */
+    public HistoryPane hideMinorEdits()
+    {
+        // Same as for showMinorEdits(): the form is submitted through JavaScript (see history.js).
+        getDriver().addPageNotYetReloadedMarker();
+        getDriver().findElementWithoutWaiting(pane, By.name("hideMinorVersions")).click();
+        getDriver().waitUntilPageIsReloaded();
+        return new HistoryPane();
+    }
 
     private void selectVersions(String fromVersion, String toVersion)
     {
@@ -170,7 +188,12 @@ public class HistoryPane extends BaseElement
     {
         getDriver().makeConfirmDialogSilent(true);
         this.selectVersions(fromVersion, toVersion);
+        // We cannot count on Selenium to wait for the page to be reloaded because the action is handled with
+        // JavaScript: there's a click event listener that prevents the default behaviour, changes the form action URL
+        // and then submits the form (see history.js).
+        getDriver().addPageNotYetReloadedMarker();
         getDriver().findElementWithoutWaiting(pane, By.xpath(".//input[@name = 'deleteVersions']")).click();
+        getDriver().waitUntilPageIsReloaded();
 
         return new HistoryPane();
     }

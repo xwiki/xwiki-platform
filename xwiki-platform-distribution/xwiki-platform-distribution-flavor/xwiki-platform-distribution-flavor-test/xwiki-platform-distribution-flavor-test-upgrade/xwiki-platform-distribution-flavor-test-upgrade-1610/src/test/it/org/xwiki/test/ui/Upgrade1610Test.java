@@ -20,6 +20,7 @@
 package org.xwiki.test.ui;
 
 import org.xwiki.rendering.syntax.Syntax;
+import org.xwiki.test.integration.junit.LogCaptureConfiguration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -28,19 +29,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * 
  * @version $Id$
  */
-public class Upgrade1610Test extends UpgradeTest
+class Upgrade1610Test extends UpgradeTest
 {
     @Override
-    protected void postUpdateValidate() throws Exception
+    protected void postUpdateValidate(TestUtils setup) throws Exception
     {
         // Make sure the Solr migration went as planned
-        assertSolrMigration();
+        assertSolrMigration(setup);
     }
 
-    private void assertSolrMigration() throws Exception
+    private void assertSolrMigration(TestUtils setup) throws Exception
     {
         // We expect the default Sandbox home page which id was generated based on the default locale to be removed
-        String result = getUtil().executeWikiPlain("""
+        String result = setup.executeWikiPlain("""
 {{velocity}}
   #if ($services.component.getInstance('org.xwiki.search.solr.internal.api.SolrInstance').get('xwiki:Sandbox.WebHome_en'))true#{else}false#end
 
@@ -52,13 +53,21 @@ public class Upgrade1610Test extends UpgradeTest
     }
 
     @Override
-    protected void setupLogs()
+    protected void setupLogs(LogCaptureConfiguration logCaptureConfiguration)
     {
-        validateConsole.getLogCaptureConfiguration().registerExpected(
+        logCaptureConfiguration.registerExpected(
             // We don't ignore anymore property values related to missing xclass fields when reading a XAR file,
             // so when reading the XAR file of AdminSection we find configureGlobally property which is not present
             // in DB since when we imported the file back then we were ignoring those values, hence the warning.
-            "Object property [Home » CKEditor » AdminSection] already removed"
+            "Object property [Home » CKEditor » AdminSection] already removed",
+            // The Netflux implementation (xwiki-commons-netflux) installed by the previous version uses the
+            // javax.websocket API without declaring it as a dependency: it gets it only when the javax.websocket-api
+            // extension (installed as a dependency of other extensions) is initialized before it, which depends on the
+            // initialization order of the installed extensions. Otherwise, it and the Netflux and realtime extensions
+            // depending on it cannot be initialized until they are upgraded.
+            "Failed to initialize local extension [org.xwiki.commons:xwiki-commons-netflux/16.10.0]",
+            "Failed to initialize local extension [org.xwiki.platform:xwiki-platform-realtime-",
+            "Failed to initialize local extension [org.xwiki.platform:xwiki-platform-netflux-"
         );
     }
 }

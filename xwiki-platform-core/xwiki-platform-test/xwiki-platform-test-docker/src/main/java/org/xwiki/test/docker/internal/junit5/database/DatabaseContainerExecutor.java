@@ -20,6 +20,12 @@
 package org.xwiki.test.docker.internal.junit5.database;
 
 import java.lang.module.ModuleDescriptor;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.Duration;
+import java.util.List;
 import java.util.Properties;
 
 import org.apache.commons.lang3.StringUtils;
@@ -31,9 +37,8 @@ import org.testcontainers.containers.JdbcDatabaseContainer;
 import org.testcontainers.containers.MariaDBContainer;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.containers.Network;
-import org.testcontainers.containers.OracleContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
+import org.testcontainers.oracle.OracleContainer;
 import org.xwiki.test.docker.internal.junit5.AbstractContainerExecutor;
 import org.xwiki.test.docker.junit5.TestConfiguration;
 import org.xwiki.test.docker.junit5.database.Database;
@@ -51,7 +56,25 @@ import static org.xwiki.test.docker.junit5.database.Database.MYSQL;
  */
 public class DatabaseContainerExecutor extends AbstractContainerExecutor
 {
+    /**
+     * The name of the Oracle pluggable database in which XWiki stores its data. It's the one created by default in the
+     * {@code gvenzl/oracle-free} image, since creating another one adds minutes to the container startup.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     * @since 18.4.10
+     * @since 17.10.16
+     * @since 16.10.20
+     */
+    public static final String ORACLE_DATABASE = "FREEPDB1";
+
     private static final Logger LOGGER = LoggerFactory.getLogger(DatabaseContainerExecutor.class);
+
+    private static final String SHELL = "sh";
+
+    private static final String SHELL_COMMAND_OPTION = "-c";
+
+    private static final String ORACLE_FASTSTART_SUFFIX = "-faststart";
 
     private static final String DBNAME = "xwiki";
 
@@ -59,9 +82,23 @@ public class DatabaseContainerExecutor extends AbstractContainerExecutor
 
     private static final String DBPASSWORD = DBUSERNAME;
 
-    private static final String ORACLE_USERNAME = "oracle";
+    /**
+     * The Oracle administration user, whose password is the one given to the Oracle container.
+     */
+    private static final String ORACLE_SYSTEM_USERNAME = "system";
 
-    private static final String ORACLE_PASSWORD = ORACLE_USERNAME;
+    /**
+     * The SQL statements executed as {@code SYSTEM} in the XWiki pluggable database once the Oracle container is
+     * started, to make the database usable by XWiki.
+     * <ul>
+     * <li>Give enough open cursors to avoid {@code ORA-01000: maximum open cursors exceeded} errors.</li>
+     * <li>Allow the XWiki user to create and drop users, since XWiki stores each subwiki in its own Oracle user
+     * (schema).</li>
+     * </ul>
+     */
+    private static final List<String> ORACLE_SETUP_STATEMENTS = List.of(
+        "ALTER SYSTEM SET open_cursors = 3000 SCOPE = BOTH",
+        String.format("GRANT DBA TO %s", DBUSERNAME));
 
     /**
      * The user created by default by HSQLDB in a new database.
@@ -113,7 +150,7 @@ public class DatabaseContainerExecutor extends AbstractContainerExecutor
      */
     public void stop(TestConfiguration testConfiguration)
     {
-        // Note that we don't need to stop the container as this is taken care of by TestContainers
+        stopContainers();
     }
 
     private void startMySQLContainer(TestConfiguration testConfiguration) throws Exception
@@ -166,7 +203,7 @@ public class DatabaseContainerExecutor extends AbstractContainerExecutor
         for (int i = 0; i < maxRetries + 1; i++) {
             // In order to avoid "Warning: Using a password on the command line interface can be insecure.", we
             // put the credentials in a file.
-            databaseContainer.execInContainer("sh", "-c",
+            databaseContainer.execInContainer(SHELL, SHELL_COMMAND_OPTION,
                 String.format("echo '[client]\nuser = root\npassword = %s' > credentials.cnf", DBPASSWORD));
             Container.ExecResult result = databaseContainer.execInContainer(getCommandName(database),
                 "--defaults-extra-file=credentials.cnf", "--verbose", "-e",
@@ -282,22 +319,39 @@ public class DatabaseContainerExecutor extends AbstractContainerExecutor
 
     private void startOracleContainer(TestConfiguration testConfiguration) throws Exception
     {
-        JdbcDatabaseContainer<?> databaseContainer;
-        String oracleImageFullName;
-        if (testConfiguration.getDatabaseTag() != null) {
-            oracleImageFullName = String.format("xwiki/oracle-database:%s", testConfiguration.getDatabaseTag());
-        } else {
-            // No tag specific, use "latest"
-            oracleImageFullName = "xwiki/oracle-database:latest";
+        // Oracle Database Free images, see https://hub.docker.com/r/gvenzl/oracle-free.
+        // No tag specified, use "latest".
+        String tag = testConfiguration.getDatabaseTag() != null ? testConfiguration.getDatabaseTag() : "latest";
+        // Always use the "faststart" variant of the requested image, which contains an already initialized database
+        // instead of creating it when the container is started for the first time, which is always the case in tests.
+        if (!tag.endsWith(ORACLE_FASTSTART_SUFFIX)) {
+            tag += ORACLE_FASTSTART_SUFFIX;
         }
-        DockerImageName oracleImage = DockerImageName.parse(oracleImageFullName)
-            .asCompatibleSubstituteFor("gvenzl/oracle-xe");
-        databaseContainer = new OracleContainer(oracleImage);
+        OracleContainer databaseContainer = new OracleContainer(String.format("gvenzl/oracle-free:%s", tag));
+        // The user is created in the default pluggable database (see ORACLE_DATABASE).
         databaseContainer
-            .withUsername(ORACLE_USERNAME)
-            .withPassword(ORACLE_PASSWORD);
+            .withUsername(DBUSERNAME)
+            .withPassword(DBPASSWORD)
+            // The Oracle container waits for a log message with a 60s timeout, which is not enough on a busy agent.
+            .withStartupTimeout(Duration.ofSeconds(900));
 
         startDatabaseContainer(databaseContainer, 1521, testConfiguration);
+
+        setupOracle(databaseContainer);
+    }
+
+    private void setupOracle(OracleContainer databaseContainer) throws SQLException
+    {
+        LOGGER.info("Setting up the Oracle database for XWiki");
+        // Use standard SQL through JDBC (rather than tools or mechanisms specific to the Docker image), connected to
+        // the XWiki pluggable database (the one of the JDBC URL).
+        try (Connection connection = DriverManager.getConnection(databaseContainer.getJdbcUrl(),
+            ORACLE_SYSTEM_USERNAME, databaseContainer.getPassword());
+            Statement statement = connection.createStatement()) {
+            for (String sql : ORACLE_SETUP_STATEMENTS) {
+                statement.execute(sql);
+            }
+        }
     }
 
     private void startDatabaseContainer(JdbcDatabaseContainer<?> databaseContainer, int port,

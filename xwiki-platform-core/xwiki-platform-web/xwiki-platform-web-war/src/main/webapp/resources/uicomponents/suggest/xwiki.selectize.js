@@ -299,8 +299,9 @@ define('xwiki-selectize', [
         // Select a known value without triggering a change event.
         selectize.addItem(value, true);
       } else {
-        // Select unknown value.
-        selectize.createItem(value);
+        // Select an unknown value without triggering a change event, even when creating options is disabled.
+        selectize.addOption({[selectize.settings.valueField]: value, [selectize.settings.labelField]: value});
+        selectize.addItem(value, true);
       }
     });
     loadSelectedValues(input);
@@ -315,6 +316,10 @@ define('xwiki-selectize', [
     const hadTabIndex = input.hasAttribute('tabindex');
     const originalTabIndex = input.getAttribute('tabindex');
 
+    // Tom Select drops the initial values of a text input that have no option when the settings have their own options,
+    // and splits the initial value even when multiple selection is disabled. Save it to select it again afterwards.
+    // A select keeps its value in its options, which Tom Select doesn't drop.
+    const initialValue = input.tagName === 'SELECT' ? null : input.value;
     const tomSelect = new TomSelect(input, getSettings($(input), settings));
 
     // Tom Select sets input.tabIndex (see above) AFTER firing its own 'destroy' event, so a 'destroy' listener runs
@@ -338,6 +343,19 @@ define('xwiki-selectize', [
     input.selectize = tomSelect;
     $(input).data('selectize', tomSelect);
 
+    // Tom Select hides the enhanced input visually but leaves it focusable, so code that focuses it (e.g. to focus the
+    // first field of a form, or the first invalid one) would leave the user without any visible focus. Move the focus
+    // to the Tom Select control instead.
+    // TODO: Remove this focus forwarding, and the matching 'focus.xwikiSelectize' unbinding in the 'destroy' listener
+    // below, once Tom Select is upgraded to a version that does it itself. See
+    // https://github.com/orchidjs/tom-select/issues/1099 ([Bug]: Focusing the original <select> / <input> leaves the
+    // page without a visible focus).
+    $(input).on('focus.xwikiSelectize', () => tomSelect.focus());
+    // The input may have received the focus before being enhanced.
+    if (document.activeElement === input) {
+      tomSelect.focus();
+    }
+
     $(input).on('change.xwikiSelectize', function(event) {
       // Check if the value of the selectize widget is synchronized with the value of the underlying input.
       if (isSelectizeValueUpToDate(input)) {
@@ -359,12 +377,22 @@ define('xwiki-selectize', [
       delete input.selectize;
       $(input).removeData('selectize');
 
-      $(input).off('change.xwikiSelectize');
+      // The 'focus' listener is the focus forwarding workaround for
+      // https://github.com/orchidjs/tom-select/issues/1099
+      $(input).off('change.xwikiSelectize focus.xwikiSelectize');
     });
 
     customize(input);
 
-    loadSelectedValues(input);
+    if (initialValue !== null) {
+      input.value = initialValue;
+    }
+    if (isSelectizeValueUpToDate(input)) {
+      loadSelectedValues(input);
+    } else {
+      // Also loads the labels of the selected values.
+      updateSelectizeValue(input);
+    }
   }
 
   $.fn.xwikiSelectize = function(settings) {

@@ -44,8 +44,10 @@ export abstract class AbstractCollaborationManager implements CollaborationManag
 
 // @beta
 export type Collaboration = {
+    id?: string;
     connectionStatus: Ref<ConnectionStatus>;
     collaborators: Ref<Collaborator[]>;
+    warnings?: Ref<CollaborationWarning[]>;
     collaborator: Collaborator;
     provider: any;
     doc: Doc;
@@ -69,6 +71,9 @@ export interface CollaborationManagerProvider {
 
 // @beta
 export const collaborationManagerProviderName: string;
+
+// @beta
+export type CollaborationWarning = "sessionReplaced";
 
 // @beta
 export type Collaborator = {

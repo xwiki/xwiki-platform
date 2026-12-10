@@ -19,10 +19,8 @@
  */
 package com.xpn.xwiki.user.impl.xwiki;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,7 +52,7 @@ class XWikiGroupServiceImplTest
     @InjectMockitoOldcore
     private MockitoOldcore oldcore;
 
-    XWikiGroupServiceImpl groupService;
+    private XWikiGroupServiceImpl groupService;
 
     private XWikiDocument user;
 
@@ -93,15 +91,13 @@ class XWikiGroupServiceImplTest
     @Test
     void listMemberForGroup() throws XWikiException
     {
-        assertEquals(
-            new HashSet<String>(Arrays.asList(this.user.getFullName())),
-            new HashSet<String>(this.groupService.listMemberForGroup(this.group.getFullName(),
-                this.oldcore.getXWikiContext())));
+        assertEquals(Set.of(this.user.getFullName()), Set.copyOf(
+            this.groupService.listMemberForGroup(this.group.getFullName(), this.oldcore.getXWikiContext())));
 
         this.groupObject.setStringValue("member", this.userWithSpaces.getFullName());
         this.oldcore.getSpyXWiki().saveDocument(this.group, this.oldcore.getXWikiContext());
 
-        assertEquals(new HashSet<String>(Arrays.asList(this.userWithSpaces.getFullName())), new HashSet<String>(
+        assertEquals(Set.of(this.userWithSpaces.getFullName()), Set.copyOf(
             this.groupService.listMemberForGroup(this.group.getFullName(), this.oldcore.getXWikiContext())));
     }
 
@@ -110,7 +106,7 @@ class XWikiGroupServiceImplTest
     {
         Query query = mock(Query.class);
         when(this.oldcore.getQueryManager().createQuery(anyString(), eq(Query.HQL))).thenReturn(query);
-        List<Object> members = Arrays.asList("one", "two", "three");
+        List<Object> members = List.of("one", "two", "three");
         when(query.execute()).thenReturn(members);
 
         assertEquals(members, this.groupService.getAllMatchedMembersNamesForGroup(this.group.getFullName(), "foo", 3,
@@ -129,7 +125,7 @@ class XWikiGroupServiceImplTest
     {
         Query query = mock(Query.class);
         when(this.oldcore.getQueryManager().createQuery(anyString(), eq(Query.HQL))).thenReturn(query);
-        when(query.execute()).thenReturn(Collections.singletonList(5L));
+        when(query.execute()).thenReturn(List.of(5L));
 
         assertEquals(5, this.groupService.countAllMatchedMembersNamesForGroup(this.group.getFullName(), "foo",
             this.oldcore.getXWikiContext()));
@@ -138,5 +134,63 @@ class XWikiGroupServiceImplTest
         verify(query).bindValue("groupdocname", this.group.getFullName());
         verify(query).bindValue("groupclassname", "XWiki.XWikiGroups");
         verify(query).bindValue("matchfield", "%foo%");
+    }
+
+    @Test
+    void getAllGroupsReferencesForMemberInXWikiSpace() throws Exception
+    {
+        Query query = mockGroupsForMemberQuery();
+
+        this.groupService.getAllGroupsReferencesForMember(new DocumentReference("wiki", "XWiki", "Admin"), 0, 0,
+            this.oldcore.getXWikiContext());
+
+        verify(query).bindValue("username", "wiki:XWiki.Admin");
+        verify(query).bindValue("shortname", "XWiki.Admin");
+        verify(query).bindValue("veryshortname", "Admin");
+    }
+
+    @Test
+    void getAllGroupsReferencesForMemberOutsideXWikiSpace() throws Exception
+    {
+        Query query = mockGroupsForMemberQuery();
+
+        this.groupService.getAllGroupsReferencesForMember(new DocumentReference("wiki", "Sandbox", "Admin"), 0, 0,
+            this.oldcore.getXWikiContext());
+
+        verify(query).bindValue("shortname", "Sandbox.Admin");
+        verify(query).bindValue("veryshortname", "Sandbox.Admin");
+    }
+
+    @Test
+    void getAllGroupsReferencesForMemberInNestedXWikiSpace() throws Exception
+    {
+        Query query = mockGroupsForMemberQuery();
+
+        this.groupService.getAllGroupsReferencesForMember(
+            new DocumentReference("wiki", List.of("Sandbox", "XWiki"), "Admin"), 0, 0,
+            this.oldcore.getXWikiContext());
+
+        verify(query).bindValue("veryshortname", "Sandbox.XWiki.Admin");
+    }
+
+    @Test
+    void getAllGroupsReferencesForMemberWithDotInName() throws Exception
+    {
+        Query query = mockGroupsForMemberQuery();
+
+        this.groupService.getAllGroupsReferencesForMember(new DocumentReference("wiki", "Sandbox", "XWiki.Admin"), 0,
+            0, this.oldcore.getXWikiContext());
+
+        verify(query).bindValue("shortname", "Sandbox.XWiki\\.Admin");
+        verify(query).bindValue("veryshortname", "Sandbox.XWiki\\.Admin");
+    }
+
+    private Query mockGroupsForMemberQuery() throws Exception
+    {
+        Query query = mock(Query.class);
+        when(this.oldcore.getQueryManager().getNamedQuery("listGroupsForUser")).thenReturn(query);
+        when(query.bindValue(anyString(), any())).thenReturn(query);
+        when(query.execute()).thenReturn(List.of());
+        return query;
     }
 }

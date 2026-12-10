@@ -65,10 +65,11 @@ import com.xpn.xwiki.web.Utils;
 public class PropertyClass extends BaseCollection<ClassPropertyReference>
     implements PropertyClassInterface, Comparable<PropertyClass>
 {
-    /** HTML attribute for a property edit widget's accessible name; takes precedence over any {@code <label>}. */
+    /**
+     * HTML attribute for a property edit widget's accessible name; takes precedence over any {@code <label>}.
+     */
     static final String ARIA_LABEL = "aria-label";
 
-    /** Serialization identifier. */
     private static final long serialVersionUID = 1L;
 
     /**
@@ -569,7 +570,6 @@ public class PropertyClass extends BaseCollection<ClassPropertyReference>
      * @since 16.10.3
      * @since 16.4.7
      */
-    @Unstable
     protected String renderContentInContext(final String content, final String syntax,
         DocumentReference authorReference, DocumentReference secureDocument,
         boolean restricted, final XWikiContext context)

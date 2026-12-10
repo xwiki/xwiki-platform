@@ -23,7 +23,7 @@
   <parent>
     <groupId>org.xwiki.platform</groupId>
     <artifactId>xwiki-platform</artifactId>
-    <version>18.9.0-SNAPSHOT</version>
+    <version>19.0.0-SNAPSHOT</version>
   </parent>
   <artifactId>xwiki-platform-core</artifactId>
   <name>XWiki Platform - Core - Parent POM</name>
@@ -100,6 +100,10 @@
                 <exclude>
                   <item>org\.xwiki\.commons:.*:.*</item>
                   <item>org\.xwiki\.rendering:.*:.*</item>
+                  <!-- The API of xwiki-platform-oldcore is checked by xwiki-platform-legacy-oldcore, which wraps it
+                       with the legacy aspects. Modules exposing oldcore types depend on the oldcore jar without those
+                       aspects and would report as removed every deprecated method moved to legacy. -->
+                  <item>org\.xwiki\.platform:xwiki-platform-oldcore:.*</item>
                 </exclude>
               </archives>
             </revapi.filter>
@@ -151,102 +155,172 @@
             -->
             <revapi.differences>
               <justification>
-                We changed the default algorithm for PasswordClass hash computation for something more robust and we
-                also changed the format of the hash for better handling in the future.
+                These differences are inherited from jakarta.servlet.ServletRequest, which changed in Servlet 6.0, and
+                the upgrade to Jakarta EE 10 is worth this breakage. An implementation of MutableJakartaServletRequest
+                that does not extend a Servlet API request wrapper has to implement the new methods, and code calling
+                getRealPath on it has to use ServletContext#getRealPath instead.
               </justification>
               <criticality>highlight</criticality>
-                <differences>
-                  <item>
-                    <ignore>true</ignore>
-                    <code>java.field.constantValueChanged</code>
-                    <old>field com.xpn.xwiki.objects.classes.PasswordClass.DEFAULT_HASH_ALGORITHM</old>
-                    <new>field com.xpn.xwiki.objects.classes.PasswordClass.DEFAULT_HASH_ALGORITHM</new>
-                  </item>
-                  <item>
-                    <ignore>true</ignore>
-                    <code>java.method.removed</code>
-                    <old>method java.lang.String com.xpn.xwiki.objects.classes.PasswordClass::getPasswordHash(java.lang.String, java.lang.String, java.lang.String)</old>
-                  </item>
-                  <item>
-                    <ignore>true</ignore>
-                    <code>java.method.removed</code>
-                    <old>method java.lang.String com.xpn.xwiki.objects.classes.PasswordClass::getSaltFromPassword(java.lang.String)</old>
-                  </item>
-                  <item>
-                    <ignore>true</ignore>
-                    <code>java.method.removed</code>
-                    <old>method java.lang.String com.xpn.xwiki.objects.classes.PasswordClass::randomSalt()</old>
-                  </item>
-                </differences>
-            </revapi.differences>
-            <revapi.differences>
-              <justification>
-                ResourceReferenceHandler was declared as Comparable over the raw ResourceReferenceHandler type. It is
-                now Comparable over ResourceReferenceHandler&lt;?&gt;, which removes the raw type without changing the
-                erasure: the compiled compareTo() descriptor and the Comparable bridge method are identical, so
-                existing compiled Handlers keep working, and Handlers declaring the former raw parameter still
-                override it (with an unchecked warning).
-              </justification>
-              <criticality>allowed</criticality>
               <differences>
                 <item>
                   <ignore>true</ignore>
-                  <code>java.class.superTypeTypeParametersChanged</code>
-                  <old>interface org.xwiki.resource.ResourceReferenceHandler&lt;T&gt;</old>
-                  <new>interface org.xwiki.resource.ResourceReferenceHandler&lt;T&gt;</new>
-                </item>
-                <item>
-                  <ignore>true</ignore>
-                  <code>java.class.noLongerImplementsInterface</code>
-                  <old>interface org.xwiki.resource.ResourceReferenceHandler&lt;T&gt;</old>
-                  <new>interface org.xwiki.resource.ResourceReferenceHandler&lt;T&gt;</new>
-                </item>
-                <item>
-                  <ignore>true</ignore>
-                  <regex>true</regex>
-                  <code>java\.class\.noLongerImplementsInterface</code>
-                  <interface>java\.lang\.Comparable&lt;org\.xwiki\.resource\.ResourceReferenceHandler&gt;</interface>
-                </item>
-              </differences>
-            </revapi.differences>
-            <revapi.differences>
-              <justification>
-                UserManager#hasAccess() is an unstable API. Checking any right on a user through the user API was too
-                broad, checking view access makes sense but others are out of scope.
-                It is now replaced by UserManager#hasViewAccess().
-              </justification>
-              <criticality>documented</criticality>
-              <differences>
-                <item>
-                  <ignore>true</ignore>
-                  <code>java.method.removed</code>
-                  <old>method boolean org.xwiki.user.UserManager::hasAccess(org.xwiki.security.authorization.Right, org.xwiki.user.UserReference, org.xwiki.user.UserReference)</old>
+                  <code>java.method.addedToInterface</code>
+                  <new>method java.lang.String jakarta.servlet.ServletRequest::getProtocolRequestId() @ org.xwiki.wysiwyg.filter.MutableJakartaServletRequest</new>
                 </item>
                 <item>
                   <ignore>true</ignore>
                   <code>java.method.addedToInterface</code>
-                  <new>method boolean org.xwiki.user.UserManager::hasViewAccess(org.xwiki.user.UserReference, org.xwiki.user.UserReference)</new>
+                  <new>method java.lang.String jakarta.servlet.ServletRequest::getRequestId() @ org.xwiki.wysiwyg.filter.MutableJakartaServletRequest</new>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.method.addedToInterface</code>
+                  <new>method jakarta.servlet.ServletConnection jakarta.servlet.ServletRequest::getServletConnection() @ org.xwiki.wysiwyg.filter.MutableJakartaServletRequest</new>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.method.removed</code>
+                  <old>method java.lang.String jakarta.servlet.ServletRequest::getRealPath(java.lang.String) @ org.xwiki.wysiwyg.filter.MutableJakartaServletRequest</old>
                 </item>
               </differences>
             </revapi.differences>
             <revapi.differences>
               <justification>
-                No real breakage: the API return type changed, but it's the REST API and the actual return type
-                didn't change, we only encapsulate it in a Response to also allow setting a header.
+                Listing the tags of a wiki needs pagination, like the other REST resources listing several entities.
+                The REST API shouldn't be called directly from Java but through HTTP requests. Adding new query string
+                parameters to an existing REST resource doesn't break existing code that calls this resource through
+                HTTP.
+              </justification>
+              <criticality>allowed</criticality>
+              <differences>
+                <item>
+                  <code>java.method.numberOfParametersChanged</code>
+                  <old>method org.xwiki.rest.model.jaxb.Tags org.xwiki.rest.resources.tags.TagsResource::getTags(java.lang.String) throws org.xwiki.rest.XWikiRestException</old>
+                  <new>method org.xwiki.rest.model.jaxb.Tags org.xwiki.rest.resources.tags.TagsResource::getTags(java.lang.String, java.lang.Integer, java.lang.Integer) throws org.xwiki.rest.XWikiRestException</new>
+                </item>
+              </differences>
+            </revapi.differences>
+            <revapi.differences>
+              <justification>
+                The FeedPluginApi methods retrieving remote feeds and managing the feed update thread now require
+                programming right: without it, they return null or false, or do nothing. Scripts calling them must be
+                authored by a user with programming right.
+              </justification>
+              <criticality>highlight</criticality>
+              <differences>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String) throws java.io.IOException</old>
+                  <new>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String, boolean) throws java.io.IOException</old>
+                  <new>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String, boolean) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String, boolean, boolean) throws java.io.IOException</old>
+                  <new>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeed(java.lang.String, boolean, boolean) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String) throws java.io.IOException</old>
+                  <new>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String, boolean) throws java.io.IOException</old>
+                  <new>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String, boolean) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String, boolean, boolean) throws java.io.IOException</old>
+                  <new>method com.rometools.rome.feed.synd.SyndFeed com.xpn.xwiki.plugin.feed.FeedPluginApi::getFeeds(java.lang.String, boolean, boolean) throws java.io.IOException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method com.xpn.xwiki.plugin.feed.UpdateThread com.xpn.xwiki.plugin.feed.FeedPluginApi::getUpdateThread(java.lang.String)</old>
+                  <new>method com.xpn.xwiki.plugin.feed.UpdateThread com.xpn.xwiki.plugin.feed.FeedPluginApi::getUpdateThread(java.lang.String)</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method boolean com.xpn.xwiki.plugin.feed.FeedPluginApi::startUpdateFeedsInSpace(java.lang.String, boolean, int) throws com.xpn.xwiki.XWikiException</old>
+                  <new>method boolean com.xpn.xwiki.plugin.feed.FeedPluginApi::startUpdateFeedsInSpace(java.lang.String, boolean, int) throws com.xpn.xwiki.XWikiException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method boolean com.xpn.xwiki.plugin.feed.FeedPluginApi::startUpdateFeedsInSpace(java.lang.String, int) throws com.xpn.xwiki.XWikiException</old>
+                  <new>method boolean com.xpn.xwiki.plugin.feed.FeedPluginApi::startUpdateFeedsInSpace(java.lang.String, int) throws com.xpn.xwiki.XWikiException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.added</code>
+                  <old>method void com.xpn.xwiki.plugin.feed.FeedPluginApi::stopUpdateFeedsInSpace(java.lang.String) throws com.xpn.xwiki.XWikiException</old>
+                  <new>method void com.xpn.xwiki.plugin.feed.FeedPluginApi::stopUpdateFeedsInSpace(java.lang.String) throws com.xpn.xwiki.XWikiException</new>
+                  <annotation>@com.xpn.xwiki.util.Programming</annotation>
+                </item>
+              </differences>
+            </revapi.differences>
+            <revapi.differences>
+              <justification>
+                No retro compatibility impact: XWikiPluginInterface becomes a component role so that a plugin can be
+                registered as a component (XWIKI-25777), plugins listed in xwiki.cfg are still created by the plugin
+                manager. Only a component implementing XWikiPluginInterface without declaring its roles would also be
+                registered as a plugin, and there is no such component.
               </justification>
               <criticality>allowed</criticality>
               <differences>
                 <item>
                   <ignore>true</ignore>
-                  <code>java.method.returnTypeChanged</code>
-                  <old>method org.xwiki.icon.rest.model.jaxb.Icons org.xwiki.icon.rest.IconThemesResource::getIcons(java.lang.String, java.util.List&lt;java.lang.String&gt;)</old>
-                  <new>method javax.ws.rs.core.Response org.xwiki.icon.rest.IconThemesResource::getIcons(java.lang.String, java.util.List&lt;java.lang.String&gt;)</new>
+                  <code>java.annotation.added</code>
+                  <old>interface com.xpn.xwiki.plugin.XWikiPluginInterface</old>
+                  <new>interface com.xpn.xwiki.plugin.XWikiPluginInterface</new>
+                  <annotation>@org.xwiki.component.annotation.Role</annotation>
+                </item>
+              </differences>
+            </revapi.differences>
+            <revapi.differences>
+              <justification>
+                No retro compatibility impact: the plugins of XWiki Standard become components (XWIKI-25777) so that
+                they are loaded without being listed in xwiki.cfg. They keep their plugin constructor and an xwiki.cfg
+                still listing them is supported. They now extend AbstractXWikiPlugin, which extends XWikiDefaultPlugin
+                (their previous superclass) without removing anything from it.
+              </justification>
+              <criticality>allowed</criticality>
+              <differences>
+                <item>
+                  <ignore>true</ignore>
+                  <regex>true</regex>
+                  <code>java\.annotation\.added</code>
+                  <old>class com\.xpn\.xwiki\.(plugin\.[a-z]+|monitor\.api)\.[A-Za-z]+Plugin</old>
+                  <new>class com\.xpn\.xwiki\.(plugin\.[a-z]+|monitor\.api)\.[A-Za-z]+Plugin</new>
+                  <annotation>@(org\.xwiki\.component\.annotation\.Component|jakarta\.inject\.(Named|Singleton)).*</annotation>
                 </item>
                 <item>
                   <ignore>true</ignore>
-                  <code>java.method.returnTypeChanged</code>
-                  <old>method org.xwiki.icon.rest.model.jaxb.Icons org.xwiki.icon.rest.IconThemesResource::getIconsByTheme(java.lang.String, java.lang.String, java.util.List&lt;java.lang.String&gt;)</old>
-                  <new>method javax.ws.rs.core.Response org.xwiki.icon.rest.IconThemesResource::getIconsByTheme(java.lang.String, java.lang.String, java.util.List&lt;java.lang.String&gt;)</new>
+                  <regex>true</regex>
+                  <code>java\.class\.nonFinalClassInheritsFromNewClass</code>
+                  <old>class com\.xpn\.xwiki\.(plugin\.[a-z]+|monitor\.api)\.[A-Za-z]+Plugin</old>
+                  <new>class com\.xpn\.xwiki\.(plugin\.[a-z]+|monitor\.api)\.[A-Za-z]+Plugin</new>
                 </item>
               </differences>
             </revapi.differences>
@@ -256,7 +330,7 @@
       <plugin>
         <groupId>org.xwiki.platform</groupId>
         <artifactId>xwiki-platform-tool-importmap-plugin</artifactId>
-        <version>18.9.0-SNAPSHOT</version>
+        <version>19.0.0-SNAPSHOT</version>
         <executions>
           <!-- Make sure declared importmap are valid. -->
           <execution>
@@ -332,10 +406,12 @@
     <module>xwiki-platform-observation</module>
     <module>xwiki-platform-office</module>
     <module>xwiki-platform-oldcore</module>
+    <module>xwiki-platform-pagetemplate</module>
     <module>xwiki-platform-panels</module>
     <module>xwiki-platform-query</module>
     <module>xwiki-platform-ratings</module>
     <module>xwiki-platform-realtime</module>
+    <module>xwiki-platform-records</module>
     <module>xwiki-platform-refactoring</module>
     <module>xwiki-platform-release</module>
     <module>xwiki-platform-rendering</module>

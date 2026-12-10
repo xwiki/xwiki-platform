@@ -35,6 +35,8 @@ import javax.servlet.http.Cookie;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.xwiki.bridge.event.DocumentCreatedEvent;
 import org.xwiki.bridge.event.DocumentCreatingEvent;
@@ -45,7 +47,9 @@ import org.xwiki.bridge.event.DocumentUpdatingEvent;
 import org.xwiki.component.manager.ComponentManager;
 import org.xwiki.component.util.DefaultParameterizedType;
 import org.xwiki.configuration.ConfigurationSource;
+import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.observation.EventListener;
 import org.xwiki.observation.ObservationManager;
@@ -66,6 +70,7 @@ import org.xwiki.user.UserProperties;
 import com.xpn.xwiki.doc.XWikiAttachment;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.internal.XWikiCfgConfigurationSource;
+import com.xpn.xwiki.internal.event.UserDeletingDocumentEvent;
 import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.store.AttachmentRecycleBinStore;
 import com.xpn.xwiki.store.XWikiRecycleBinStoreInterface;
@@ -541,6 +546,85 @@ class XWikiTest
             same(this.oldcore.getXWikiContext()));
         verify(mockListener).onEvent(any(DocumentDeletedEvent.class), any(XWikiDocument.class),
             same(this.oldcore.getXWikiContext()));
+    }
+
+    @Test
+    void deleteDocumentByContextUserSendsUserDeletingDocumentEvent() throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+        DocumentReference userReference = new DocumentReference("xwiki", "XWiki", "Alice");
+        xcontext.setUserReference(userReference);
+
+        EventListener mockListener = addUserDeletingDocumentListener();
+
+        this.xwiki.deleteDocument(this.document, false, true, xcontext);
+
+        ArgumentCaptor<UserDeletingDocumentEvent> eventCaptor =
+            ArgumentCaptor.forClass(UserDeletingDocumentEvent.class);
+        verify(mockListener).onEvent(eventCaptor.capture(), any(XWikiDocument.class), same(xcontext));
+        assertEquals(userReference, eventCaptor.getValue().getUserReference());
+        verify(this.oldcore.getMockStore()).deleteXWikiDoc(this.document, xcontext);
+    }
+
+    @Test
+    void deleteDocumentByContextUserWhenCanceled() throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+
+        EventListener mockListener = addUserDeletingDocumentListener();
+        doAnswer(invocation -> {
+            invocation.<CancelableEvent>getArgument(0).cancel("denied");
+            return null;
+        }).when(mockListener).onEvent(any(), any(), any());
+
+        XWikiException exception = assertThrows(XWikiException.class,
+            () -> this.xwiki.deleteDocument(this.document, false, true, xcontext));
+        assertEquals(XWikiException.ERROR_XWIKI_ACCESS_DENIED, exception.getCode());
+
+        verify(this.oldcore.getMockStore(), never()).deleteXWikiDoc(any(), any());
+        assertTrue(this.xwiki.exists(this.document.getDocumentReference(), xcontext));
+    }
+
+    @Test
+    void deleteDocumentBySystemDoesNotSendUserDeletingDocumentEvent() throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+
+        EventListener mockListener = addUserDeletingDocumentListener();
+
+        this.xwiki.deleteDocument(this.document, false, xcontext);
+
+        verify(mockListener, never()).onEvent(any(), any(), any());
+        verify(this.oldcore.getMockStore()).deleteXWikiDoc(this.document, xcontext);
+    }
+
+    @Test
+    void deleteAllDocumentsByContextUser() throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+
+        XWikiDocument translation = new XWikiDocument(this.document.getDocumentReference(), Locale.FRENCH);
+        this.xwiki.saveDocument(translation, xcontext);
+
+        EventListener mockListener = addUserDeletingDocumentListener();
+
+        this.xwiki.deleteAllDocuments(this.document, false, true, xcontext);
+
+        // One event for the translation and one for the default document
+        verify(mockListener, times(2)).onEvent(any(UserDeletingDocumentEvent.class), any(XWikiDocument.class),
+            same(xcontext));
+        assertFalse(this.xwiki.exists(this.document.getDocumentReference(), xcontext));
+    }
+
+    private EventListener addUserDeletingDocumentListener() throws Exception
+    {
+        EventListener mockListener = mock(EventListener.class);
+        when(mockListener.getName()).thenReturn("userdeletinglistener");
+        when(mockListener.getEvents()).thenReturn(List.of(new UserDeletingDocumentEvent()));
+
+        this.oldcore.getMocker().<ObservationManager>getInstance(ObservationManager.class).addListener(mockListener);
+
+        return mockListener;
     }
 
     @Test
@@ -1423,6 +1507,65 @@ class XWikiTest
             this.xwiki.getDocument(reference5, this.oldcore.getXWikiContext()).getParentReference());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = { "superadmin", "SuperAdmin", "XWikiGuest", "xwikiguest", "XWIKIGUEST" })
+    void createUserWithReservedName(String userName) throws Exception
+    {
+        setRegistrationRequest(userName);
+
+        assertEquals(-8, this.xwiki.createUser(false, "edit", this.oldcore.getXWikiContext()));
+        assertTrue(this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", userName),
+            this.oldcore.getXWikiContext()).isNew());
+    }
+
+    @Test
+    void createUser() throws Exception
+    {
+        setRegistrationRequest("Alice");
+
+        assertEquals(1, this.xwiki.createUser(false, "edit", this.oldcore.getXWikiContext()));
+
+        XWikiDocument userDocument = this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Alice"),
+            this.oldcore.getXWikiContext());
+        assertFalse(userDocument.isNew());
+        BaseObject rightObject =
+            userDocument.getXObject(new LocalDocumentReference("XWiki", "XWikiRights"), 0);
+        assertEquals("XWiki.Alice", rightObject.getLargeStringValue("users"));
+        assertEquals("edit", rightObject.getStringValue("levels"));
+        assertEquals(1, rightObject.getIntValue("allow"));
+    }
+
+    private void setRegistrationRequest(String userName)
+    {
+        String password = "password";
+        Map<String, String[]> parameters = Map.of(
+            "xwikiname", new String[] { userName },
+            "register_password", new String[] { password },
+            "register2_password", new String[] { password },
+            "register_email", new String[] { "user@example.org" });
+        this.oldcore.getXWikiContext().setRequest(new XWikiServletRequestStub(null, parameters));
+    }
+
+    @Test
+    void getWikiOwner() throws Exception
+    {
+        XWikiDocument descriptor =
+            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "XWikiServerSubwiki"),
+                this.oldcore.getXWikiContext());
+        BaseObject descriptorObject = descriptor.newXObject(new LocalDocumentReference("XWiki", "XWikiServerClass"),
+            this.oldcore.getXWikiContext());
+        descriptorObject.setStringValue("owner", "XWiki.Owner");
+        this.xwiki.saveDocument(descriptor, this.oldcore.getXWikiContext());
+
+        assertEquals("xwiki:XWiki.Owner", this.xwiki.getWikiOwner("subwiki", this.oldcore.getXWikiContext()));
+
+        // An empty owner means no owner, not a user with an empty name.
+        descriptorObject.setStringValue("owner", "");
+        this.xwiki.saveDocument(descriptor, this.oldcore.getXWikiContext());
+
+        assertNull(this.xwiki.getWikiOwner("subwiki", this.oldcore.getXWikiContext()));
+    }
+
     @Test
     void formatDate()
     {
@@ -1438,5 +1581,46 @@ class XWikiTest
         String format = "EEEE dd MMMM YYYY HH:mm:ss";
         assertEquals("jeudi 20 juin 2024 12:45:39",
             this.xwiki.formatDate(date, format, this.oldcore.getXWikiContext()));
+    }
+
+    @Test
+    void getDocumentReferenceWithBaseReference() throws Exception
+    {
+        // The base reference is in another wiki than the context one, to make sure it's the one being used.
+        DocumentReference baseReference = new DocumentReference("otherwiki", "BaseSpace", "BaseDocument");
+
+        assertEquals(new DocumentReference("otherwiki", "BaseSpace", "Page"),
+            this.xwiki.getDocumentReference(new EntityReference("Page", EntityType.DOCUMENT), baseReference));
+
+        // A page reference targets the nested document, unless only the terminal document exists.
+        EntityReference pageReference =
+            new EntityReference("Page", EntityType.PAGE, new EntityReference("Space", EntityType.PAGE));
+        assertEquals(new DocumentReference("otherwiki", List.of("Space", "Page"), "WebHome"),
+            this.xwiki.getDocumentReference(pageReference, baseReference));
+
+        this.xwiki.saveDocument(new XWikiDocument(new DocumentReference("otherwiki", "Space", "Page")),
+            this.oldcore.getXWikiContext());
+        assertEquals(new DocumentReference("otherwiki", "Space", "Page"),
+            this.xwiki.getDocumentReference(pageReference, baseReference));
+    }
+
+    @Test
+    void getDocumentReferenceWithRelativeReferenceInSubwiki() throws Exception
+    {
+        this.oldcore.getXWikiContext().setWikiId("subwiki");
+
+        assertEquals(new DocumentReference("subwiki", "Space", "Page"), this.xwiki.getDocumentReference(
+            new EntityReference("Page", EntityType.DOCUMENT, new EntityReference("Space", EntityType.SPACE))));
+
+        // A relative page reference is resolved in the current wiki too, not in the main wiki.
+        EntityReference pageReference =
+            new EntityReference("Page", EntityType.PAGE, new EntityReference("Space", EntityType.PAGE));
+        assertEquals(new DocumentReference("subwiki", List.of("Space", "Page"), "WebHome"),
+            this.xwiki.getDocumentReference(pageReference));
+
+        this.xwiki.saveDocument(new XWikiDocument(new DocumentReference("subwiki", "Space", "Page")),
+            this.oldcore.getXWikiContext());
+        assertEquals(new DocumentReference("subwiki", "Space", "Page"),
+            this.xwiki.getDocumentReference(pageReference));
     }
 }

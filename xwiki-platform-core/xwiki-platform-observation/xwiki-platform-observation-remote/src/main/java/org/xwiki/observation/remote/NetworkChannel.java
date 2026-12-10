@@ -21,15 +21,12 @@ package org.xwiki.observation.remote;
 
 import java.util.Collection;
 
-import org.xwiki.stability.Unstable;
-
 /**
  * A channel used to communicate between several XWiki instances.
  * 
  * @version $Id$
  * @since 17.9.0RC1
  */
-@Unstable
 public interface NetworkChannel
 {
     /**
@@ -43,6 +40,9 @@ public interface NetworkChannel
     Collection<NetworkMember> getMembers();
 
     /**
+     * The leader is known as soon as the current instance knows the member, possibly before the identifier of that
+     * member is received: {@link NetworkMember#getId()} is {@code null} in this case.
+     *
      * @return the leader of the channel (dynamically changes when a leader becomes offline)
      */
     NetworkMember getLeader();

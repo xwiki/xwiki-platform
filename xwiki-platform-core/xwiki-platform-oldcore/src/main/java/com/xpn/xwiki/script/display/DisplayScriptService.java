@@ -70,7 +70,9 @@ public class DisplayScriptService implements ScriptService
      */
     private static final String DISPLAYER_PARAMETERS_KEY = "displayerParameters";
 
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     @Inject
     private Logger logger;
 

@@ -25,7 +25,7 @@
   <parent>
     <groupId>org.xwiki.platform</groupId>
     <artifactId>xwiki-platform-distribution-flavor-test</artifactId>
-    <version>18.9.0-SNAPSHOT</version>
+    <version>19.0.0-SNAPSHOT</version>
   </parent>
   <artifactId>xwiki-platform-distribution-flavor-test-pageobjects</artifactId>
   <name>XWiki Platform - Distribution - Flavor - Functional Tests - Page Objects test framework</name>
@@ -81,20 +81,6 @@
       <groupId>org.xwiki.platform</groupId>
       <artifactId>xwiki-platform-tag-test-pageobjects</artifactId>
       <version>${project.version}</version>
-    </dependency>
-
-    <!-- Make it easy to debug flickering tests by repeating them.
-         See http://tempus-fugit.googlecode.com/svn/site/documentation/annotations.html#aRepeating -->
-    <dependency>
-      <groupId>com.google.code.tempus-fugit</groupId>
-      <artifactId>tempus-fugit</artifactId>
-      <version>1.1</version>
-      <exclusions>
-        <exclusion>
-          <groupId>junit</groupId>
-          <artifactId>junit</artifactId>
-        </exclusion>
-      </exclusions>
     </dependency>
   </dependencies>
 </project>

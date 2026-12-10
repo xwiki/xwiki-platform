@@ -309,7 +309,9 @@ class DBListClassTest
             dblc.getQuery(this.oldcore.getXWikiContext()));
     }
 
-    /** Tests that {@link DBListClass#getList} returns values sorted according to the property's sort option. */
+    /**
+     * Tests that {@link DBListClass#getList} returns values sorted according to the property's sort option.
+     */
     @Test
     void testGetListIsSorted()
     {
@@ -339,7 +341,9 @@ class DBListClassTest
             "Items were not ordered by value.");
     }
 
-    /** Tests that {@link DBListClass#getMap} returns values sorted according to the property's sort option. */
+    /**
+     * Tests that {@link DBListClass#getMap} returns values sorted according to the property's sort option.
+     */
     @Test
     void testGetMapIsSorted()
     {

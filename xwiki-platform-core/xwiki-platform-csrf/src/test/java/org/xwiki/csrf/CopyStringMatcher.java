@@ -32,13 +32,19 @@ import org.mockito.stubbing.Answer;
  */
 public final class CopyStringMatcher implements ArgumentMatcher<String>, Answer<String>
 {
-    /** The string to copy. */
+    /**
+     * The string to copy.
+     */
     private String value = null;
 
-    /** String to prepend to the copied value. */
+    /**
+     * String to prepend to the copied value.
+     */
     private String prefix;
 
-    /** String to append to the copied value. */
+    /**
+     * String to append to the copied value.
+     */
     private String suffix;
 
     /**

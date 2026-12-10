@@ -73,16 +73,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         // Pages created in the tests need to have PR since we ask for PR to send mails so we need to exclude them from
         // the PR checker.
         // TODO: Mail.MailResender can be removed when XWIKI-20557 is closed
-        "xwikiPropertiesAdditionalProperties=test.prchecker.excludePattern=.*:(MailIT\\..*|Mail\\.MailResender)",
-        // Add the Scheduler plugin used by Mail Resender Scheduler Job
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.scheduler.SchedulerPlugin"
+        "xwikiPropertiesAdditionalProperties=test.prchecker.excludePattern=.*:(MailIT\\..*|Mail\\.MailResender)"
     },
     extraJARs = {
         // It's currently not possible to install a JAR contributing a Hibernate mapping file as an Extension. Thus
         // we need to provide the JAR inside WEB-INF/lib. See https://jira.xwiki.org/browse/XWIKI-19932
         "org.xwiki.platform:xwiki-platform-mail-send-storage",
-        // The Scheduler plugin needs to be in WEB-INF/lib since it's defined in xwiki.properties and plugins are loaded
-        // by XWiki at startup, i.e. before extensions are provisioned for the tests
+        // The Scheduler plugin used by Mail Resender Scheduler Job needs to be available when XWiki starts, i.e.
+        // before extensions are provisioned for the tests
         "org.xwiki.platform:xwiki-platform-scheduler-api"
     }
 )
@@ -118,6 +116,10 @@ class MailIT
         logCaptureConfiguration.registerExcludes(
             "meta.js?cache-version="
         );
+
+        // The mail of type "Test Not Sent" is made to fail by the test mail listener on purpose (see
+        // sendMailWithPrepareSuccessState).
+        logCaptureConfiguration.registerExpected("Failure during preparation phase of thread");
     }
 
     @Test

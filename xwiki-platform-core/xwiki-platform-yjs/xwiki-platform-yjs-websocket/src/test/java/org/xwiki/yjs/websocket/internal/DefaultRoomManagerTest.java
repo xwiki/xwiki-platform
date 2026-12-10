@@ -21,6 +21,7 @@ package org.xwiki.yjs.websocket.internal;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.List;
 
 import jakarta.websocket.CloseReason;
 import jakarta.websocket.RemoteEndpoint.Basic;
@@ -46,7 +47,11 @@ import org.xwiki.websocket.WebSocketContext;
 import org.xwiki.yjs.websocket.internal.event.RoomMessageEvent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -57,6 +62,7 @@ import static org.mockito.Mockito.when;
 import static org.xwiki.yjs.websocket.internal.MessageTestUtils.createAwarenessMessage;
 import static org.xwiki.yjs.websocket.internal.MessageTestUtils.createIdMessage;
 import static org.xwiki.yjs.websocket.internal.MessageTestUtils.createSyncStep1Message;
+import static org.xwiki.yjs.websocket.internal.MessageTestUtils.createSyncStep2Message;
 import static org.xwiki.yjs.websocket.internal.MessageTestUtils.createSyncUpdateMessage;
 
 /**
@@ -112,16 +118,12 @@ class DefaultRoomManagerTest
         when(this.configuration.getMaxHistorySize()).thenReturn(30L);
 
         UserReference aliceReference = mock(UserReference.class, "alice-reference");
-        Session aliceSession = mock(Session.class, "alice-session");
-        when(aliceSession.getId()).thenReturn("alice-session");
-        Basic aliceBasicRemote = mock(Basic.class, "alice-basic-remote");
-        when(aliceSession.getBasicRemote()).thenReturn(aliceBasicRemote);
+        Session aliceSession = mockSession("alice");
+        Basic aliceBasicRemote = aliceSession.getBasicRemote();
 
         UserReference bobReference = mock(UserReference.class, "bob-reference");
-        Session bobSession = mock(Session.class, "bob-session");
-        when(bobSession.getId()).thenReturn("bob-session");
-        Basic bobBasicRemote = mock(Basic.class, "bob-basic-remote");
-        when(bobSession.getBasicRemote()).thenReturn(bobBasicRemote);
+        Session bobSession = mockSession("bob");
+        Basic bobBasicRemote = bobSession.getBasicRemote();
 
         //
         // Alice joins the room.
@@ -253,6 +255,7 @@ class DefaultRoomManagerTest
         doThrow(new IOException("Send failed")).when(aliceBasicRemote).sendBinary(ByteBuffer.wrap(forthUpdate));
         bobMessageHandler.onMessage(forthUpdate);
         verify(this.pingPongManager).stopPinging(aliceSession);
+        verify(aliceSession).close(any(CloseReason.class));
         verify(bobBasicRemote).sendBinary(ByteBuffer.wrap(Message.leave(alice.getId())));
         verify(this.observationManager).notify(new RoomMessageEvent(alice, documentReference),
             Message.leave(alice.getId()));
@@ -283,6 +286,7 @@ class DefaultRoomManagerTest
         // Only one, from the first synchronization request.
         verify(aliceBasicRemote).sendBinary(ByteBuffer.wrap(Message.emptySyncStep2()));
         verify(this.pingPongManager, times(2)).stopPinging(aliceSession);
+        verify(aliceSession, times(2)).close(any(CloseReason.class));
         verify(bobBasicRemote).sendBinary(ByteBuffer.wrap(Message.leave(19L)));
         assertEquals(3, this.logCapture.size());
         assertEquals("Failed to replay stored update to client [Client{id=19, userReference=alice-reference}]."
@@ -303,6 +307,7 @@ class DefaultRoomManagerTest
         syncMessage = createSyncUpdateMessage("five");
         bobMessageHandler.onMessage(syncMessage);
         verify(this.pingPongManager, times(2)).stopPinging(bobSession);
+        verify(bobSession).close(any(CloseReason.class));
         assertEquals(4, this.logCapture.size());
         assertEquals("Room [xwiki:Some.Page] has reached the maximum history size of [30] bytes. Closing.",
             this.logCapture.getMessage(3));
@@ -315,5 +320,139 @@ class DefaultRoomManagerTest
         this.roomManager.join(bobSession, documentReference);
         this.roomManager.leave(bobSession);
         verify(this.pingPongManager, times(3)).stopPinging(bobSession);
+        // Leaving the room is the consequence of the session being closed, so there's no need to close it again.
+        verify(bobSession).close(any(CloseReason.class));
+    }
+
+    @Test
+    void ignoreMessagesThatClientsDoNotSend() throws Exception
+    {
+        Session aliceSession = mockSession("alice");
+        AbstractPartialBinaryMessageHandler aliceMessageHandler = join(aliceSession, "alice", 13);
+        Session bobSession = mockSession("bob");
+        join(bobSession, "bob", 27);
+
+        Client carol = new Client(mock(UserReference.class, "carol-reference"), 42L);
+        Room room = this.roomManager.get(documentReference);
+        room.onMessage(carol, createIdMessage(carol.getId()));
+
+        // Only the server replies to a synchronization request, so a SYNC_STEP_2 is ignored whether the client is
+        // connected to the current cluster node or to a different one.
+        byte[] aliceSyncStep2 = createSyncStep2Message("alice");
+        aliceMessageHandler.onMessage(aliceSyncStep2);
+        byte[] carolSyncStep2 = createSyncStep2Message("carol");
+        room.onMessage(carol, carolSyncStep2);
+
+        // Only the server announces that a client left the room.
+        byte[] aliceLeave = Message.leave(27L);
+        aliceMessageHandler.onMessage(aliceLeave);
+
+        byte[] aliceUnknown = new byte[] { 5, 1 };
+        aliceMessageHandler.onMessage(aliceUnknown);
+
+        for (byte[] message : List.of(aliceSyncStep2, carolSyncStep2, aliceLeave, aliceUnknown)) {
+            // Not relayed to the other clients, neither directly nor through the other cluster nodes.
+            verify(aliceSession.getBasicRemote(), never()).sendBinary(ByteBuffer.wrap(message));
+            verify(bobSession.getBasicRemote(), never()).sendBinary(ByteBuffer.wrap(message));
+            verify(this.observationManager, never()).notify(any(RoomMessageEvent.class), eq(message));
+        }
+        // Alice wasn't disconnected by her LEAVE message.
+        verify(this.pingPongManager, never()).stopPinging(aliceSession);
+    }
+
+    @Test
+    void closeAllSessionsWhenMaxHistorySizeIsReached() throws Exception
+    {
+        when(this.configuration.getMaxHistorySize()).thenReturn(20L);
+
+        Session aliceSession = mockSession("alice");
+        AbstractPartialBinaryMessageHandler aliceMessageHandler = join(aliceSession, "alice", 13);
+        Session bobSession = mockSession("bob");
+        join(bobSession, "bob", 27);
+        Client carol = new Client(mock(UserReference.class, "carol-reference"), 42L);
+        this.roomManager.get(this.documentReference).onMessage(carol, createIdMessage(carol.getId()));
+
+        aliceMessageHandler.onMessage(createSyncUpdateMessage("first update"));
+        verify(aliceSession, never()).close(any(CloseReason.class));
+        verify(bobSession, never()).close(any(CloseReason.class));
+
+        aliceMessageHandler.onMessage(createSyncUpdateMessage("second update"));
+
+        // The clients connected to the current cluster node are notified that they were disconnected, so that they
+        // reconnect. The clients connected to other cluster nodes are disconnected by their own cluster node, which
+        // receives the same updates.
+        for (Session session : List.of(aliceSession, bobSession)) {
+            verify(session).close(this.closeReasonCaptor.capture());
+            assertEquals(CloseReason.CloseCodes.TRY_AGAIN_LATER, this.closeReasonCaptor.getValue().getCloseCode());
+            assertEquals("Disconnected from the room.", this.closeReasonCaptor.getValue().getReasonPhrase());
+        }
+        assertNull(this.roomManager.get(this.documentReference));
+        assertEquals("Room [xwiki:Some.Page] has reached the maximum history size of [20] bytes. Closing.",
+            this.logCapture.getMessage(0));
+
+        // A new room is created when the clients reconnect.
+        Session newBobSession = mockSession("new-bob");
+        join(newBobSession, "bob", 31);
+        Room newRoom = this.roomManager.get(this.documentReference);
+        assertNotNull(newRoom);
+        assertFalse(newRoom.isEmpty());
+    }
+
+    @Test
+    void ignoreMessagesFromDisconnectedClients() throws Exception
+    {
+        when(this.configuration.getMaxHistorySize()).thenReturn(1000L);
+
+        Session aliceSession = mockSession("alice");
+        AbstractPartialBinaryMessageHandler aliceMessageHandler = join(aliceSession, "alice", 13);
+        Session bobSession = mockSession("bob");
+        join(bobSession, "bob", 27);
+
+        // Alice is disconnected because she fails to receive an update. Her session is closed but she may still send
+        // messages until the client side learns about it.
+        byte[] carolUpdate = createSyncUpdateMessage("carol");
+        Basic aliceBasicRemote = aliceSession.getBasicRemote();
+        doThrow(new IOException("Send failed")).when(aliceBasicRemote).sendBinary(ByteBuffer.wrap(carolUpdate));
+        Client carol = new Client(mock(UserReference.class, "carol-reference"), 42L);
+        this.roomManager.get(this.documentReference).onMessage(carol, carolUpdate);
+        verify(aliceSession).close(any(CloseReason.class));
+        verify(bobSession, never()).close(any(CloseReason.class));
+
+        byte[] aliceUpdate = createSyncUpdateMessage("alice");
+        aliceMessageHandler.onMessage(aliceUpdate);
+
+        // Not relayed to the clients still connected to the room, neither directly nor through the other cluster nodes.
+        verify(bobSession.getBasicRemote(), never()).sendBinary(ByteBuffer.wrap(aliceUpdate));
+        verify(this.observationManager, never()).notify(any(RoomMessageEvent.class), eq(aliceUpdate));
+        // Not replayed to the clients that synchronize later.
+        Session daveSession = mockSession("dave");
+        AbstractPartialBinaryMessageHandler daveMessageHandler = join(daveSession, "dave", 51);
+        daveMessageHandler.onMessage(createSyncStep1Message());
+        verify(daveSession.getBasicRemote()).sendBinary(ByteBuffer.wrap(carolUpdate));
+        verify(daveSession.getBasicRemote(), never()).sendBinary(ByteBuffer.wrap(aliceUpdate));
+
+        assertEquals("Failed to send message to client [Client{id=13, userReference=alice-reference}]."
+            + " Cause: [IOException: Send failed]", this.logCapture.getMessage(0));
+    }
+
+    private Session mockSession(String name)
+    {
+        Session session = mock(Session.class, name + "-session");
+        when(session.getId()).thenReturn(name + "-session");
+        Basic basicRemote = mock(Basic.class, name + "-basic-remote");
+        when(session.getBasicRemote()).thenReturn(basicRemote);
+        return session;
+    }
+
+    private AbstractPartialBinaryMessageHandler join(Session session, String userName, long clientId)
+        throws Exception
+    {
+        UserReference userReference = mock(UserReference.class, userName + "-reference");
+        when(this.currentUserReferenceResolver.resolve(CurrentUserReference.INSTANCE)).thenReturn(userReference);
+        this.roomManager.join(session, this.documentReference);
+        verify(session).addMessageHandler(this.messageHandlerCaptor.capture());
+        AbstractPartialBinaryMessageHandler messageHandler = this.messageHandlerCaptor.getValue();
+        messageHandler.onMessage(createIdMessage(clientId));
+        return messageHandler;
     }
 }

@@ -86,6 +86,9 @@ var XWiki = (function (XWiki) {
     onSuggestContainerPrepared: function(event) {
       // Hide the "No results!" message.
       this.noResultsMessage.addClassName('hidden');
+      // Keep the "Go to search page..." link in sync with the text the suggestions are requested for. Don't wait for
+      // all the sources to answer, since a slow source would otherwise leave the link pointing to the previous text.
+      this._updateAllResultsLink();
     },
 
     /**
@@ -106,17 +109,22 @@ var XWiki = (function (XWiki) {
      * Submits the form or go to a selected page according to selection.
      */
     onSuggestionSelected: function(event) {
-      if (event.memo.suggest == this.suggest) {
+      if (event.memo.suggest === this.suggest) {
         event.stop();
-        // Also stop the browser event that triggered the custom "xwiki:suggest:selected" event.
-        if (event.memo.originalEvent) {
-          Event.stop(event.memo.originalEvent);
-        }
+        const originalEvent = event.memo.originalEvent;
         if (!event.memo.url) {
+          // Stop the browser event that triggered the custom "xwiki:suggest:selected" event.
+          if (originalEvent) {
+            Event.stop(originalEvent);
+          }
           // Submit form
           this.searchInput.up('form').submit();
-        }
-        else {
+        } else if (originalEvent?.type === 'click') {
+          // Let the suggestion anchor handle the click natively, so that modifier keys such as Ctrl keep working.
+        } else {
+          if (originalEvent) {
+            Event.stop(originalEvent);
+          }
           // Go to page
           window.location = event.memo.url;
         }
@@ -130,6 +138,16 @@ var XWiki = (function (XWiki) {
       /* We match the collapse of the input field timing to close the suggest panel.
          As of 16.2.0-RC1, this value is defined in action-menus.less -> #headerglobalsearchinput */
       this.suggest.resetTimeout($('#headerglobalsearchinput')?.css('transition-duration'));
+    },
+
+    /**
+     * Keeps the href in sync with the text currently typed in the search field.
+     */
+    _updateAllResultsLink: function() {
+      const form = this.searchInput.up('form');
+      const url = new URL(form.action);
+      url.search = new URLSearchParams(new FormData(form));
+      this.allResultsLink.href = url;
     },
 
     /**
@@ -153,7 +171,7 @@ var XWiki = (function (XWiki) {
           eventCallbackScope: this,
           noHighlight: true,
           value: valueNode,
-          containerTagName: 'button'
+          containerTagName: 'a'
         } ),
       ],
       {
@@ -165,6 +183,8 @@ var XWiki = (function (XWiki) {
         }
       });
       var allResults = allResultsNode.getElement();
+      this.allResultsLink = allResults.down('a');
+      this._updateAllResultsLink();
       allResultsNode.items[0].getElement().addEventListener('focusin',
         (event) => this.suggest.setHighlight($(event.currentTarget)));
       this.suggest = new XWiki.widgets.Suggest( this.searchInput, {
@@ -174,7 +194,8 @@ var XWiki = (function (XWiki) {
         align: "auto",
         minchars: 3,
         sources : this.sources,
-        insertBeforeSuggestions : new Element("div", {'class' : 'results'}).update( allResults ),
+        insertAfterSuggestions : new Element("div", {'class' : 'results'}).update( allResults ),
+        hideButton: false,
         displayValue: true,
         displayValueText: this._l10n['platform.search.suggestResultLocatedIn'],
         resultInfoHTML: true,

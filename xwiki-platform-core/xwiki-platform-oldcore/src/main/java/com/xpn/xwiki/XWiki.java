@@ -176,6 +176,7 @@ import org.xwiki.security.authservice.internal.AuthServiceManager;
 import org.xwiki.skin.Resource;
 import org.xwiki.skin.Skin;
 import org.xwiki.skin.SkinManager;
+import org.xwiki.stability.Unstable;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.url.ExtendedURL;
 import org.xwiki.url.URLConfiguration;
@@ -271,13 +272,19 @@ import com.xpn.xwiki.web.XWikiURLFactoryServiceImpl;
 @Serializable(false)
 public class XWiki implements EventListener
 {
-    /** Name of the default wiki. */
+    /**
+     * Name of the default wiki.
+     */
     public static final String DEFAULT_MAIN_WIKI = "xwiki";
 
-    /** Name of the default home space. */
+    /**
+     * Name of the default home space.
+     */
     public static final String DEFAULT_HOME_SPACE = "Main";
 
-    /** Name of the default system space. */
+    /**
+     * Name of the default system space.
+     */
     public static final String SYSTEM_SPACE = "XWiki";
 
     /**
@@ -287,7 +294,9 @@ public class XWiki implements EventListener
      */
     public static final EntityReference SYSTEM_SPACE_REFERENCE = new EntityReference(SYSTEM_SPACE, EntityType.SPACE);
 
-    /** Name of the default space homepage. */
+    /**
+     * Name of the default space homepage.
+     */
     public static final String DEFAULT_SPACE_HOMEPAGE = "WebHome";
 
     public static final String CKEY_SKIN = InternalSkinManager.CKEY_SKIN;
@@ -301,17 +310,25 @@ public class XWiki implements EventListener
      */
     public static final String CACHE_VERSION = "cache-version";
 
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     protected static final Logger LOGGER = LoggerFactory.getLogger(XWiki.class);
 
-    /** Frequently used Document reference, the class which holds virtual wiki definitions. */
+    /**
+     * Frequently used Document reference, the class which holds virtual wiki definitions.
+     */
     private static final DocumentReference VIRTUAL_WIKI_DEFINITION_CLASS_REFERENCE =
         new DocumentReference(DEFAULT_MAIN_WIKI, SYSTEM_SPACE, "XWikiServerClass");
 
-    /** The default encoding, and the internally used encoding when dealing with byte representation of strings. */
+    /**
+     * The default encoding, and the internally used encoding when dealing with byte representation of strings.
+     */
     public static final String DEFAULT_ENCODING = "UTF-8";
 
-    /** Represents no value (ie the default value will be used) in xproperties */
+    /**
+     * Represents no value (ie the default value will be used) in xproperties
+     */
     private static final String NO_VALUE = "---";
 
     private static final String DEFAULT = "default";
@@ -348,19 +365,29 @@ public class XWiki implements EventListener
      */
     private static final List<String> SKIN_RESOURCE_SPACE_NAMES = Arrays.asList("skins", "resources");
 
-    /** The main document storage. */
+    /**
+     * The main document storage.
+     */
     private XWikiStoreInterface store;
 
-    /** The attachment content storage. */
+    /**
+     * The attachment content storage.
+     */
     private XWikiAttachmentStoreInterface defaultAttachmentContentStore;
 
-    /** The attachment archive storage. */
+    /**
+     * The attachment archive storage.
+     */
     private AttachmentVersioningStore defaultAttachmentArchiveStore;
 
-    /** Document versioning storage. */
+    /**
+     * Document versioning storage.
+     */
     private XWikiVersioningStoreInterface versioningStore;
 
-    /** Deleted documents storage. */
+    /**
+     * Deleted documents storage.
+     */
     private XWikiRecycleBinStoreInterface recycleBinStore;
 
     private AttachmentRecycleBinStore attachmentRecycleBinStore;
@@ -387,16 +414,24 @@ public class XWiki implements EventListener
 
     private Environment environment;
 
-    /** Lock object used for the lazy initialization of the authentication service. */
+    /**
+     * Lock object used for the lazy initialization of the authentication service.
+     */
     private final Object authServiceLock = new Object();
 
-    /** Lock object used for the lazy initialization of the authorization service. */
+    /**
+     * Lock object used for the lazy initialization of the authorization service.
+     */
     private final Object rightServiceLock = new Object();
 
-    /** Lock object used for the lazy initialization of the group management service. */
+    /**
+     * Lock object used for the lazy initialization of the group management service.
+     */
     private final Object groupServiceLock = new Object();
 
-    /** Lock object used for the lazy initialization of the statistics service. */
+    /**
+     * Lock object used for the lazy initialization of the statistics service.
+     */
     private final Object statsServiceLock = new Object();
 
 
@@ -437,7 +472,9 @@ public class XWiki implements EventListener
 
     private static XWikiInitializerJob job;
 
-    /** Used to convert a proper Document Reference to string (standard form). */
+    /**
+     * Used to convert a proper Document Reference to string (standard form).
+     */
     private EntityReferenceSerializer<String> defaultEntityReferenceSerializer;
 
     /**
@@ -1617,7 +1654,10 @@ public class XWiki implements EventListener
                 }
             } else {
                 wikiOwner = doc.getStringValue(VIRTUAL_WIKI_DEFINITION_CLASS_REFERENCE, "owner");
-                if (wikiOwner.indexOf(':') == -1) {
+                if (StringUtils.isBlank(wikiOwner)) {
+                    // An empty owner means that the wiki has no owner.
+                    wikiOwner = null;
+                } else if (wikiOwner.indexOf(':') == -1) {
                     wikiOwner = context.getMainXWiki() + ":" + wikiOwner;
                 }
             }
@@ -1652,11 +1692,18 @@ public class XWiki implements EventListener
 
     private void preparePlugins(XWikiContext context)
     {
-        setPluginManager(new XWikiPluginManager(getXWikiPreference("plugins", context), context));
-        String plugins = getConfiguration().getProperty("xwiki.plugins", "");
-        if (!plugins.isEmpty()) {
-            getPluginManager().addPlugins(StringUtils.split(plugins, " ,"), context);
-        }
+        XWikiPluginManager newPluginManager = new XWikiPluginManager();
+        setPluginManager(newPluginManager);
+
+        // Plugin components first, so that a configuration listing the class of a plugin component (typically an
+        // xwiki.cfg file older than the plugin becoming a component) does not create a second instance of it
+        ComponentManager rootComponentManager = Utils.getRootComponentManager();
+        newPluginManager.addComponentPlugins(rootComponentManager, context);
+
+        newPluginManager.addConfigurationPlugins(getXWikiPreference("plugins", context),
+            "the [plugins] property of the main wiki preferences", rootComponentManager, context);
+        newPluginManager.addConfigurationPlugins(getConfiguration().getProperty("xwiki.plugins", ""),
+            "the [xwiki.plugins] property of xwiki.cfg", rootComponentManager, context);
     }
 
     /**
@@ -1666,7 +1713,7 @@ public class XWiki implements EventListener
     public String getVersion()
     {
         if (this.version == null) {
-            try (InputStream is = getResourceAsStream(VERSION_FILE)) {
+            try (InputStream is = getEnvironment().getResourceAsStream(VERSION_FILE)) {
                 if (is != null) {
                     XWikiConfig properties = new XWikiConfig(is);
                     this.version = properties.getProperty(VERSION_FILE_PROPERTY);
@@ -1690,11 +1737,19 @@ public class XWiki implements EventListener
         return this.version;
     }
 
+    /**
+     * @deprecated use {@link Environment#getResource(String)} instead
+     */
+    @Deprecated(since = "18.9.0RC1, 18.4.7, 17.10.14")
     public URL getResource(String s) throws MalformedURLException
     {
         return getEnvironment().getResource(s);
     }
 
+    /**
+     * @deprecated use {@link Environment#getResourceAsStream(String)} instead
+     */
+    @Deprecated(since = "18.9.0RC1, 18.4.7, 17.10.14")
     public InputStream getResourceAsStream(String s) throws MalformedURLException
     {
         return getEnvironment().getResourceAsStream(s);
@@ -1702,13 +1757,12 @@ public class XWiki implements EventListener
 
     public String getResourceContent(String name) throws IOException
     {
-        if (getEnvironment() != null) {
-            try (InputStream is = getResourceAsStream(name)) {
-                if (is != null) {
-                    return IOUtils.toString(is, StandardCharsets.UTF_8);
-                }
+        try (InputStream is = getEnvironment().getResourceAsStream(name)) {
+            if (is != null) {
+                return IOUtils.toString(is, StandardCharsets.UTF_8);
             }
         }
+
         // Resources should always be encoded as UTF-8, to reduce the dependency on the system encoding
         return FileUtils.readFileToString(new File(name), StandardCharsets.UTF_8);
     }
@@ -1716,50 +1770,43 @@ public class XWiki implements EventListener
     public Date getResourceLastModificationDate(String name)
     {
         try {
-            if (getEnvironment() != null) {
-                return getEnvironment().getResourceLastModified(name);
-            }
+            return getEnvironment().getResourceLastModified(name);
         } catch (Exception ex) {
             // Probably a SecurityException or the file is not accessible (inside a war)
             LOGGER.info("Failed to get the modification date of resource [{}]. Root cause is [{}]", name,
                 ExceptionUtils.getRootCauseMessage(ex));
         }
+
         return new Date();
     }
 
     public byte[] getResourceContentAsBytes(String name) throws IOException
     {
-        if (getEnvironment() != null) {
-            try (InputStream is = getResourceAsStream(name)) {
-                if (is != null) {
-                    return IOUtils.toByteArray(is);
-                }
-            } catch (Exception e) {
-                // TODO: log a warning instead of ignoring this exception.
-                // The resource is then read from the file system below.
+        try (InputStream is = getEnvironment().getResourceAsStream(name)) {
+            if (is != null) {
+                return IOUtils.toByteArray(is);
             }
+        } catch (Exception e) {
+            // TODO: log a warning instead of ignoring this exception.
+            // The resource is then read from the file system below.
         }
+
         return FileUtils.readFileToByteArray(new File(name));
     }
 
     public boolean resourceExists(String name)
     {
-        if (getEngineContext() != null) {
-            try {
-                if (getResource(name) != null) {
-                    return true;
-                }
-            } catch (IOException e) {
-                // TODO: log a warning instead of ignoring this exception.
-                // The resource is then looked for on the file system below.
-            }
+        if (getEnvironment().getResource(name) != null) {
+            return true;
         }
+
         try {
             File file = new File(name);
             return file.exists();
         } catch (Exception e) {
             // Could be running under -security, which prevents calling file.exists().
         }
+
         return false;
     }
 
@@ -1963,19 +2010,18 @@ public class XWiki implements EventListener
     private XWikiDocument prepareDocumentForSave(XWikiDocument document, String comment, boolean isMinorEdit,
         XWikiContext context) throws XWikiException
     {
-        // Set the store so we can use it for checking the max length.
-        if (document.getStore() == null) {
-            document.setStore(this.getStore());
-        }
-        String fullName = getLocalStringEntityReferenceSerializer().serialize(document.getDocumentReference());
         // If it's a new doc we check its name length to avoid a nasty SQL error.
-        if (document.isNew() && fullName.length() > document.getLocalReferenceMaxLength()) {
-            java.lang.Object[] args = { fullName, document.getLocalReferenceMaxLength(), fullName.length() };
-            throw new XWikiException(XWikiException.MODULE_XWIKI_STORE,
-                XWikiException.ERROR_XWIKI_APP_DOCUMENT_PATH_TOO_LONG,
-                "Cannot create document {0} because its full path is too long: only {1} characters are allowed and "
-                    + "current length is {2}.",
-                null, args);
+        if (document.isNew()) {
+            String fullName = getLocalStringEntityReferenceSerializer().serialize(document.getDocumentReference());
+            int maxLength = getDocumentLocalReferenceMaxLength(context);
+            if (fullName.length() > maxLength) {
+                java.lang.Object[] args = { fullName, maxLength, fullName.length() };
+                throw new XWikiException(XWikiException.MODULE_XWIKI_STORE,
+                    XWikiException.ERROR_XWIKI_APP_DOCUMENT_PATH_TOO_LONG,
+                    "Cannot create document {0} because its full path is too long: only {1} characters are allowed "
+                        + "and current length is {2}.",
+                    null, args);
+            }
         }
 
         // Setting comment & minor edit before saving
@@ -2132,7 +2178,7 @@ public class XWiki implements EventListener
                 if (!originalDocument.isNew()) {
                     // We don't want to notify about this delete since from outside world point of view it's an update
                     // and not a delete+create
-                    deleteDocument(originalDocument, true, false, context);
+                    deleteDocumentInternal(originalDocument, true, false, false, context);
                 }
             } else {
                 saveRemovedAttachmentsToRecycleBin(document, context);
@@ -2325,21 +2371,24 @@ public class XWiki implements EventListener
     /**
      * Find the document reference corresponding to the entity reference based on what exist in the database (page
      * reference can means two different documents for example).
-     * 
+     *
      * @param reference the reference to resolve
-     * @param context the XWiki context
+     * @param parameters optional parameters passed to the reference resolvers, the first one being, when it's an
+     *            {@link EntityReference}, the reference used to resolve the parts missing in the passed reference
      * @return the document reference
-     * @since 10.6RC1
+     * @since 18.10.1
+     * @since 19.0.0RC1
      */
-    public DocumentReference getDocumentReference(EntityReference reference, XWikiContext context)
+    @Unstable
+    public DocumentReference getDocumentReference(EntityReference reference, Object... parameters)
     {
         DocumentReference documentReference;
 
         if (reference.getType() == EntityType.PAGE || reference.getType().isAllowedAncestor(EntityType.PAGE)) {
-            documentReference =
-                getCurrentPageDocumentResolver().resolve(getCurrentGetPageResolver().resolve(reference));
+            documentReference = getCurrentPageDocumentResolver()
+                .resolve(getCurrentGetPageResolver().resolve(reference, parameters));
         } else {
-            documentReference = getCurrentGetDocumentResolver().resolve(reference);
+            documentReference = getCurrentGetDocumentResolver().resolve(reference, parameters);
         }
 
         return documentReference;
@@ -2357,7 +2406,7 @@ public class XWiki implements EventListener
      */
     public DocumentReference getDocumentReference(String reference, EntityType type, XWikiContext context)
     {
-        return getDocumentReference(getRelativeEntityReferenceResolver().resolve(reference, type), context);
+        return getDocumentReference(getRelativeEntityReferenceResolver().resolve(reference, type));
     }
 
     /**
@@ -2774,12 +2823,12 @@ public class XWiki implements EventListener
                 }
             }
 
-            // Look for a resource file.
-            String resourceFilePath = "/resources/" + fileName;
-            XWikiURLFactory urlFactory = context.getURLFactory();
-            if (resourceExists(resourceFilePath)) {
+            // Look for a resource file (the prefix makes sure the file name cannot escape the resources folder).
+            URL resourceURL = getEnvironment().getResource("/resources/", fileName);
+            if (resourceURL != null) {
+                XWikiURLFactory urlFactory = context.getURLFactory();
                 URL url = urlFactory.createResourceURL(fileName, forceSkinAction, context,
-                    getResourceURLCacheParameters(resourceFilePath));
+                    getResourceURLCacheParameters(resourceURL));
                 return urlFactory.getURL(url, context);
             }
         } catch (Exception e) {
@@ -2787,17 +2836,6 @@ public class XWiki implements EventListener
         }
 
         return null;
-    }
-
-    private Map<String, Object> getResourceURLCacheParameters(String resourceFilePath)
-    {
-        try {
-            URL resourceUrl = getResource(resourceFilePath);
-            return getResourceURLCacheParameters(resourceUrl);
-        } catch (MalformedURLException e) {
-            LOGGER.debug("Error while getting URL for resource path [{}]", resourceFilePath, e);
-            return Collections.singletonMap(CACHE_VERSION, getVersion());
-        }
     }
 
     private Map<String, Object> getResourceURLCacheParameters(URL resourceUrl)
@@ -4011,7 +4049,10 @@ public class XWiki implements EventListener
             String parent = request.getParameter("parent");
             String validkey = null;
 
-            if (XWikiRightService.SUPERADMIN_USER.equalsIgnoreCase(xwikiname)) {
+            // Reject the names of the reserved users.
+            if (XWikiRightService.SUPERADMIN_USER.equalsIgnoreCase(xwikiname)
+                || XWikiRightService.GUEST_USER.equalsIgnoreCase(xwikiname))
+            {
                 return -8;
             }
             String defaultValidationRegex = "/^[a-zA-Z0-9_]+$/";
@@ -4659,7 +4700,27 @@ public class XWiki implements EventListener
 
     public void deleteDocument(XWikiDocument doc, boolean totrash, XWikiContext context) throws XWikiException
     {
-        deleteDocument(doc, totrash, true, context);
+        deleteDocument(doc, totrash, false, context);
+    }
+
+    /**
+     * Delete the passed document.
+     *
+     * @param doc the document coming to the store to delete
+     * @param totrash true if the document should be moved to the trash bin
+     * @param deletedByContextUser true if the document is potentially deleted by a user, in which case some protection
+     *            must be applied, false if it's done by the system
+     * @param context the XWiki context
+     * @throws XWikiException when failing to delete the document
+     * @since 18.9.0RC1
+     * @since 17.10.14
+     * @since 18.4.7
+     * @since 16.10.20
+     */
+    public void deleteDocument(XWikiDocument doc, boolean totrash, boolean deletedByContextUser, XWikiContext context)
+        throws XWikiException
+    {
+        deleteDocumentInternal(doc, totrash, true, deletedByContextUser, context);
     }
 
     private XWikiDocument prepareDocumentDelete(XWikiDocument doc, XWikiContext context)
@@ -4707,8 +4768,8 @@ public class XWiki implements EventListener
         }
     }
 
-    private void deleteDocument(XWikiDocument doc, boolean totrash, boolean notify, XWikiContext context)
-        throws XWikiException
+    private void deleteDocumentInternal(XWikiDocument doc, boolean totrash, boolean notify, boolean deletedByContextUser,
+        XWikiContext context) throws XWikiException
     {
         String currentWiki = null;
 
@@ -4723,6 +4784,12 @@ public class XWiki implements EventListener
             // an XWikiDocument as source and an XWikiContext as data.
             if (notify) {
                 blankDoc = prepareDocumentDelete(doc, context);
+
+                if (deletedByContextUser) {
+                    // Make sure the user is allowed to make this delete
+                    context.getWiki().checkDeletingDocument(context.getUserReference(), doc, context);
+                }
+
                 beforeDelete(doc, blankDoc, context);
             }
 
@@ -5071,7 +5138,7 @@ public class XWiki implements EventListener
             // delete since from outside world point of view the target document is updated, and not deleted and
             // created again.
             if (!previousTargetDocument.isNew()) {
-                deleteDocument(previousTargetDocument, true, false, context);
+                deleteDocumentInternal(previousTargetDocument, true, false, false, context);
             }
 
             getStore().renameXWikiDoc(modifiedSourceDocument != null ? modifiedSourceDocument : sourceDocument,
@@ -5723,7 +5790,7 @@ public class XWiki implements EventListener
         }
 
         // For all other types, we return the URL of the default corresponding document.
-        DocumentReference documentReference = getDocumentReference(entityReference, context);
+        DocumentReference documentReference = getDocumentReference(entityReference);
         return getURL(documentReference, action, queryString, anchor, context);
     }
 
@@ -7081,17 +7148,37 @@ public class XWiki implements EventListener
 
     public void deleteAllDocuments(XWikiDocument doc, boolean toTrash, XWikiContext context) throws XWikiException
     {
+        deleteAllDocuments(doc, toTrash, false, context);
+    }
+
+    /**
+     * Delete the passed document and all its translations.
+     *
+     * @param doc the document to delete
+     * @param toTrash true if the documents should be moved to the trash bin
+     * @param deletedByContextUser true if the documents are potentially deleted by a user, in which case some
+     *            protection must be applied, false if it's done by the system
+     * @param context the XWiki context
+     * @throws XWikiException when failing to delete the documents
+     * @since 18.9.0RC1
+     * @since 17.10.14
+     * @since 18.4.7
+     * @since 16.10.20
+     */
+    public void deleteAllDocuments(XWikiDocument doc, boolean toTrash, boolean deletedByContextUser,
+        XWikiContext context) throws XWikiException
+    {
         // Wrap the work as a batch operation.
         BatchOperationExecutor batchOperationExecutor = Utils.getComponent(BatchOperationExecutor.class);
         batchOperationExecutor.execute(() -> {
             // Delete all translation documents
             for (Locale locale : doc.getTranslationLocales(context)) {
                 XWikiDocument tdoc = doc.getTranslatedDocument(locale, context);
-                deleteDocument(tdoc, toTrash, context);
+                deleteDocument(tdoc, toTrash, deletedByContextUser, context);
             }
 
             // Delete the default document
-            deleteDocument(doc, toTrash, context);
+            deleteDocument(doc, toTrash, deletedByContextUser, context);
         });
     }
 
@@ -8040,6 +8127,33 @@ public class XWiki implements EventListener
     public boolean isTitleInCompatibilityMode()
     {
         return "1".equals(getConfiguration().getProperty("xwiki.title.compatibility", "0"));
+    }
+
+    /**
+     * Compute and return the maximum authorized length for a document title, based on the current store limitation.
+     *
+     * @param context the XWiki context
+     * @return the maximum authorized length for a document title
+     * @since 18.9.0RC1
+     */
+    @Unstable
+    public int getDocumentTitleMaxLength(XWikiContext context)
+    {
+        return getStore().getLimitSize(context, XWikiDocument.class, "title");
+    }
+
+    /**
+     * Compute and return the maximum authorized length for a document local reference (i.e. the serialized local
+     * reference of the document, also called its full name), based on the current store limitation.
+     *
+     * @param context the XWiki context
+     * @return the maximum authorized length for a document local reference
+     * @since 18.9.0RC1
+     */
+    @Unstable
+    public int getDocumentLocalReferenceMaxLength(XWikiContext context)
+    {
+        return getStore().getLimitSize(context, XWikiDocument.class, "fullName");
     }
 
     @Override

@@ -27,12 +27,22 @@ XWiki.FlavorOrDefaultUIStep = Class.create({
     this.isFlavorStep = isFlavorStep;
     document.observe('xwiki:extension:statusChanged', this._onExtensionStatusChanged.bindAsEventListener(this));
 
-    // Disable the install button if no flavor is selected (and do it every time the picker is updated)
-    require(['jquery'], function ($) {
-      $('.xwiki-flavor-picker').on('xwiki:flavorpicker:updated', function() {
-        var selectedItems = $(this).find('input[name="flavor"]:checked').length;
-        $('input[name="installFlavor"]').prop('disabled', selectedItems === 0);
-      });
+    // Disable the install button while no flavor is selected. The button is rendered enabled and the flavor picker only
+    // notifies its updates asynchronously (jQuery is loaded through RequireJS and the flavors through AJAX), so update
+    // the button right away, then every time the picker is updated.
+    this._updateInstallFlavorButton();
+    require(['jquery'], ($) => {
+      $('.xwiki-flavor-picker').on('xwiki:flavorpicker:updated', this._updateInstallFlavorButton.bind(this));
+    });
+  },
+
+  /**
+   * Enables the install button only when a flavor is selected.
+   */
+  _updateInstallFlavorButton : function() {
+    var noFlavorSelected = $$('.xwiki-flavor-picker input[name="flavor"]:checked').length === 0;
+    $$('input[name="installFlavor"]').each(function(installButton) {
+      installButton.disabled = noFlavorSelected;
     });
   },
 
@@ -293,7 +303,7 @@ var PreviousUIForm = Class.create({
       },
       onFailure: function() {
         this.form.enable();
-        new XWiki.widgets.Notification("$escapetool.javascript($services.localization.render('platform.extension.distributionWizard.uiStepPreviousUIRequestFailed'))", 'error');
+        XWiki.widgets.Notification.show("$escapetool.javascript($services.localization.render('platform.extension.distributionWizard.uiStepPreviousUIRequestFailed'))", 'error');
       }.bind(this)
     });
   },

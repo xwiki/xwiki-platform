@@ -41,16 +41,24 @@ import org.xwiki.security.authorization.testwikis.internal.parser.XWikiConstants
  */
 public class DefaultTestDocument extends AbstractSecureTestEntity implements TestDocument
 {
-    /** The type of reference used by this class. */
+    /**
+     * The type of reference used by this class.
+     */
     public static final EntityType TYPE = EntityType.DOCUMENT;
 
-    /** The alternate description of this entity. */
+    /**
+     * The alternate description of this entity.
+     */
     private final String description;
 
-    /** The creator of this document. */
+    /**
+     * The creator of this document.
+     */
     private final DocumentReference creator;
 
-    /** Map of security rules. */
+    /**
+     * Map of security rules.
+     */
     private final Map<EntityReference, TestRequiredRight> requiredRights = new LinkedHashMap<>();
 
     private final boolean enforceRequiredRights;

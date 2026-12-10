@@ -98,6 +98,9 @@ public abstract class AbstractRoom implements Room
         synchronized (this.lock) {
             try {
                 Message message = new Message(data);
+                if (!isAccepted(fromClient, message)) {
+                    return;
+                }
                 switch (message.getType()) {
                     case JOIN:
                         // Make sure the client is not added twice.
@@ -109,6 +112,9 @@ public abstract class AbstractRoom implements Room
                         clientsToDisconnect.add(fromClient);
                         break;
                     case SYNC_STEP_1:
+                        // We don't hold a Yjs document so we can't send back our own SYNC_STEP_1 to ask the client for
+                        // the updates we miss (e.g. the changes it made while disconnected). The client computes them
+                        // from the stored updates we replay, and sends them back as a SYNC_UPDATE.
                         if (!sendStoredUpdates(fromClient)) {
                             // Failed to send the stored updates to the client.
                             clientsToDisconnect.add(fromClient);
@@ -147,6 +153,40 @@ public abstract class AbstractRoom implements Room
         // * outside of the broadcast loop, to avoid ConcurrentModificationException
         // * after releasing the lock, to avoid a potential deadlock with the room manager
         clientsToDisconnect.forEach(this::disconnectClient);
+    }
+
+    private boolean isAccepted(Client fromClient, Message message)
+    {
+        if (message.getType() == null) {
+            LOGGER.debug("Ignoring message of unknown type from client [{}] in room [{}].", fromClient,
+                this.documentReference);
+            return false;
+        } else if (message.getType() == MessageType.SYNC_STEP_2) {
+            // The server sends SYNC_STEP_2 only in reply to a SYNC_STEP_1, which it doesn't relay to the other clients,
+            // so a client has no reason to send one. Its changes have to be sent as SYNC_UPDATE.
+            LOGGER.debug("Ignoring SYNC_STEP_2 message from client [{}] in room [{}].", fromClient,
+                this.documentReference);
+            return false;
+        } else if (!isConnected(fromClient)) {
+            LOGGER.debug("Ignoring message from client [{}] that is not connected to room [{}].", fromClient,
+                this.documentReference);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Called with the room lock held, before handling a message.
+     *
+     * @param client a client that sent a message to this room
+     * @return {@code true} if the given client is connected to this room and thus allowed to send messages to it,
+     *         {@code false} otherwise; this implementation accepts all clients because the clients connected to other
+     *         cluster nodes may send messages before their identification message (e.g. when this room was created
+     *         after they joined)
+     */
+    protected boolean isConnected(Client client)
+    {
+        return true;
     }
 
     /**

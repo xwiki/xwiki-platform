@@ -22,6 +22,7 @@ package com.xpn.xwiki.doc;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -32,6 +33,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.inject.Named;
 import javax.servlet.http.HttpServletRequest;
@@ -44,6 +53,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.component.manager.ComponentLookupException;
+import org.xwiki.internal.model.reference.CurrentPageReferenceDocumentReferenceResolver;
 import org.xwiki.link.LinkException;
 import org.xwiki.link.LinkStore;
 import org.xwiki.model.EntityType;
@@ -52,14 +62,20 @@ import org.xwiki.model.reference.DocumentReferenceResolver;
 import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.EntityReferenceSerializer;
 import org.xwiki.model.reference.ObjectReference;
+import org.xwiki.model.reference.PageObjectReference;
+import org.xwiki.model.reference.PageReference;
 import org.xwiki.model.reference.SpaceReference;
 import org.xwiki.model.reference.WikiReference;
 import org.xwiki.query.Query;
 import org.xwiki.query.QueryFilter;
+import org.xwiki.rendering.block.WordBlock;
+import org.xwiki.rendering.block.XDOM;
 import org.xwiki.rendering.parser.ContentParser;
 import org.xwiki.rendering.syntax.Syntax;
+import org.xwiki.rendering.transformation.Transformation;
 import org.xwiki.security.authorization.AccessDeniedException;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
 import org.xwiki.user.UserConfiguration;
@@ -87,6 +103,7 @@ import com.xpn.xwiki.test.reference.ReferenceComponentList;
 import com.xpn.xwiki.validation.XWikiValidationInterface;
 import com.xpn.xwiki.web.EditForm;
 
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -97,6 +114,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -111,6 +129,7 @@ import static org.mockito.Mockito.when;
 @OldcoreTest
 @ReferenceComponentList
 @XWikiDocumentFilterUtilsComponentList
+@ComponentList(CurrentPageReferenceDocumentReferenceResolver.class)
 class XWikiDocumentMockitoTest
 {
     private static final String DOCWIKI = "wiki";
@@ -770,6 +789,68 @@ class XWikiDocumentMockitoTest
             this.document.getXObject(new ObjectReference(
                 this.defaultEntityReferenceSerializer.serialize(this.baseObject.getXClassReference()),
                 this.document.getDocumentReference())));
+    }
+
+    @Test
+    void getXObjectWithPageReferences() throws Exception
+    {
+        // A page class reference targets the nested document when it exists, or when the terminal one doesn't.
+        BaseObject nestedObject = this.document.newXObject(
+            new DocumentReference(DOCWIKI, List.of(DOCSPACE, "Class"), "WebHome"), this.oldcore.getXWikiContext());
+        PageReference nestedClassReference = new PageReference(DOCWIKI, DOCSPACE, "Class");
+
+        assertSame(nestedObject, this.document.getXObject(nestedClassReference));
+        assertEquals(List.of(nestedObject), this.document.getXObjects(nestedClassReference));
+
+        // It targets the terminal document when only that one exists.
+        DocumentReference terminalClassDocumentReference = new DocumentReference(DOCWIKI, DOCSPACE, "TerminalClass");
+        when(this.oldcore.getDocumentAccessBridge().exists(terminalClassDocumentReference)).thenReturn(true);
+        BaseObject terminalObject =
+            this.document.newXObject(terminalClassDocumentReference, this.oldcore.getXWikiContext());
+        PageReference terminalClassReference = new PageReference(DOCWIKI, DOCSPACE, "TerminalClass");
+
+        assertSame(terminalObject, this.document.getXObject(terminalClassReference));
+        assertEquals(List.of(terminalObject), this.document.getXObjects(terminalClassReference));
+
+        // A relative page class reference is resolved against the document reference.
+        EntityReference relativeClassReference = new EntityReference("TerminalClass", EntityType.PAGE,
+            new EntityReference(DOCSPACE, EntityType.PAGE));
+        assertSame(terminalObject, this.document.getXObject(relativeClassReference));
+        assertEquals(List.of(terminalObject), this.document.getXObjects(relativeClassReference));
+
+        // The page part of a page object reference is ignored, only the object name (class and number) matters.
+        PageReference pageReference = new PageReference(DOCWIKI, DOCSPACE, DOCNAME);
+        String className = this.defaultEntityReferenceSerializer.serialize(this.baseObject.getXClassReference());
+
+        assertSame(this.baseObject, this.document.getXObject(new PageObjectReference(className, pageReference)));
+        assertSame(this.baseObject2, this.document.getXObject(
+            new PageObjectReference(className + "[" + this.baseObject2.getNumber() + "]", pageReference)));
+        assertNull(this.document.getXObject(new PageObjectReference(className + "[42]", pageReference)));
+    }
+
+    @Test
+    void relativeClassReferenceMissingPartsAreTakenFromDocumentReference() throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+        DocumentReference documentSpaceClassReference = new DocumentReference(DOCWIKI, DOCSPACE, "MyClass");
+        DocumentReference systemSpaceClassReference = new DocumentReference(DOCWIKI, "XWiki", "MyClass");
+        BaseObject documentSpaceObject = this.document.newXObject(documentSpaceClassReference, xcontext);
+        this.document.newXObject(systemSpaceClassReference, xcontext);
+
+        EntityReference relativeClassReference = new EntityReference("MyClass", EntityType.DOCUMENT);
+
+        assertSame(documentSpaceObject, this.document.getXObject(relativeClassReference));
+        assertEquals(List.of(documentSpaceObject), this.document.getXObjects(relativeClassReference));
+        assertEquals(1, this.document.getXObjectSize(relativeClassReference));
+        assertSame(documentSpaceObject, this.document.getXObject(relativeClassReference, 0));
+        assertSame(documentSpaceObject, this.document.getXObject(relativeClassReference, null, null, true));
+
+        BaseObject newObject = this.document.newXObject(relativeClassReference, xcontext);
+        assertEquals(documentSpaceClassReference, newObject.getXClassReference());
+        assertEquals(2, this.document.getXObjectSize(relativeClassReference));
+
+        assertTrue(this.document.removeXObjects(relativeClassReference));
+        assertEquals(1, this.document.getXObjectSize(systemSpaceClassReference));
     }
 
     @Test
@@ -1479,7 +1560,9 @@ class XWikiDocumentMockitoTest
         assertEquals(2, targetDoc.getXObjectSize(classReference));
     }
 
-    /** Check that a new empty document has empty content (used to have a new line before 2.5). */
+    /**
+     * Check that a new empty document has empty content (used to have a new line before 2.5).
+     */
     @Test
     void testInitialContent()
     {
@@ -2031,5 +2114,97 @@ class XWikiDocumentMockitoTest
         BaseObject cloneObj = cloneDoc.getXObject(xclassWikiReference);
         assertEquals(xclassRelativeReference, cloneObj.getRelativeXClassReference());
         assertSame(cloneObj, cloneDoc.getXObject(xclassReference));
+    }
+
+    @Test
+    void getPreparedXDOMWhilePreparingWaitsForPreparation() throws Exception
+    {
+        XDOM parsedXDOM = new XDOM(List.of(new WordBlock("content")));
+        when(this.parser.parse(any(), any(), any())).thenAnswer(invocation -> parsedXDOM.clone());
+        Transformation macroTransformation =
+            this.oldcore.getMocker().registerMockComponent(Transformation.class, "macro");
+        AtomicInteger preparations = new AtomicInteger();
+        CountDownLatch preparing = new CountDownLatch(1);
+        CountDownLatch finishPreparation = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            preparations.incrementAndGet();
+            preparing.countDown();
+            finishPreparation.await();
+            return null;
+        }).when(macroTransformation).prepare(any());
+        this.document.setContent("content");
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<XDOM> first = executor.submit(this.document::getPreparedXDOM);
+            assertTrue(preparing.await(10, TimeUnit.SECONDS));
+
+            CompletableFuture<Thread> secondThread = new CompletableFuture<>();
+            Future<XDOM> second = executor.submit(() -> {
+                secondThread.complete(Thread.currentThread());
+                return this.document.getPreparedXDOM();
+            });
+            Thread thread = secondThread.get(10, TimeUnit.SECONDS);
+            // Wait until the second thread is blocked in getPreparedXDOM, waiting for the first preparation or
+            // preparing the content too.
+            await().atMost(Duration.ofSeconds(10)).pollInterval(Duration.ofMillis(10))
+                .until(() -> isWaitingInGetPreparedXDOM(thread));
+            finishPreparation.countDown();
+
+            assertEquals(parsedXDOM, first.get(10, TimeUnit.SECONDS));
+            assertEquals(parsedXDOM, second.get(10, TimeUnit.SECONDS));
+            assertEquals(1, preparations.get());
+        } finally {
+            finishPreparation.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void getPreparedXDOMOfEachOtherWhilePreparing() throws Exception
+    {
+        when(this.parser.parse(any(), any(), any()))
+            .thenAnswer(invocation -> new XDOM(List.of(new WordBlock(invocation.getArgument(0)))));
+        Transformation macroTransformation =
+            this.oldcore.getMocker().registerMockComponent(Transformation.class, "macro");
+        XWikiDocument documentA = new XWikiDocument(new DocumentReference(DOCWIKI, DOCSPACE, "A"));
+        documentA.setContent("A");
+        XWikiDocument documentB = new XWikiDocument(new DocumentReference(DOCWIKI, DOCSPACE, "B"));
+        documentB.setContent("B");
+        Map<String, XWikiDocument> otherDocuments = Map.of("A", documentB, "B", documentA);
+        Map<String, AtomicBoolean> firstPreparations = Map.of("A", new AtomicBoolean(), "B", new AtomicBoolean());
+        CountDownLatch preparing = new CountDownLatch(2);
+        doAnswer(invocation -> {
+            String word = ((WordBlock) invocation.<XDOM>getArgument(0).getChildren().get(0)).getWord();
+            // Only the first preparation of each document needs the prepared content of the other one, once both
+            // documents are being prepared.
+            if (firstPreparations.get(word).compareAndSet(false, true)) {
+                preparing.countDown();
+                assertTrue(preparing.await(10, TimeUnit.SECONDS));
+                XWikiDocument otherDocument = otherDocuments.get(word);
+                assertEquals(new XDOM(List.of(new WordBlock(otherDocument.getContent()))),
+                    otherDocument.getPreparedXDOM());
+            }
+            return null;
+        }).when(macroTransformation).prepare(any());
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<XDOM> preparedA = executor.submit(documentA::getPreparedXDOM);
+            Future<XDOM> preparedB = executor.submit(documentB::getPreparedXDOM);
+
+            assertEquals(new XDOM(List.of(new WordBlock("A"))), preparedA.get(10, TimeUnit.SECONDS));
+            assertEquals(new XDOM(List.of(new WordBlock("B"))), preparedB.get(10, TimeUnit.SECONDS));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    private boolean isWaitingInGetPreparedXDOM(Thread thread)
+    {
+        // Waiting either for the lock of the preparation or, when preparing the content too, in the preparation.
+        return thread.getState() == Thread.State.WAITING
+            && Arrays.stream(thread.getStackTrace())
+                .anyMatch(element -> element.getMethodName().equals("getPreparedXDOM"));
     }
 }

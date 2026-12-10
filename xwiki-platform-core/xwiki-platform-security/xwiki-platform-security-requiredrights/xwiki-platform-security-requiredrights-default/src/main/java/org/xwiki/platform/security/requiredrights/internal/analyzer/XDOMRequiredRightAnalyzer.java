@@ -50,7 +50,9 @@ public class XDOMRequiredRightAnalyzer implements RequiredRightAnalyzer<XDOM>
      */
     public static final String ENTITY_REFERENCE_METADATA = "entityReference";
 
-    /** Provider for the default macro block analyzer to avoid a cyclic dependency. */
+    /**
+     * Provider for the default macro block analyzer to avoid a cyclic dependency.
+     */
     @Inject
     private Provider<RequiredRightAnalyzer<MacroBlock>> defaultMacroBlockRequiredRightAnalyzer;
 

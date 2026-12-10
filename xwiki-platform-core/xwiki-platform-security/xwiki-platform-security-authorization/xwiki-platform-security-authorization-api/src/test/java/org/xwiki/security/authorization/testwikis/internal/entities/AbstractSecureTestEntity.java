@@ -37,7 +37,9 @@ import org.xwiki.security.authorization.testwikis.TestEntity;
  */
 public abstract class AbstractSecureTestEntity extends AbstractTestEntity implements SecureTestEntity
 {
-    /** Map of security rules. */
+    /**
+     * Map of security rules.
+     */
     private final Map<EntityReference, TestAccessRule> rules = new HashMap<EntityReference, TestAccessRule>();
 
     /**

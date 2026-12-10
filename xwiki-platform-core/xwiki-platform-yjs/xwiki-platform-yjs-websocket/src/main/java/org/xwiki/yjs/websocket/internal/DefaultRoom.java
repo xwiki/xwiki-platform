@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.List;
 
+import jakarta.websocket.CloseReason;
 import jakarta.websocket.Session;
 
 import org.slf4j.Logger;
@@ -34,6 +35,7 @@ import org.xwiki.websocket.AbstractPartialBinaryMessageHandler;
 import org.xwiki.websocket.WebSocketContext;
 import org.xwiki.yjs.websocket.internal.event.RoomMessageEvent;
 
+import static jakarta.websocket.CloseReason.CloseCodes.TRY_AGAIN_LATER;
 import static org.apache.commons.lang3.exception.ExceptionUtils.getRootCauseMessage;
 
 /**
@@ -93,9 +95,37 @@ public class DefaultRoom extends AbstractRoom
                 @Override
                 public void onMessage(byte[] message)
                 {
-                    DefaultRoom.this.context.run(session, () -> DefaultRoom.this.onMessage(client, message));
+                    DefaultRoom.this.context.run(session, () -> DefaultRoom.this.onClientMessage(client, message));
                 }
             });
+        }
+    }
+
+    /**
+     * Handles a message received from a client connected to the current cluster node, through its WebSocket session.
+     * Messages from clients connected to other cluster nodes reach {@link #onMessage(Client, byte[])} directly.
+     *
+     * @param client the client that sent the message
+     * @param message the received message
+     */
+    private void onClientMessage(Client client, byte[] message)
+    {
+        if (isLeaveMessage(message)) {
+            // Only the server sends LEAVE messages, to announce that a client disconnected. The room receives them
+            // only from the other cluster nodes, for the clients connected to those nodes, never from a client.
+            LOGGER.debug("Ignoring LEAVE message from client [{}] in room [{}].", client, this.documentReference);
+        } else {
+            onMessage(client, message);
+        }
+    }
+
+    private boolean isLeaveMessage(byte[] message)
+    {
+        try {
+            return MessageType.from(message) == MessageType.LEAVE;
+        } catch (IOException e) {
+            // Let the generic message handling report the malformed message.
+            return false;
         }
     }
 
@@ -124,15 +154,41 @@ public class DefaultRoom extends AbstractRoom
     }
 
     @Override
+    protected boolean isConnected(Client client)
+    {
+        // A client connected to the current cluster node keeps sending messages through its WebSocket session, to the
+        // room it joined, until the session is closed. Ignore the messages received after it was disconnected from the
+        // room, otherwise they would still be relayed to the other cluster nodes.
+        // Compare by identity, not with equals: each join creates a new client object, held by the session's message
+        // handler, so identity tells whether that membership is still active, while equals compares mutable fields (the
+        // client id is set by the JOIN message) and would accept a client equal to the current member but removed.
+        return !(client instanceof WebSocketClient) || this.clients.stream().anyMatch(member -> member == client);
+    }
+
+    @Override
     protected void disconnectClient(Client client)
     {
         if (client instanceof WebSocketClient webSocketClient) {
             // Disconnect a client from the current cluster node, for which we have the WebSocket session.
-            this.roomManager.leave(webSocketClient.getSession());
+            Session session = webSocketClient.getSession();
+            this.roomManager.leave(session);
+            // Close the session as well, otherwise the client isn't notified: it keeps sending its changes to a room it
+            // left (that may even be closed), while not receiving the changes of the other clients anymore. Once the
+            // session is closed the client reconnects and synchronizes with the current state of the room.
+            closeSession(session);
         } else {
             // Disconnect a client from a different cluster node, for which we don't have the WebSocket session.
             super.disconnectClient(client);
             this.roomManager.removeIfEmpty(this);
+        }
+    }
+
+    private void closeSession(Session session)
+    {
+        try {
+            session.close(new CloseReason(TRY_AGAIN_LATER, "Disconnected from the room."));
+        } catch (IOException e) {
+            LOGGER.debug("Failed to close session [{}]. Cause: [{}]", session.getId(), getRootCauseMessage(e));
         }
     }
 

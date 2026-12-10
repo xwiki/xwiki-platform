@@ -34,7 +34,6 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.internal.reference.DefaultSymbolScheme;
 import org.xwiki.model.internal.reference.LocalizedStringEntityReferenceSerializer;
-import org.xwiki.stability.Unstable;
 
 /**
  * Represents a reference to an Entity (Document, Attachment, Space, Wiki, etc).
@@ -48,7 +47,6 @@ public class EntityReference implements Serializable, Cloneable, Comparable<Enti
      * See {@link #getParentType()}.
      * @since 17.0.0RC1
      */
-    @Unstable
     public static final String PARENT_TYPE_PARAMETER = "parentType";
 
     /**
@@ -84,6 +82,14 @@ public class EntityReference implements Serializable, Cloneable, Comparable<Enti
     private Map<String, Serializable> parameters;
 
     private transient Integer size;
+
+    /**
+     * The hash code, computed on first use: references are immutable once constructed, and they're often used as keys
+     * of hash-based collections, where computing it each time walks the whole parent chain. 0 when not computed yet:
+     * a reference whose hash code really is 0 recomputes it on each call, which is rare and never slower than not
+     * caching it, so it isn't worth another field to tell both cases apart.
+     */
+    private transient int hashCode;
 
     private transient List<EntityReference> referenceList;
 
@@ -222,6 +228,7 @@ public class EntityReference implements Serializable, Cloneable, Comparable<Enti
             throw new IllegalArgumentException("An Entity Reference name cannot be null or empty");
         }
         this.name = name;
+        this.hashCode = 0;
     }
 
     /**
@@ -243,6 +250,7 @@ public class EntityReference implements Serializable, Cloneable, Comparable<Enti
     protected void setParent(EntityReference parent)
     {
         this.parent = parent;
+        this.hashCode = 0;
     }
 
     /**
@@ -265,6 +273,7 @@ public class EntityReference implements Serializable, Cloneable, Comparable<Enti
             throw new IllegalArgumentException("An Entity Reference type cannot be null");
         }
         this.type = type;
+        this.hashCode = 0;
     }
 
     /**
@@ -317,6 +326,7 @@ public class EntityReference implements Serializable, Cloneable, Comparable<Enti
                 this.parameters = null;
             }
         }
+        this.hashCode = 0;
     }
 
     private void setParentTypeParameter(Serializable value)
@@ -716,7 +726,6 @@ public class EntityReference implements Serializable, Cloneable, Comparable<Enti
      * @return the type of the parent to be used for computing the proper base reference in resolvers.
      * @since 17.0.0RC1
      */
-    @Unstable
     public EntityType getParentType()
     {
         EntityType result;
@@ -734,8 +743,13 @@ public class EntityReference implements Serializable, Cloneable, Comparable<Enti
     @Override
     public int hashCode()
     {
-        return new HashCodeBuilder(3, 17).append(getName()).append(getType()).append(getParent())
-            .append(this.parameters).toHashCode();
+        int result = this.hashCode;
+        if (result == 0) {
+            result = new HashCodeBuilder(3, 17).append(getName()).append(getType()).append(getParent())
+                .append(this.parameters).toHashCode();
+            this.hashCode = result;
+        }
+        return result;
     }
 
     @Override

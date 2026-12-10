@@ -31,8 +31,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.xwiki.model.EntityType;
+import org.xwiki.security.authorization.internal.RightFactory;
 
 import static org.xwiki.security.SecurityReference.FARM;
 import static org.xwiki.security.authorization.RuleState.ALLOW;
@@ -46,71 +46,115 @@ import static org.xwiki.security.authorization.RuleState.UNDETERMINED;
  */
 public class Right implements RightDescription, Serializable, Comparable<Right>
 {
-    /** The login access right. */
+    /**
+     * The login access right.
+     */
     public static final Right LOGIN;
 
-    /** The view access right. */
+    /**
+     * The view access right.
+     */
     public static final Right VIEW;
 
-    /** The edit access right. */
+    /**
+     * The edit access right.
+     */
     public static final Right EDIT;
 
-    /** The delete access right. */
+    /**
+     * The delete access right.
+     */
     public static final Right DELETE;
 
-    /** Imply rights provided to creator of a document. */
+    /**
+     * Imply rights provided to creator of a document.
+     */
     public static final Right CREATOR;
 
-    /** The Admin access right. */
+    /**
+     * The Admin access right.
+     */
     public static final Right ADMIN;
 
-    /** The program access right. */
+    /**
+     * The program access right.
+     */
     public static final Right PROGRAM;
 
-    /** The script access right. */
+    /**
+     * The script access right.
+     */
     public static final Right SCRIPT;
 
-    /** The register access right. */
+    /**
+     * The register access right.
+     */
     public static final Right REGISTER;
 
-    /** The comment access right. */
+    /**
+     * The comment access right.
+     */
     public static final Right COMMENT;
 
-    /** The creation of a Wiki right. */
+    /**
+     * The creation of a Wiki right.
+     */
     public static final Right CREATE_WIKI;
 
-    /** Illegal value. */
+    /**
+     * Illegal value.
+     */
     public static final Right ILLEGAL;
 
-    /** Illegal right name. */
+    /**
+     * Illegal right name.
+     */
     public static final String ILLEGAL_RIGHT_NAME = "illegal";
 
-    /** Targeted entity type list to target only the main wiki. */
+    /**
+     * Targeted entity type list to target only the main wiki.
+     */
     public static final Set<EntityType> FARM_ONLY = null;
 
-    /** Targeted entity type list to target only wikis (including main wiki). */
+    /**
+     * Targeted entity type list to target only wikis (including main wiki).
+     */
     public static final Set<EntityType> WIKI_ONLY = EnumSet.of(EntityType.WIKI);
 
-    /** Targeted entity type list to target wikis and spaces. */
+    /**
+     * Targeted entity type list to target wikis and spaces.
+     */
     public static final Set<EntityType> WIKI_SPACE = EnumSet.of(EntityType.WIKI, EntityType.SPACE);
 
-    /** Targeted entity type list to target wikis, spaces and documents. */
+    /**
+     * Targeted entity type list to target wikis, spaces and documents.
+     */
     public static final Set<EntityType> WIKI_SPACE_DOCUMENT
         = EnumSet.of(EntityType.WIKI, EntityType.SPACE, EntityType.DOCUMENT);
 
-    /** Serialization identifier. */
+    /**
+     * Serialization identifier.
+     */
     private static final long serialVersionUID = 1L;
 
-    /** Internal list of existing instances. */
+    /**
+     * Internal list of existing instances.
+     */
     private static final List<Right> VALUES = new CopyOnWriteArrayList<>();
 
-    /** Unmodifiable list of existing instance for public dissemination. */
+    /**
+     * Unmodifiable list of existing instance for public dissemination.
+     */
     private static final List<Right> UNMODIFIABLE_VALUES = Collections.unmodifiableList(VALUES);
 
-    /** List of all rights, as strings. */
+    /**
+     * List of all rights, as strings.
+     */
     private static final List<String> ALL_RIGHTS = new LinkedList<>();
 
-    /** List of all rights, as strings. */
+    /**
+     * List of all rights, as strings.
+     */
     private static final List<String> UNMODIFIABLE_ALL_RIGHTS = Collections.unmodifiableList(ALL_RIGHTS);
 
     /**
@@ -154,24 +198,40 @@ public class Right implements RightDescription, Serializable, Comparable<Right>
         STANDARD_RIGHTS = Collections.unmodifiableList(Arrays.asList(
             LOGIN, VIEW, EDIT, DELETE, CREATOR, REGISTER, COMMENT, SCRIPT, ADMIN, CREATE_WIKI, PROGRAM, ILLEGAL
         ));
+
+        // Give the internal implementation of AuthorizationManager#register access to the package-private
+        // constructor, without making it part of the public API.
+        RightFactory.setCreator(Right::new);
     }
 
-    /** The numeric value of this access right. */
+    /**
+     * The numeric value of this access right.
+     */
     private final int value;
 
-    /** The string representation. */
+    /**
+     * The string representation.
+     */
     private final String name;
 
-    /** The string representation. */
+    /**
+     * The string representation.
+     */
     private final RuleState defaultState;
 
-    /** Whether this right should be allowed or denied in case of a tie. */
+    /**
+     * Whether this right should be allowed or denied in case of a tie.
+     */
     private final RuleState tieResolutionPolicy;
 
-    /** Policy on how this right should be overridden by lower levels. */
+    /**
+     * Policy on how this right should be overridden by lower levels.
+     */
     private final boolean inheritanceOverridePolicy;
 
-    /** Additional rights implied by this right. */
+    /**
+     * Additional rights implied by this right.
+     */
     private final Set<Right> impliedRights;
 
     /**
@@ -179,7 +239,9 @@ public class Right implements RightDescription, Serializable, Comparable<Right>
      */
     private transient Set<Right> immutableImpliedRights;
 
-    /** Additional rights implied by this right. */
+    /**
+     * Additional rights implied by this right.
+     */
     private final boolean isReadOnly;
 
     /**
@@ -246,7 +308,7 @@ public class Right implements RightDescription, Serializable, Comparable<Right>
      */
     // Error because of the usage of 8 parameters in private constructor. This is not easy to improve to avoid
     // duplicated code
-    @SuppressWarnings("checkstyle:ParameterNumber")
+    @SuppressWarnings({"checkstyle:ParameterNumber", "java:S107"})
     private Right(String name, RuleState defaultState, RuleState tieResolutionPolicy,
         boolean inheritanceOverridePolicy, Set<Right> impliedRights, Set<EntityType> validEntityTypes,
         boolean isReadOnly, Set<Right> impliedByRights)
@@ -532,48 +594,5 @@ public class Right implements RightDescription, Serializable, Comparable<Right>
     public int compareTo(Right other)
     {
         return Integer.compare(this.ordinal(), other.ordinal());
-    }
-
-    /**
-     * @param description a right description to compare this right to.
-     * @return true if the right is equivalent to the provided description.
-     */
-    boolean like(RightDescription description)
-    {
-        return new EqualsBuilder()
-            .append(this.isReadOnly(), description.isReadOnly())
-            .append(this.getDefaultState(), description.getDefaultState())
-            .append(this.getTieResolutionPolicy(), description.getTieResolutionPolicy())
-            .append(this.getInheritanceOverridePolicy(), description.getInheritanceOverridePolicy())
-            .append(this.getTargetedEntityType(), description.getTargetedEntityType())
-            .isEquals() && this.likeImpliedRightsFrom(description);
-    }
-
-    /**
-     * Allow to verify that implied rights are equals.
-     * This method returns {@code true} even if the current instance returns an empty set and the description null,
-     * and vice versa. For other cases we rely on an usual EqualsBuilder check.
-     * This is a bulletproof method used in {@link #like(RightDescription)} since there's no guarantee that
-     * {@link #getImpliedRights()} returns an empty set or a null value.
-     *
-     * @param description the description for which to check implied rights.
-     * @return {@code true} if both the current instance implied right and the description's one are equals according to
-     *          {@link EqualsBuilder}, or if one is null and the other one is empty.
-     */
-    private boolean likeImpliedRightsFrom(RightDescription description)
-    {
-        Set<Right> localImpliedRights = getImpliedRights();
-        Set<Right> otherImpliedRights = description.getImpliedRights();
-        boolean result = new EqualsBuilder().append(localImpliedRights, otherImpliedRights).isEquals();
-        // If then result is false then we check it's not because of the special case where
-        // one value is null and the other empty.
-        // Note: we don't use single boolean operation to avoid checkstyle issue about complexity.
-        if (!result) {
-            // No risk of NPE on the isEmpty call since if the other variable would have been null, then
-            // the result would have been equal on the first place and we wouldn't be there.
-            result = (localImpliedRights == null && otherImpliedRights.isEmpty())
-                || (otherImpliedRights == null && localImpliedRights.isEmpty());
-        }
-        return result;
     }
 }

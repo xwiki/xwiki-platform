@@ -49,6 +49,7 @@ import org.xwiki.rendering.renderer.PrintRendererFactory;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.security.authorization.AuthorizationException;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.stability.Unstable;
 import org.xwiki.user.CurrentUserReference;
 
 import com.xpn.xwiki.XWikiContext;
@@ -68,13 +69,19 @@ import com.xpn.xwiki.web.XWikiURLFactory;
 
 public class XWiki extends Api
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     protected static final Logger LOGGER = LoggerFactory.getLogger(XWiki.class);
 
-    /** Value returned when Groovy parsing is denied because of missing programming rights. */
+    /**
+     * Value returned when Groovy parsing is denied because of missing programming rights.
+     */
     private static final String GROOVY_MISSINGRIGHTS = "groovy_missingrights";
 
-    /** The internal object wrapped by this API. */
+    /**
+     * The internal object wrapped by this API.
+     */
     private com.xpn.xwiki.XWiki xwiki;
 
     /**
@@ -341,7 +348,7 @@ public class XWiki extends Api
      */
     public Document getDocument(EntityReference reference) throws XWikiException
     {
-        return getDocument(this.xwiki.getDocumentReference(reference, getXWikiContext()));
+        return getDocument(this.xwiki.getDocumentReference(reference));
     }
 
     /**
@@ -3052,6 +3059,28 @@ public class XWiki extends Api
     public boolean isTitleInCompatibilityMode()
     {
         return this.xwiki.isTitleInCompatibilityMode();
+    }
+
+    /**
+     * @return the maximum authorized length for a document title (see {@link Document#getTitle()}), based on the
+     *         current store limitation
+     * @since 18.9.0RC1
+     */
+    @Unstable
+    public int getDocumentTitleMaxLength()
+    {
+        return this.xwiki.getDocumentTitleMaxLength(getXWikiContext());
+    }
+
+    /**
+     * @return the maximum authorized length for a document local reference (see {@link Document#getFullName()}),
+     *         based on the current store limitation
+     * @since 18.9.0RC1
+     */
+    @Unstable
+    public int getDocumentLocalReferenceMaxLength()
+    {
+        return this.xwiki.getDocumentLocalReferenceMaxLength(getXWikiContext());
     }
 
     /**

@@ -19,18 +19,29 @@
  */
 package org.xwiki.rendering.async.internal;
 
+import java.io.IOException;
+import java.io.NotSerializableException;
+import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
+import javax.inject.Named;
+import javax.inject.Provider;
+
+import org.apache.commons.codec.digest.DigestUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.component.manager.ComponentLookupException;
 import org.xwiki.context.concurrent.ContextStoreManager;
@@ -40,15 +51,27 @@ import org.xwiki.job.JobGroupPath;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.rendering.RenderingException;
 import org.xwiki.rendering.async.AsyncContext;
+import org.xwiki.rendering.transformation.RenderingContext;
+import org.xwiki.security.authorization.AuthorExecutor;
+import org.xwiki.test.LogLevel;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 
+import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.doc.XWikiDocument;
+
 import static com.xpn.xwiki.internal.context.XWikiContextContextStore.PROP_DOCUMENT_REFERENCE;
+import static com.xpn.xwiki.internal.context.XWikiContextContextStore.PROP_REQUEST_PARAMETERS;
+import static com.xpn.xwiki.internal.context.XWikiContextContextStore.PROP_SECURE_AUTHOR;
+import static com.xpn.xwiki.internal.context.XWikiContextContextStore.PROP_SECURE_DOCUMENT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
@@ -70,7 +93,18 @@ class DefaultAsyncRendererExecutorTest
 
     private static final Set<String> CELEMENTS = new LinkedHashSet<>(Arrays.asList(CELEMENT1, CELEMENT2));
 
+    /**
+     * The identifier of an asynchronous job, which includes the current author and secure document.
+     */
+    private static final List<String> ASYNC_JOB_ID = List.of("1", "2", contextDigest("{author=xwiki%3AXWiki.Author,"
+        + " celement1=value1%5C, celement2=value2%2F, secureDocument=xwiki%3ASpace.Secure}"));
+
+    private static final String ASYNC_JOB_HTTP_PATH = String.join("/", ASYNC_JOB_ID);
+
     private AsyncRendererConfiguration configuration;
+
+    @RegisterExtension
+    private final LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.DEBUG);
 
     @MockComponent
     private JobExecutor jobs;
@@ -86,6 +120,24 @@ class DefaultAsyncRendererExecutorTest
 
     @MockComponent
     private DocumentAccessBridge documentAccessBridge;
+
+    @MockComponent
+    @Named("readonly")
+    private Provider<XWikiContext> xcontextProvider;
+
+    @MockComponent
+    private RenderingContext renderingContext;
+
+    @MockComponent
+    private AuthorExecutor authorExecutor;
+
+    private XWikiContext xcontext;
+
+    private XWikiDocument secureDocument;
+
+    private final DocumentReference secureDocumentReference = new DocumentReference("xwiki", "Space", "Secure");
+
+    private final DocumentReference authorReference = new DocumentReference("xwiki", "XWiki", "Author");
 
     @InjectMockComponents
     private DefaultAsyncRendererExecutor executor;
@@ -111,6 +163,13 @@ class DefaultAsyncRendererExecutorTest
         when(this.renderer.getJobGroupPath()).thenReturn(this.jobGroupPath);
 
         when(this.cache.getLock()).thenReturn(this.lock);
+
+        this.xcontext = mock();
+        when(this.xcontextProvider.get()).thenReturn(this.xcontext);
+        this.secureDocument = mock();
+        when(this.secureDocument.getDocumentReference()).thenReturn(this.secureDocumentReference);
+        when(this.xcontext.getSecureDocument()).thenReturn(this.secureDocument);
+        when(this.xcontext.getAuthorReference()).thenReturn(this.authorReference);
 
         this.configuration = new AsyncRendererConfiguration();
         this.configuration.setContextEntries(CELEMENTS);
@@ -147,9 +206,8 @@ class DefaultAsyncRendererExecutorTest
         AsyncRendererExecutorResponse response = this.executor.render(this.renderer, this.configuration);
 
         assertNull(response.getAsyncClientId());
-        assertEquals("1/2/celement1/value1%25255c/celement2/value2%25252f", response.getJobIdHTTPPath());
-        assertEquals(Arrays.asList("1", "2", "celement1", "value1%5c", "celement2", "value2%2f"),
-            response.getStatus().getRequest().getId());
+        assertEquals(ASYNC_JOB_HTTP_PATH, response.getJobIdHTTPPath());
+        assertEquals(ASYNC_JOB_ID, response.getStatus().getRequest().getId());
         assertEquals("false true", response.getStatus().getResult().getResult());
     }
 
@@ -166,11 +224,158 @@ class DefaultAsyncRendererExecutorTest
         AsyncRendererExecutorResponse response = this.executor.render(this.renderer, this.configuration);
 
         assertNotNull(response.getAsyncClientId());
-        assertEquals(Arrays.asList("1", "2", "celement1", "value1%5c", "celement2", "value2%2f"),
-            response.getStatus().getRequest().getId());
-        assertEquals("1/2/celement1/value1%25255c/celement2/value2%25252f", response.getJobIdHTTPPath());
+        assertEquals(ASYNC_JOB_ID, response.getStatus().getRequest().getId());
+        assertEquals(ASYNC_JOB_HTTP_PATH, response.getJobIdHTTPPath());
         assertEquals("true true", response.getStatus().getResult().getResult());
         assertEquals(this.jobGroupPath, response.getStatus().getRequest().getJobGroupPath());
+    }
+
+    @Test
+    void rendererAsyncCachedWithArraysInContext() throws Exception
+    {
+        // Enable async in the context
+        when(this.asyncContext.isEnabled()).thenReturn(true);
+
+        when(this.renderer.getId()).thenReturn(Arrays.asList("1", "2"));
+        when(this.renderer.isAsyncAllowed()).thenReturn(true);
+        when(this.renderer.isCacheAllowed()).thenReturn(true);
+
+        Set<String> entries = Set.of(PROP_REQUEST_PARAMETERS);
+        this.configuration.setContextEntries(entries);
+        // Two requests with the same parameters, whose values are stored in distinct arrays
+        when(this.context.save(entries)).thenReturn(requestParametersContext(), requestParametersContext());
+
+        List<String> firstId =
+            this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
+        List<String> secondId =
+            this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
+
+        // The same parameters must produce the same identifier, so that the cached result can be reused
+        assertEquals(firstId, secondId);
+        assertEquals(List.of("1", "2", contextDigest("{author=xwiki%3AXWiki.Author,"
+            + " request.parameters={foo=[bar, baz]}, secureDocument=xwiki%3ASpace.Secure}")), firstId);
+    }
+
+    @Test
+    void rendererAsyncCachedWithCustomToStringInContext() throws Exception
+    {
+        // Enable async in the context
+        when(this.asyncContext.isEnabled()).thenReturn(true);
+
+        when(this.renderer.getId()).thenReturn(Arrays.asList("1", "2"));
+        when(this.renderer.isAsyncAllowed()).thenReturn(true);
+        when(this.renderer.isCacheAllowed()).thenReturn(true);
+
+        Set<String> entries = Set.of(PROP_REQUEST_PARAMETERS);
+        this.configuration.setContextEntries(entries);
+        LinkedHashMap<String, String[]> parameters = new LinkedHashMap<>()
+        {
+            @Override
+            public String toString()
+            {
+                return "custom";
+            }
+        };
+        parameters.put("foo", new String[] { "bar" });
+        when(this.context.save(entries)).thenReturn(Map.of(PROP_REQUEST_PARAMETERS, parameters));
+
+        List<String> id = this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
+
+        // A custom toString() implementation is respected
+        assertEquals(List.of("1", "2", contextDigest("{author=xwiki%3AXWiki.Author,"
+            + " request.parameters=custom, secureDocument=xwiki%3ASpace.Secure}")), id);
+    }
+
+    @Test
+    void rendererAsyncCachedWithSerializableValueInContext() throws Exception
+    {
+        // Enable async in the context
+        when(this.asyncContext.isEnabled()).thenReturn(true);
+
+        when(this.renderer.getId()).thenReturn(Arrays.asList("1", "2"));
+        when(this.renderer.isAsyncAllowed()).thenReturn(true);
+        when(this.renderer.isCacheAllowed()).thenReturn(true);
+
+        Set<String> entries = Set.of("serializable");
+        this.configuration.setContextEntries(entries);
+        // Distinct instances with the same content, with the default (identity based) toString() implementation
+        when(this.context.save(entries)).thenReturn(Map.of("serializable", new SerializableValue("a")),
+            Map.of("serializable", new SerializableValue("a")), Map.of("serializable", new SerializableValue("b")));
+
+        List<String> firstId =
+            this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
+        List<String> secondId =
+            this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
+        List<String> thirdId =
+            this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
+
+        // The identifier depends on the content of the value, not on its identity
+        assertEquals(firstId, secondId);
+        assertNotEquals(firstId, thirdId);
+    }
+
+    @Test
+    void rendererAsyncCachedWithSeparatorsInContextValues() throws Exception
+    {
+        // Enable async in the context
+        when(this.asyncContext.isEnabled()).thenReturn(true);
+
+        when(this.renderer.getId()).thenReturn(Arrays.asList("1", "2"));
+        when(this.renderer.isAsyncAllowed()).thenReturn(true);
+        when(this.renderer.isCacheAllowed()).thenReturn(true);
+
+        Set<String> entries = Set.of(PROP_REQUEST_PARAMETERS);
+        this.configuration.setContextEntries(entries);
+        // Two different sets of parameters, the second one containing the separators used for the first one
+        LinkedHashMap<String, String[]> parameters = new LinkedHashMap<>();
+        parameters.put("a", new String[] { "b" });
+        parameters.put("c", new String[] { "d" });
+        when(this.context.save(entries)).thenReturn(Map.of(PROP_REQUEST_PARAMETERS, parameters),
+            Map.of(PROP_REQUEST_PARAMETERS, new LinkedHashMap<>(Map.of("a", new String[] { "b], c=[d" }))));
+
+        List<String> firstId =
+            this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
+        List<String> secondId =
+            this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId();
+
+        assertNotEquals(firstId, secondId);
+    }
+
+    @Test
+    void rendererAsyncCachedWithNotSerializableValueInContext() throws Exception
+    {
+        // Enable async in the context
+        when(this.asyncContext.isEnabled()).thenReturn(true);
+
+        when(this.renderer.getId()).thenReturn(Arrays.asList("1", "2"));
+        when(this.renderer.isAsyncAllowed()).thenReturn(true);
+        when(this.renderer.isCacheAllowed()).thenReturn(true);
+
+        Set<String> entries = Set.of("notserializable");
+        this.configuration.setContextEntries(entries);
+        when(this.context.save(entries)).thenReturn(Map.of("notserializable", new NotSerializableValue()));
+
+        assertNotNull(this.executor.render(this.renderer, this.configuration).getStatus().getRequest().getId());
+
+        assertEquals("Failed to serialize a context value of type [" + NotSerializableValue.class.getName()
+            + "], the job id will depend on its identity, so the cached result won't be reused:"
+            + " NotSerializableException: test", this.logCapture.getMessage(0));
+    }
+
+    /**
+     * Compute the digest representing the context in the job id, from its expected string representation.
+     */
+    private static String contextDigest(String value)
+    {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(DigestUtils.sha256(value));
+    }
+
+    private Map<String, Serializable> requestParametersContext()
+    {
+        LinkedHashMap<String, String[]> parameters = new LinkedHashMap<>();
+        parameters.put("foo", new String[] { "bar", "baz" });
+
+        return Map.of(PROP_REQUEST_PARAMETERS, parameters);
     }
 
     @Test
@@ -213,9 +418,10 @@ class DefaultAsyncRendererExecutorTest
         AsyncRendererExecutorResponse response = this.executor.render(this.renderer, this.configuration);
 
         assertNull(response.getAsyncClientId());
-        assertEquals(Arrays.asList("1", "2", "celement1", "value1%5c", "celement2", "value2%2f"),
-            response.getStatus().getRequest().getId());
-        assertEquals("1/2/celement1/value1%25255c/celement2/value2%25252f", response.getJobIdHTTPPath());
+        // The result depends on the rights of the current author, so they are part of the identifier of the cached
+        // result even when it's not rendered asynchronously.
+        assertEquals(ASYNC_JOB_ID, response.getStatus().getRequest().getId());
+        assertEquals(ASYNC_JOB_HTTP_PATH, response.getJobIdHTTPPath());
         assertEquals("false true", response.getStatus().getResult().getResult());
         assertEquals(this.jobGroupPath, response.getStatus().getRequest().getJobGroupPath());
     }
@@ -233,10 +439,10 @@ class DefaultAsyncRendererExecutorTest
         AsyncRendererExecutorResponse response = this.executor.render(this.renderer, this.configuration);
 
         assertNotNull(response.getAsyncClientId());
-        assertEquals(Arrays.asList("1", "2", "celement1", "value1%5c", "celement2", "value2%2f",
-            String.valueOf(response.getAsyncClientId())), response.getStatus().getRequest().getId());
-        assertEquals("1/2/celement1/value1%25255c/celement2/value2%25252f/" + response.getAsyncClientId(),
-            response.getJobIdHTTPPath());
+        List<String> expectedId = new ArrayList<>(ASYNC_JOB_ID);
+        expectedId.add(response.getAsyncClientId());
+        assertEquals(expectedId, response.getStatus().getRequest().getId());
+        assertEquals(ASYNC_JOB_HTTP_PATH + "/" + response.getAsyncClientId(), response.getJobIdHTTPPath());
         assertEquals("true false", response.getStatus().getResult().getResult());
         assertEquals(this.jobGroupPath, response.getStatus().getRequest().getJobGroupPath());
     }
@@ -263,13 +469,11 @@ class DefaultAsyncRendererExecutorTest
     @Test
     void rendererAsyncAlreadyRunning() throws JobException, RenderingException
     {
-        List<String> jobId = Arrays.asList("1", "2", "celement1", "value1%5c", "celement2", "value2%2f");
-
         AsyncRendererJobRequest request = mock(AsyncRendererJobRequest.class);
         AsyncRendererJobStatus status = mock(AsyncRendererJobStatus.class);
         when(status.getRequest()).thenReturn(request);
         when(this.job.getStatus()).thenReturn(status);
-        when(this.jobs.getJob(jobId)).thenReturn(this.job);
+        when(this.jobs.getJob(ASYNC_JOB_ID)).thenReturn(this.job);
 
         // Enable async in the context
         when(this.asyncContext.isEnabled()).thenReturn(true);
@@ -282,5 +486,155 @@ class DefaultAsyncRendererExecutorTest
 
         assertNotNull(response.getAsyncClientId());
         assertSame(status, response.getStatus());
+    }
+
+    @Test
+    void renderAsyncWithCurrentAuthor() throws Exception
+    {
+        AsyncRendererExecutorResponse response = renderAsync();
+
+        assertNotNull(response.getAsyncClientId());
+        Map<String, Serializable> jobContext = response.getStatus().getRequest().getContext();
+        assertEquals(this.authorReference, jobContext.get(PROP_SECURE_AUTHOR));
+        assertEquals(this.secureDocumentReference, jobContext.get(PROP_SECURE_DOCUMENT));
+        assertEquals("value1\\", jobContext.get(CELEMENT1));
+    }
+
+    @Test
+    void renderAsyncWithConfiguredAuthor() throws Exception
+    {
+        DocumentReference configuredDocument = new DocumentReference("xwiki", "Space", "Configured");
+        DocumentReference configuredAuthor = new DocumentReference("xwiki", "XWiki", "ConfiguredAuthor");
+        this.configuration.setSecureReference(configuredDocument, configuredAuthor);
+        // The configured author doesn't depend on the current context.
+        when(this.renderingContext.isRestricted()).thenReturn(true);
+        when(this.xcontext.hasDroppedPermissions()).thenReturn(true);
+
+        AsyncRendererExecutorResponse response = renderAsync();
+
+        assertNotNull(response.getAsyncClientId());
+        Map<String, Serializable> jobContext = response.getStatus().getRequest().getContext();
+        assertEquals(configuredAuthor, jobContext.get(PROP_SECURE_AUTHOR));
+        assertEquals(configuredDocument, jobContext.get(PROP_SECURE_DOCUMENT));
+    }
+
+    @Test
+    void renderSyncCachedWithConfiguredAuthor() throws Exception
+    {
+        DocumentReference configuredDocument = new DocumentReference("xwiki", "Space", "Configured");
+        DocumentReference configuredAuthor = new DocumentReference("xwiki", "XWiki", "ConfiguredAuthor");
+        this.configuration.setSecureReference(configuredDocument, configuredAuthor);
+
+        when(this.renderer.getId()).thenReturn(Arrays.asList("1", "2"));
+        when(this.renderer.isCacheAllowed()).thenReturn(true);
+
+        AsyncRendererExecutorResponse response = this.executor.render(this.renderer, this.configuration);
+
+        // The content is executed with the rights of the configured author, so the author and its document are part
+        // of the identifier of the cached result.
+        assertEquals(List.of("1", "2", contextDigest("{author=xwiki%3AXWiki.ConfiguredAuthor, celement1=value1%5C,"
+            + " celement2=value2%2F, secureDocument=xwiki%3ASpace.Configured}")),
+            response.getStatus().getRequest().getId());
+        verify(this.authorExecutor).call(any(), same(configuredAuthor), same(configuredDocument));
+    }
+
+    @Test
+    void renderInRestrictedRenderingContext() throws Exception
+    {
+        when(this.renderingContext.isRestricted()).thenReturn(true);
+
+        assertSyncRender(renderAsync());
+    }
+
+    @Test
+    void renderWithRestrictedSecureDocument() throws Exception
+    {
+        when(this.secureDocument.isRestricted()).thenReturn(true);
+
+        assertSyncRender(renderAsync());
+    }
+
+    @Test
+    void renderWithDroppedPermissions() throws Exception
+    {
+        when(this.xcontext.hasDroppedPermissions()).thenReturn(true);
+
+        assertSyncRender(renderAsync());
+    }
+
+    @Test
+    void renderForcedPlaceHolderWithDroppedPermissions() throws Exception
+    {
+        when(this.xcontext.hasDroppedPermissions()).thenReturn(true);
+        this.configuration.setPlaceHolderForced(true);
+
+        AsyncRendererExecutorResponse response = renderAsync();
+
+        // The content is rendered in the current thread, but the result is made available to the placeholder.
+        String clientId = response.getAsyncClientId();
+        assertNotNull(clientId);
+        AsyncRendererJobStatus status = response.getStatus();
+        assertEquals("false false", status.getResult().getResult());
+        assertEquals(List.of("1", "2", clientId), status.getRequest().getId());
+        assertTrue(status.getClients().contains(clientId));
+        verify(this.cache).put(status);
+        verify(this.jobs, never()).execute(any(), any());
+    }
+
+    @Test
+    void renderForcedPlaceHolderWithDroppedPermissionsAndCache() throws Exception
+    {
+        when(this.xcontext.hasDroppedPermissions()).thenReturn(true);
+        when(this.renderer.isCacheAllowed()).thenReturn(true);
+        this.configuration.setPlaceHolderForced(true);
+
+        AsyncRendererExecutorResponse response = renderAsync();
+
+        String clientId = response.getAsyncClientId();
+        assertNotNull(clientId);
+        AsyncRendererJobStatus status = response.getStatus();
+        assertEquals("false true", status.getResult().getResult());
+        assertEquals(ASYNC_JOB_ID, status.getRequest().getId());
+        assertTrue(status.getClients().contains(clientId));
+        verify(this.cache).put(status);
+        verify(this.jobs, never()).execute(any(), any());
+    }
+
+    private AsyncRendererExecutorResponse renderAsync() throws Exception
+    {
+        when(this.asyncContext.isEnabled()).thenReturn(true);
+        when(this.renderer.getId()).thenReturn(Arrays.asList("1", "2"));
+        when(this.renderer.isAsyncAllowed()).thenReturn(true);
+
+        return this.executor.render(this.renderer, this.configuration);
+    }
+
+    private void assertSyncRender(AsyncRendererExecutorResponse response) throws Exception
+    {
+        assertNull(response.getAsyncClientId());
+        assertEquals("false false", response.getStatus().getResult().getResult());
+        verify(this.jobs, never()).execute(any(), any());
+    }
+
+    private static final class NotSerializableValue implements Serializable
+    {
+        private static final long serialVersionUID = 1L;
+
+        private void writeObject(ObjectOutputStream out) throws IOException
+        {
+            throw new NotSerializableException("test");
+        }
+    }
+
+    private static final class SerializableValue implements Serializable
+    {
+        private static final long serialVersionUID = 1L;
+
+        private final String value;
+
+        SerializableValue(String value)
+        {
+            this.value = value;
+        }
     }
 }

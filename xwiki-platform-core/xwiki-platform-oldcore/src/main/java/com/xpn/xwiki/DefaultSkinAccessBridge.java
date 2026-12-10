@@ -37,7 +37,9 @@ import org.xwiki.context.Execution;
 @Singleton
 public class DefaultSkinAccessBridge implements SkinAccessBridge
 {
-    /** Execution context handler, needed for accessing the XWikiContext. */
+    /**
+     * Execution context handler, needed for accessing the XWikiContext.
+     */
     @Inject
     private Execution execution;
 

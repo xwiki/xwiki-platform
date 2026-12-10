@@ -543,7 +543,7 @@ ${escapetool.xml($name)}##
 #if ("$!namespace" == '' && $namespace != '')
 $services.localization.render('extensions.info.globalNamespace')##
 #elseif ($namespace.startsWith('wiki:'))
-#wikiHomePageLink($namespace)##
+#wikiNamespaceHomePageLink($namespace)##
 #else
 $namespace##
 #end
@@ -619,7 +619,7 @@ $namespace##
     <span class="extension-name">${dependencyName}</span><span
           class="extension-version">$!escapetool.xml($dependencyVersion)</span>
     #if ($extensionNamespace.startsWith('wiki:'))
-      <span class="extension-namespace">$services.localization.render('extensions.info.dependency.wiki', ["#wikiHomePageLink($extensionNamespace)"])</span>
+      <span class="extension-namespace">$services.localization.render('extensions.info.dependency.wiki', ["#wikiNamespaceHomePageLink($extensionNamespace)"])</span>
     #end
     #if ("$!dependencyStatusMessage" != '')
       <span class="extension-status">$escapetool.xml($dependencyStatusMessage)</span>
@@ -1050,13 +1050,16 @@ $namespace##
           #if ($extensionSupporterPlans.size() == 1)
             <$supporterElementName class="supporter support-single-plan">
               #set ($extensionSupporterPlan = $extensionSupporterPlans.get(0))
-              <span class="supporter-name">$extensionSupporter.name: </span>
+              <span class="supporter-name">$escapetool.xml($extensionSupporter.name): </span>
               <span class="plan-name infomessage">
                 #displayExtensionSupportPlanName($extensionSupporterPlan)
               </span>
             </$supporterElementName>
           #else
-            <$supporterElementName class="supporter support-multi-plan dropdown">
+            ## The supporter element holds the support plans dialog, which contains block content (heading, flex
+            ## container), so it must be a div even when the supporters are displayed inline (a span can only hold
+            ## phrasing content). The inline display is then obtained through CSS.
+            <div class="supporter support-multi-plan dropdown#if (!$supporterList) supporter-inline#end">
               <button class="supporter-name support-multi-name" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                 $escapetool.xml($extensionSupporter.name)
                 <span class="caret"></span>
@@ -1072,7 +1075,7 @@ $namespace##
                   #end
                 </div>
               </div>
-            </$supporterElementName>
+            </div>
           #end
         #end
       </div>
@@ -1556,20 +1559,22 @@ $doc.getURL($xcontext.action, $escapetool.url($parameters))##
 #end
 
 #macro (computeXBack)
-  #set ($xback = "$!{request.xback}")
-  #if ($xback == '')
-    #set ($params = '')
+  ## The requested URL to get back is used as a link target so it must be sanitized. The sanitized URL is XML-escaped
+  ## while $xback is escaped (or URL-encoded) where it is used, so we keep the requested URL, but only if it was
+  ## accepted unchanged: a malformed URL can be modified before being checked, and browsers could still interpret the
+  ## original URL differently.
+  #getSanitizedURLAttributeValue('a', 'href', "$!request.xback", '', $safeXBack)
+  #if ("$!safeXBack" != '' && $safeXBack == $escapetool.xml($request.xback))
+    #set ($xback = $request.xback)
+  #else
+    ## Get back to the current page, without the extension parameters.
+    #set ($backParameters = {})
     #foreach ($parameterName in $request.parameterNames)
-      #if (!$parameterName.startsWith('extension'))
-        #foreach ($value in $request.getParameterValues($parameterName))
-          #set ($params = "${params}&${parameterName}=${value}")
-        #end
+      #if (!$parameterName.startsWith('extension') && $parameterName != 'xback')
+        #set ($discard = $backParameters.put($parameterName, $request.getParameterValues($parameterName)))
       #end
     #end
-    #if ($params.length() > 0)
-      #set ($params = $params.substring(1))
-    #end
-    #set ($xback = $doc.getURL($xcontext.action, $params))
+    #set ($xback = $doc.getURL($xcontext.action, $escapetool.url($backParameters)))
   #end
 #end
 
@@ -1638,15 +1643,11 @@ $doc.getURL($xcontext.action, $escapetool.url($parameters))##
   </span>
 #end
 
+#**
+ * @deprecated since 18.10.0RC1, 18.4.9 and 17.10.16, use #wikiNamespaceHomePageLink instead
+ *#
 #macro (wikiHomePageLink $namespace)
-#set ($wikiName = $stringtool.removeStart($namespace, 'wiki:'))
-#set ($wikiReference = $services.model.createDocumentReference($wikiName, '', '').wikiReference)
-#set ($wikiHomeDocumentReference = $services.model.resolveDocument('', 'default', $wikiReference))
-#set ($wikiPrettyName = $services.wiki.getById($wikiName).prettyName)
-#if ("$!wikiPrettyName.trim()" == '')
-#set ($wikiPrettyName = $wikiName)
-#end
-<a href="$escapetool.xml($xwiki.getURL($wikiHomeDocumentReference))">$escapetool.xml($wikiPrettyName)</a>##
+#wikiNamespaceHomePageLink($namespace)##
 #end
 
 #macro (isShowingExtensionDetails $extension $_showDetails)

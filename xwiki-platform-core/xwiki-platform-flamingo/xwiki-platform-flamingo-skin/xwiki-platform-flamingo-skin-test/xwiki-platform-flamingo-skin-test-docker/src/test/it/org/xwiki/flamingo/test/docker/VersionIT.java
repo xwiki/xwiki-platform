@@ -56,6 +56,7 @@ import org.xwiki.test.ui.po.diff.EntityDiff;
 import org.xwiki.test.ui.po.diff.RawChanges;
 import org.xwiki.test.ui.po.editor.ClassEditPage;
 import org.xwiki.test.ui.po.editor.ClassPropertyEditPane;
+import org.xwiki.test.ui.po.editor.ForceEditLockPage;
 import org.xwiki.test.ui.po.editor.ObjectEditPage;
 import org.xwiki.test.ui.po.editor.ObjectEditPane;
 import org.xwiki.test.ui.po.editor.WikiEditPage;
@@ -73,8 +74,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @version $Id$
  */
 @UITest(properties = {
-    // Add the FileUploadPlugin which is needed by the test to upload attachment files
-    "xwikiCfgPlugins=com.xpn.xwiki.plugin.fileupload.FileUploadPlugin",
     // The script needs PR right.
     "xwikiPropertiesAdditionalProperties=test.prchecker.excludePattern="
         + ".*:Test\\.Execute\\..+"
@@ -445,62 +444,65 @@ class VersionIT
         String latestVersionBeforeChanges = historyPane.getCurrentVersion();
         int numberOfVersions = historyPane.getNumberOfVersions();
 
-        // We just create a new major version in the history
-        setup.gotoPage(xwikiPreferences, "edit", "editor=wiki");
-        WikiEditPage wikiEditPage = new WikiEditPage();
-        wikiEditPage.clickSaveAndView();
-
-        setup.gotoPage(xwikiPreferences, "view", "viewer=history");
-        historyPane = new HistoryPane();
-        // Version where we start our changes
-        String startChangesVersion = historyPane.getCurrentVersion();
-
-        String currentMajor = startChangesVersion.split("\\.")[0];
-
-        setup.setGlobalRights("", deleteVersionTestUser, "programming", true);
-        currentMajor = String.valueOf(Integer.parseInt(currentMajor) + 1);
-
-        // We don't use setRights twice as it would create another object and we want to edit the existing one.
-        setup.gotoPage(xwikiPreferences, "edit", "editor=object");
-        ObjectEditPage objectEditPage = new ObjectEditPage();
-        List<ObjectEditPane> rightObjects = objectEditPage.getObjectsOfClass("XWiki.XWikiGlobalRights", false);
-        ObjectEditPane rightObject = rightObjects.get(rightObjects.size() - 1);
-        rightObject.displayObject();
-        assertEquals(deleteVersionTestUser, rightObject.getFieldValue(rightObject.byPropertyName("users")));
-        assertEquals("programming", rightObject.getFieldValue(rightObject.byPropertyName("levels")));
-        assertEquals("1", rightObject.getFieldValue(rightObject.byPropertyName("allow")));
-
-        rightObject.setFieldValue(rightObject.byPropertyName("allow"), "0");
-        // We want a minor version.
-        objectEditPage.clickSaveAndContinue();
-
-        // We don't use the Cancel button to leave the edit mode because it takes us to the "view" mode which, depending
-        // on whether the XWiki.XWikiPreferences page has an XWiki.XWikiPreferences object or not, can be redirected to
-        // the "admin" mode (by the XWiki preferences sheet), which locks back the XWiki.XWikiPreferences page. We want
-        // to switch the user next, which doesn't remove the lock (see XWIKI-22430: Logging out does not unlock pages
-        // that were being edited), so we leave the edit mode by going to a page that doesn't add the edit lock back.
-        setup.gotoPage(xwikiPreferences.getLastSpaceReference());
-
-        setup.login(deleteVersionTestUser, deleteVersionTestUser);
-
-        // first check that the right is properly denied in the objects
-        setup.gotoPage(xwikiPreferences, "edit", "editor=object");
-        objectEditPage = new ObjectEditPage();
-        rightObjects = objectEditPage.getObjectsOfClass("XWiki.XWikiGlobalRights", false);
-        rightObject = rightObjects.get(rightObjects.size() - 1);
-        rightObject.displayObject();
-        assertEquals(deleteVersionTestUser, rightObject.getFieldValue(rightObject.byPropertyName("users")));
-        assertEquals("programming", rightObject.getFieldValue(rightObject.byPropertyName("levels")));
-        assertEquals("0", rightObject.getFieldValue(rightObject.byPropertyName("allow")));
-
-        setup.gotoPage(xwikiPreferences, "view", "viewer=history");
-        historyPane = new HistoryPane();
-        historyPane = historyPane.showMinorEdits();
-        assertEquals(numberOfVersions + 3, historyPane.getNumberOfVersions());
-        assertEquals(currentMajor + ".2", historyPane.getCurrentVersion());
-        assertTrue(historyPane.hasVersion(currentMajor + ".1"));
-
         try {
+            // We just create a new major version in the history
+            setup.gotoPage(xwikiPreferences, "edit", "editor=wiki");
+            WikiEditPage wikiEditPage = new WikiEditPage();
+            wikiEditPage.clickSaveAndView();
+
+            setup.gotoPage(xwikiPreferences, "view", "viewer=history");
+            historyPane = new HistoryPane();
+            // Version where we start our changes
+            String startChangesVersion = historyPane.getCurrentVersion();
+
+            String currentMajor = startChangesVersion.split("\\.")[0];
+
+            setup.setGlobalRights("", deleteVersionTestUser, "programming", true);
+            currentMajor = String.valueOf(Integer.parseInt(currentMajor) + 1);
+
+            // We don't use setRights twice as it would create another object and we want to edit the existing one.
+            setup.gotoPage(xwikiPreferences, "edit", "editor=object");
+            ObjectEditPage objectEditPage = new ObjectEditPage();
+            List<ObjectEditPane> rightObjects = objectEditPage.getObjectsOfClass("XWiki.XWikiGlobalRights", false);
+            ObjectEditPane rightObject = rightObjects.get(rightObjects.size() - 1);
+            rightObject.displayObject();
+            assertEquals(deleteVersionTestUser, rightObject.getFieldValue(rightObject.byPropertyName("users")));
+            assertEquals("programming", rightObject.getFieldValue(rightObject.byPropertyName("levels")));
+            assertEquals("1", rightObject.getFieldValue(rightObject.byPropertyName("allow")));
+
+            rightObject.setFieldValue(rightObject.byPropertyName("allow"), "0");
+            // We want a minor version.
+            objectEditPage.clickSaveAndContinue();
+
+            // We don't use the Cancel button to leave the edit mode because it takes us to the "view" mode which,
+            // depending on whether the XWiki.XWikiPreferences page has an XWiki.XWikiPreferences object or not, can be
+            // redirected to the "admin" mode (by the XWiki preferences sheet), which locks back the
+            // XWiki.XWikiPreferences page. We want to switch the user next, which doesn't remove the lock (see
+            // XWIKI-22430: Logging out does not unlock pages that were being edited), so we leave the edit mode by
+            // going to a page that doesn't add the edit lock back.
+            setup.gotoPage(xwikiPreferences.getLastSpaceReference());
+
+            setup.login(deleteVersionTestUser, deleteVersionTestUser);
+
+            // first check that the right is properly denied in the objects
+            setup.gotoPage(xwikiPreferences, "edit", "editor=object");
+            // The user is warned that editing XWiki.XWikiPreferences requires the programming right, which is denied.
+            new ForceEditLockPage().clickForceEdit();
+            objectEditPage = new ObjectEditPage();
+            rightObjects = objectEditPage.getObjectsOfClass("XWiki.XWikiGlobalRights", false);
+            rightObject = rightObjects.get(rightObjects.size() - 1);
+            rightObject.displayObject();
+            assertEquals(deleteVersionTestUser, rightObject.getFieldValue(rightObject.byPropertyName("users")));
+            assertEquals("programming", rightObject.getFieldValue(rightObject.byPropertyName("levels")));
+            assertEquals("0", rightObject.getFieldValue(rightObject.byPropertyName("allow")));
+
+            setup.gotoPage(xwikiPreferences, "view", "viewer=history");
+            historyPane = new HistoryPane();
+            historyPane = historyPane.showMinorEdits();
+            assertEquals(numberOfVersions + 3, historyPane.getNumberOfVersions());
+            assertEquals(currentMajor + ".2", historyPane.getCurrentVersion());
+            assertTrue(historyPane.hasVersion(currentMajor + ".1"));
+
             historyPane = historyPane.deleteVersion(historyPane.getCurrentVersion());
             historyPane = historyPane.showMinorEdits();
             assertEquals(numberOfVersions + 2, historyPane.getNumberOfVersions());
@@ -520,6 +522,7 @@ class VersionIT
             // "admin" mode which locks back the page. Instead, we go to a page that doesn't add the edit lock back.
             setup.gotoPage(xwikiPreferences.getLastSpaceReference());
         } finally {
+            releaseLock(setup, xwikiPreferences);
             // Put back the page in the state it was before our changes
             setup.loginAsSuperAdmin();
             setup.gotoPage(xwikiPreferences, "view", "viewer=history");
@@ -527,6 +530,19 @@ class VersionIT
             historyPane = historyPane.showMinorEdits();
             historyPane.rollbackToVersion(latestVersionBeforeChanges);
         }
+    }
+
+    /**
+     * Releases the edit lock that the current user may hold on the given page. Opening the editor locks the page even
+     * when only the edit confirmation is displayed, and a lock left behind by a failing test makes the following tests
+     * fail on a page "currently locked by" this user.
+     */
+    private void releaseLock(TestUtils setup, DocumentReference reference)
+    {
+        // The cancel action removes the lock held by the current user. Redirect to a page that doesn't lock the page
+        // back, unlike the "admin" mode to which the XWiki preferences sheet redirects the "view" mode.
+        setup.gotoPage(reference, "cancel",
+            Map.of("xredirect", setup.getURL(reference.getLastSpaceReference(), "view", "")));
     }
 
     /**
@@ -556,62 +572,65 @@ class VersionIT
         String latestVersionBeforeChanges = historyPane.getCurrentVersion();
         int numberOfVersions = historyPane.getNumberOfVersions();
 
-        // We just create a new major version in the history
-        setup.gotoPage(xwikiPreferences, "edit", "editor=wiki");
-        WikiEditPage wikiEditPage = new WikiEditPage();
-        wikiEditPage.clickSaveAndView();
-
-        setup.gotoPage(xwikiPreferences, "view", "viewer=history");
-        historyPane = new HistoryPane();
-        // Version where we start our changes
-        String startChangesVersion = historyPane.getCurrentVersion();
-
-        String currentMajor = startChangesVersion.split("\\.")[0];
-
-        setup.setGlobalRights("", deleteVersionTestUser, "programming", true);
-        currentMajor = String.valueOf(Integer.parseInt(currentMajor) + 1);
-
-        // We don't use setRights twice as it would create another object and we want to edit the existing one.
-        setup.gotoPage(xwikiPreferences, "edit", "editor=object");
-        ObjectEditPage objectEditPage = new ObjectEditPage();
-        List<ObjectEditPane> rightObjects = objectEditPage.getObjectsOfClass("XWiki.XWikiGlobalRights", false);
-        ObjectEditPane rightObject = rightObjects.get(rightObjects.size() - 1);
-        rightObject.displayObject();
-        assertEquals(deleteVersionTestUser, rightObject.getFieldValue(rightObject.byPropertyName("users")));
-        assertEquals("programming", rightObject.getFieldValue(rightObject.byPropertyName("levels")));
-        assertEquals("1", rightObject.getFieldValue(rightObject.byPropertyName("allow")));
-
-        rightObject.setFieldValue(rightObject.byPropertyName("allow"), "0");
-        // We want a minor version.
-        objectEditPage.clickSaveAndContinue();
-
-        // We don't use the Cancel button to leave the edit mode because it takes us to the "view" mode which, depending
-        // on whether the XWiki.XWikiPreferences page has an XWiki.XWikiPreferences object or not, can be redirected to
-        // the "admin" mode (by the XWiki preferences sheet), which locks back the XWiki.XWikiPreferences page. We want
-        // to switch the user next, which doesn't remove the lock (see XWIKI-22430: Logging out does not unlock pages
-        // that were being edited), so we leave the edit mode by going to a page that doesn't add the edit lock back.
-        setup.gotoPage(xwikiPreferences.getLastSpaceReference());
-
-        setup.login(deleteVersionTestUser, deleteVersionTestUser);
-
-        // first check that the right is properly denied in the objects
-        setup.gotoPage(xwikiPreferences, "edit", "editor=object");
-        objectEditPage = new ObjectEditPage();
-        rightObjects = objectEditPage.getObjectsOfClass("XWiki.XWikiGlobalRights", false);
-        rightObject = rightObjects.get(rightObjects.size() - 1);
-        rightObject.displayObject();
-        assertEquals(deleteVersionTestUser, rightObject.getFieldValue(rightObject.byPropertyName("users")));
-        assertEquals("programming", rightObject.getFieldValue(rightObject.byPropertyName("levels")));
-        assertEquals("0", rightObject.getFieldValue(rightObject.byPropertyName("allow")));
-
-        setup.gotoPage(xwikiPreferences, "view", "viewer=history");
-        historyPane = new HistoryPane();
-        historyPane = historyPane.showMinorEdits();
-        assertEquals(numberOfVersions + 3, historyPane.getNumberOfVersions());
-        assertEquals(currentMajor + ".2", historyPane.getCurrentVersion());
-        assertTrue(historyPane.hasVersion(currentMajor + ".1"));
-
         try {
+            // We just create a new major version in the history
+            setup.gotoPage(xwikiPreferences, "edit", "editor=wiki");
+            WikiEditPage wikiEditPage = new WikiEditPage();
+            wikiEditPage.clickSaveAndView();
+
+            setup.gotoPage(xwikiPreferences, "view", "viewer=history");
+            historyPane = new HistoryPane();
+            // Version where we start our changes
+            String startChangesVersion = historyPane.getCurrentVersion();
+
+            String currentMajor = startChangesVersion.split("\\.")[0];
+
+            setup.setGlobalRights("", deleteVersionTestUser, "programming", true);
+            currentMajor = String.valueOf(Integer.parseInt(currentMajor) + 1);
+
+            // We don't use setRights twice as it would create another object and we want to edit the existing one.
+            setup.gotoPage(xwikiPreferences, "edit", "editor=object");
+            ObjectEditPage objectEditPage = new ObjectEditPage();
+            List<ObjectEditPane> rightObjects = objectEditPage.getObjectsOfClass("XWiki.XWikiGlobalRights", false);
+            ObjectEditPane rightObject = rightObjects.get(rightObjects.size() - 1);
+            rightObject.displayObject();
+            assertEquals(deleteVersionTestUser, rightObject.getFieldValue(rightObject.byPropertyName("users")));
+            assertEquals("programming", rightObject.getFieldValue(rightObject.byPropertyName("levels")));
+            assertEquals("1", rightObject.getFieldValue(rightObject.byPropertyName("allow")));
+
+            rightObject.setFieldValue(rightObject.byPropertyName("allow"), "0");
+            // We want a minor version.
+            objectEditPage.clickSaveAndContinue();
+
+            // We don't use the Cancel button to leave the edit mode because it takes us to the "view" mode which,
+            // depending on whether the XWiki.XWikiPreferences page has an XWiki.XWikiPreferences object or not, can be
+            // redirected to the "admin" mode (by the XWiki preferences sheet), which locks back the
+            // XWiki.XWikiPreferences page. We want to switch the user next, which doesn't remove the lock (see
+            // XWIKI-22430: Logging out does not unlock pages that were being edited), so we leave the edit mode by
+            // going to a page that doesn't add the edit lock back.
+            setup.gotoPage(xwikiPreferences.getLastSpaceReference());
+
+            setup.login(deleteVersionTestUser, deleteVersionTestUser);
+
+            // first check that the right is properly denied in the objects
+            setup.gotoPage(xwikiPreferences, "edit", "editor=object");
+            // The user is warned that editing XWiki.XWikiPreferences requires the programming right, which is denied.
+            new ForceEditLockPage().clickForceEdit();
+            objectEditPage = new ObjectEditPage();
+            rightObjects = objectEditPage.getObjectsOfClass("XWiki.XWikiGlobalRights", false);
+            rightObject = rightObjects.get(rightObjects.size() - 1);
+            rightObject.displayObject();
+            assertEquals(deleteVersionTestUser, rightObject.getFieldValue(rightObject.byPropertyName("users")));
+            assertEquals("programming", rightObject.getFieldValue(rightObject.byPropertyName("levels")));
+            assertEquals("0", rightObject.getFieldValue(rightObject.byPropertyName("allow")));
+
+            setup.gotoPage(xwikiPreferences, "view", "viewer=history");
+            historyPane = new HistoryPane();
+            historyPane = historyPane.showMinorEdits();
+            assertEquals(numberOfVersions + 3, historyPane.getNumberOfVersions());
+            assertEquals(currentMajor + ".2", historyPane.getCurrentVersion());
+            assertTrue(historyPane.hasVersion(currentMajor + ".1"));
+
             historyPane.deleteVersion(historyPane.getCurrentVersion());
 
             setup.gotoPage(xwikiPreferences, "view", "viewer=history");
@@ -658,6 +677,7 @@ class VersionIT
             // "admin" mode which locks back the page. Instead, we go to a page that doesn't add the edit lock back.
             setup.gotoPage(xwikiPreferences.getLastSpaceReference());
         } finally {
+            releaseLock(setup, xwikiPreferences);
             // Put back the page in the state it was before our changes
             setup.loginAsSuperAdmin();
             setup.gotoPage(xwikiPreferences, "view", "viewer=history");
@@ -695,20 +715,17 @@ class VersionIT
             #set ($range = $xwiki.criteriaService.rangeFactory.createRange($startAt, $endAt))
             #set ($discard = $criteria.setRange($range))
             #set ($myDoc = $xwiki.getDocument($oldRef))
-            #set ($xwikiDoc = $myDoc.document)
-            #set ($discard = $myDoc.document.loadArchive($xcontext.context))
+            ## Work on a clone since the document instance comes from the document cache and must not be modified.
+            #set ($xwikiDoc = $myDoc.document.clone())
+            #set ($discard = $xwikiDoc.loadArchive($xcontext.context))
             XWiki Doc: $xwikiDoc
             #set ($revisions = $xwikiDoc.getRevisions($criteria, $xcontext.context))
             Revision: $revisions
             #set ($newRef = $services.model.resolveDocument("%s"))
-            #set ($oldRef = $xwikiDoc.documentReference)
             #set ($discard = $xwikiDoc.setDocumentReference($newRef))
             XWiki Doc: $xwikiDoc
             #set ($revisions = $xwikiDoc.getRevisions($criteria, $xcontext.context))
             Revision: $revisions
-            ## Restore the original document reference on the cached document instance otherwise we can't delete the
-            ## document (without restarting the XWiki instance or clearing the cache).
-            #set ($discard = $xwikiDoc.setDocumentReference($oldRef))
             {{/velocity}}
             """, testReference, targetTestReference);
 
@@ -1457,6 +1474,66 @@ class VersionIT
         setup.gotoPage(testReference, "reset", "confirm=1");
         historyTab = openHistoryTab(setup, testReference);
         assertEquals("3.1", historyTab.getCurrentVersion());
+    }
+
+    /**
+     * Verify that a simple user sees only the last version of each major version in the History tab by default, and
+     * can show and hide the minor edits.
+     * <p>
+     * Automates the manual test
+     * <a href="https://test.xwiki.org/xwiki/bin/view/Web%20Tests/Show%20And%20Hide%20Minor%20Edits%20In%20History%20Tab">
+     * Show And Hide Minor Edits In History Tab</a>.
+     */
+    @Test
+    @Order(14)
+    void showAndHideMinorEdits(TestUtils setup, TestReference testReference) throws Exception
+    {
+        setup.rest().delete(testReference);
+
+        // Create a page with the versions 1.1, 1.2 (minor edit), 1.3 (minor edit), 2.1 and 2.2 (minor edit).
+        setup.rest().savePage(testReference, CONTENT1, TITLE);
+        saveMinorEdit(setup, testReference, CONTENT1 + " (minor edit 1)");
+        saveMinorEdit(setup, testReference, CONTENT1 + " (minor edit 2)");
+        setup.rest().savePage(testReference, CONTENT2, TITLE);
+        saveMinorEdit(setup, testReference, CONTENT2 + " (minor edit)");
+
+        // The manual test is done as a simple user.
+        String userName = "MinorEditsTestUser";
+        setup.rest().delete(new DocumentReference("xwiki", "XWiki", userName));
+        setup.createUserAndLogin(userName, userName);
+
+        // Step 1: Click History.
+        // By default, only the last version of each major version is listed: the minor edits before it are hidden.
+        HistoryPane historyPane = openHistoryTab(setup, testReference);
+        assertMinorEditsHidden(historyPane);
+
+        // Step 2: Click "Show Minor Edits".
+        historyPane = historyPane.showMinorEdits();
+        assertEquals(5, historyPane.getNumberOfVersions());
+        assertEquals("2.2", historyPane.getCurrentVersion());
+        for (String version : List.of("1.1", "1.2", "1.3", "2.1", "2.2")) {
+            assertTrue(historyPane.hasVersion(version), "Version " + version + " should be listed");
+        }
+
+        // Step 3: Click "Hide Minor Edits".
+        historyPane = historyPane.hideMinorEdits();
+        assertMinorEditsHidden(historyPane);
+    }
+
+    private void saveMinorEdit(TestUtils setup, TestReference testReference, String content)
+    {
+        setup.gotoPage(testReference, "save", Map.of("content", content, "minorEdit", "1"));
+    }
+
+    private void assertMinorEditsHidden(HistoryPane historyPane)
+    {
+        assertEquals(2, historyPane.getNumberOfVersions());
+        assertEquals("2.2", historyPane.getCurrentVersion());
+        assertTrue(historyPane.hasVersion("1.3"));
+        assertTrue(historyPane.hasVersion("2.2"));
+        for (String version : List.of("1.1", "1.2", "2.1")) {
+            assertFalse(historyPane.hasVersion(version), "Version " + version + " should be hidden");
+        }
     }
 
     private HistoryPane openHistoryTab(TestUtils setup, TestReference testReference)

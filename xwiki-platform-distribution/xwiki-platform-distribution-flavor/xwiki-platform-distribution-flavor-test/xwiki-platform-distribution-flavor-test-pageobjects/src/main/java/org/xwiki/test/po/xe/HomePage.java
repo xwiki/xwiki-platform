@@ -29,10 +29,14 @@ import org.xwiki.test.ui.po.ViewPage;
  */
 public class HomePage extends ViewPage
 {
-    /** The name of the space holding the home page. */
+    /**
+     * The name of the space holding the home page.
+     */
     private static final String SPACE = "Main";
 
-    /** The name of the home page document. */
+    /**
+     * The name of the home page document.
+     */
     private static final String PAGE = "WebHome";
 
     /**

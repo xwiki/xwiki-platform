@@ -22,10 +22,15 @@ package com.xpn.xwiki.plugin.scheduler;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import javax.inject.Provider;
+
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.quartz.CronScheduleBuilder;
@@ -49,6 +54,7 @@ import org.xwiki.bridge.event.DocumentDeletedEvent;
 import org.xwiki.bridge.event.DocumentUpdatedEvent;
 import org.xwiki.bridge.event.WikiDeletedEvent;
 import org.xwiki.classloader.internal.ClassLoaderResetEvent;
+import org.xwiki.component.annotation.Component;
 import org.xwiki.configuration.ConfigurationSource;
 import org.xwiki.context.concurrent.ExecutionContextRunnable;
 import org.xwiki.model.namespace.WikiNamespace;
@@ -65,6 +71,9 @@ import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.api.Api;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
+import com.xpn.xwiki.objects.BaseProperty;
+import com.xpn.xwiki.objects.PropertyInterface;
+import com.xpn.xwiki.plugin.AbstractXWikiPlugin;
 import com.xpn.xwiki.plugin.XWikiDefaultPlugin;
 import com.xpn.xwiki.plugin.XWikiPluginInterface;
 import com.xpn.xwiki.plugin.scheduler.internal.SchedulerJobClassDocumentInitializer;
@@ -84,8 +93,13 @@ import com.xpn.xwiki.web.XWikiURLFactory;
  * 
  * @version $Id$
  */
-public class SchedulerPlugin extends XWikiDefaultPlugin implements EventListener
+@Component(roles = XWikiPluginInterface.class)
+@Named(SchedulerPlugin.PLUGIN_NAME)
+@Singleton
+public class SchedulerPlugin extends AbstractXWikiPlugin implements EventListener
 {
+    static final String PLUGIN_NAME = "scheduler";
+
     /**
      * Log object to log messages in this class.
      */
@@ -131,13 +145,27 @@ public class SchedulerPlugin extends XWikiDefaultPlugin implements EventListener
     private SchedulersClassLoaderManager schedulersClassLoaderManager;
 
     /**
+     * Create the plugin, used by the component manager.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    public SchedulerPlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
+
+    /**
      * Default plugin constructor.
      * 
      * @see XWikiDefaultPlugin#XWikiDefaultPlugin(String,String,com.xpn.xwiki.XWikiContext)
+     * @deprecated the plugin is a component, get it from the component manager instead of creating it
      */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     public SchedulerPlugin(String name, String className, XWikiContext context)
     {
-        super(name, className, context);
+        super(PLUGIN_NAME, className, context);
     }
 
     @Override
@@ -166,10 +194,21 @@ public class SchedulerPlugin extends XWikiDefaultPlugin implements EventListener
      * @return true if the scheduler plugin is enabled on this instance
      * @since 17.5.0
      */
-    @Unstable
     public boolean isEnabled()
     {
         return this.enabled;
+    }
+
+    /**
+     * Enable or disable the plugin without starting the default Quartz scheduler, so that the jobs are handled by the
+     * scheduler set with {@link #setScheduler(Scheduler)}. {@link #init(XWikiContext)} starts the default scheduler in
+     * a separate thread when the plugin is enabled, which would replace the scheduler set by a test.
+     *
+     * @param enabled {@code true} to enable the plugin
+     */
+    void setEnabled(boolean enabled)
+    {
+        this.enabled = enabled;
     }
 
     private void checkEnabled() throws SchedulerPluginException
@@ -653,8 +692,9 @@ public class SchedulerPlugin extends XWikiDefaultPlugin implements EventListener
         // Get current state of the job
         JobState currentState = getCurrentJobState(jobID);
 
-        // If no job exist in the scheduler by this id, there is nothing to do
-        if (currentState != null) {
+        // If no job exist in the scheduler by this id, there is nothing to do (Quartz returns NONE for an unknown
+        // trigger)
+        if (currentState != null && currentState.getQuartzState() != TriggerState.NONE) {
             // Rebuild the job
             JobDetail job = buildJobDetails(jobObject, context);
 
@@ -677,12 +717,14 @@ public class SchedulerPlugin extends XWikiDefaultPlugin implements EventListener
                         // Pause it
                         getScheduler().pauseJob(new JobKey(jobID));
                         break;
-                    case NORMAL:
-                        // Scheduler the job
+                    case NORMAL, BLOCKED, ERROR:
+                        // A blocked job is currently running and does not allow concurrent executions: Quartz keeps
+                        // the new trigger blocked until the end of the current execution. A job in error could not be
+                        // instantiated: the reloaded job gets a new chance.
                         getScheduler().scheduleJob(buildTrigger(jobObject));
                         break;
                     default:
-                        // do nothing
+                        // A complete trigger won't fire anymore, so there is nothing to schedule
                 }
             } catch (SchedulerException e) {
                 throw new SchedulerPluginException(SchedulerPluginException.ERROR_SCHEDULERPLUGIN_SCHEDULE_JOB,
@@ -754,12 +796,6 @@ public class SchedulerPlugin extends XWikiDefaultPlugin implements EventListener
     public Api getPluginApi(XWikiPluginInterface plugin, XWikiContext context)
     {
         return new SchedulerPluginApi((SchedulerPlugin) plugin, context);
-    }
-
-    @Override
-    public String getName()
-    {
-        return "scheduler";
     }
 
     /**
@@ -925,7 +961,54 @@ public class SchedulerPlugin extends XWikiDefaultPlugin implements EventListener
                     LOGGER.warn("Failed to register job in document [{}]: [{}]", document.getDocumentReference(),
                         ExceptionUtils.getRootCauseMessage(e));
                 }
+            } else if (isJobDefinitionModified(originalJobObj, jobObj)) {
+                // Modified job
+                onJobModified(jobObj, document, xcontext);
             }
         }
+    }
+
+    private void onJobModified(BaseObject jobObj, XWikiDocument document, XWikiContext xcontext)
+    {
+        // The scheduler holds the job xobject that was passed to it when the job was registered, so the new definition
+        // is only taken into account once the job has been registered again.
+        try {
+            // Leave alone a job the scheduler doesn't know about: it gets registered with its new definition when it's
+            // scheduled.
+            JobState state = getCurrentJobState(jobObj);
+            if (state != null && !JobState.STATE_NONE.equals(state.getValue())) {
+                // We get the document from the store as we don't want to corrupt the document instance associated
+                // with the event
+                BaseObject jobObject = getModifiableObject(document.getDocumentReference(), xcontext);
+
+                reloadJob(jobObject, xcontext);
+            }
+        } catch (Exception e) {
+            LOGGER.warn("Failed to reload job in document [{}]: [{}]", document.getDocumentReference(),
+                ExceptionUtils.getRootCauseMessage(e));
+        }
+    }
+
+    /**
+     * @param previousJobObject the job xobject as it was before the modification
+     * @param jobObject the job xobject as it is after the modification
+     * @return {@code true} when the modification affects the definition of the job, i.e. anything but its status,
+     *         which the scheduler itself saves whenever it registers or unregisters a job
+     */
+    private boolean isJobDefinitionModified(BaseObject previousJobObject, BaseObject jobObject)
+    {
+        Set<String> properties = new HashSet<>(previousJobObject.getPropertyList());
+        properties.addAll(jobObject.getPropertyList());
+        properties.remove(STATUS);
+
+        return properties.stream().anyMatch(property -> !Objects.equals(getPropertyValue(previousJobObject, property),
+            getPropertyValue(jobObject, property)));
+    }
+
+    private Object getPropertyValue(BaseObject object, String property)
+    {
+        PropertyInterface value = object.safeget(property);
+
+        return value instanceof BaseProperty<?> baseProperty ? baseProperty.getValue() : null;
     }
 }

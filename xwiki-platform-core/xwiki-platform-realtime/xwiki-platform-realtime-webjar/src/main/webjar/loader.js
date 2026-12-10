@@ -43,6 +43,19 @@ define('xwiki-realtime-loader', [
     state: false
   };
 
+  /**
+   * Sends a message to all the users editing the current document.
+   *
+   * @param {Object} message the message to send
+   */
+  function broadcast(message) {
+    allRt.wChan?.bcast(JSON.stringify(message)).catch(error => {
+      // The All Users channel can be gone for a short while after the WebSocket connection is restored, until we join
+      // it again (see joinAllUsers). The others will find out our state when we join again, so this isn't an error.
+      console.debug('Failed to send message to the All Users channel.', {message, error});
+    });
+  }
+
   class RealtimeContext {
     constructor(info) {
       this.info = info;
@@ -66,7 +79,23 @@ define('xwiki-realtime-loader', [
       RealtimeContext.instances[info.field] = this;
     }
 
-    async updateChannels() {
+    /**
+     * Fetches the channels used to edit the document field, creating them if needed. Concurrent calls share the same
+     * request, because the editor and its components (e.g. the user data) ask for the channels at the same time when
+     * the WebSocket connection is restored.
+     *
+     * @returns {Promise<Object>} the channel keys, by type
+     */
+    updateChannels() {
+      if (!this._updatingChannels) {
+        this._updatingChannels = this._fetchChannels().finally(() => {
+          delete this._updatingChannels;
+        });
+      }
+      return this._updatingChannels;
+    }
+
+    async _fetchChannels() {
       // The array of key / value pairs is what allows repeating the 'path' parameter.
       const channels = await doc.getChannels(new URLSearchParams([
         ['path', `translations/${doc.realLocale}/saver`],
@@ -118,11 +147,11 @@ define('xwiki-realtime-loader', [
       this.realtimeEnabled = realtimeEnabled;
       // Notify the others only if we're still editing (only if this context is still associated with the edited field).
       if (RealtimeContext.instances[this.info.field] === this) {
-        allRt.wChan?.bcast(JSON.stringify({
+        broadcast({
           cmd: 'join',
           field: this.info.field,
           realtime: realtimeEnabled
-        }));
+        });
         RealtimeContext.detectConcurrentEditing();
       }
     }
@@ -131,10 +160,10 @@ define('xwiki-realtime-loader', [
       if (RealtimeContext.instances[this.info.field] === this) {
         delete RealtimeContext.instances[this.info.field];
         // Notify the others that we stopped editing this field.
-        allRt.wChan?.bcast(JSON.stringify({
+        broadcast({
           cmd: 'leave',
           field: this.info.field
-        }));
+        });
         RealtimeContext.detectConcurrentEditing();
       }
     }
@@ -190,10 +219,10 @@ define('xwiki-realtime-loader', [
         // Check if someone is editing offline any of the document fields we're editing.
         const editedFields = RealtimeContext.getEditedFields();
         if (editedFields.length) {
-          allRt.wChan?.bcast(JSON.stringify({
+          broadcast({
             cmd: 'isSomeoneOffline',
             fields: editedFields
-          }));
+          });
         }
       }
     }
@@ -572,7 +601,39 @@ define('xwiki-realtime-loader', [
         console.debug('We lost the connection to the editing session.');
       }
     });
+    leaveWhenStoredInBackForwardCache(network, () => {
+      expectedDisconnect = true;
+    });
     return network;
+  },
+
+  // When the user navigates away, the browser may keep the page in its back/forward cache (bfcache) instead of
+  // destroying it. The editors are then not destroyed, so they don't leave the realtime session, and the WebSocket
+  // connection stays open while the page is frozen: the other participants, and the next editing session of the same
+  // user, still see this page as a participant, and get its uncommitted changes (e.g. the changes discarded with
+  // Cancel). So we leave the realtime session explicitly when the page is stored in the bfcache, and we reload the
+  // page when it's restored from the bfcache, because its editing session is not valid anymore.
+  leaveWhenStoredInBackForwardCache = function(network, beforeDisconnect) {
+    const disconnect = () => {
+      beforeDisconnect();
+      network.disconnect();
+    };
+    window.addEventListener('pagehide', event => {
+      // When the page is not persisted it is destroyed, which closes the WebSocket connection.
+      if (event.persisted && document.visibilityState === 'hidden') {
+        disconnect();
+      } else if (event.persisted) {
+        // The page becomes hidden right after the pagehide event. Disconnect only afterwards, because the editors
+        // push their uncommitted changes to the other participants when the page becomes hidden (and they need the
+        // connection for this). Our listener is called last because it's registered last.
+        document.addEventListener('visibilitychange', disconnect, {once: true});
+      }
+    });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) {
+        window.location.reload();
+      }
+    });
   },
 
   onOpen = async channelInfo => {

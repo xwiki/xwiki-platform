@@ -134,7 +134,9 @@ class PropertyClassTest
         assertThat(buffer.toString(), containsString("aria-label='Summary'"));
     }
 
-    /** Test the {@link PropertyClass#compareTo(PropertyClass)} method. */
+    /**
+     * Test the {@link PropertyClass#compareTo(PropertyClass)} method.
+     */
     @Test
     void testCompareTo()
     {

@@ -119,11 +119,7 @@ class QuickActionsIT extends AbstractCKEditorIT
     void heading1AndParagraph()
     {
         // Switch to another style
-        textArea.sendKeys("/hea");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/hea", "Heading 1");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        textArea.executeQuickAction("/hea", "Heading 1");
 
         // Write some text
         textArea.sendKeys(TEST_TEXT);
@@ -134,11 +130,8 @@ class QuickActionsIT extends AbstractCKEditorIT
         textArea = editor.getRichTextArea();
 
         // Switch back to paragraph
-        textArea.sendKeys(" /parag");
-        qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/parag", "Paragraph");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        textArea.sendKeys(" ");
+        textArea.executeQuickAction("/parag", "Paragraph");
 
         assertSourceEquals(TEST_TEXT);
     }
@@ -237,11 +230,7 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(7)
     void bulletedList()
     {
-        textArea.sendKeys("/bu");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/bu", "Bulleted List");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        textArea.executeQuickAction("/bu", "Bulleted List");
 
         // Write some text
         textArea.sendKeys(TEST_TEXT);
@@ -253,11 +242,7 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(8)
     void numberedList()
     {
-        textArea.sendKeys("/nu");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/nu", "Numbered List");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        textArea.executeQuickAction("/nu", "Numbered List");
 
         // Write some text
         textArea.sendKeys(TEST_TEXT);
@@ -269,11 +254,7 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(9)
     void table()
     {
-        textArea.sendKeys("/tab");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/tab", "Table");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        textArea.executeQuickAction("/tab", "Table");
 
         // Click OK on the table insertion dialog
         new CKEditorDialog().submit();
@@ -288,11 +269,7 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(10)
     void blockQuote()
     {
-        textArea.sendKeys("/quo");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/quo", "Quote");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        textArea.executeQuickAction("/quo", "Quote");
 
         // Write some text
         textArea.sendKeys(TEST_TEXT);
@@ -304,13 +281,9 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(11)
     void infoBox()
     {
-        textArea.sendKeys("/inf");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/inf", "Info Box");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        assertQuickActionSelected("/info message", "Info Message");
+        textArea.insertMacro("/inf", "Info Message");
 
-        textArea = editor.getRichTextArea();
         // Delete the default message text.
         textArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
         textArea.sendKeys("my info message");
@@ -322,13 +295,9 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(12)
     void successBox()
     {
-        textArea.sendKeys("/suc");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/suc", "Success Box");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        assertQuickActionSelected("/success message", "Success Message");
+        textArea.insertMacro("/suc", "Success Message");
 
-        textArea = editor.getRichTextArea();
         // Delete the default message text.
         textArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
         textArea.sendKeys("my success message");
@@ -340,13 +309,9 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(13)
     void warningBox()
     {
-        textArea.sendKeys("/war");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/war", "Warning Box");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        assertQuickActionSelected("/warning message", "Warning Message");
+        textArea.insertMacro("/war", "Warning Message");
 
-        textArea = editor.getRichTextArea();
         // Delete the default message text.
         textArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
         textArea.sendKeys("my warning message");
@@ -358,13 +323,9 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(14)
     void errorBox()
     {
-        textArea.sendKeys("/err");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/err", "Error Box");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        assertQuickActionSelected("/error message", "Error Message");
+        textArea.insertMacro("/err", "Error Message");
 
-        textArea = editor.getRichTextArea();
         // Delete the default message text.
         textArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
         textArea.sendKeys("my error message");
@@ -376,11 +337,7 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(15)
     void divider()
     {
-        textArea.sendKeys("/div");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/div", "Divider");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        textArea.executeQuickAction("/div", "Divider");
 
         assertSourceEquals("----\n\n ");
     }
@@ -389,11 +346,7 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(16)
     void link()
     {
-        textArea.sendKeys("/lin");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/lin", "Link");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        textArea.executeQuickAction("/lin", "Link");
 
         AutocompleteDropdown link = new AutocompleteDropdown().waitForItemSelected("[", "Upload Attachment");
         textArea.sendKeys("ali");
@@ -408,11 +361,7 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(17)
     void image()
     {
-        textArea.sendKeys("/im");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/im", "Image");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        textArea.executeQuickAction("/im", "Image");
         
         // Wait for the image insertion dropdown to show
         new AutocompleteDropdown();
@@ -422,11 +371,7 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(18)
     void mention()
     {
-        textArea.sendKeys("/men");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/men", "Mention");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        textArea.executeQuickAction("/men", "Mention");
 
         AutocompleteDropdown mention = new AutocompleteDropdown();
         textArea.sendKeys("al");
@@ -463,21 +408,13 @@ class QuickActionsIT extends AbstractCKEditorIT
     {
         testUtils.rest().savePage(new DocumentReference("xwiki", "QuickActionsIT", "TestInclude"), "Test include",
             "Test include");
-        textArea.sendKeys("/inc");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/inc", "Include Page");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
-
-        MacroDialogEditModal macroDialogEditModal = new MacroDialogEditModal().waitUntilReady();
+        assertQuickActionSelected("/include", "Include");
+        MacroDialogEditModal macroDialogEditModal = textArea.insertMacroWithRequiredParameters("/inc", "Include");
         SuggestInputElement reference =
             new SuggestInputElement(macroDialogEditModal.getMacroParameterInput("reference"));
         reference.sendKeys("TestInclude")
-            .waitForNonTypedSuggestions()
             .selectByIndex(0);
         macroDialogEditModal.clickSubmit();
-
-        textArea = editor.getRichTextArea();
 
         assertSourceEquals("{{include reference=\"QuickActionsIT.TestInclude\"/}}");
     }
@@ -486,16 +423,9 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(21)
     void code()
     {
-        textArea.sendKeys("/cod");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/cod", "Code Snippet");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
-
         // Empty form
-        new MacroDialogEditModal().waitUntilReady().clickSubmit();
-
-        textArea = editor.getRichTextArea();
+        assertQuickActionSelected("/code", "Code");
+        textArea.insertMacroWithRequiredParameters("/cod", "Code").clickSubmit();
 
         assertSourceEquals("{{code}}{{/code}}");
     }
@@ -504,12 +434,8 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(22)
     void toc()
     {
-        textArea.sendKeys("/toc");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/toc", "Table of Contents");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
-        textArea.waitForContentRefresh();
+        assertQuickActionSelected("/table of contents", "Table of contents");
+        textArea.insertMacro("/toc", "Table of contents");
 
         assertSourceEquals("{{toc/}}\n\n ");
     }
@@ -518,11 +444,7 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(23)
     void find()
     {
-        textArea.sendKeys("/fin");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/fin", "Find and Replace");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        textArea.executeQuickAction("/fin", "Find and Replace");
 
         // Click close on the Find and Replace dialog
         new CKEditorDialog().cancel();
@@ -555,11 +477,7 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(25)
     void icon()
     {
-        textArea.sendKeys("/icon");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/icon", "Icon");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
+        textArea.executeQuickAction("/icon", "Icon");
 
         // Search and insert the wiki icon.
         textArea.sendKeys("wiki");
@@ -586,14 +504,9 @@ class QuickActionsIT extends AbstractCKEditorIT
         assertFalse(AutocompleteDropdown.isDisplayed());
         // Remove the 4 characters we just typed
         textArea.sendKeys(Keys.BACK_SPACE, Keys.BACK_SPACE,  Keys.BACK_SPACE, Keys.BACK_SPACE);
-        textArea.sendKeys(" /inf");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/inf", "Info Box");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
-
-        // The content is reloaded after a macro is inserted.
-        textArea = editor.getRichTextArea();
+        textArea.sendKeys(" ");
+        assertQuickActionSelected("/info message", "Info Message");
+        textArea.insertMacro("/inf", "Info Message");
 
         // Note that we didn't modify the default info message because inline macros are not editable in-place.
         assertSourceEquals("before {{info}}Type your information message here.{{/info}} after");
@@ -607,20 +520,25 @@ class QuickActionsIT extends AbstractCKEditorIT
         textArea.sendKeys("one two");
         // Place the caret between the typed words.
         textArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.LEFT, Keys.LEFT, Keys.RIGHT));
-        textArea.sendKeys(" /velo");
-        AutocompleteDropdown qa = new AutocompleteDropdown();
-        qa.waitForItemSelected("/velo", "Velocity");
-        textArea.sendKeys(Keys.ENTER);
-        qa.waitForItemSubmitted();
-
+        textArea.sendKeys(" ");
         // Close the macro dialog.
-        MacroDialogEditModal macroEditModal = new MacroDialogEditModal().waitUntilReady();
+        MacroDialogEditModal macroEditModal = textArea.insertMacroWithRequiredParameters("/velo", "Velocity");
         macroEditModal.setMacroContent("test");
         macroEditModal.clickSubmit();
 
-        // The content is reloaded after a macro is inserted.
-        textArea = editor.getRichTextArea();
-
         assertSourceEquals("one {{velocity}}test{{/velocity}} two");
+    }
+
+    /**
+     * Types the given query, checks that it selects the quick action with the given label, then removes the query.
+     *
+     * @param query the quick action query, starting with {@code /}
+     * @param label the label of the quick action that the query is expected to select
+     */
+    private void assertQuickActionSelected(String query, String label)
+    {
+        textArea.sendKeys(query);
+        new AutocompleteDropdown().waitForItemSelected(query, label);
+        textArea.sendKeys(Keys.BACK_SPACE.toString().repeat(query.length()));
     }
 }

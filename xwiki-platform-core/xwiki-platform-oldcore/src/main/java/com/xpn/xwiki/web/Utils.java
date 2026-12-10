@@ -47,7 +47,6 @@ import org.slf4j.LoggerFactory;
 import org.xwiki.attachment.validation.AttachmentValidationException;
 import org.xwiki.component.manager.ComponentLookupException;
 import org.xwiki.component.manager.ComponentManager;
-import org.xwiki.xml.XMLUtils;
 
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
@@ -59,10 +58,14 @@ public class Utils
 {
     protected static final Logger LOGGER = LoggerFactory.getLogger(Utils.class);
 
-    /** A key that is used for placing a map of replaced (for protection) strings in the context. */
+    /**
+     * A key that is used for placing a map of replaced (for protection) strings in the context.
+     */
     private static final String PLACEHOLDERS_CONTEXT_KEY = Utils.class.getCanonicalName() + "_placeholders";
 
-    /** Whether placeholders are enabled or not. */
+    /**
+     * Whether placeholders are enabled or not.
+     */
     private static final String PLACEHOLDERS_ENABLED_CONTEXT_KEY = Utils.class.getCanonicalName()
         + "_placeholders_enabled";
 
@@ -572,19 +575,6 @@ public class Utils
             newValues[oldValues.length] = value;
         }
         map.put(name, newValues);
-    }
-
-    /**
-     * Escapes the XML special characters in a <code>String</code> using numerical XML entities.
-     *
-     * @param value the text to escape, may be null
-     * @return a new escaped <code>String</code>, <code>null</code> if null input
-     * @deprecated use {@link XMLUtils#escape(Object) $services.xml.escape(content)}
-     */
-    @Deprecated(since = "2.7")
-    public static String formEncode(String value)
-    {
-        return XMLUtils.escape(value);
     }
 
     public static String SQLFilter(String text)

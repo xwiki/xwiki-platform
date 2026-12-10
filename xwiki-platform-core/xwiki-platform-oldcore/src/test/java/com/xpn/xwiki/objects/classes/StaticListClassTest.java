@@ -60,7 +60,9 @@ class StaticListClassTest
     @MockComponent
     private ContextualLocalizationManager contextualLocalizationManager;
 
-    /** Tests that {@link StaticListClass#getList} returns values sorted according to the property's sort option. */
+    /**
+     * Tests that {@link StaticListClass#getList} returns values sorted according to the property's sort option.
+     */
     @Test
     void testGetListIsSorted()
     {

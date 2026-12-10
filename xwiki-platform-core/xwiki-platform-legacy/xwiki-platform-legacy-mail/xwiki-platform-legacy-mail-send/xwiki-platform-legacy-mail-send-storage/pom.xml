@@ -25,15 +25,17 @@
   <parent>
     <groupId>org.xwiki.platform</groupId>
     <artifactId>xwiki-platform-legacy-mail-send</artifactId>
-    <version>18.9.0-SNAPSHOT</version>
+    <version>19.0.0-SNAPSHOT</version>
   </parent>
   <artifactId>xwiki-platform-legacy-mail-send-storage</artifactId>
   <name>XWiki Platform - Legacy - Mail - Send - Storage</name>
   <packaging>jar</packaging>
   <description>xwiki-platform-mail-send-storage repackaging including legacy aspects</description>
   <properties>
-    <xwiki.jacoco.instructionRatio>0.00</xwiki.jacoco.instructionRatio>
-    </properties>
+    <xwiki.jacoco.instructionRatio>0.12</xwiki.jacoco.instructionRatio>
+    <!-- The features provided by this module so that it's found when resolving extension -->
+    <xwiki.extension.features>org.xwiki.platform:xwiki-platform-mail-send-storage</xwiki.extension.features>
+  </properties>
   <dependencies>
     <!-- Trigger xwiki-platform-mail-send-storage dependencies (but without xwiki-platform-mail-send-storage jar
          itself) -->
@@ -161,13 +163,6 @@
                   </properties>
                 </processorProperty>
               </processorProperties>
-            </configuration>
-          </execution>
-          <execution>
-            <id>spoon-test</id>
-            <configuration>
-              <!-- TODO: Remove once https://github.com/INRIA/spoon/issues/3583 is fixed -->
-              <skip>true</skip>
             </configuration>
           </execution>
         </executions>

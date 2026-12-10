@@ -266,7 +266,7 @@ xwiki.virtual.usepath=$xwikiCfgVirtualUsepath
 # xwiki.servletpath=
 #-# The fallback servlet mapping name to use in the generated URLs. Unlike xwiki.servletpath, this is the value used
 #-# when the correct setting could not be determined from the request URL. A good way to use this setting is to achieve
-#-# short URLs, see https://www.xwiki.org/xwiki/bin/view/Documentation/AdminGuide/ShortURLs/
+#-# short URLs, see https://www.xwiki.org/xwiki/bin/view/documentation/xs/admin/configuration/short-urls/
 # xwiki.defaultservletpath=bin/
 
 #-# Whether the /view/ part of the URL should be included if the target action is 'view'.
@@ -319,7 +319,13 @@ xwiki.superadminpassword=$xwikiCfgSuperadminPassword
 #-# 1: the authentication is done for each request.
 # xwiki.authentication.always=0
 
-#-# Cookie encryption keys. They are randomly generated and stored when not specified.
+#-# Cookie encryption keys. They are randomly generated and stored in the permanent directory when not specified.
+#-# In a cluster, the same values must be set on all the nodes, otherwise users are logged out when they are sent to
+#-# another node.
+#-# [Since 17.5.0] Like any property of this file, they can also be set without editing it (for example from a secret
+#-# store) with the environment variables XCONF_xwikicfg_xwiki_authentication_validationKey and
+#-# XCONF_xwikicfg_xwiki_authentication_encryptionKey, or the Java system properties
+#-# xconf.xwikicfg.xwiki.authentication.validationKey and xconf.xwikicfg.xwiki.authentication.encryptionKey.
 # xwiki.authentication.validationKey=totototototototototototototototo
 # xwiki.authentication.encryptionKey=titititititititititititititititi
 
@@ -428,13 +434,18 @@ xwiki.defaultbaseskin=$!xwikiCfgDefaultBaseSkin
 #-# property is set to 1. The default value is 0 (not mandatory).
 # xwiki.title.mandatory=0
 
+#if ("$!xwikiCfgPlugins.trim()" != '')
 #---------------------------------------
 # Plugin Mechanism
 #
 
-#-# List of active plugins.
-xwiki.plugins=$!xwikiCfgPlugins
+#-# [DEPRECATED since 19.0.0RC1, 18.10.1] List of the class names of additional plugins to load.
+#-# A plugin should be registered as a component instead (with role com.xpn.xwiki.plugin.XWikiPluginInterface and the
+#-# plugin name as hint), in which case it's loaded automatically and must not be listed here. This includes all the
+#-# plugins of XWiki Standard.
+xwiki.plugins=$xwikiCfgPlugins
 
+#end
 #---------------------------------------
 # Monitor Plugin
 #
@@ -452,6 +463,16 @@ xwiki.plugins=$!xwikiCfgPlugins
 #
 
 xwiki.plugin.image.cache.capacity=30
+
+#-# The compression quality used when an image is resized on the server side (e.g. an image inserted with a width,
+#-# see the "rendering.imageDimensionsIncludedInImageURL" configuration parameter in xwiki.properties) and no "quality"
+#-# parameter is specified in the image URL. The value must be between 0 (lowest quality, smallest file) and 1 (highest
+#-# quality, largest file); values outside this range are clamped. It only has a visible effect on lossy image formats,
+#-# such as JPEG. Increase it if resized images look blurry or show compression artifacts.
+#-# Blur on high-density (HiDPI) screens is better addressed by setting
+#-# "rendering.imageDimensionsIncludedInImageURL" to false in xwiki.properties.
+#-# The default value is 0.5.
+# xwiki.plugin.image.defaultQuality=0.5
 
 #---------------------------------------
 # Watchlist Plugin

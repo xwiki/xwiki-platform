@@ -25,7 +25,7 @@
   <parent>
     <groupId>org.xwiki.platform</groupId>
     <artifactId>xwiki-platform</artifactId>
-    <version>18.9.0-SNAPSHOT</version>
+    <version>19.0.0-SNAPSHOT</version>
   </parent>
   <artifactId>xwiki-platform-distribution</artifactId>
   <name>XWiki Platform - Distribution - Parent POM</name>
@@ -78,27 +78,9 @@
     <platform.distribution.features>xwiki/${platform.version}</platform.distribution.features>
 
     <!-- xwiki.cfg configuration -->
-    <!-- Default plugin list -->
-    <platform.xwiki.cfg.plugins.default>\
-  com.xpn.xwiki.monitor.api.MonitorPlugin,\
-  com.xpn.xwiki.plugin.skinx.JsSkinExtensionPlugin,\
-  com.xpn.xwiki.plugin.skinx.JsSkinFileExtensionPlugin,\
-  com.xpn.xwiki.plugin.skinx.JsResourceSkinExtensionPlugin,\
-  com.xpn.xwiki.plugin.skinx.CssSkinExtensionPlugin,\
-  com.xpn.xwiki.plugin.skinx.CssSkinFileExtensionPlugin,\
-  com.xpn.xwiki.plugin.skinx.CssResourceSkinExtensionPlugin,\
-  com.xpn.xwiki.plugin.skinx.LinkExtensionPlugin,\
-  com.xpn.xwiki.plugin.feed.FeedPlugin,\
-  com.xpn.xwiki.plugin.packaging.PackagePlugin,\
-  com.xpn.xwiki.plugin.fileupload.FileUploadPlugin,\
-  com.xpn.xwiki.plugin.image.ImagePlugin,\
-  com.xpn.xwiki.plugin.rightsmanager.RightsManagerPlugin,\
-  com.xpn.xwiki.plugin.jodatime.JodaTimePlugin,\
-  com.xpn.xwiki.plugin.scheduler.SchedulerPlugin,\
-  com.xpn.xwiki.plugin.mailsender.MailSenderPlugin,\
-  com.xpn.xwiki.plugin.tag.TagPlugin,\
-  com.xpn.xwiki.plugin.zipexplorer.ZipExplorerPlugin
-    </platform.xwiki.cfg.plugins.default>
+    <!-- Default plugin list: empty since all the plugins of XWiki Standard are components, loaded automatically -->
+    <platform.xwiki.cfg.plugins.default />
+
     <!-- Legacy plugin list -->
     <platform.xwiki.cfg.plugins.legacy>${platform.xwiki.cfg.plugins.default}</platform.xwiki.cfg.plugins.legacy>
     <xwiki.cfg.plugins.default>${platform.xwiki.cfg.plugins.default}</xwiki.cfg.plugins.default>
@@ -223,12 +205,49 @@
       <dependency>
         <groupId>org.xwiki.platform</groupId>
         <artifactId>xwiki-platform-webjars-api</artifactId>
-        <version>18.9.0-SNAPSHOT</version>
+        <version>19.0.0-SNAPSHOT</version>
       </dependency>
       <dependency>
         <groupId>org.xwiki.platform</groupId>
         <artifactId>xwiki-platform-rendering-macro-velocity</artifactId>
-        <version>18.9.0-SNAPSHOT</version>
+        <version>19.0.0-SNAPSHOT</version>
+      </dependency>
+      <dependency>
+        <groupId>org.xwiki.commons</groupId>
+        <artifactId>xwiki-commons-extension-repository-maven</artifactId>
+        <version>${commons.version}</version>
+        <exclusions>
+          <!-- Maven Resolver 2+ does not have any maven-resolver-transport-http module anymore  -->
+          <exclusion>
+            <groupId>org.apache.maven.resolver</groupId>
+            <artifactId>maven-resolver-transport-http</artifactId>
+          </exclusion>
+        </exclusions>
+      </dependency>
+      <dependency>
+        <groupId>org.xwiki.commons</groupId>
+        <artifactId>xwiki-commons-extension-repository-maven</artifactId>
+        <version>${commons.version}</version>
+        <type>test-jar</type>
+        <exclusions>
+          <!-- Maven Resolver 2+ does not have any maven-resolver-transport-http module anymore  -->
+          <exclusion>
+            <groupId>org.apache.maven.resolver</groupId>
+            <artifactId>maven-resolver-transport-http</artifactId>
+          </exclusion>
+        </exclusions>
+      </dependency>
+      <dependency>
+        <groupId>org.xwiki.platform</groupId>
+        <artifactId>xwiki-platform-test-integration</artifactId>
+        <version>19.0.0-SNAPSHOT</version>
+        <exclusions>
+          <!-- Maven Resolver 2+ does not have any maven-resolver-transport-http module anymore  -->
+          <exclusion>
+            <groupId>org.apache.maven.resolver</groupId>
+            <artifactId>maven-resolver-transport-http</artifactId>
+          </exclusion>
+        </exclusions>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -284,8 +303,6 @@
                   <xwikiDbHbmMariaDBExtraMappings>${xwiki.db.mariadb.extraMappings}</xwikiDbHbmMariaDBExtraMappings>
                   <xwikiDbHbmPostgreSQLExtraMappings>${xwiki.db.pgsql.extraMappings}</xwikiDbHbmPostgreSQLExtraMappings>
                   <xwikiDbHbmOracleExtraMappings>${xwiki.db.oracle.extraMappings}</xwikiDbHbmOracleExtraMappings>
-                  <xwikiDbHbmDerbyExtraMappings>${xwiki.db.derby.extraMappings}</xwikiDbHbmDerbyExtraMappings>
-                  <xwikiDbHbmH2ExtraMappings>${xwiki.db.h2.extraMappings}</xwikiDbHbmH2ExtraMappings>
                   <xwikiDbVirtualMode>${xwiki.db.hbm.virtualMode}</xwikiDbVirtualMode>
                   <xwikiDbCompressionAllowed>${xwiki.db.hbm.compressionAllowed}</xwikiDbCompressionAllowed>
 

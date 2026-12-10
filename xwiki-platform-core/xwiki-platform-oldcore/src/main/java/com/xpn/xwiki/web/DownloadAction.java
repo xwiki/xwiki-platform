@@ -70,23 +70,34 @@ import com.xpn.xwiki.util.Util;
 @Singleton
 public class DownloadAction extends XWikiAction
 {
-    /** The identifier of the download action. */
+    /**
+     * The identifier of the download action.
+     */
     public static final String ACTION_NAME = "download";
 
-    /** The identifier of the attachment disposition. */
+    /**
+     * The identifier of the attachment disposition.
+     */
     public static final String ATTACHMENT = "attachment";
 
-    /** List of authorized attachment mimetypes. */
+    /**
+     * List of authorized attachment mimetypes.
+     */
     public static final List<String> MIMETYPE_WHITELIST =
         List.of("audio/basic", "audio/L24", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/vorbis",
-            "audio/vnd.rn-realaudio", "audio/vnd.wave", "audio/webm", "image/gif", "image/jpeg", "image/pjpeg",
-            "image/png", "image/tiff", "text/csv", "text/plain", "text/xml", "text/rtf", "video/mpeg",
-            "video/ogg", "video/quicktime", "video/webm", "video/x-matroska", "video/x-ms-wmv", "video/x-flv");
+            "audio/vnd.rn-realaudio", "audio/vnd.wave", "audio/webm", "image/avif", "image/gif", "image/jpeg",
+            "image/jxl", "image/pjpeg", "image/png", "image/tiff", "image/webp", "text/csv", "text/plain", "text/xml",
+            "text/rtf", "video/mpeg", "video/ogg", "video/quicktime", "video/webm", "video/x-matroska",
+            "video/x-ms-wmv", "video/x-flv");
 
-    /** Key of the whitelist in xwiki.properties. */
+    /**
+     * Key of the whitelist in xwiki.properties.
+     */
     public static final String WHITELIST_PROPERTY = "attachment.download.whitelist";
 
-    /** Key of the blacklist in xwiki.properties. */
+    /**
+     * Key of the blacklist in xwiki.properties.
+     */
     public static final String BLACKLIST_PROPERTY = "attachment.download.blacklist";
 
     /**
@@ -95,13 +106,19 @@ public class DownloadAction extends XWikiAction
      */
     public static final String FORCE_DOWNLOAD_PROPERTY = "attachment.download.forceDownload";
 
-    /** The URL part separator. */
+    /**
+     * The URL part separator.
+     */
     private static final String SEPARATOR = "/";
 
-    /** The name of the HTTP Header that signals a byte-range request. */
+    /**
+     * The name of the HTTP Header that signals a byte-range request.
+     */
     private static final String RANGE_HEADER_NAME = "Range";
 
-    /** The format of a valid range header. */
+    /**
+     * The format of a valid range header.
+     */
     private static final Pattern RANGE_HEADER_PATTERN = Pattern.compile("bytes=(\\d+)?-(\\d+)?");
 
     @Inject
@@ -272,7 +289,7 @@ public class DownloadAction extends XWikiAction
     {
         if (start >= 0 && start < attachment.getContentLongSize(context)) {
             try (InputStream data = attachment.getContentInputStream(context)) {
-                InputStream boundedData = new BoundedInputStream(data, end + 1);
+                InputStream boundedData = BoundedInputStream.builder().setInputStream(data).setMaxCount(end + 1).get();
                 long skip = boundedData.skip(start);
                 if (skip != start) {
                     throw new IOException(
@@ -481,6 +498,9 @@ public class DownloadAction extends XWikiAction
         boolean shouldBeDownloaded = attachmentSecurityManager.shouldBeDownloaded(attachment);
         response.addHeader("Content-disposition",
             attachmentSecurityManager.getContentDispositionHeader(attachment.getFilename(), shouldBeDownloaded));
+        // Make sure browsers honor the declared content type, from which the content disposition is also computed.
+        response.setHeader(XWikiAttachmentSecurityManager.CONTENT_TYPE_OPTIONS_HEADER,
+            XWikiAttachmentSecurityManager.CONTENT_TYPE_OPTIONS_NOSNIFF);
 
         response.setDateHeader("Last-Modified", attachment.getDate().getTime());
         // Advertise that downloads can be resumed

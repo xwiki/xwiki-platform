@@ -2,6 +2,8 @@
   "private": true,
   "name": "@xwiki/platform",
   "devDependencies": {
-    "nx": "catalog:"
+    "@typescript/native": "catalog:",
+    "nx": "catalog:",
+    "publint": "catalog:"
   }
 }

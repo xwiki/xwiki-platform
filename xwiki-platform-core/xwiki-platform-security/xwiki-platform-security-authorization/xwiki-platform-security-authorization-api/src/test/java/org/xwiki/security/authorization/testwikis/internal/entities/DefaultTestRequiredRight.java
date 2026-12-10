@@ -33,7 +33,9 @@ import org.xwiki.security.authorization.testwikis.TestRequiredRight;
  */
 public class DefaultTestRequiredRight extends AbstractTestEntity implements TestRequiredRight
 {
-    /** The type of reference used by this class. */
+    /**
+     * The type of reference used by this class.
+     */
     public static final EntityType TYPE = EntityType.OBJECT;
 
     private final Right right;

@@ -42,7 +42,9 @@ import com.xpn.xwiki.doc.XWikiLock;
 @Singleton
 public class AdminAction extends XWikiAction
 {
-    /** The logger. */
+    /**
+     * The logger.
+     */
     @Inject
     private Logger logger;
 

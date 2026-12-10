@@ -23,6 +23,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -38,6 +40,7 @@ import org.eclipse.aether.artifact.DefaultArtifact;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.testcontainers.containers.GenericContainer;
+import org.xwiki.test.docker.internal.junit5.blobstore.SharedFileSystemBlobStore;
 import org.xwiki.test.docker.junit5.TestConfiguration;
 import org.xwiki.test.integration.XWikiExecutor;
 import org.xwiki.test.integration.maven.ArtifactResolver;
@@ -103,13 +106,38 @@ public class JettyStandaloneExecutor
     }
 
     /**
-     * Create a Jetty Standalone packaging on the file system and start Jetty.
+     * Create a Jetty Standalone packaging on the file system and start Jetty. When the XWiki instance has been prepared
+     * outside of the test framework (see {@link TestConfiguration#getInstanceDirectory()}), start it as is instead.
      *
      * @return the executor used to start Jetty
      * @throws Exception when an error occurs
      * @since 18.3.0RC1
      */
     public XWikiExecutor start() throws Exception
+    {
+        // An XWiki instance prepared outside of the test framework is started as is: its data directory holds the data
+        // under test (e.g. the data of an older version to upgrade).
+        if (this.testConfiguration.getInstanceDirectory() == null) {
+            prepareJettyDirectory();
+        }
+
+        // Step: Start Jetty
+
+        // Don't check if XWiki is started since this is done already in XWikiDockerExtension
+        System.setProperty("xwiki.test.verifyRunningXWikiAtStart", "false");
+
+        // If we're on debug mode, start XWiki in debug mode too so that we can attach a remote debugger to it in order
+        // to debug.
+        if (this.testConfiguration.isDebug()) {
+            System.setProperty("debug", "true");
+        }
+
+        getExecutor().start();
+
+        return this.executor;
+    }
+
+    private void prepareJettyDirectory() throws Exception
     {
         // For performance reason, skip creating the jetty packaging if it already exists
         File jettyDirectory = new File(getJettyDirectory());
@@ -139,22 +167,16 @@ public class JettyStandaloneExecutor
         }
 
         // Step: Remove data directory since we will provision again the extensions to account for source changes.
-        FileUtils.deleteDirectory(new File(jettyDirectory, DATA_SUBDIR));
+        File dataDirectory = new File(jettyDirectory, DATA_SUBDIR);
+        FileUtils.deleteDirectory(dataDirectory);
 
-        // Step: Start Jetty
-
-        // Don't check if XWiki is started since this is done already in XWikiDockerExtension
-        System.setProperty("xwiki.test.verifyRunningXWikiAtStart", "false");
-
-        // If we're on debug mode, start XWiki in debug mode too so that we can attach a remote debugger to it in order
-        // to debug.
-        if (this.testConfiguration.isDebug()) {
-            System.setProperty("debug", "true");
+        // Step: The instances of a cluster share the filesystem blob store, like they share the database.
+        if (this.testConfiguration.isSharedFileSystemBlobStore()) {
+            Path storeDirectory = dataDirectory.toPath().resolve(SharedFileSystemBlobStore.STORE_PATH);
+            Files.createDirectories(storeDirectory.getParent());
+            Files.createSymbolicLink(storeDirectory,
+                SharedFileSystemBlobStore.getDirectory(this.testConfiguration).getAbsoluteFile().toPath());
         }
-
-        getExecutor().start();
-
-        return this.executor;
     }
 
     /**
@@ -214,6 +236,13 @@ public class JettyStandaloneExecutor
 
     private String getJettyDirectory()
     {
+        // An XWiki instance prepared outside of the test framework is started from where it has been prepared. Note
+        // that there's a single XWiki instance in this case.
+        String instanceDirectory = this.testConfiguration.getInstanceDirectory();
+        if (instanceDirectory != null) {
+            return new File(instanceDirectory).getAbsolutePath();
+        }
+
         return getJettyDirectory(this.testConfiguration.getOutputDirectory());
     }
 

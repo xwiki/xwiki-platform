@@ -25,14 +25,14 @@
   <parent>
     <groupId>org.xwiki.platform</groupId>
     <artifactId>xwiki-platform-test</artifactId>
-    <version>18.9.0-SNAPSHOT</version>
+    <version>19.0.0-SNAPSHOT</version>
   </parent>
   <artifactId>xwiki-platform-test-docker</artifactId>
   <name>XWiki Platform - Test - Docker UI Test Framework</name>
   <packaging>jar</packaging>
   <description>Uses Docker to start/stop browsers and XWiki</description>
   <properties>
-    <xwiki.jacoco.instructionRatio>0.19</xwiki.jacoco.instructionRatio>
+    <xwiki.jacoco.instructionRatio>0.22</xwiki.jacoco.instructionRatio>
     <!-- TODO: Put back when the XWikiBrowserWebDriverContainer class is removed or when we find a construct that makes
          Spoon pass on it. -->
     <xwiki.spoon.skip>true</xwiki.spoon.skip>
@@ -91,7 +91,7 @@
     </dependency>
     <dependency>
       <groupId>org.testcontainers</groupId>
-      <artifactId>testcontainers-oracle-xe</artifactId>
+      <artifactId>testcontainers-oracle-free</artifactId>
       <version>${testcontainers.version}</version>
     </dependency>
     <dependency>
@@ -120,6 +120,12 @@
     <dependency>
       <groupId>${oracle.groupId}</groupId>
       <artifactId>${oracle.artifactId}</artifactId>
+    </dependency>
+    <!-- Used to compare screenshots with reference images, see ScreenshotComparator. -->
+    <dependency>
+      <groupId>com.github.romankh3</groupId>
+      <artifactId>image-comparison</artifactId>
+      <version>4.4.0</version>
     </dependency>
     <!-- Dependencies for WARBuilder -->
     <dependency>

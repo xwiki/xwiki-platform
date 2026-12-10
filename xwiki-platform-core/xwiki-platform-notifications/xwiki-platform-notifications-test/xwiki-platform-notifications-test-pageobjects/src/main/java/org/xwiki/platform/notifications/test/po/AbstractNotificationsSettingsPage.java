@@ -65,6 +65,9 @@ public abstract class AbstractNotificationsSettingsPage extends ViewPage
     @FindBy(className = "notificationEmailDiffType")
     private WebElement notificationEmailDiffTypeSelect;
 
+    @FindBy(className = "notificationEmailInterval")
+    private WebElement notificationEmailIntervalSelect;
+
     @FindBy(className = "btn-addfilter")
     private WebElement addFilterButton;
 
@@ -76,11 +79,44 @@ public abstract class AbstractNotificationsSettingsPage extends ViewPage
      */
     public enum EmailDiffType
     {
-        /** Represents the standard diff. */
+        /**
+         * Represents the standard diff.
+         */
         STANDARD,
 
-        /** No diff. */
+        /**
+         * No diff.
+         */
         NOTHING
+    }
+
+    /**
+     * Represents the available email frequency settings values.
+     * @since 17.10.14
+     * @since 18.4.7
+     * @since 18.9.0RC1
+     */
+    public enum EmailInterval
+    {
+        /**
+         * An email every hour.
+         */
+        HOURLY,
+
+        /**
+         * An email every day.
+         */
+        DAILY,
+
+        /**
+         * An email every week.
+         */
+        WEEKLY,
+
+        /**
+         * An email for each event.
+         */
+        LIVE
     }
 
     /**
@@ -89,16 +125,24 @@ public abstract class AbstractNotificationsSettingsPage extends ViewPage
      */
     public enum AutowatchMode
     {
-        /** Never autowatch. */
+        /**
+         * Never autowatch.
+         */
         NONE,
 
-        /** Autowatch for any change. */
+        /**
+         * Autowatch for any change.
+         */
         ALL,
 
-        /** Autowatch for major modifications. */
+        /**
+         * Autowatch for major modifications.
+         */
         MAJOR,
 
-        /** Autowatch for created pages. */
+        /**
+         * Autowatch for created pages.
+         */
         NEW
     }
 
@@ -272,7 +316,14 @@ public abstract class AbstractNotificationsSettingsPage extends ViewPage
         }
     }
 
-    private void waitForNotificationsSettingsLiveData()
+    /**
+     * Wait until the live data of the system and custom filter preferences are loaded.
+     *
+     * @since 17.10.14
+     * @since 18.4.7
+     * @since 18.9.0RC1
+     */
+    protected void waitForNotificationsSettingsLiveData()
     {
         new LiveDataElement(SYSTEM_PREF_LIVE_DATA_ID).waitUntilReady();
         new CustomNotificationFilterPreferencesLiveDataElement(this).waitUntilReady();
@@ -322,6 +373,35 @@ public abstract class AbstractNotificationsSettingsPage extends ViewPage
     {
         new Select(this.notificationEmailDiffTypeSelect).selectByValue(value.name());
         waitForNotificationSuccessMessage(SAVED_NOTIFICATION_TEXT);
+    }
+
+    /**
+     * @return the value of the email frequency setting
+     * @since 17.10.14
+     * @since 18.4.7
+     * @since 18.9.0RC1
+     */
+    public EmailInterval getNotificationEmailInterval()
+    {
+        return EmailInterval.valueOf(
+            new Select(this.notificationEmailIntervalSelect).getFirstSelectedOption().getAttribute(VALUE_ATTRIBUTE));
+    }
+
+    /**
+     * Set the email frequency setting.
+     *
+     * @param value the email frequency to set
+     * @since 17.10.14
+     * @since 18.4.7
+     * @since 18.9.0RC1
+     */
+    public void setNotificationEmailInterval(EmailInterval value)
+    {
+        // Selecting the current value doesn't save anything, so there would be no success message to wait for.
+        if (getNotificationEmailInterval() != value) {
+            new Select(this.notificationEmailIntervalSelect).selectByValue(value.name());
+            waitForNotificationSuccessMessage(SAVED_NOTIFICATION_TEXT);
+        }
     }
 
     /**

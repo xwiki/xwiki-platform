@@ -33,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -51,6 +52,7 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.Vector;
 import java.util.concurrent.ConcurrentSkipListMap;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -158,7 +160,6 @@ import org.xwiki.rendering.transformation.Transformation;
 import org.xwiki.rendering.util.ErrorBlockGenerator;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
-import org.xwiki.stability.Unstable;
 import org.xwiki.store.TemporaryAttachmentSessionsManager;
 import org.xwiki.store.merge.MergeDocumentResult;
 import org.xwiki.store.merge.MergeManager;
@@ -222,6 +223,11 @@ import com.xpn.xwiki.web.XWikiRequest;
 public class XWikiDocument implements DocumentModelBridge, Cloneable, DisposableCacheValue
 {
     private static final Logger LOGGER = LoggerFactory.getLogger(XWikiDocument.class);
+
+    /**
+     * Set while the current thread holds the preparation lock of the content of a document.
+     */
+    private static final ThreadLocal<Boolean> PREPARING_CONTENT = new ThreadLocal<>();
 
     private static final String DOCUMENT = "document";
 
@@ -497,6 +503,11 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
         XDOM xdom;
 
         volatile LocalDateTime prepareDate;
+
+        /**
+         * Held while preparing the XDOM, shared by the clones of the document like the cached XDOM.
+         */
+        final ReentrantLock prepareLock = new ReentrantLock();
 
         Content(String content, Syntax syntax)
         {
@@ -901,6 +912,21 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
         }
 
         return this.explicitReferenceDocumentReferenceResolver;
+    }
+
+    /**
+     * Resolve a class reference of type {@link EntityType#PAGE} the way any page reference is resolved: to the nested
+     * document, unless only the terminal document exists. Missing parts are taken from this document's reference.
+     */
+    private DocumentReference resolvePageClassReference(EntityReference reference)
+    {
+        XWikiContext xcontext = getXWikiContext();
+        if (xcontext != null && xcontext.getWiki() != null) {
+            return xcontext.getWiki().getDocumentReference(reference, getDocumentReference());
+        }
+
+        // Without a wiki to check what exists, fall back on the nested document.
+        return getCurrentReferenceDocumentReferenceResolver().resolve(reference, getDocumentReference());
     }
 
     private PageReferenceResolver<EntityReference> getPageReferenceResolver()
@@ -2451,7 +2477,6 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * @since 17.2.1
      * @since 17.3.0RC1
      */
-    @Unstable
     public void setDirty(boolean dirty, boolean deep)
     {
         setMetaDataDirty(dirty);
@@ -2478,7 +2503,6 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * @since 16.10.4
      * @since 16.4.7
      */
-    @Unstable
     public boolean isChangeTracked()
     {
         return this.changeTracked;
@@ -2492,7 +2516,6 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * @since 16.10.4
      * @since 16.4.7
      */
-    @Unstable
     public void setChangeTracked(boolean changeTracked)
     {
         this.changeTracked = changeTracked;
@@ -2919,15 +2942,6 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
     }
 
     /**
-     * @deprecated use {@link #getXObject()} instead
-     */
-    @Deprecated(since = "2.2M1")
-    public BaseObject getxWikiObject()
-    {
-        return getXObject(getDocumentReference());
-    }
-
-    /**
      * @since 2.2M1
      */
     public List<BaseClass> getXClasses(XWikiContext context)
@@ -3041,6 +3055,15 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * Retrieve and returns all objects corresponding to the class reference corresponding to the resolution of the
      * given entity reference, or an empty list if there's none. Be aware that some elements of this list might be null
      * since all objects are in the list at their real index.
+     * <p>
+     * The class reference can be either a {@link EntityType#DOCUMENT} or a {@link EntityType#PAGE} reference; as for
+     * any page reference, a page class reference targets the nested document, unless only the terminal document
+     * exists, and its missing parts are taken from this document's reference.
+     * <p>
+     * The missing parts of a relative {@link EntityType#DOCUMENT} class reference are also taken from this document's
+     * reference. Note that the methods taking the class name as a {@code String} (e.g. {@link #getObjects(String)})
+     * take the missing space of a relative class name from the {@code XWiki} space instead (see XWIKI-26323: Make the
+     * XWikiDocument methods taking a class name as a String take its missing parts from the document reference).
      *
      * @param reference the reference that is resolved to an xclass for retrieving the corresponding xobjects
      * @return a list of xobjects and null elements (for deleted xobjects) corresponding to the given xclass or an empty
@@ -3052,6 +3075,9 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
         if (reference.getType() == EntityType.DOCUMENT) {
             // class reference
             return getXObjects(resolveClassReference(reference));
+        } else if (reference.getType() == EntityType.PAGE) {
+            // page class reference
+            return getXObjects(resolvePageClassReference(reference));
         }
 
         return Collections.emptyList();
@@ -3090,6 +3116,22 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
     }
 
     /**
+     * Get the object matching the passed reference, which can be either:
+     * <ul>
+     * <li>a class reference ({@link EntityType#DOCUMENT} or {@link EntityType#PAGE}), in which case the first object
+     * of that class is returned; as for any page reference, a page class reference targets the nested document,
+     * unless only the terminal document exists</li>
+     * <li>an object reference ({@link EntityType#OBJECT} or {@link EntityType#PAGE_OBJECT})</li>
+     * </ul>
+     * Missing parts of a class reference are taken from this document's reference. The document part of an object
+     * reference is ignored: the object is always searched in this document.
+     * <p>
+     * Note that the methods taking the class name as a {@code String} (e.g. {@link #getObject(String)}) take the
+     * missing space of a relative class name from the {@code XWiki} space instead (see XWIKI-26323: Make the
+     * XWikiDocument methods taking a class name as a String take its missing parts from the document reference).
+     *
+     * @param reference the reference of the object or of its class
+     * @return the object, or {@code null} if it can't be found or the type of the reference is not supported
      * @since 3.3M1
      */
     public BaseObject getXObject(EntityReference reference)
@@ -3098,10 +3140,12 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
             return getXObject(docReference);
         } else if (reference.getType() == EntityType.DOCUMENT) {
             // class reference
-            return getXObject(
-                getCurrentReferenceDocumentReferenceResolver().resolve(reference, getDocumentReference()));
-        } else if (reference.getType() == EntityType.OBJECT) {
-            // object reference
+            return getXObject(resolveClassReference(reference));
+        } else if (reference.getType() == EntityType.PAGE) {
+            // page class reference
+            return getXObject(resolvePageClassReference(reference));
+        } else if (reference.getType() == EntityType.OBJECT || reference.getType() == EntityType.PAGE_OBJECT) {
+            // object reference (the resolver converts page object references)
             return getXObject(getCurrentReferenceObjectReferenceResolver().resolve(reference, getDocumentReference()));
         }
 
@@ -3468,15 +3512,6 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
     }
 
     /**
-     * @deprecated use {@link #mergeXClass(XWikiDocument)} instead
-     */
-    @Deprecated(since = "2.2M1")
-    public void mergexWikiClass(XWikiDocument templatedoc)
-    {
-        mergeXClass(templatedoc);
-    }
-
-    /**
      * @since 2.2M1
      */
     public void mergeXObjects(XWikiDocument templateDoc)
@@ -3498,15 +3533,6 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
                 }
             }
         }
-    }
-
-    /**
-     * @deprecated use {@link #mergeXObjects(XWikiDocument)} instead
-     */
-    @Deprecated(since = "2.2M1")
-    public void mergexWikiObjects(XWikiDocument templatedoc)
-    {
-        mergeXObjects(templatedoc);
     }
 
     /**
@@ -3767,7 +3793,6 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * @return the rendered field
      * @since 17.3.0RC1
      */
-    @Unstable
     public String display(String fieldname, String type, BaseObject obj, boolean isolated, boolean number,
         XWikiContext context)
     {
@@ -3853,7 +3878,6 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * @return the rendered field
      * @since 17.3.0RC1
      */
-    @Unstable
     public String display(String fieldname, String type, String pref, BaseObject obj, boolean isolated, boolean number,
         XWikiContext context)
     {
@@ -3907,7 +3931,6 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * @return the rendered field
      * @since 17.3.0RC1
      */
-    @Unstable
     public String display(String fieldname, String type, String pref, BaseObject obj, String wrappingSyntaxId,
         boolean isolated, boolean number, XWikiContext context)
     {
@@ -5730,7 +5753,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
         Set<DocumentReference> documentReferences = HashSet.newHashSet(references.size());
         for (EntityReference entityReference : references) {
             // Resolve the DOCUMENT reference
-            DocumentReference linkReference = context.getWiki().getDocumentReference(entityReference, context);
+            DocumentReference linkReference = context.getWiki().getDocumentReference(entityReference);
 
             // Retro compatibility: remove the locale as it's what is expected of #getBackLinkedReferences(XWikicontext)
             if (linkReference.getLocale() != null) {
@@ -6008,7 +6031,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
 
             for (EntityReference reference : references) {
                 // Get the reference of the document
-                DocumentReference linkDocumentReference = context.getWiki().getDocumentReference(reference, context);
+                DocumentReference linkDocumentReference = context.getWiki().getDocumentReference(reference);
 
                 // Serialize the reference
                 documentNames.add(serializer.serialize(linkDocumentReference));
@@ -7777,10 +7800,40 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
         // Can't be initialized in the XWikiDocument constructor because #getDefaultDocumentSyntax() need to create a
         // XWikiDocument object to get preferences from wiki preferences pages and would thus generate an infinite loop
         if (isNew() && this.content.syntax == null) {
-            this.content.syntax = getDefaultDocumentSyntax();
+            this.content.syntax = getNewDocumentSyntax();
         }
 
         return this.content.syntax;
+    }
+
+    /**
+     * A new translation is displayed with its own syntax, so it takes the syntax of the document it translates: its
+     * content usually starts as a copy of the original content. This matters for the code that creates a translation
+     * without setting its syntax (in-place editing, REST, scripts), which would otherwise save it with the default
+     * syntax of the wiki.
+     *
+     * @return the syntax to give to a new document that has none
+     */
+    private Syntax getNewDocumentSyntax()
+    {
+        if (!Locale.ROOT.equals(getLocale()) && getDocumentReference() != null) {
+            XWikiContext xcontext = getXWikiContext();
+            if (xcontext != null && xcontext.getWiki() != null) {
+                try {
+                    XWikiDocument defaultLocaleDocument =
+                        xcontext.getWiki().getDocument(getDocumentReference(), xcontext);
+                    if (!defaultLocaleDocument.isNew()) {
+                        return defaultLocaleDocument.getSyntax();
+                    }
+                } catch (XWikiException e) {
+                    LOGGER.warn("Failed to load the original document of the new translation [{}] to get its syntax,"
+                        + " using the default syntax instead. Root cause is [{}].", getDocumentReferenceWithLocale(),
+                        ExceptionUtils.getRootCauseMessage(e));
+                }
+            }
+        }
+
+        return getDefaultDocumentSyntax();
     }
 
     /**
@@ -8374,8 +8427,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      */
     public boolean removeXObjects(EntityReference reference)
     {
-        return removeXObjects(
-            getCurrentReferenceDocumentReferenceResolver().resolve(reference, getDocumentReference()));
+        return removeXObjects(resolveClassReference(reference));
     }
 
     /**
@@ -9171,36 +9223,97 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
     @Override
     public XDOM getPreparedXDOM()
     {
-        LocalDateTime xdomPrepareDate = this.content.prepareDate;
-        XDOM xdom = this.content.xdom;
+        // Work on a single content, which is replaced when the content of the document changes.
+        Content currentContent = this.content;
 
-        // If the content is prepared and it's allowed to use the cache, return it
-        if (xdomPrepareDate != null) {
-            if (getCacheControl().isCacheReadAllowed(xdomPrepareDate)) {
-                return xdom.clone();
-            }
+        XDOM xdom = getCachedPreparedXDOM(currentContent);
 
-            // Start from scratch if it's not allowed to reuse the already prepared XDOM
-            xdom = null;
+        if (xdom == null) {
+            xdom = prepareXDOMOnce(currentContent);
         }
 
-        // Parse the content if not already done
-        if (xdom == null) {
+        return xdom.clone();
+    }
+
+    private XDOM prepareXDOMOnce(Content currentContent)
+    {
+        // Lock the content, so that the threads needing the prepared content at the same time wait for a single
+        // preparation instead of each running it, which can be expensive (e.g. syntax highlighting).
+        boolean outermost = PREPARING_CONTENT.get() == null;
+        if (outermost) {
+            currentContent.prepareLock.lock();
+            PREPARING_CONTENT.set(Boolean.TRUE);
+        } else if (!currentContent.prepareLock.tryLock()) {
+            // This thread already holds the preparation lock of another document, as a macro prepared there needs
+            // the prepared content of this one. Waiting here could block forever if the thread preparing this
+            // document needs the prepared content of the other one. Only threads that don't hold a preparation lock
+            // wait, so no cycle can form. This doesn't cover a preparation waiting for another thread.
+            return prepareXDOMWithoutLock();
+        }
+
+        try {
+            // Another thread might have prepared the content while this one was waiting.
+            XDOM xdom = getCachedPreparedXDOM(currentContent);
+
+            if (xdom == null) {
+                xdom = prepareXDOM(currentContent);
+            }
+
+            return xdom;
+        } finally {
+            if (outermost) {
+                PREPARING_CONTENT.remove();
+            }
+            currentContent.prepareLock.unlock();
+        }
+    }
+
+    private XDOM prepareXDOMWithoutLock()
+    {
+        // Parse the content instead of cloning the cached XDOM, which the thread holding the lock might replace by a
+        // prepared one at the same time. Don't cache the result either, so that only the thread holding the lock
+        // updates the cached XDOM and its preparation date.
+        XDOM xdom = parseContentNoException();
+        getMacroTransformation().prepare(xdom);
+
+        return xdom;
+    }
+
+    private XDOM getCachedPreparedXDOM(Content currentContent)
+    {
+        // Read the date before the XDOM since the date is set after it.
+        LocalDateTime xdomPrepareDate = currentContent.prepareDate;
+
+        // Reuse the prepared content only when the cache control allows it, e.g. a request might ask for content
+        // prepared after its start.
+        if (xdomPrepareDate != null && getCacheControl().isCacheReadAllowed(xdomPrepareDate)) {
+            return currentContent.xdom;
+        }
+
+        return null;
+    }
+
+    private XDOM prepareXDOM(Content currentContent)
+    {
+        XDOM xdom;
+        if (currentContent.prepareDate != null || currentContent.xdom == null) {
+            // Start from scratch if the content was never parsed or if it's not allowed to reuse the already prepared
+            // XDOM
             xdom = parseContentNoException();
         } else {
             // Clone the XDOM to avoid concurrent modifications during the preparation
-            xdom = xdom.clone();
+            xdom = currentContent.xdom.clone();
         }
 
-        // Prepare the content
-        xdomPrepareDate = LocalDateTime.now();
+        // Prepare the content, recording the date in the time zone the cache control compares it in
+        LocalDateTime xdomPrepareDate = LocalDateTime.now(ZoneId.systemDefault());
         getMacroTransformation().prepare(xdom);
 
         // Update the cached XDOM
-        this.content.xdom = xdom;
-        this.content.prepareDate = xdomPrepareDate;
+        currentContent.xdom = xdom;
+        currentContent.prepareDate = xdomPrepareDate;
 
-        return this.content.xdom.clone();
+        return xdom;
     }
 
     /**
@@ -9356,7 +9469,9 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      *
      * @return the resolved class reference but using this document's wiki if the passed String doesn't specify a wiki,
      *         the "XWiki" space if the passed String doesn't specify a space and this document's page if the passed
-     *         String doesn't specify a page.
+     *         String doesn't specify a page. Note that the methods taking a class {@link EntityReference} take the
+     *         missing space from this document's reference instead (see XWIKI-26323: Make the XWikiDocument methods
+     *         taking a class name as a String take its missing parts from the document reference).
      */
     public DocumentReference resolveClassReference(String documentName)
     {
@@ -9366,7 +9481,11 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
     }
 
     /**
-     * Transforms an XClass reference to an absolute reference relative to the current document wiki.
+     * Transforms an XClass reference to an absolute reference relative to the current document wiki. The missing parts
+     * of a relative class reference are taken from this document's reference, unlike
+     * {@link #resolveClassReference(String)} which takes the missing space from the {@code XWiki} space (see
+     * XWIKI-26323: Make the XWikiDocument methods taking a class name as a String take its missing parts from the
+     * document reference).
      */
     private DocumentReference resolveClassReference(EntityReference reference)
     {
@@ -9384,10 +9503,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
         } else if (reference instanceof LocalDocumentReference localDocumentReference) {
             return new DocumentReference(localDocumentReference, getDocumentReference().getWikiReference());
         } else {
-            DocumentReference defaultReference =
-                new DocumentReference(getDocumentReference().getWikiReference().getName(), XWiki.SYSTEM_SPACE,
-                    getDocumentReference().getName());
-            return getExplicitReferenceDocumentReferenceResolver().resolve(reference, defaultReference);
+            return getExplicitReferenceDocumentReferenceResolver().resolve(reference, getDocumentReference());
         }
     }
 
@@ -9648,18 +9764,6 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
         }
 
         return null;
-    }
-
-    /**
-     * Compute and return the maximum authorized length for the full name (i.e. the serialized reference of the
-     * document) based on the current store limitation.
-     *
-     * @return the maximum authorized length for a document full name.
-     * @since 11.4RC1
-     */
-    public int getLocalReferenceMaxLength()
-    {
-        return getStore().getLimitSize(this.getXWikiContext(), this.getClass(), "fullName");
     }
 
     @Override

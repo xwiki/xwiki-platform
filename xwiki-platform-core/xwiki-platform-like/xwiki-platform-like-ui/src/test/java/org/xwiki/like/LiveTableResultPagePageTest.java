@@ -36,6 +36,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.UserReferenceComponentList;
 import org.xwiki.velocity.tools.JSONTool;
 
@@ -66,6 +67,7 @@ import static org.mockito.Mockito.when;
     TemplateScriptService.class,
     ModelScriptService.class
 })
+@WCAG
 class LiveTableResultPagePageTest extends PageTest
 {
     private static final DocumentReference DOCUMENT_REFERENCE =

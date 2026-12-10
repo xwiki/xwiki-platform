@@ -39,6 +39,7 @@ import org.xwiki.template.script.TemplateScriptService;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
@@ -69,6 +70,7 @@ import static org.mockito.Mockito.when;
     CollectionConverter.class
 })
 @SuppressWarnings("multipleStringLiterals")
+@WCAG
 class DisplayPageTest extends PageTest
 {
     private static final String DISPLAY_VM = "display.vm";
@@ -149,6 +151,8 @@ class DisplayPageTest extends PageTest
         assertEquals(DEFAULT_LABEL, result.trim());
     }
 
+    // select-name: the select of the static list displayer has no accessible name.
+    @WCAG(enabled = false)
     @Test
     void displayNonExistingPropertyWithUpdateOrCreateEdit() throws Exception
     {
@@ -162,6 +166,8 @@ class DisplayPageTest extends PageTest
         assertEquals(DEFAULT_SELECT, result.trim());
     }
 
+    // select-name: the select of the static list displayer has no accessible name.
+    @WCAG(enabled = false)
     @Test
     void displayExistingPropertyEditing() throws Exception
     {
@@ -180,6 +186,8 @@ class DisplayPageTest extends PageTest
         assertEquals(DEFAULT_SELECT, result.trim());
     }
 
+    // select-name: the select of the static list displayer has no accessible name.
+    @WCAG(enabled = false)
     @Test
     void displayNonExistingPropertyWithNumberEditing() throws Exception
     {

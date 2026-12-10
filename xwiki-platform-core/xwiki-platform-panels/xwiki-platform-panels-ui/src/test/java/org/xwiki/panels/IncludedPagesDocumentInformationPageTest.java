@@ -43,6 +43,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.uiextension.internal.DefaultUIExtensionManager;
 import org.xwiki.uiextension.internal.WikiUIExtension;
 import org.xwiki.uiextension.internal.WikiUIExtensionComponentBuilder;
@@ -80,9 +81,13 @@ import static org.xwiki.component.wiki.internal.bridge.DefaultWikiObjectComponen
     DefaultBlockAsyncRenderer.class,
     TestNoScriptMacro.class
 })
+@WCAG
 class IncludedPagesDocumentInformationPageTest extends PageTest
 {
     @Test
+    // The extension renders items for the description list of the Document Information panel, invalid on their
+    // own: the test validates them inside such a list.
+    @WCAG(enabled = false)
     void render() throws Exception
     {
         // Load the UIX.
@@ -108,6 +113,7 @@ class IncludedPagesDocumentInformationPageTest extends PageTest
             as.get(1).attr("href"));
         assertEquals("panels.documentInformation.editIncluded [XWiki.{{noscript}}\">]]<strong>bold</strong>\"]",
             as.get(1).selectFirst("img").attr("alt"));
+        assertWCAG(String.format("<dl>%s</dl>", document.body().html()));
     }
 
     private XWikiDocument initDocWithInclude()

@@ -31,6 +31,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.uiextension.script.UIExtensionScriptServiceComponentList;
 
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -52,6 +53,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DefaultRenderingConfigurationComponentList
 @HTML50ComponentList
 @XWikiSyntax21ComponentList
+@WCAG
 class SearchSuggestSourceSheetPageTest extends PageTest
 {
     private static final String WIKI_NAME = "xwiki";

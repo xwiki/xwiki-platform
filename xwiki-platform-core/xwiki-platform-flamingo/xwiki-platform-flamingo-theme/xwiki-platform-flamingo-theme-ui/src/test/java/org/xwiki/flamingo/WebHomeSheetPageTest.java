@@ -45,6 +45,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.wiki.script.WikiManagerScriptServiceComponentList;
 
 import com.xpn.xwiki.XWikiException;
@@ -78,6 +79,7 @@ import static org.mockito.Mockito.when;
     TestNoScriptMacro.class,
     ModelScriptService.class
 })
+@WCAG
 class WebHomeSheetPageTest extends PageTest
 {
     private static final DocumentReference WEBHOME_SHEET =

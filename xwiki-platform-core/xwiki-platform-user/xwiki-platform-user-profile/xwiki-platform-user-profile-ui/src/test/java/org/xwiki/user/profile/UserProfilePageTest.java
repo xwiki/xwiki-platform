@@ -46,6 +46,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax20ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.uiextension.script.UIExtensionScriptServiceComponentList;
 
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -69,6 +70,7 @@ import static org.mockito.Mockito.when;
 @DefaultRenderingConfigurationComponentList
 @UIExtensionScriptServiceComponentList
 @ComponentList({XWikiUsersDocumentInitializer.class})
+@WCAG
 class UserProfilePageTest extends PageTest
 {
     private static final DocumentReference USER_SHEET = new DocumentReference("xwiki", "XWiki", "XWikiUserSheet");

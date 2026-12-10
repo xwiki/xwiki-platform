@@ -52,6 +52,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.DefaultSkinAccessBridge;
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -93,6 +94,7 @@ import static org.xwiki.rendering.wikimacro.internal.WikiMacroConstants.WIKI_MAC
     DocumentResourceReferenceEntityReferenceResolver.class,
     TestNoScriptMacro.class
 })
+@WCAG
 class XWikiSyntaxMacrosListPageTest extends PageTest
 {
     public static final DocumentReference DOCUMENT_REFERENCE =

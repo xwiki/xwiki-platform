@@ -59,6 +59,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.DefaultSkinAccessBridge;
 import com.xpn.xwiki.XWikiException;
@@ -111,6 +112,7 @@ import static org.mockito.Mockito.when;
     DefaultEditorManager.class,
     TemplateScriptService.class
 })
+@WCAG
 class XWikiSkinsSheetPageTest extends PageTest
 {
     private static final DocumentReference XWIKI_SKINS_SHEET = new DocumentReference("xwiki", "SkinsCode",
@@ -187,6 +189,8 @@ class XWikiSkinsSheetPageTest extends PageTest
         assertEquals(mainDoc.getURL("create", "skin=Space." + encodedName, this.context), links.get(1).attr("href"));
     }
 
+    // select-name: the select of the static list displayer has no accessible name.
+    @WCAG(enabled = false)
     @Test
     void editMode() throws Exception
     {

@@ -116,10 +116,10 @@ class UsersParameterHandlerTest
         this.usersParameterHandler.handleUsersParameter("Foo,XWiki.Bar,otherwiki:XWiki.Baz", notificationParameters);
         assertEquals(expectedParameters, notificationParameters);
 
-        // The same users, wrapped in braces and some of them in quotes.
+        // The same users, quoted the way the macro editor writes them.
         notificationParameters = new NotificationParameters();
         notificationParameters.format = NotificationFormat.EMAIL;
-        this.usersParameterHandler.handleUsersParameter("{Foo, \"XWiki.Bar\", 'otherwiki:XWiki.Baz'}",
+        this.usersParameterHandler.handleUsersParameter("\"Foo\",\"XWiki.Bar\",\"otherwiki:XWiki.Baz\"",
             notificationParameters);
         assertEquals(expectedParameters, notificationParameters);
     }

@@ -33,6 +33,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 
@@ -52,6 +53,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
     ModelScriptService.class,
     LocalStringEntityReferenceSerializer.class
 })
+@WCAG
 class NewPagePageTest extends PageTest
 {
     private static final LocalDocumentReference PANEL_CLASS = new LocalDocumentReference("Panels", "PanelClass");

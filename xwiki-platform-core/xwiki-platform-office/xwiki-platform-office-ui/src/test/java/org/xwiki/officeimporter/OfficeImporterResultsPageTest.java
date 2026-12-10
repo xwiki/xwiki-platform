@@ -49,6 +49,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.wiki.descriptor.WikiDescriptor;
 import org.xwiki.wiki.script.WikiManagerScriptService;
 
@@ -76,6 +77,7 @@ import static org.mockito.Mockito.when;
     ErrorMessageMacro.class,
     TestNoScriptMacro.class,
 })
+@WCAG
 class OfficeImporterResultsPageTest extends PageTest
 {
     private static final DocumentReference PAGE_REFERENCE = new DocumentReference("xwiki", "XWiki",

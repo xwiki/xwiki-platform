@@ -38,6 +38,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 
@@ -57,6 +58,7 @@ import static org.mockito.Mockito.when;
 @ComponentList(ModelScriptService.class)
 @HTML50ComponentList
 @XWikiSyntax21ComponentList
+@WCAG
 class DocumentTreeMacrosPageTest extends PageTest
 {
     private static final String WIKI = "xwiki";

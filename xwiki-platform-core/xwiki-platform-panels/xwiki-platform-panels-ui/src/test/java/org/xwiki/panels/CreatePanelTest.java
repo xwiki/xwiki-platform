@@ -34,6 +34,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.velocity.tools.EscapeTool;
 
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -60,6 +61,7 @@ import static org.mockito.Mockito.when;
     DefaultEntityNameValidationManager.class,
     ReplaceCharacterEntityNameValidation.class
 })
+@WCAG
 class CreatePanelTest extends PageTest
 {
     private static final String PAGE_TITLE = "Page name with a \\ backslash";

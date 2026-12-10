@@ -31,7 +31,7 @@
   <name>XWiki Platform - Rendering - Macro - Script</name>
   <description>Executes a script implementing the Java Scripting API (JSR-223)</description>
   <properties>
-    <xwiki.jacoco.instructionRatio>0.71</xwiki.jacoco.instructionRatio>
+    <xwiki.jacoco.instructionRatio>0.75</xwiki.jacoco.instructionRatio>
     <!-- Name to display by the Extension Manager -->
     <xwiki.extension.name>Script Macro</xwiki.extension.name>
     <!-- Indicate to the XWiki Extension Manager that this extension contributes a Macro component -->
@@ -86,6 +86,11 @@
       <groupId>org.xwiki.platform</groupId>
       <artifactId>xwiki-platform-security-authorization-api</artifactId>
       <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.xwiki.rendering</groupId>
+      <artifactId>xwiki-rendering-transformation-macro</artifactId>
+      <version>${rendering.version}</version>
     </dependency>
 
     <!-- Test dependencies -->

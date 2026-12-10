@@ -20,6 +20,7 @@
 package org.xwiki.rendering.macro.script;
 
 import org.xwiki.properties.annotation.PropertyDescription;
+import org.xwiki.rendering.syntax.Syntax;
 
 /**
  * Parameters for the {@link AbstractScriptMacro} Macro.
@@ -43,7 +44,12 @@ public class ScriptMacroParameters
      * @see #getJars()
      */
     private String jarURLsAsString;
-    
+
+    /**
+     * @see #setRawSyntax(Syntax)
+     */
+    private Syntax rawSyntax;
+
     /**
      * @param output indicate the output result has to be inserted back in the document.
      */
@@ -99,5 +105,33 @@ public class ScriptMacroParameters
     public String getJars()
     {
         return this.jarURLsAsString;
+    }
+
+    /**
+     * @param rawSyntax the syntax in which the script output is written, for example {@code html/5.0}, to insert the
+     *            output as raw content in that syntax, without cleaning, instead of parsing it as wiki syntax; only
+     *            syntaxes of the HTML family are supported, any other syntax makes the macro fail before the script
+     *            is executed. When set, the {@link #setWiki(boolean) wiki} parameter is ignored. Defaults to
+     *            {@code null}, which parses the output as wiki syntax or plain text
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @PropertyDescription("The syntax (of the HTML family, for example html/5.0) in which the script output is "
+        + "written. When set, the output is inserted as raw content in that syntax, without cleaning, instead of "
+        + "being parsed as wiki syntax, and the \"wiki\" parameter is ignored.")
+    public void setRawSyntax(Syntax rawSyntax)
+    {
+        this.rawSyntax = rawSyntax;
+    }
+
+    /**
+     * @return the syntax in which the script output is written to insert it as raw content, or {@code null} to parse
+     *         it as wiki syntax or plain text
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public Syntax getRawSyntax()
+    {
+        return this.rawSyntax;
     }
 }

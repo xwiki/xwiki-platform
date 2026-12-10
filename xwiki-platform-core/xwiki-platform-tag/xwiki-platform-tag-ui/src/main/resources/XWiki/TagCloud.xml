@@ -471,7 +471,8 @@ ol.tagCloud .ultraPopular {
 ## tagCloudSpace - the space to display the tag cloud for. If blank, display cloud for the whole wiki. Default is blank.
 #set ($tagCloudSpace = $wikimacro.parameters.get('space'))
 ## The value of spaces is read as typed through the deprecated $xcontext.macro binding on purpose: $wikimacro only gives
-## its conversion to a list, which also splits the names on whitespace, and has no macro context in async rendering.
+## its conversion to a list, which splits the names typed without quotes on whitespace and doesn't read the quotes doubled
+## inside single quotes, and has no macro context in async rendering.
 #set ($tagCloudSpaces = $xcontext.macro.params.spaces)
 #set ($limit = $wikimacro.parameters.get('limit'))
 #if ("$!limit" != '' &amp;&amp; $limit &lt; 0)
@@ -492,9 +493,10 @@ $xwiki.ssx.use('XWiki.TagCloud')##
   #break
 #end
 
-## The locations are separated by commas. Each one is given either as typed, like the location picker outputs it, or in
-## single quotes with the quotes inside its name doubled, which a name containing a comma or starting with a quote needs.
-#set ($locationPattern = "\s*(?:'((?:[^']|'')+)'|([^,'\s](?:[^,]*[^,\s])?))\s*")
+## The locations are separated by commas. Each one is given as typed, in double quotes with the backslashes and the
+## double quotes inside its name escaped by a backslash, like the macro editor writes a name containing a comma, a
+## whitespace or a quote, or in single quotes with the single quotes inside its name doubled.
+#set ($locationPattern = "\s*(?:""((?:\\.|[^""\\])+)""|'((?:[^']|'')+)'|([^,'""\s](?:[^,]*[^,\s])?))\s*")
 #set ($tagCloudLocations = [])
 #if ($stringtool.isNotBlank($tagCloudSpaces))
   #if (!$regextool.compile("(?:$locationPattern,)*$locationPattern").matcher($tagCloudSpaces).matches())
@@ -504,9 +506,11 @@ $xwiki.ssx.use('XWiki.TagCloud')##
   #end
   #foreach ($match in $regextool.findAll($tagCloudSpaces, "(?:^|,)$locationPattern"))
     #if ($match.get(1).group)
-      #set ($discard = $tagCloudLocations.add($match.get(1).group.replace("''", "'")))
+      #set ($discard = $tagCloudLocations.add($match.get(1).group.replaceAll('\\(.)', '$1')))
+    #elseif ($match.get(2).group)
+      #set ($discard = $tagCloudLocations.add($match.get(2).group.replace("''", "'")))
     #else
-      #set ($discard = $tagCloudLocations.add($match.get(2).group))
+      #set ($discard = $tagCloudLocations.add($match.get(3).group))
     #end
   #end
 #end

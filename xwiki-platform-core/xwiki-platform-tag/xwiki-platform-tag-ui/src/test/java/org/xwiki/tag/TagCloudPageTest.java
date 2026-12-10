@@ -331,6 +331,24 @@ class TagCloudPageTest extends PageTest
             "Sandbox.%", "O'Brien", "O'Brien.%"));
     }
 
+    @Test
+    void withSpacesWrittenByTheMacroEditor() throws Exception
+    {
+        when(this.query.execute()).thenReturn(List.of());
+        XWikiDocument xwikiDocument =
+            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Page"), this.context);
+        xwikiDocument.setSyntax(Syntax.XWIKI_2_1);
+        // The macro editor puts in double quotes the names containing a comma, a whitespace, a quote or a backslash.
+        xwikiDocument.setContent(
+            "{{tagcloud spaces=\"~\"My, Space~\",Sandbox,~\"Say \\~\"hi\\~\"~\",~\"A\\\\.B~\"\"/}}");
+        this.xwiki.saveDocument(xwikiDocument, this.context);
+
+        renderHTMLPage(xwikiDocument);
+
+        verify(this.query).bindValues(List.of("My, Space", "My, Space.%", "Sandbox", "Sandbox.%", "Say \"hi\"",
+            "Say \"hi\".%", "A\\.B", "A\\\\.B.%"));
+    }
+
     public static Stream<String> withInvalidSpacesSource()
     {
         return Stream.of("'Sandbox", "'Sandbox' Space", "Sandbox,,Space", "Sandbox,", "''");

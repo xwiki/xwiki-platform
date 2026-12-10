@@ -153,6 +153,7 @@ import org.xwiki.rendering.parser.Parser;
 import org.xwiki.rendering.renderer.BlockRenderer;
 import org.xwiki.rendering.renderer.printer.DefaultWikiPrinter;
 import org.xwiki.rendering.renderer.printer.WikiPrinter;
+import org.xwiki.rendering.resolver.DocumentExistenceCheckRecorder;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.rendering.syntax.SyntaxRegistry;
 import org.xwiki.rendering.transformation.RenderingContext;
@@ -160,6 +161,7 @@ import org.xwiki.rendering.transformation.Transformation;
 import org.xwiki.rendering.util.ErrorBlockGenerator;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.stability.Unstable;
 import org.xwiki.store.TemporaryAttachmentSessionsManager;
 import org.xwiki.store.merge.MergeDocumentResult;
 import org.xwiki.store.merge.MergeManager;
@@ -5917,7 +5919,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      * @since 14.2RC1
      */
     private Set<EntityReference> getUniqueLinkedEntityReferences(XWikiContext context,
-        Map<EntityType, Set<ResourceType>> entityTypes)
+        Map<EntityType, Set<ResourceType>> entityTypes, DocumentExistenceCheckRecorder existenceCheckRecorder)
     {
         Set<EntityReference> references;
 
@@ -5937,12 +5939,12 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
 
                 // Document content
                 XDOM dom = getXDOM();
-                getUniqueLinkedEntityReferences(dom, entityTypes, references);
+                getUniqueLinkedEntityReferences(dom, entityTypes, existenceCheckRecorder, references);
 
                 // XObjects
                 for (List<BaseObject> xobjects : getXObjects().values()) {
-                    xobjects.forEach(
-                        xobject -> getUniqueLinkedEntityReferences(xobject, entityTypes, references, context));
+                    xobjects.forEach(xobject -> getUniqueLinkedEntityReferences(xobject, entityTypes,
+                        existenceCheckRecorder, references, context));
                 }
             }
         } finally {
@@ -5954,7 +5956,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
     }
 
     private void getUniqueLinkedEntityReferences(BaseObject xobject, Map<EntityType, Set<ResourceType>> entityTypes,
-        Set<EntityReference> references, XWikiContext xcontext)
+        DocumentExistenceCheckRecorder existenceCheckRecorder, Set<EntityReference> references, XWikiContext xcontext)
     {
         if (xobject == null) {
             return;
@@ -5977,7 +5979,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
 
                     try {
                         XDOM dom = parseContent(getSyntax(), largeField.getValue(), getDocumentReference());
-                        getUniqueLinkedEntityReferences(dom, entityTypes, references);
+                        getUniqueLinkedEntityReferences(dom, entityTypes, existenceCheckRecorder, references);
                     } catch (XWikiException e) {
                         LOGGER.warn("Failed to extract links from xobject property [{}], skipping it. Error: [{}]",
                             largeField.getReference(), ExceptionUtils.getRootCauseMessage(e));
@@ -5988,10 +5990,10 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
     }
 
     private void getUniqueLinkedEntityReferences(XDOM dom, Map<EntityType, Set<ResourceType>> entityTypes,
-        Set<EntityReference> references)
+        DocumentExistenceCheckRecorder existenceCheckRecorder, Set<EntityReference> references)
     {
-        Set<EntityReference> uniqueLinkedEntityReferences =
-            getLinkParser().getUniqueLinkedEntityReferences(dom, entityTypes, getDocumentReference());
+        Set<EntityReference> uniqueLinkedEntityReferences = getLinkParser().getUniqueLinkedEntityReferences(dom,
+            entityTypes, getDocumentReference(), existenceCheckRecorder);
         references.addAll(uniqueLinkedEntityReferences);
     }
 
@@ -6008,7 +6010,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
         // Only return document references.
         Set<EntityReference> references = getUniqueLinkedEntityReferences(context,
             Map.of(EntityType.DOCUMENT, Set.of(ResourceType.SPACE, ResourceType.DOCUMENT, ResourceType.ATTACHMENT),
-                EntityType.PAGE, Set.of(ResourceType.PAGE, ResourceType.PAGE_ATTACHMENT)));
+                EntityType.PAGE, Set.of(ResourceType.PAGE, ResourceType.PAGE_ATTACHMENT)), null);
         Set<String> documentNames = LinkedHashSet.newLinkedHashSet(references.size());
 
         XWikiDocument contextDoc = context.getDoc();
@@ -6054,6 +6056,28 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
      */
     public Set<EntityReference> getUniqueLinkedEntities(XWikiContext context)
     {
+        return getUniqueLinkedEntities(context, null);
+    }
+
+    /**
+     * Extract all the unique static (i.e. not generated by macros) entity references pointed by wiki links (pointing to
+     * wiki document or attachments) for the current context document, and collect the documents whose existence the
+     * resolution of these references depends on.
+     * <p>
+     * For example the untyped link {@code [[Space.Page]]} targets the terminal document {@code Space.Page} when it
+     * exists and the document {@code Space.Page.WebHome} otherwise: whatever the returned reference, {@code Space.Page}
+     * is recorded since creating or deleting it changes the target of the link.
+     *
+     * @param context the XWiki context
+     * @param existenceCheckRecorder collects the documents whose existence the resolution of the references depends on,
+     *     {@code null} if not needed
+     * @return the entity references pointing to either document or attachments. If {@code null}, an error happened
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public Set<EntityReference> getUniqueLinkedEntities(XWikiContext context,
+        DocumentExistenceCheckRecorder existenceCheckRecorder)
+    {
         // Return both document and attachment references.
         // Note that we return PAGE and PAGE_ATTACHMENT since it's not possible to convert them to DOCUMENT and
         // ATTACHMENT since there's no way of knowing (without querying the DB) if they point to a terminal page or
@@ -6061,7 +6085,7 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
         return getUniqueLinkedEntityReferences(context,
             Map.of(EntityType.DOCUMENT, Set.of(ResourceType.SPACE, ResourceType.DOCUMENT), EntityType.PAGE,
                 Set.of(ResourceType.PAGE), EntityType.ATTACHMENT, Set.of(ResourceType.ATTACHMENT),
-                EntityType.PAGE_ATTACHMENT, Set.of(ResourceType.PAGE_ATTACHMENT)));
+                EntityType.PAGE_ATTACHMENT, Set.of(ResourceType.PAGE_ATTACHMENT)), existenceCheckRecorder);
     }
 
     /**

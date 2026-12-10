@@ -22,4 +22,23 @@
  * The provider event emitted when the room was replaced, while we were disconnected, by a new collaboration session
  * that doesn't share its history with our document. The provider is disconnected and our document is left untouched.
  */
-export const SESSION_REPLACED_EVENT = "session-replaced";
+const SESSION_REPLACED_EVENT = "session-replaced";
+
+/**
+ * The provider event emitted when the script author token held by the provider changes, with the new token as
+ * argument. The token, issued by the server, names the user with the least script rights among those who contributed
+ * to the content of the document. It must be sent along with that content when saving or rendering it.
+ */
+const SCRIPT_AUTHOR_TOKEN_EVENT = "script-author-token";
+
+/**
+ * The provider event emitted when the server closed the connection because it rejected the script author token we
+ * sent. The provider doesn't reconnect, and our document is left untouched.
+ */
+const SCRIPT_AUTHOR_TOKEN_REJECTED_EVENT = "script-author-token-rejected";
+
+export {
+  SCRIPT_AUTHOR_TOKEN_EVENT,
+  SCRIPT_AUTHOR_TOKEN_REJECTED_EVENT,
+  SESSION_REPLACED_EVENT,
+};

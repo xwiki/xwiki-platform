@@ -39,6 +39,8 @@ public class Message
 
     private final Long clientId;
 
+    private final String scriptAuthorToken;
+
     /**
      * Creates a new message by parsing the given byte array.
      *
@@ -50,7 +52,9 @@ public class Message
         this.bytes = bytes;
         CodedInputStream codedInputStream = CodedInputStream.newInstance(bytes);
         this.type = MessageType.from(codedInputStream);
-        this.clientId = type == MessageType.JOIN ? codedInputStream.readUInt64() : null;
+        this.clientId = this.type == MessageType.JOIN ? codedInputStream.readUInt64() : null;
+        this.scriptAuthorToken =
+            this.type == MessageType.SCRIPT_AUTHOR_TOKEN ? codedInputStream.readStringRequireUtf8() : null;
     }
 
     /**
@@ -75,6 +79,38 @@ public class Message
     public Long getClientId()
     {
         return this.clientId;
+    }
+
+    /**
+     * @return the script author token contained in this message, or {@code null} if this is not a
+     *         {@link MessageType#SCRIPT_AUTHOR_TOKEN} message
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public String getScriptAuthorToken()
+    {
+        return this.scriptAuthorToken;
+    }
+
+    /**
+     * Builds a message carrying the given script author token.
+     *
+     * @param token the script author token to send
+     * @return a {@link MessageType#SCRIPT_AUTHOR_TOKEN} message carrying the given token
+     * @throws IOException if an error occurs while building the message
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public static byte[] scriptAuthorToken(String token) throws IOException
+    {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        CodedOutputStream codedOutputStream = CodedOutputStream.newInstance(output);
+        // Write message type first.
+        codedOutputStream.writeUInt64NoTag(5);
+        // Same encoding as lib0's writeVarString: the length in bytes followed by the UTF-8 bytes.
+        codedOutputStream.writeStringNoTag(token);
+        codedOutputStream.flush();
+        return output.toByteArray();
     }
 
     /**

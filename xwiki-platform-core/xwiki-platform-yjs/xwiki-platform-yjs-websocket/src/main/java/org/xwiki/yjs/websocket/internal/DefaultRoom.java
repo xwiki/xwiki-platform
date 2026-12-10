@@ -21,6 +21,7 @@ package org.xwiki.yjs.websocket.internal;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.Collection;
 import java.util.List;
 
 import jakarta.websocket.CloseReason;
@@ -36,6 +37,7 @@ import org.xwiki.websocket.WebSocketContext;
 import org.xwiki.yjs.websocket.internal.event.RoomMessageEvent;
 
 import static jakarta.websocket.CloseReason.CloseCodes.TRY_AGAIN_LATER;
+import static jakarta.websocket.CloseReason.CloseCodes.VIOLATED_POLICY;
 import static org.apache.commons.lang3.exception.ExceptionUtils.getRootCauseMessage;
 
 /**
@@ -66,11 +68,14 @@ public class DefaultRoom extends AbstractRoom
      * @param configuration the Yjs WebSocket endpoint configuration
      * @param observationManager the observation manager to use to trigger room events
      * @param context the WebSocket context to use when handling room messages
+     * @param scriptAuthorTracker keeps track of the script author of the room
+     * @param scriptAuthorTokens used to issue and verify the script author tokens
      */
     public DefaultRoom(RoomManager roomManager, DocumentReference documentReference,
-        YjsEndpointConfiguration configuration, ObservationManager observationManager, WebSocketContext context)
+        YjsEndpointConfiguration configuration, ObservationManager observationManager, WebSocketContext context,
+        RoomScriptAuthorTracker scriptAuthorTracker, ScriptAuthorTokens scriptAuthorTokens)
     {
-        super(documentReference, configuration);
+        super(documentReference, configuration, scriptAuthorTracker, scriptAuthorTokens);
         this.roomManager = roomManager;
         this.observationManager = observationManager;
         this.context = context;
@@ -154,6 +159,12 @@ public class DefaultRoom extends AbstractRoom
     }
 
     @Override
+    protected boolean isLocal(Client client)
+    {
+        return client instanceof WebSocketClient;
+    }
+
+    @Override
     protected boolean isConnected(Client client)
     {
         // A client connected to the current cluster node keeps sending messages through its WebSocket session, to the
@@ -168,14 +179,28 @@ public class DefaultRoom extends AbstractRoom
     @Override
     protected void disconnectClient(Client client)
     {
+        // Once its session is closed with this code, the client reconnects and synchronizes with the current state of
+        // the room.
+        disconnectClient(client, TRY_AGAIN_LATER, "Disconnected from the room.");
+    }
+
+    @Override
+    protected void rejectClient(Client client)
+    {
+        // Closing the session with this code tells the client not to reconnect.
+        disconnectClient(client, VIOLATED_POLICY, "Invalid script author token.");
+    }
+
+    private void disconnectClient(Client client, CloseReason.CloseCode closeCode, String reasonPhrase)
+    {
         if (client instanceof WebSocketClient webSocketClient) {
-            // Disconnect a client from the current cluster node, for which we have the WebSocket session.
+            // Disconnect a client from the current cluster node, for which we have the WebSocket session. Leaving the
+            // room makes sure the messages the client sends afterwards are ignored (see #isConnected()).
             Session session = webSocketClient.getSession();
             this.roomManager.leave(session);
             // Close the session as well, otherwise the client isn't notified: it keeps sending its changes to a room it
-            // left (that may even be closed), while not receiving the changes of the other clients anymore. Once the
-            // session is closed the client reconnects and synchronizes with the current state of the room.
-            closeSession(session);
+            // left (that may even be closed), while not receiving the changes of the other clients anymore.
+            closeSession(session, closeCode, reasonPhrase);
         } else {
             // Disconnect a client from a different cluster node, for which we don't have the WebSocket session.
             super.disconnectClient(client);
@@ -183,20 +208,24 @@ public class DefaultRoom extends AbstractRoom
         }
     }
 
-    private void closeSession(Session session)
+    private void closeSession(Session session, CloseReason.CloseCode closeCode, String reasonPhrase)
     {
         try {
-            session.close(new CloseReason(TRY_AGAIN_LATER, "Disconnected from the room."));
+            session.close(new CloseReason(closeCode, reasonPhrase));
         } catch (IOException e) {
             LOGGER.debug("Failed to close session [{}]. Cause: [{}]", session.getId(), getRootCauseMessage(e));
         }
     }
 
     @Override
-    protected List<Client> broadcast(Client fromClient, byte[] data, boolean includeFromClient)
+    protected List<Client> broadcast(Client fromClient, byte[] data, Collection<Client> excludedClients)
     {
-        this.observationManager.notify(new RoomMessageEvent(new Client(fromClient), this.documentReference), data);
-        return super.broadcast(fromClient, data, includeFromClient);
+        if (isLocal(fromClient)) {
+            // Relay the message to the other cluster nodes. The messages received from the other cluster nodes were
+            // already sent to all of them by the cluster node where they originate.
+            this.observationManager.notify(new RoomMessageEvent(new Client(fromClient), this.documentReference), data);
+        }
+        return super.broadcast(fromClient, data, excludedClients);
     }
 
     @Override

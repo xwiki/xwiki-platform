@@ -1374,6 +1374,116 @@ class CollaborationIT extends AbstractBlockNoteIT
             {{/success}}""", setup.rest().<Page>get(testReference).getContent().strip());
     }
 
+    @Test
+    @Order(17)
+    void keepScriptAuthorAfterReconnectingToNewSession(TestUtils setup, TestReference testReference,
+        MultiUserTestUtils multiUserSetup) throws Exception
+    {
+        //
+        // Second Tab
+        //
+
+        // Alice is given script right on the test page, which she creates with a script macro and edits in-place.
+        String secondTabHandle = multiUserSetup.openNewBrowserTab(XWIKI_ALIAS);
+        setup.loginAsSuperAdmin();
+        setup.deletePage(testReference);
+        setup.setRightsOnSpace(testReference.getLastSpaceReference(), "", "XWiki.Alice", "script", true);
+        loginAsAlice(setup);
+        setup.createPage(testReference, """
+            one
+
+            {{velocity}}
+            Welcome $xcontext.userReference.name
+            {{/velocity}}""", "");
+        BlockNoteInplaceEditPage secondEditPage =
+            new BlockNoteInplaceEditPage().interceptCollaborationServerConnections().editInplace();
+        BlockNoteRichTextArea secondTextArea = secondEditPage.getContentEditor().getRichTextArea();
+        secondTextArea.waitUntilTextContains("Welcome Alice");
+
+        //
+        // First Tab
+        //
+
+        // John (no script rights) joins the collaboration session and modifies the script macro, which makes him the
+        // effective script author of the session.
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
+        BlockNoteInplaceEditPage firstEditPage = BlockNoteInplaceEditPage.gotoPage(testReference);
+        joinSessionConfirmingRequiredRightsWarning(firstEditPage);
+        BlockNoteRichTextArea firstTextArea = firstEditPage.getContentEditor().getRichTextArea();
+        firstTextArea.waitUntilTextContains(VELOCITY_NOT_ALLOWED);
+        firstTextArea.doubleClickMacro(0).setMacroContent("Hello $xcontext.userReference.name").clickSubmit();
+
+        //
+        // Second Tab
+        //
+
+        // The script macro modified by John is not executed for Alice either.
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
+        secondTextArea.waitUntilTextContains(VELOCITY_NOT_ALLOWED);
+        assertThat(secondTextArea.getText(), not(containsString("Hello Alice")));
+
+        // Alice loses the connection to the collaboration server.
+        secondEditPage.simulateUnreachableCollaborationServer();
+
+        //
+        // First Tab
+        //
+
+        // John leaves the collaboration session without saving. Nobody is left in the collaboration session, so it
+        // ends.
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
+        firstEditPage.cancel();
+
+        //
+        // Second Tab
+        //
+
+        // Alice reconnects, which starts a new collaboration session with the content modified by John. She saves
+        // without leaving the edit mode, which makes John the content author because he remains the effective script
+        // author even if the collaboration session where he made his change has ended.
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
+        secondEditPage.restoreCollaborationServer();
+        secondEditPage.getToolbar().waitUntilEditingAlone();
+        secondEditPage.save();
+
+        //
+        // First Tab
+        //
+
+        // Superadmin (has script rights) joins the new collaboration session from the standalone edit mode. John, the
+        // content author, doesn't have script right, so superadmin is warned that editing the page would allow the
+        // velocity macro to be executed.
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
+        setup.loginAsSuperAdmin();
+        setup.gotoPage(testReference).editWYSIWYG();
+        new ForceEditLockPage().clickForceEdit();
+        BlockNoteStandaloneEditPage thirdEditPage = new BlockNoteStandaloneEditPage();
+        BlockNoteRichTextArea thirdTextArea = thirdEditPage.getContentEditor().getRichTextArea();
+        // The script macro modified by John is not executed for superadmin either: the new collaboration session
+        // passed on John's script author token.
+        thirdTextArea.waitUntilTextContains(VELOCITY_NOT_ALLOWED);
+        assertThat(thirdTextArea.getText(), not(containsString("Hello superadmin")));
+
+        // Superadmin makes a change, saves and checks that the script macro is not executed.
+        thirdTextArea.sendKeys(Keys.PAGE_UP, Keys.END, " two");
+        String content = thirdEditPage.clickDone().getContent();
+        assertThat(content, containsString("The execution of the [velocity] script macro is not allowed"));
+        assertThat(content, not(containsString("Hello superadmin")));
+
+        //
+        // Second Tab
+        //
+
+        // Alice saves and checks that the script macro is not executed.
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
+        secondTextArea.waitUntilTextContains("two");
+        content = secondEditPage.done().getContent();
+        assertThat(content, containsString("The execution of the [velocity] script macro is not allowed"));
+        assertThat(content, not(containsString("Hello Alice")));
+        assertThat(setup.rest().<Page>get(testReference).getContent(),
+            containsString("Hello $xcontext.userReference.name"));
+    }
+
     private void assertMacroOutputNotShared(String text)
     {
         // We can't simply check that the text doesn't contain "superadmin" because the text includes the labels of the

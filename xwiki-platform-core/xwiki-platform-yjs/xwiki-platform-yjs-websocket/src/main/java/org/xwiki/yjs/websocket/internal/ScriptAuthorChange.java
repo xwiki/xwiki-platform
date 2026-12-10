@@ -22,6 +22,7 @@ package org.xwiki.yjs.websocket.internal;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.xwiki.text.XWikiToStringBuilder;
+import org.xwiki.user.GuestUserReference;
 import org.xwiki.user.UserReference;
 
 /**
@@ -73,9 +74,34 @@ public class ScriptAuthorChange implements Comparable<ScriptAuthorChange>
      */
     public ScriptAuthorChange(UserReference author, ScriptLevel scriptLevel)
     {
+        this(author, scriptLevel, System.currentTimeMillis());
+    }
+
+    /**
+     * Create a new script author change that happened at the specified time.
+     *
+     * @param author the user that is the new script author of the Yjs room
+     * @param scriptLevel the script level of the Yjs room after this change
+     * @param timestamp when the change happened, in milliseconds since the epoch
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public ScriptAuthorChange(UserReference author, ScriptLevel scriptLevel, long timestamp)
+    {
         this.author = author;
         this.scriptLevel = scriptLevel;
-        this.timestamp = System.currentTimeMillis();
+        this.timestamp = timestamp;
+    }
+
+    /**
+     * @return a change that makes the guest user, who has no script rights, the script author of a Yjs room; used when
+     *         the server can't tell who contributed the content of the room
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public static ScriptAuthorChange guest()
+    {
+        return new ScriptAuthorChange(GuestUserReference.INSTANCE, ScriptLevel.NO_SCRIPT);
     }
 
     /**
@@ -92,6 +118,16 @@ public class ScriptAuthorChange implements Comparable<ScriptAuthorChange>
     public ScriptLevel getScriptLevel()
     {
         return this.scriptLevel;
+    }
+
+    /**
+     * @return when the change happened, in milliseconds since the epoch
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public long getTimestamp()
+    {
+        return this.timestamp;
     }
 
     @Override

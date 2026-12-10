@@ -22,24 +22,26 @@ package org.xwiki.yjs.websocket.internal.event;
 import java.util.Locale;
 import java.util.Optional;
 
-import jakarta.inject.Named;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
+import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.container.Container;
 import org.xwiki.container.Request;
 import org.xwiki.model.reference.DocumentReference;
-import org.xwiki.model.reference.DocumentReferenceResolver;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
+import org.xwiki.user.GuestUserReference;
 import org.xwiki.user.UserReference;
 import org.xwiki.yjs.websocket.internal.RoomScriptAuthorTracker;
 import org.xwiki.yjs.websocket.internal.ScriptAuthorChange;
 import org.xwiki.yjs.websocket.internal.ScriptAuthorChange.ScriptLevel;
+import org.xwiki.yjs.websocket.internal.ScriptAuthorToken;
+import org.xwiki.yjs.websocket.internal.ScriptAuthorTokens;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -53,6 +55,8 @@ import static org.mockito.Mockito.when;
 @ComponentTest
 class EffectiveAuthorSetterListenerTest
 {
+    private static final String COLLABORATION = "collaboration";
+
     @InjectMockComponents
     private EffectiveAuthorSetterListener listener;
 
@@ -60,52 +64,105 @@ class EffectiveAuthorSetterListenerTest
     private RoomScriptAuthorTracker scriptAuthorTracker;
 
     @MockComponent
+    private ScriptAuthorTokens scriptAuthorTokens;
+
+    @MockComponent
     private Container container;
 
     @MockComponent
-    @Named("current")
-    private DocumentReferenceResolver<String> currentDocumentReferenceResolver;
+    private DocumentAccessBridge documentAccessBridge;
 
     @Mock
     private Request request;
+
+    private final DocumentReference documentReference = new DocumentReference("test", "Some", "Page");
+
+    private final DocumentReference frenchRoom = new DocumentReference(this.documentReference, Locale.FRENCH);
+
+    private final DocumentReference englishRoom = new DocumentReference(this.documentReference, Locale.ENGLISH);
+
+    private final UserReference alice = mock(UserReference.class, "alice");
+
+    private final UserReference bob = mock(UserReference.class, "bob");
+
+    private final UserReference carol = mock(UserReference.class, "carol");
 
     @BeforeEach
     void beforeEach()
     {
         when(this.container.getRequest()).thenReturn(this.request);
+        when(this.documentAccessBridge.getCurrentDocumentReference()).thenReturn(this.documentReference);
+        // By default, the current user has more script rights than anyone.
+        when(this.scriptAuthorTracker.hasLessScriptRightsThanCurrentUser(any(), any())).thenReturn(true);
     }
 
     @Test
-    void noEffectiveAuthor()
+    void noCollaboration()
     {
         this.listener.processLocalEvent(null, null, null);
-        verify(request, never()).setAttribute(any(), any());
+        verify(this.request, never()).setAttribute(any(), any());
     }
 
     @Test
-    void setEffectiveAuthor()
+    void lowestAuthorAmongTokensAndRooms()
     {
-        when(this.request.getParameterValues("collaboration"))
-            .thenReturn(new String[] {"Some%20Page", "Some%20Page/en_GB", "Some%20Page/"});
-
-        DocumentReference documentReference = new DocumentReference("test", "Some", "Page");
-        when(this.currentDocumentReferenceResolver.resolve("Some Page")).thenReturn(documentReference);
-
-        UserReference alice = mock(UserReference.class, "alice");
-        ScriptAuthorChange aliceChange = new ScriptAuthorChange(alice, ScriptLevel.PROGRAMMING);
-        when(this.scriptAuthorTracker.getScriptAuthor(documentReference)).thenReturn(Optional.of(aliceChange));
-
-        DocumentReference documentReferenceUK = new DocumentReference(documentReference, Locale.UK);
-        UserReference bob = mock(UserReference.class, "bob");
-        ScriptAuthorChange bobChange = new ScriptAuthorChange(bob, ScriptLevel.SCRIPT);
-        when(this.scriptAuthorTracker.getScriptAuthor(documentReferenceUK)).thenReturn(Optional.of(bobChange));
-
-        DocumentReference documentReferenceRoot = new DocumentReference(documentReference, Locale.ROOT);
-        aliceChange = new ScriptAuthorChange(alice, ScriptLevel.PROGRAMMING);
-        when(this.scriptAuthorTracker.getScriptAuthor(documentReferenceRoot)).thenReturn(Optional.of(aliceChange));
+        when(this.request.getParameterValues(COLLABORATION)).thenReturn(new String[] {"frenchToken", "englishToken"});
+        mockToken("frenchToken", this.frenchRoom, new ScriptAuthorChange(this.alice, ScriptLevel.SCRIPT, 1L));
+        when(this.scriptAuthorTracker.getRecordedScriptAuthor(this.frenchRoom))
+            .thenReturn(Optional.of(new ScriptAuthorChange(this.bob, ScriptLevel.PROGRAMMING, 2L)));
+        // Same script level as Alice, but more recent.
+        mockToken("englishToken", this.englishRoom, new ScriptAuthorChange(this.carol, ScriptLevel.SCRIPT, 3L));
 
         this.listener.processLocalEvent(null, null, null);
 
-        verify(request).setAttribute(Request.ATTRIBUTE_EFFECTIVE_AUTHOR, bob);
+        verify(this.request).setAttribute(Request.ATTRIBUTE_EFFECTIVE_AUTHOR, this.carol);
+    }
+
+    @Test
+    void roomScriptAuthorLowerThanToken()
+    {
+        // The client holds a token issued before a co-editor with less script rights changed the content (it didn't
+        // receive the new token yet).
+        when(this.request.getParameterValues(COLLABORATION)).thenReturn(new String[] {"frenchToken"});
+        mockToken("frenchToken", this.frenchRoom, new ScriptAuthorChange(this.alice, ScriptLevel.PROGRAMMING, 1L));
+        when(this.scriptAuthorTracker.getRecordedScriptAuthor(this.frenchRoom))
+            .thenReturn(Optional.of(new ScriptAuthorChange(this.bob, ScriptLevel.SCRIPT, 2L)));
+
+        this.listener.processLocalEvent(null, null, null);
+
+        verify(this.request).setAttribute(Request.ATTRIBUTE_EFFECTIVE_AUTHOR, this.bob);
+    }
+
+    @Test
+    void currentUserHasLessOrSameScriptRights()
+    {
+        when(this.request.getParameterValues(COLLABORATION)).thenReturn(new String[] {"frenchToken"});
+        ScriptAuthorChange aliceChange = new ScriptAuthorChange(this.alice, ScriptLevel.SCRIPT, 1L);
+        mockToken("frenchToken", this.frenchRoom, aliceChange);
+        when(this.scriptAuthorTracker.hasLessScriptRightsThanCurrentUser(this.frenchRoom, aliceChange))
+            .thenReturn(false);
+
+        this.listener.processLocalEvent(null, null, null);
+
+        verify(this.request, never()).setAttribute(any(), any());
+    }
+
+    @Test
+    void invalidTokenCountsAsGuest()
+    {
+        when(this.request.getParameterValues(COLLABORATION)).thenReturn(new String[] {"frenchToken", "forged"});
+        mockToken("frenchToken", this.frenchRoom, new ScriptAuthorChange(this.alice, ScriptLevel.SCRIPT, 1L));
+        when(this.scriptAuthorTokens.verify("forged")).thenReturn(Optional.empty());
+
+        this.listener.processLocalEvent(null, null, null);
+
+        verify(this.scriptAuthorTracker).hasLessScriptRightsThanCurrentUser(eq(this.documentReference), any());
+        verify(this.request).setAttribute(Request.ATTRIBUTE_EFFECTIVE_AUTHOR, GuestUserReference.INSTANCE);
+    }
+
+    private void mockToken(String token, DocumentReference roomReference, ScriptAuthorChange scriptAuthorChange)
+    {
+        when(this.scriptAuthorTokens.verify(token))
+            .thenReturn(Optional.of(new ScriptAuthorToken(roomReference, scriptAuthorChange)));
     }
 }

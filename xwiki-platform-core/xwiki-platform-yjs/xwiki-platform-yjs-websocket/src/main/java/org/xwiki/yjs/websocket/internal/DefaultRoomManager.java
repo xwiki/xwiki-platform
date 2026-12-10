@@ -65,6 +65,9 @@ public class DefaultRoomManager implements RoomManager
     @Inject
     private RoomScriptAuthorTracker roomScriptAuthorTracker;
 
+    @Inject
+    private ScriptAuthorTokens scriptAuthorTokens;
+
     /**
      * The lock used to make sure join and leave operations are atomic.
      */
@@ -117,9 +120,13 @@ public class DefaultRoomManager implements RoomManager
         synchronized (this.lock) {
             if (createIfNotExists) {
                 return this.rooms.computeIfAbsent(roomReference, newRoomReference -> {
+                    // A collaboration session that starts again from the saved document shouldn't inherit the script
+                    // author of an earlier session. The clients that resume an earlier session (i.e. push the changes
+                    // they hold to the new room) send first the script author token they hold, which lowers the script
+                    // author of the room again.
                     this.roomScriptAuthorTracker.setScriptAuthor(newRoomReference, null);
                     return new DefaultRoom(this, newRoomReference, this.configuration, this.observationManager,
-                        this.context);
+                        this.context, this.roomScriptAuthorTracker, this.scriptAuthorTokens);
                 });
             } else {
                 return this.rooms.get(roomReference);

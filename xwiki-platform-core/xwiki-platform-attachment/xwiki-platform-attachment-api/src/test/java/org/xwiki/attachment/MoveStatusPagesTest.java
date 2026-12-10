@@ -47,6 +47,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -68,6 +69,7 @@ import static org.xwiki.attachment.refactoring.MoveAttachmentRequest.DESTINATION
 @ComponentList({
     TemplateScriptService.class
 })
+@WCAG
 class MoveStatusPagesTest extends PageTest
 {
     private static final String MOVE_STATUS_TEMPLATE = "attachment/moveStatus.vm";

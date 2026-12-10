@@ -25,6 +25,7 @@ import org.xwiki.template.TemplateManager;
 import org.xwiki.template.script.TemplateScriptService;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -39,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ComponentList({
     TemplateScriptService.class
 })
+@WCAG
 class XPartPageTest extends PageTest
 {
     private static final String X_PART_VM = "xpart.vm";

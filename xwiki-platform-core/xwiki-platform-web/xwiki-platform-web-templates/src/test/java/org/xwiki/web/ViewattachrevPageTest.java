@@ -29,6 +29,7 @@ import org.xwiki.query.internal.ScriptQuery;
 import org.xwiki.script.ScriptContextManager;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.api.Attachment;
 import com.xpn.xwiki.doc.XWikiAttachment;
@@ -43,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * @version $Id$
  */
+@WCAG
 class ViewattachrevPageTest extends PageTest
 {
     private static final String VIEWATTACHREV = "viewattachrev.vm";

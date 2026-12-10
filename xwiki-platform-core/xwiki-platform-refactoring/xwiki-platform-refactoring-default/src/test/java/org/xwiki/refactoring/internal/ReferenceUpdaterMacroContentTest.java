@@ -49,6 +49,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.internal.model.reference.CurrentDocumentReferenceProvider;
@@ -91,6 +92,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 })
 @XWikiSyntax21ComponentList
 @DefaultRenderingConfigurationComponentList
+@WCAG
 class ReferenceUpdaterMacroContentTest extends PageTest
 {
     private static final DocumentReference LINKING_DOCUMENT = new DocumentReference("xwiki", "Space", "Linking");

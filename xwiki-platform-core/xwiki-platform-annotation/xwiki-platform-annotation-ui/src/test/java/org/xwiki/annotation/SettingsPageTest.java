@@ -32,6 +32,7 @@ import org.xwiki.script.service.ScriptService;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax20ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 
@@ -49,6 +50,7 @@ import static org.mockito.Mockito.when;
  */
 @XWikiSyntax20ComponentList
 @HTML50ComponentList
+@WCAG
 class SettingsPageTest extends PageTest
 {
     private static final DocumentReference SETTINGS =

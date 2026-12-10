@@ -36,6 +36,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.uiextension.internal.UIExtensionClassDocumentInitializer;
 import org.xwiki.uiextension.internal.WikiUIExtensionConstants;
 import org.xwiki.uiextension.script.UIExtensionScriptServiceComponentList;
@@ -62,6 +63,7 @@ import static org.mockito.Mockito.when;
 @DefaultRenderingConfigurationComponentList
 @HTML50ComponentList
 @XWikiSyntax21ComponentList
+@WCAG
 class SearchAdminPageTest extends PageTest
 {
     private static final String WIKI_NAME = "xwiki";
@@ -88,6 +90,9 @@ class SearchAdminPageTest extends PageTest
     }
 
     @Test
+    // The escaping fixtures put markup in the extension names the tab ids are built from, which makes
+    // aria-controls invalid.
+    @WCAG(disabledRules = "aria-valid-attr-value")
     void escapesExtensionProperties() throws Exception
     {
         // Create a document with a UI extension to test on.

@@ -39,6 +39,7 @@ import org.xwiki.test.mockito.MockitoComponentManager;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -60,6 +61,7 @@ import static org.mockito.Mockito.when;
 @HTML50ComponentList
 @XWikiSyntax21ComponentList
 @SecurityScriptServiceComponentList
+@WCAG
 class SendMailStatusJSONPageTest extends PageTest
 {
     private static final DocumentReference SEND_MAIL_STATUS_JSON_REFERENCE =

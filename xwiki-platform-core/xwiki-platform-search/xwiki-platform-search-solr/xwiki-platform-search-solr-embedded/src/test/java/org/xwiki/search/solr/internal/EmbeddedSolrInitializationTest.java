@@ -26,8 +26,10 @@ import java.io.FileReader;
 import java.io.InputStream;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.TreeSet;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -163,16 +165,103 @@ class EmbeddedSolrInitializationTest
         File solrHomeDirectory = new File(this.permanentDirectory, "store/solr");
         File solrSearchCoreDirectory = useStandardSolrHome(solrHomeDirectory);
 
-        getInstanceAndAssertHomeDirectory(solrHomeDirectory.toString());
-
-        // Modify the configuration file
+        // Modify the configuration file of the existing, valid core
         File solrconfigFile = new File(solrSearchCoreDirectory, "conf/solrconfig.xml");
-        String modifiedContent = FileUtils.readFileToString(solrconfigFile, StandardCharsets.UTF_8) + "/n";
-        FileUtils.write(solrconfigFile, modifiedContent, StandardCharsets.UTF_8);
+        String originalContent = FileUtils.readFileToString(solrconfigFile, StandardCharsets.UTF_8);
+        FileUtils.write(solrconfigFile, originalContent + "\n", StandardCharsets.UTF_8);
+
+        // Customize another configuration file and remove one
+        File synonymsFile = new File(solrSearchCoreDirectory, "conf/synonyms.txt");
+        FileUtils.write(synonymsFile, "wiki,xwiki\n", StandardCharsets.UTF_8);
+        File stopwordsFile = new File(solrSearchCoreDirectory, "conf/stopwords.txt");
+        String stopwords = FileUtils.readFileToString(stopwordsFile, StandardCharsets.UTF_8);
+        assertTrue(stopwordsFile.delete());
+
+        // Add an index file to check that the index is kept
+        File indexMarker = new File(getSearchCoreDataDirectory(solrSearchCoreDirectory), "marker");
+        FileUtils.write(indexMarker, "index", StandardCharsets.UTF_8);
 
         getInstanceAndAssertHomeDirectory(solrHomeDirectory.toString());
 
-        assertEquals(modifiedContent, FileUtils.readFileToString(solrconfigFile, StandardCharsets.UTF_8));
+        // The configuration is the one of the current version, the customized configuration file is kept and the
+        // missing one is restored
+        assertEquals(originalContent, FileUtils.readFileToString(solrconfigFile, StandardCharsets.UTF_8));
+        assertEquals("wiki,xwiki\n", FileUtils.readFileToString(synonymsFile, StandardCharsets.UTF_8));
+        assertEquals(stopwords, FileUtils.readFileToString(stopwordsFile, StandardCharsets.UTF_8));
+        assertTrue(indexMarker.exists());
+    }
+
+    @Test
+    void testInitializationReplacesLibrariesWithoutLibraryList() throws Exception
+    {
+        File solrHomeDirectory = new File(this.permanentDirectory, "store/solr");
+        File solrSearchCoreDirectory = useStandardSolrHome(solrHomeDirectory);
+        File libDirectory = new File(solrSearchCoreDirectory, "lib");
+        List<String> packageLibraries = List.of(libDirectory.list());
+        assertFalse(packageLibraries.isEmpty());
+
+        // Simulate a core created by an older version, with an older version of the packaged libraries, and a library
+        // added by an administrator
+        File packagedLibrary = new File(libDirectory, packageLibraries.get(0));
+        String libraryName = packagedLibrary.getName().replaceFirst("-\\d.*$", "");
+        File oldLibrary = new File(libDirectory, libraryName + "-1.0.jar");
+        assertTrue(packagedLibrary.renameTo(oldLibrary));
+        File customLibrary = new File(libDirectory, "custom-1.0.jar");
+        FileUtils.write(customLibrary, "custom", StandardCharsets.UTF_8);
+
+        getInstanceAndAssertHomeDirectory(solrHomeDirectory.toString());
+
+        assertFalse(oldLibrary.exists());
+        assertTrue(customLibrary.exists());
+        assertEquals(new TreeSet<>(packageLibraries), new TreeSet<>(getLibraryList(solrSearchCoreDirectory)));
+        List<String> expectedLibraries = new ArrayList<>(packageLibraries);
+        expectedLibraries.add(customLibrary.getName());
+        assertEquals(new TreeSet<>(expectedLibraries), new TreeSet<>(List.of(libDirectory.list())));
+    }
+
+    @Test
+    void testInitializationRemovesPreviouslyCopiedLibraries() throws Exception
+    {
+        File solrHomeDirectory = new File(this.permanentDirectory, "store/solr");
+        File solrSearchCoreDirectory = useStandardSolrHome(solrHomeDirectory);
+        File libDirectory = new File(solrSearchCoreDirectory, "lib");
+        List<String> packageLibraries = List.of(libDirectory.list());
+
+        // Simulate a library that was copied by a previous version but isn't part of the package anymore, and a
+        // library added by an administrator
+        File removedLibrary = new File(libDirectory, "removed-1.0.jar");
+        FileUtils.write(removedLibrary, "removed", StandardCharsets.UTF_8);
+        File customLibrary = new File(libDirectory, "custom-1.0.jar");
+        FileUtils.write(customLibrary, "custom", StandardCharsets.UTF_8);
+        // A modified list must not allow deleting files outside the lib directory
+        File outsideFile = new File(solrSearchCoreDirectory, "outside.txt");
+        FileUtils.write(outsideFile, "outside", StandardCharsets.UTF_8);
+        List<String> previousLibraries = new ArrayList<>(packageLibraries);
+        previousLibraries.add(removedLibrary.getName());
+        previousLibraries.add("../outside.txt");
+        FileUtils.writeLines(new File(solrSearchCoreDirectory, "xwiki-libraries.txt"), previousLibraries);
+
+        getInstanceAndAssertHomeDirectory(solrHomeDirectory.toString());
+
+        assertFalse(removedLibrary.exists());
+        assertTrue(customLibrary.exists());
+        assertTrue(outsideFile.exists());
+        assertEquals(new TreeSet<>(packageLibraries), new TreeSet<>(getLibraryList(solrSearchCoreDirectory)));
+    }
+
+    private List<String> getLibraryList(File solrSearchCoreDirectory) throws Exception
+    {
+        return FileUtils.readLines(new File(solrSearchCoreDirectory, "xwiki-libraries.txt"), StandardCharsets.UTF_8);
+    }
+
+    private File getSearchCoreDataDirectory(File solrSearchCoreDirectory) throws Exception
+    {
+        Properties properties = new Properties();
+        try (FileInputStream in = new FileInputStream(new File(solrSearchCoreDirectory, "core.properties"))) {
+            properties.load(in);
+        }
+        String dataDir = properties.getProperty("dataDir");
+        return dataDir != null ? new File(solrSearchCoreDirectory, dataDir) : new File(solrSearchCoreDirectory, "data");
     }
 
     @Test

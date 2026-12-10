@@ -49,7 +49,6 @@ define('xwiki-wysiwyg-macro-selector', [
         'data-extensionId="" data-extensionVersion="" data-extensionInstallAllowed="">' +
       '<div>' +
         '<span class="macro-name"></span>' +
-        '<span class="macro-id"></span>' +
         '<span class="macro-extension"></span>' +
         '<span class="macro-categories-badges"></span>' +
       '</div>' +
@@ -78,7 +77,6 @@ define('xwiki-wysiwyg-macro-selector', [
         'data-macroCategories': macroCategories.map(function(category) { return category.id; }).join(',')
       }).appendTo(list);
       macroListItem.find('.macro-name').text(macro.name);
-      macroListItem.find('.macro-id').text(macro.id.id);
       if (macro.extensionName) {
         var extensionName = ' - ' + macro.extensionName + ' ' + macro.extensionVersion;
         macroListItem.find('.macro-extension').text(extensionName);

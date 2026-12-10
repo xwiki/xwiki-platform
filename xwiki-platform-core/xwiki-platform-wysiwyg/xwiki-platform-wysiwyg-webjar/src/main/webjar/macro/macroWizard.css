@@ -42,20 +42,6 @@ ul.macro-list .macro-extension {
   margin-right: 1em;
 }
 
-ul.macro-list .macro-id {
-  color: var(--text-muted);
-  font-size: smaller;
-  margin-left: .5em;
-
-  &::before {
-    content: '(';
-  }
-
-  &::after {
-    content: ')';
-  }
-}
-
 .macro-name::first-letter,
 .macro-description::first-letter,
 .macro-parameter-name::first-letter,

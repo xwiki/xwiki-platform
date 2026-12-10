@@ -591,15 +591,15 @@ Get the actual notifications.
   color: var(--btn-danger-color);
   background-color: var(--btn-danger-bg);
   position: absolute;
-  // Overlap the top right corner of the bell icon. The offsets are relative to .badge-count-container, which spans
-  // the top edge of the button content.
+  /* Overlap the top right corner of the bell icon. The offsets are relative to .badge-count-container, which spans
+     the top edge of the button content. */
   right: -1em;
   top: -1em;
 }
 
 .badge-count-container {
-  // Anchor the badge to the button content instead of its padding, so that it stays next to the icon whatever the
-  // button padding is on small screens or with a custom navbar height.
+  /* Anchor the badge to the button content instead of its padding, so that it stays next to the icon whatever the
+     button padding is on small screens or with a custom navbar height. */
   position: relative;
 }
 

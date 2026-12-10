@@ -62,6 +62,8 @@ import org.hibernate.usertype.UserType;
  *             (or the {@link jakarta.persistence.Enumerated} annotation) to store the name instead of the ordinal
  */
 @Deprecated(since = "19.0.0RC1")
+// Restores the Hibernate 5 type, still used by the mappings written for Hibernate 5
+@SuppressWarnings("java:S1133")
 public class EnumType<T extends Enum<T>> implements UserType<T>, ParameterizedType, Serializable
 {
     /**

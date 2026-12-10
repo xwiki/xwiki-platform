@@ -33,6 +33,8 @@ import org.xwiki.store.hibernate.internal.legacy.LegacyBasicType;
  * @deprecated use {@link StandardBasicTypes#CALENDAR_DATE} instead
  */
 @Deprecated(since = "19.0.0RC1")
+// Restores the Hibernate 5 type, which maps a java.util date and time class
+@SuppressWarnings("java:S2143")
 public class CalendarDateType extends LegacyBasicType<Calendar>
 {
     /**

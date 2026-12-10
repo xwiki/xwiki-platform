@@ -48,7 +48,8 @@ import org.xwiki.store.hibernate.internal.patcher.Mixin;
  * @version $Id$
  */
 @Mixin(interfaces = "Lorg/hibernate/Query<TR;>;")
-@SuppressWarnings({"rawtypes", "unchecked", "deprecation", "removal"})
+// Restores the Hibernate 5 API, which takes and returns java.util date and time classes
+@SuppressWarnings({"rawtypes", "unchecked", "deprecation", "removal", "java:S2143"})
 public interface QueryMixin<R> extends Query<R>
 {
     /**

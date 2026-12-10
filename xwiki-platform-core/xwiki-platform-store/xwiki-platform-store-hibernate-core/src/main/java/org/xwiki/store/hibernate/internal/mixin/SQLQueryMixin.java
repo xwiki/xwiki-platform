@@ -200,6 +200,8 @@ public interface SQLQueryMixin<T> extends SQLQuery<T>
      * @return this query
      */
     @BinaryOnly("setLockOptions")
+    // Restores the Hibernate 5 method, which takes the lock options
+    @SuppressWarnings("java:S5738")
     default NativeQuery<T> setLockOptionsLockOptionsNativeQuery(LockOptions lockOptions)
     {
         NativeQuery<T> q = asNativeQuery();

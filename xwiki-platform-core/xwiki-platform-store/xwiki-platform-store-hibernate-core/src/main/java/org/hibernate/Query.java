@@ -50,6 +50,8 @@ import org.xwiki.store.hibernate.internal.legacy.LegacyQueries;
  * @deprecated use {@link org.hibernate.query.Query} instead
  */
 @Deprecated(since = "19.0.0RC1")
+// Restores the Hibernate 5 API, which takes and returns java.util date and time classes
+@SuppressWarnings("java:S2143")
 public interface Query<R> extends TypedQuery<R>
 {
     private org.hibernate.query.Query<R> hibernateQuery()

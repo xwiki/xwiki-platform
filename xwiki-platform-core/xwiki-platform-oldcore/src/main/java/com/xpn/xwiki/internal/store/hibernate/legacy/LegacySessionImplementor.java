@@ -236,6 +236,8 @@ public class LegacySessionImplementor extends SessionDelegatorBaseImpl
         return null;
     }
 
+    // computeIfAbsent would parse the statement while holding the lock of the shared cache
+    @SuppressWarnings("java:S3824")
     private Conversion checkStatement(String statement)
     {
         // Check if the statement might (it's not using the real hql parser to limit the number of fully parser

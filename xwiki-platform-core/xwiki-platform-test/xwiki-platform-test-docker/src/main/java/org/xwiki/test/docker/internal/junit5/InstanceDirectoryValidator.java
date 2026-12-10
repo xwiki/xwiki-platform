@@ -33,6 +33,7 @@ import org.xwiki.test.docker.junit5.servletengine.ServletEngine;
  *
  * @version $Id$
  * @since 19.0.0RC1
+ * @since 18.10.1
  */
 public final class InstanceDirectoryValidator
 {

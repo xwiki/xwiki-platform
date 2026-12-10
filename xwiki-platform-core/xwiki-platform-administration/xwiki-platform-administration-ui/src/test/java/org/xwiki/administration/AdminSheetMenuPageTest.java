@@ -51,6 +51,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.UserReferenceComponentList;
 import org.xwiki.user.internal.converter.DocumentUserReferenceConverter;
 
@@ -92,6 +93,7 @@ import static org.mockito.Mockito.when;
     VelocityObjectPropertyEvaluator.class,
     ConfigurableObjectEvaluator.class
 })
+@WCAG
 class AdminSheetMenuPageTest extends PageTest
 {
     private static final String WIKI_NAME = "xwiki";

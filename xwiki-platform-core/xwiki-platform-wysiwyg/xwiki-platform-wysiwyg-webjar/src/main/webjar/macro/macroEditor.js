@@ -567,7 +567,37 @@ define('xwiki-wysiwyg-macro-editor', [
     for (let key in macroDescriptor.parametersMap) {
       handleDescriptorKeysToMacroCall(key, macroCall, formData, macroDescriptor);
     }
+    for (let key in macroDescriptor.parametersMap) {
+      if (key.startsWith('FEATURE:') && macroDescriptor.parametersMap[key].mandatory) {
+        maybeAddMandatoryFeatureValue(macroCall, formData, macroDescriptor, macroDescriptor.parametersMap[key]);
+      }
+    }
     return macroCall;
+  },
+
+  /**
+   * A mandatory feature needs one of its parameters in the macro call, but a parameter set to its default value is
+   * left out of it. When that leaves the feature empty, write the first visible parameter of the feature, in display
+   * order, that has a value. The parameters of the feature options that are not selected have no value because their
+   * fields are disabled.
+   */
+  maybeAddMandatoryFeatureValue = function(macroCall, formData, macroDescriptor, featureDescriptor) {
+    const parameters = getGroupParameters(macroDescriptor, featureDescriptor).filter(parameter => !parameter.hidden);
+    if (!parameters.some(parameter => macroCall.parameters.hasOwnProperty(parameter.id))) {
+      const parameter = parameters.find(parameter => {
+        const value = getParameterFormValue(formData, parameter);
+        return value !== undefined && value !== '';
+      });
+      if (parameter) {
+        macroCall.parameters[parameter.id] = getParameterFormValue(formData, parameter);
+      }
+    }
+  },
+
+  getGroupParameters = function(macroDescriptor, groupDescriptor) {
+    return groupDescriptor.children.flatMap(childKey => childKey.startsWith('PARAMETER:') ?
+        [macroDescriptor.parametersMap[childKey]] :
+        getGroupParameters(macroDescriptor, macroDescriptor.parametersMap[childKey]));
   },
 
   handleDescriptorKeysToMacroCall = function (key, macroCall, formData, macroDescriptor) {
@@ -589,14 +619,21 @@ define('xwiki-wysiwyg-macro-editor', [
     }
   },
 
-  addParameterValueToMacroCall = function(macroCall, formData, parameterDescriptor) {
-    let value = formData[parameterDescriptor.id];
+  getParameterFormValue = function(formData, parameterDescriptor) {
+    const value = formData[parameterDescriptor.id];
     if (Array.isArray(value)) {
-      value = isBooleanType(parameterDescriptor.displayType) ? value[0] : value.join();
+      return isBooleanType(parameterDescriptor.displayType) ? value[0] : value.join();
     }
+    return value;
+  },
+
+  addParameterValueToMacroCall = function(macroCall, formData, parameterDescriptor) {
+    let value = getParameterFormValue(formData, parameterDescriptor);
     let defaultValue = parameterDescriptor.defaultValue;
-    // A parameter is missing from the form data when its field is disabled.
-    if (value !== undefined && value !== '' && !isValueSameAsDefaultValue(value, defaultValue)) {
+    // A parameter is missing from the form data when its field is disabled. A mandatory parameter is kept even when its
+    // value is the default one, because the macro doesn't fall back on the default value of a mandatory parameter.
+    if (value !== undefined && value !== '' &&
+        (parameterDescriptor.mandatory || !isValueSameAsDefaultValue(value, defaultValue))) {
       macroCall.parameters[parameterDescriptor.id] = value;
     }
   },

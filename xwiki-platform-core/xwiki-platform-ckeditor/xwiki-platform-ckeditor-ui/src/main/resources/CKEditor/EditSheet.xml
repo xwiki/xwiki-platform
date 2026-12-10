@@ -890,6 +890,9 @@ ul.cke_autocomplete_panel {
   background-color: @xwiki-border-color;
   font-weight: normal;
 }
+.ckeditor-autocomplete-item-badge-icon {
+  margin-right: .25em;
+}
 .ckeditor-autocomplete-item-hint {
   /* Limit to 3 lines of text (based on line height). */
   max-height: calc(3 * 20em / 14);

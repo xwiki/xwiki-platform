@@ -697,16 +697,12 @@
             attributes.iconClass = categoriesIcons[(categories[0] && categories[0].id)] ||
                 categoriesIcons._fallback;
 
-            // Add badge for each category, the first one will not be rendered
-            // because the templating index starts at 1. All categories exceeding
-            // the maximum number of badges will not be rendered either.
-            categories.forEach(function (category, i) {
-              attributes["badge" + i] = category.label;
-            });
+            // Add a badge for each category except the first one, which is already shown as the group.
+            attributes.badges = categories.slice(1).map(category => category.label);
 
             // Add recommended badge
             if (macro.extensionRecommended) {
-              attributes["badge" + editor.quickActions.config.maxBadges] = translations.get('recommended');
+              attributes.badges.push(translations.get('recommended'));
             }
 
             return attributes;

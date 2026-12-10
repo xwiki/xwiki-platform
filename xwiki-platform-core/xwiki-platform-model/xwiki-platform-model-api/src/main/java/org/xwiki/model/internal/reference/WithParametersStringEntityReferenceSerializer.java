@@ -38,12 +38,12 @@ public class WithParametersStringEntityReferenceSerializer extends DefaultString
 {
     @Inject
     @Named("withparameters")
-    private SymbolScheme symbolScheme;
+    private SymbolScheme withParametersSymbolScheme;
 
     @Override
     protected SymbolScheme getSymbolScheme()
     {
         // Return a SymbolScheme where parameters syntax is enabled for all types
-        return this.symbolScheme;
+        return this.withParametersSymbolScheme;
     }
 }

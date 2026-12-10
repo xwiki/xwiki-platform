@@ -44,18 +44,18 @@ public class ParentChildOnNestedSpacesTree extends NestedSpacesTree
 {
     @Inject
     @Named("space/parentChildOnNestedSpaces")
-    private TreeNode spaceNode;
+    private TreeNode parentChildSpaceNode;
 
     @Inject
     @Named("document/parentChildOnNestedSpaces")
-    private TreeNode documentNode;
+    private TreeNode parentChildDocumentNode;
 
     @Override
     public void initialize() throws InitializationException
     {
-        super.initialize();
+        this.treeNodeByNodeType.put("space", this.parentChildSpaceNode);
+        this.treeNodeByNodeType.put("document", this.parentChildDocumentNode);
 
-        this.treeNodeByNodeType.put("space", this.spaceNode);
-        this.treeNodeByNodeType.put("document", this.documentNode);
+        super.initialize();
     }
 }

@@ -45,6 +45,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.DefaultUserComponentList;
 import org.xwiki.user.UserReference;
 import org.xwiki.user.internal.converter.UserReferenceConverter;
@@ -78,6 +79,7 @@ import static org.xwiki.test.page.WikiMacroSetup.loadWikiMacro;
 @XWikiSyntax21ComponentList
 @HTML50ComponentList
 @WikiMacroFactoryComponentClass
+@WCAG
 class NotificationsMacroPageTest extends PageTest
 {
     private final NotificationSourcesScriptService sourcesScriptService =

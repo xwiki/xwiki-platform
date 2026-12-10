@@ -40,7 +40,9 @@ import com.xpn.xwiki.plugin.skinx.SkinExtensionPluginApi;
  */
 public abstract class AbstractWrapperSkinExtension implements SkinExtension
 {
-    /** Execution context handler, needed for accessing the XWikiContext. */
+    /**
+     * Execution context handler, needed for accessing the XWikiContext.
+     */
     @Inject
     private Execution execution;
 

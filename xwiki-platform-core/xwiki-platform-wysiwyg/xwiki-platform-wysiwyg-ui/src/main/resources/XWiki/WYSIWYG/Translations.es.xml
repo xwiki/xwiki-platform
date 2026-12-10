@@ -1,0 +1,163 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<!--
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation; either version 2.1 of
+ * the License, or (at your option) any later version.
+ *
+ * This software is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this software; if not, write to the Free
+ * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+ * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+-->
+
+<xwikidoc version="1.6" reference="XWiki.WYSIWYG.Translations" locale="es">
+  <web>XWiki.WYSIWYG</web>
+  <name>Translations</name>
+  <language>es</language>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>1</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>XWiki.WYSIWYG.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title/>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>plain/1.0</syntaxId>
+  <hidden>true</hidden>
+  <content>modal.ok=OK
+modal.cancel=Cancelar
+modal.close=Cerrar
+resource.attach.label=Adjunto
+resource.attach.placeholder=Ruta.A.La.Página@adjunto.png
+resource.data.label=Data URI
+resource.doc.label=Página
+resource.doc.placeholder=Ruta.A.La.Página
+resource.icon.label=Icono
+resource.mailto.label=Dirección de correo electrónico
+resource.mailto.placeholder=usuario@example.org
+resource.path.label=Ruta
+resource.path.placeholder=/ruta/al/fichero
+resource.unc.label=Ruta UNC
+resource.unc.placeholder=//servidor/recursoCompartido/ruta/al/fichero
+resource.unknown.label=Desconocido
+resource.url.label=URL
+resource.url.placeholder=http://www.example.org/imagen.png
+resource.user.label=Usuario
+resource.user.placeholder=alias
+resourcePicker.attach.hint=Seleccionar un adjunto
+resourcePicker.doc.hint=Seleccionar una página
+### Missing: resourcePicker.dropdown.toggle.title=Toggle the display of resource types.
+entityResourceSuggester.doc.placeholder=Encontrar una página...
+entityResourceSuggester.attach.placeholder=Encontrar un adjunto...
+### Missing: entityResourceSuggester.create.resolvedInSpace=Create new page...
+### Missing: entityResourceSuggester.create.fullyResolvedInput=Create with exact reference...
+entityResourcePicker.select=Seleccionar
+entityResourcePicker.doc.title=Seleccionar página
+entityResourcePicker.attach.title=Seleccionar adjunto
+macroSelector.title=Seleccionar macro
+macroSelector.filter.text.placeholder=Teclea para filtrar
+macroSelector.filter.category.all=Todas las macros
+macroSelector.filter.category.other=Otras
+### Missing: macroSelector.filter.category.notinstalled=Not installed
+macroSelector.failedToRetrieveMacros=Error al recuperar la lista de macros disponibles.
+macroSelector.select=Seleccionar
+### Missing: macroSelector.recommended=Recommended
+### Missing: macroSelector.install=Install
+### Missing: macroSelector.install.confirm=You are about to install the extension {0} {1}. Are you sure you want to continue ?
+### Missing: macroSelector.install.notAllowed=You are not allowed to install this extension
+### Missing: macroSelector.filter.category.placeholder=Select a category...
+macroEditor.title=Editar macro
+macroEditor.more=Más
+### Missing: macroEditor.required=Required
+### Missing: macroEditor.deprecated=Deprecated
+### Missing: macroEditor.advanced=Advanced
+macroEditor.changeMacro=Cambiar macro
+macroEditor.submit=Enviar
+macroEditor.content=Contenido
+macroEditor.noParameters=Esta macro no tiene parámetros.
+macroEditor.descriptorRequestFailed=Error al recuperar el descriptor de la macro {0}.
+### Missing: macroEditor.parametersRequestFailed=Failed to retrieve the parameters for {0}.
+### Missing: macroEditor.installRequestFailed=Failed to install the {0} macro.
+### Missing: macroEditor.selectFeature=Select parameter {0}
+### Missing: imageEditor.modal.changeImage.button=Change Image
+### Missing: imageEditor.modal.loadFail.message=Failed to retrieve the image editor form.
+### Missing: imageEditor.modal.title=Edit Image
+### Missing: imageEditor.modal.insertButton=Insert
+### Missing: imageEditor.modal.updateButton=Update
+### Missing: imageEditor.modal.initialization.fail=Failed to retrieve the image selection form.
+### Missing: imageEditor.modal.outscaleWarning=One of the dimensions is larger than the original image ({0}). The result may be a reduction in the quality of the displayed image.
+### Missing: imageSelector.modal.title=Select Image
+### Missing: imageSelector.modal.selectButton=Select
+### Missing: imageSelector.modal.loadFail.message=Failed to retrieve the image selection form.
+### Missing: imageSelector.modal.fileUpload.success=File upload succeeded.
+### Missing: imageSelector.modal.fileUpload.fail=File upload failed.
+### Missing: imageSelector.modal.fileUpload.abort=File upload aborted.
+### Missing: imageSelector.modal.initialization.fail=Failed to retrieve the image selection form.
+### Missing: wysiwyg.imageEditor.standardTab.title=Standard
+### Missing: wysiwyg.imageEditor.advancedTab.title=Advanced
+### Missing: wysiwyg.imageEditor.standardTab.imageStyles.label=Image Styles
+### Missing: wysiwyg.imageEditor.standardTab.imageStyles.hint=Select the style to apply on the image.
+### Missing: wysiwyg.imageEditor.standardTab.alt.label=Alternative Text
+### Missing: wysiwyg.imageEditor.standardTab.alt.hint=Define an alternate text for an image, if the image cannot be displayed.
+### Missing: wysiwyg.imageEditor.standardTab.caption.label=Caption
+### Missing: wysiwyg.imageEditor.standardTab.caption.hint=Activate and define an image caption.
+### Missing: wysiwyg.imageEditor.standardTab.caption.ariaLabel=Activate and define an image caption.
+### Missing: wysiwyg.imageEditor.advancedTab.size.label=Size
+### Missing: wysiwyg.imageEditor.advancedTab.size.width.label=Width
+### Missing: wysiwyg.imageEditor.advancedTab.size.height.label=Height
+### Missing: wysiwyg.imageEditor.advancedTab.size.hint=Define the image size.
+### Missing: wysiwyg.imageEditor.advancedTab.border.label=Border
+### Missing: wysiwyg.imageEditor.advancedTab.border.hint=When checked, the image is displayed with a border
+### Missing: wysiwyg.imageEditor.advancedTab.alignment.label=Alignment
+### Missing: wysiwyg.imageEditor.advancedTab.alignment.hint=Define the image alignment.
+### Missing: wysiwyg.imageEditor.advancedTab.alignment.option.none=None
+### Missing: wysiwyg.imageEditor.advancedTab.alignment.option.start=Start
+### Missing: wysiwyg.imageEditor.advancedTab.alignment.option.center=Center
+### Missing: wysiwyg.imageEditor.advancedTab.alignment.option.end=End
+### Missing: wysiwyg.imageEditor.advancedTab.textWrap.label=Text Wrap
+### Missing: wysiwyg.imageEditor.advancedTab.textWrap.hint=When checked, the text is wrapped around the image.
+### Missing: wysiwyg.imageSelector.treeTab.title=Tree
+### Missing: wysiwyg.imageSelector.uploadTab.title=Upload
+### Missing: wysiwyg.imageSelector.uploadTab.file.title=File
+### Missing: wysiwyg.imageSelector.uploadTab.file.hint=Select a local file to add to the page.
+### Missing: wysiwyg.imageSelector.uploadTab.uploadButton=Upload
+### Missing: wysiwyg.imageSelector.iconTab.title=Icon
+### Missing: wysiwyg.imageSelector.iconTab.icon.title=Icon
+### Missing: wysiwyg.imageSelector.iconTab.icon.hint=The identifier of the icon to display as an image.
+### Missing: wysiwyg.imageSelector.iconTab.icon.placeholder=accept
+### Missing: wysiwyg.imageSelector.urlTab.title=Url
+### Missing: wysiwyg.imageSelector.urlTab.url.title=Url
+### Missing: wysiwyg.imageSelector.urlTab.url.hint=The url of the image to display.
+### Missing: wysiwyg.imageSelector.urlTab.url.placeholder=https://...
+wysiwyg.officeImporter.filePath.label=Ruta del fichero
+wysiwyg.officeImporter.filePath.hint=Escoge el fichero Office a importar. Se subirá y adjuntará el fichero esta página y su contenido será insertado en el contenido de la página.
+wysiwyg.officeImporter.filterStyles.label=Filtrar estilos
+wysiwyg.officeImporter.filterStyles.hint=Filtrar estilos de texto como fuente, color, alineación, márgenes. La estructura del contenido incluyendo niveles de cabecera, párrafos, listas y tables se mantiene.
+wysiwyg.officeImporter.useOfficeViewer.label=Utilizar el Visor de Office
+wysiwyg.officeImporter.useOfficeViewer.hint=Activa esta opción si no planeas editar el contenido del fichero Office tras importarlo o si no quieres mezclar el contenido del fichero Office con el contenido que estás editando en estos momentos.
+wysiwyg.officeImporter.required=Requerido
+### Missing: wysiwyg.upload.error.csrf=The CSRF token is missing.
+### Missing: wysiwyg.upload.error.emptyReturn=Error when uploading the file: it might exceed the configured maximum upload size.
+
+## Used to indicate where deprecated keys start
+#@deprecatedstart
+
+## Deprecated since 14.10
+### Missing: imageEditor.modal.backToEditor.button=Back
+
+## Used to indicate where deprecated keys end
+#@deprecatedend
+</content>
+</xwikidoc>

@@ -48,6 +48,8 @@ import com.xpn.xwiki.test.junit5.mockito.InjectMockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.OldcoreTest;
 import com.xpn.xwiki.test.reference.ReferenceComponentList;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -87,7 +89,7 @@ class DBListClassTest
     private DBListAllowedValueResolver allowedValueResolver;
 
     @MockComponent
-    private ContextualLocalizationManager localizationManager;
+    private ContextualLocalizationManager contextualLocalizationManager;
 
     @BeforeEach
     void before()
@@ -96,6 +98,21 @@ class DBListClassTest
             .when(this.oldcore.getSpyXWiki()).parseContent(any(), any(XWikiContext.class));
 
         this.oldcore.getXWikiContext().setDoc(new XWikiDocument());
+    }
+
+    @Test
+    void displayEditSetsAriaLabel()
+    {
+        DBListClass dblc = new DBListClass();
+        dblc.setPrettyName("Related pages");
+        BaseObject object = new BaseObject();
+        StringBuffer buffer = new StringBuffer();
+
+        dblc.displayEdit(buffer, "related", "prefix_", object, this.oldcore.getXWikiContext());
+
+        assertThat(buffer.toString(), containsString("aria-label='Related pages'"));
+        assertEquals("Cannot load the owner document of property [dblist] from object [] and from doc with reference "
+            + "[null]. Falling back on empty database list values.", this.logCapture.getMessage(0));
     }
 
     @Test
@@ -307,7 +324,9 @@ class DBListClassTest
             dblc.getQuery(this.oldcore.getXWikiContext()));
     }
 
-    /** Tests that {@link DBListClass#getList} returns values sorted according to the property's sort option. */
+    /**
+     * Tests that {@link DBListClass#getList} returns values sorted according to the property's sort option.
+     */
     @Test
     void testGetListIsSorted()
     {
@@ -337,7 +356,9 @@ class DBListClassTest
             "Items were not ordered by value.");
     }
 
-    /** Tests that {@link DBListClass#getMap} returns values sorted according to the property's sort option. */
+    /**
+     * Tests that {@link DBListClass#getMap} returns values sorted according to the property's sort option.
+     */
     @Test
     void testGetMapIsSorted()
     {

@@ -36,9 +36,19 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>attachment.picker.ckeditor.pluginsImageSelector.title=Галерея
+  <content>attachment.picker.wysiwyg.imageSelector.title=Галерея
 attachment.picker.searchField.placeholder=Поиск...
 attachment.picker.searchField.scope.currentPage=Текущая страница
 attachment.picker.searchField.scope.allPages=Все страницы
+
+## Used to indicate where deprecated keys start
+#@deprecatedstart
+
+## Deprecated since 18.2.0RC1
+#@deprecated attachment.picker.wysiwyg.imageSelector.title
+attachment.picker.ckeditor.pluginsImageSelector.title=Галерея
+
+## Used to indicate where deprecated keys end
+#@deprecatedend
 </content>
 </xwikidoc>

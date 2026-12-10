@@ -40,7 +40,9 @@ import org.suigeneris.jrcs.util.ToString;
  */
 public class XWikiPatchUtils
 {
-    /** prevent to create utility class. */
+    /**
+     * prevent to create utility class.
+     */
     private XWikiPatchUtils()
     {
     }

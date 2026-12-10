@@ -20,12 +20,16 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
 -->
 
+<!-- This file is shared by xwiki-commons, xwiki-rendering and xwiki-platform. It is synchronized from
+     https://github.com/xwiki/.github/blob/master/sync/files/.mvn/extensions.xml, which overwrites any
+     change made here: change it there instead. -->
+
 <extensions xmlns="http://maven.apache.org/EXTENSIONS/1.1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 xsi:schemaLocation="http://maven.apache.org/EXTENSIONS/1.1.0 https://maven.apache.org/xsd/core-extensions-1.0.0.xsd">
   <extension>
     <groupId>com.gradle</groupId>
     <artifactId>develocity-maven-extension</artifactId>
-    <version>2.6.1</version>
+    <version>2.6.2</version>
   </extension>
   <extension>
     <groupId>com.gradle</groupId>

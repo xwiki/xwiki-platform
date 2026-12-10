@@ -43,24 +43,21 @@ import org.apache.hc.client5.http.impl.io.BasicHttpClientConnectionManager;
 import org.apache.hc.core5.http.HttpStatus;
 import org.apache.hc.core5.http.ProtocolException;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
-import org.junit.AfterClass;
-import org.junit.Assert;
-import org.junit.BeforeClass;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.xwiki.http.internal.XWikiHTTPClient;
-import org.xwiki.test.escaping.suite.FileTest;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.validator.ValidationError;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * Abstract base class for escaping tests. Implements common initialization pattern and some utility methods like URL
  * escaping, retrieving page content by URL etc. Subclasses need to implement parsing and custom tests.
  * <p>
- * Note: JUnit4 requires tests to have one public default constructor, subclasses will need to implement it and pass
- * pattern matcher to match file names they can handle.
+ * Subclasses pass the pattern matching the names of the files they can handle.
  * <p>
- * Starting and stopping XWiki server is handled transparently for all subclasses, tests can be run alone using
- * -Dtest=ClassName, a parent test suite should start XWiki server before running all tests for efficiency using
- * {@link SingleXWikiExecutor}.
+ * The XWiki server is started once for all the subclasses (see {@link XWikiInstanceExtension}), so a test class can
+ * also be run alone using -Dtest=ClassName.
  * <p>
  * The following configuration properties are supported (set in maven):
  * <ul>
@@ -76,35 +73,54 @@ import org.xwiki.validator.ValidationError;
  * @version $Id$
  * @since 2.5M1
  */
-public abstract class AbstractEscapingTest implements FileTest
+@ExtendWith(XWikiInstanceExtension.class)
+public abstract class AbstractEscapingTest
 {
-    /** Static part of the test URL. */
+    /**
+     * Static part of the test URL.
+     */
     private static final String URL_START = "http://127.0.0.1:8080/xwiki/bin/";
 
-    /** Language parameter name. */
+    /**
+     * Language parameter name.
+     */
     private static final String LANGUAGE = "language";
 
-    /** Secret token parameter name. */
+    /**
+     * Secret token parameter name.
+     */
     private static final String SECRET_TOKEN = "form_token";
 
-    /** HTTP client shared between all subclasses. */
+    /**
+     * HTTP client shared between all subclasses.
+     */
     private static XWikiHTTPClient client;
 
-    /** A flag controlling login. If true, administrator credentials are used. */
+    /**
+     * A flag controlling login. If true, administrator credentials are used.
+     */
     private static boolean loggedIn = true;
 
-    /** Stores two cached tokens, one for each value of loggedIn (false -> 0, true -> 1). */
+    /**
+     * Stores two cached tokens, one for each value of loggedIn (false -> 0, true -> 1).
+     */
     private static String[] secretTokens = new String[2];
 
     private static Set<String> XML_MIMETYPES = new HashSet<>(Arrays.asList("text/html", "text/xml", "application/xml"));
 
-    /** File name of the template to use. */
+    /**
+     * File name of the template to use.
+     */
     protected String name;
 
-    /** User provided data found in the file. */
+    /**
+     * User provided data found in the file.
+     */
     protected Set<String> userInput;
 
-    /** Pattern used to match files by name. */
+    /**
+     * Pattern used to match files by name.
+     */
     private Pattern namePattern;
 
     /**
@@ -115,28 +131,6 @@ public abstract class AbstractEscapingTest implements FileTest
     protected AbstractEscapingTest(Pattern fileNameMatcher)
     {
         this.namePattern = fileNameMatcher;
-    }
-
-    /**
-     * Start XWiki server if run alone.
-     * 
-     * @throws Exception on errors
-     */
-    @BeforeClass
-    public static void startExecutor() throws Exception
-    {
-        SingleXWikiExecutor.getExecutor().start();
-    }
-
-    /**
-     * Stop XWiki server if run alone.
-     * 
-     * @throws Exception on errors
-     */
-    @AfterClass
-    public static void stopExecutor() throws Exception
-    {
-        SingleXWikiExecutor.getExecutor().stop();
     }
 
     /**
@@ -156,14 +150,14 @@ public abstract class AbstractEscapingTest implements FileTest
     }
 
     /**
-     * {@inheritDoc}
-     * <p>
-     * The implementation for escaping tests checks if the given file name matches the supported name pattern and parses
-     * the file.
-     * 
-     * @see org.xwiki.test.escaping.suite.FileTest#initialize(java.lang.String, java.io.Reader)
+     * Initialize the test for the given file: check if the file name matches the supported name pattern and parse the
+     * file. Called only once, before the test is run.
+     *
+     * @param name file name to use
+     * @param reader the reader associated with the file data, not used after the initialization
+     * @return true if the test was initialized and should be run, false if the file isn't supported (the test is then
+     *     not run at all)
      */
-    @Override
     public boolean initialize(String name, final Reader reader)
     {
         this.name = name;
@@ -372,7 +366,7 @@ public abstract class AbstractEscapingTest implements FileTest
         if (content.getType() == null || XML_MIMETYPES.contains(content.getType().getMimeType())
             || content.getType().getMimeType().endsWith("+xml")) {
             String where = "  Template: " + this.name + "\n  URL: " + url;
-            Assert.assertNotNull("Response is null\n" + where, content);
+            assertNotNull(content, "Response is null\n" + where);
             XMLEscapingValidator validator = new XMLEscapingValidator();
             validator.setDocument(new ByteArrayInputStream(content.getContent()));
             try {
@@ -430,8 +424,26 @@ public abstract class AbstractEscapingTest implements FileTest
     protected static String createUrl(String action, String space, String page, Map<String, String> parameters,
         boolean addLanguage)
     {
+        return createUrlWithSpaces(action, List.of(space == null ? "Main" : space), page, parameters, addLanguage);
+    }
+
+    /**
+     * Create the target URL from the given parameters. URL-escapes everything. Adds secret token if needed.
+     *
+     * @param action action to use, "view" is used if null
+     * @param spaces the names of the space and of its parent spaces, starting with the top level space
+     * @param page page name to use, "WebHome" is used if null
+     * @param parameters list of parameters with values, parameters are omitted if null, "" is used is a value is null
+     * @param addLanguage add language=en if it is not set in the parameter map
+     * @return the resulting absolute URL
+     */
+    protected static String createUrlWithSpaces(String action, List<String> spaces, String page,
+        Map<String, String> parameters, boolean addLanguage)
+    {
         String url = URL_START + escapeUrl(action == null ? "view" : action) + "/";
-        url += escapeUrl(space == null ? "Main" : space) + "/";
+        for (String space : spaces) {
+            url += escapeUrl(space) + "/";
+        }
         url += escapeUrl(page == null ? "WebHome" : page);
 
         String delimiter = "?";

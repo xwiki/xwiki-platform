@@ -82,6 +82,14 @@ public class ModelBridge
             throw new OfficeImporterException(String.format(message, documentReference));
         }
 
+        // Render before writing anything, so that an unrenderable syntax doesn't leave a page behind with no
+        // content but the artifacts attached.
+        String content = doc.getContentAsString(syntaxId);
+        if (content == null) {
+            String message = "Failed to render the imported content in syntax [%s]. No renderer is available for it.";
+            throw new OfficeImporterException(String.format(message, syntaxId));
+        }
+
         // Save.
         if (this.docBridge.exists(documentReference) && append) {
             // Check whether existing document's syntax is same as target syntax.
@@ -95,12 +103,11 @@ public class ModelBridge
 
             // Append the content.
             String currentContent = this.docBridge.getDocumentContent(documentReference, null);
-            String newContent = currentContent + "\n" + doc.getContentAsString(syntaxId);
+            String newContent = currentContent + "\n" + content;
             this.docBridge.setDocumentContent(documentReference, newContent, "Updated by office importer.", false);
         } else {
             this.docBridge.setDocumentSyntaxId(documentReference, syntaxId);
-            this.docBridge.setDocumentContent(documentReference, doc.getContentAsString(syntaxId),
-                "Created by office importer.", false);
+            this.docBridge.setDocumentContent(documentReference, content, "Created by office importer.", false);
 
             // Set parent if provided.
             if (null != parentReference) {

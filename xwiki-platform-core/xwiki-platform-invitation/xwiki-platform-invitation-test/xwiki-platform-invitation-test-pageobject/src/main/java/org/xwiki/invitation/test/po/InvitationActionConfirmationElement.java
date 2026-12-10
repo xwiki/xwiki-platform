@@ -45,7 +45,9 @@ public class InvitationActionConfirmationElement extends BaseElement
         return actionConfirm.findElements(By.tagName("label")).get(0).getText();
     }
 
-    /** Returns the message given after clicking confirm. */
+    /**
+     * Returns the message given after clicking confirm.
+     */
     public String confirm()
     {
         actionConfirm.findElements(By.className("button")).get(0).click();

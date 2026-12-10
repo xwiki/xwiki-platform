@@ -123,6 +123,15 @@ interface EditorFeatures {
   macros?: MacroFeatureOptions | false;
 
   /**
+   * The user mentions are enabled when this is missing. `false` disables the mention menu, even when the services it
+   * needs are bound. The mentions already in the content are still displayed. The feature has no option of its own.
+   *
+   * @since 19.0.0RC1
+   * @since 18.10.1
+   */
+  mentions?: false;
+
+  /**
    * The content pasted (or dropped) in the editor is filtered when this is missing: the metadata entries it holds are
    * kept only when their key, bound in the service container, accepts them (see `BlockMetadataKey.filterPasted`).
    * `false` keeps the pasted content as is, metadata included, which lets the pasted content set metadata that the user
@@ -202,6 +211,16 @@ type EditorOptions = {
    * editor features, is used when the syntax has no configuration.
    */
   syntax: string;
+
+  /**
+   * Whether the edited content is executed in a restricted context when it's viewed (e.g. a comment), where some macros
+   * (e.g. the script macros) are not executed. The macro calls are then rendered the same way while editing. Not
+   * restricted by default.
+   *
+   * @since 19.0.0RC1
+   * @since 18.10.1
+   */
+  restricted?: boolean;
 
   /**
    * The language of the editor UI (menus, toolbars, placeholders), usually the language of the page hosting the

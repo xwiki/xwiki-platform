@@ -31,6 +31,7 @@ import org.xwiki.rendering.syntax.SyntaxType;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.internal.debug.DebugConfiguration;
@@ -42,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * @version $Id$
  */
+@WCAG
 class JavascriptPageTest extends PageTest
 {
     private static final Path TEMPLATE = Path.of("src/main/resources/flamingo/javascript.vm");

@@ -77,9 +77,7 @@ import static org.xwiki.platform.notifications.test.po.NotificationsTrayPage.wai
 },
     properties = {
         // Required for filters preferences and for sending the notification emails
-        "xwikiDbHbmCommonExtraMappings=mailsender.hbm.xml,notification-filter-preferences.hbm.xml",
-        // Required to trigger the notification email job
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.scheduler.SchedulerPlugin"
+        "xwikiDbHbmCommonExtraMappings=mailsender.hbm.xml,notification-filter-preferences.hbm.xml"
     },
     extraJARs = {
         // It's currently not possible to install a JAR contributing a Hibernate mapping file as an Extension. Thus,

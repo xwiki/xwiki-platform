@@ -56,28 +56,44 @@ import com.xpn.xwiki.web.Utils;
  */
 public class SxDocumentSource implements SxSource
 {
-    /** The name of the property in the script extension object which contains the script content. */
+    /**
+     * The name of the property in the script extension object which contains the script content.
+     */
     private static final String CONTENT_PROPERTY_NAME = "code";
 
-    /** The name of the property in the script extension object which contains the content type. */
+    /**
+     * The name of the property in the script extension object which contains the content type.
+     */
     private static final String CONTENT_TYPE_PROPERTY_NAME = "contentType";
 
-    /** The name of the property in the script extension object which tells us if the content should be parsed. */
+    /**
+     * The name of the property in the script extension object which tells us if the content should be parsed.
+     */
     private static final String PARSE_CONTENT_PROPERTY_NAME = "parse";
 
-    /** The name of the property in the script extension object which contains the cache policy. */
+    /**
+     * The name of the property in the script extension object which contains the cache policy.
+     */
     private static final String CACHE_POLICY_PROPERTY_NAME = "cache";
 
-    /** The name of the property in the script extension object which contains the name of the object. */
+    /**
+     * The name of the property in the script extension object which contains the name of the object.
+     */
     private static final String NAME_PROPERTY_NAME = "name";
 
-    /** Logging helper. */
+    /**
+     * Logging helper.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(SxDocumentSource.class);
 
-    /** The document containing the extension. */
+    /**
+     * The document containing the extension.
+     */
     private XWikiDocument document;
 
-    /** The type of Extension for getting the right kind of object from the document. */
+    /**
+     * The type of Extension for getting the right kind of object from the document.
+     */
     private Extension extension;
 
     /**
@@ -97,8 +113,9 @@ public class SxDocumentSource implements SxSource
     {
         CachePolicy finalCache = CachePolicy.LONG;
 
-        if (this.document.getObjects(this.extension.getClassName()) != null) {
-            for (BaseObject sxObj : this.document.getObjects(this.extension.getClassName())) {
+        List<BaseObject> sxObjects = this.document.getObjects(this.extension.getClassName());
+        if (sxObjects != null) {
+            for (BaseObject sxObj : sxObjects) {
                 if (sxObj == null) {
                     continue;
                 }

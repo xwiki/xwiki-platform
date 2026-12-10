@@ -46,71 +46,115 @@ import static org.xwiki.security.authorization.RuleState.UNDETERMINED;
  */
 public class Right implements RightDescription, Serializable, Comparable<Right>
 {
-    /** The login access right. */
+    /**
+     * The login access right.
+     */
     public static final Right LOGIN;
 
-    /** The view access right. */
+    /**
+     * The view access right.
+     */
     public static final Right VIEW;
 
-    /** The edit access right. */
+    /**
+     * The edit access right.
+     */
     public static final Right EDIT;
 
-    /** The delete access right. */
+    /**
+     * The delete access right.
+     */
     public static final Right DELETE;
 
-    /** Imply rights provided to creator of a document. */
+    /**
+     * Imply rights provided to creator of a document.
+     */
     public static final Right CREATOR;
 
-    /** The Admin access right. */
+    /**
+     * The Admin access right.
+     */
     public static final Right ADMIN;
 
-    /** The program access right. */
+    /**
+     * The program access right.
+     */
     public static final Right PROGRAM;
 
-    /** The script access right. */
+    /**
+     * The script access right.
+     */
     public static final Right SCRIPT;
 
-    /** The register access right. */
+    /**
+     * The register access right.
+     */
     public static final Right REGISTER;
 
-    /** The comment access right. */
+    /**
+     * The comment access right.
+     */
     public static final Right COMMENT;
 
-    /** The creation of a Wiki right. */
+    /**
+     * The creation of a Wiki right.
+     */
     public static final Right CREATE_WIKI;
 
-    /** Illegal value. */
+    /**
+     * Illegal value.
+     */
     public static final Right ILLEGAL;
 
-    /** Illegal right name. */
+    /**
+     * Illegal right name.
+     */
     public static final String ILLEGAL_RIGHT_NAME = "illegal";
 
-    /** Targeted entity type list to target only the main wiki. */
+    /**
+     * Targeted entity type list to target only the main wiki.
+     */
     public static final Set<EntityType> FARM_ONLY = null;
 
-    /** Targeted entity type list to target only wikis (including main wiki). */
+    /**
+     * Targeted entity type list to target only wikis (including main wiki).
+     */
     public static final Set<EntityType> WIKI_ONLY = EnumSet.of(EntityType.WIKI);
 
-    /** Targeted entity type list to target wikis and spaces. */
+    /**
+     * Targeted entity type list to target wikis and spaces.
+     */
     public static final Set<EntityType> WIKI_SPACE = EnumSet.of(EntityType.WIKI, EntityType.SPACE);
 
-    /** Targeted entity type list to target wikis, spaces and documents. */
+    /**
+     * Targeted entity type list to target wikis, spaces and documents.
+     */
     public static final Set<EntityType> WIKI_SPACE_DOCUMENT
         = EnumSet.of(EntityType.WIKI, EntityType.SPACE, EntityType.DOCUMENT);
 
-    /** Serialization identifier. */
+    /**
+     * Serialization identifier.
+     */
     private static final long serialVersionUID = 1L;
 
-    /** Internal list of existing instances. */
+    /**
+     * Internal list of existing instances.
+     */
     private static final List<Right> VALUES = new CopyOnWriteArrayList<>();
 
-    /** Unmodifiable list of existing instance for public dissemination. */
+    /**
+     * Unmodifiable list of existing instance for public dissemination.
+     */
     private static final List<Right> UNMODIFIABLE_VALUES = Collections.unmodifiableList(VALUES);
 
-    /** List of all rights, as strings. */
+    /**
+     * List of all rights, as strings.
+     */
     private static final List<String> ALL_RIGHTS = new LinkedList<>();
 
-    /** List of all rights, as strings. */
+    /**
+     * List of all rights, as strings.
+     */
     private static final List<String> UNMODIFIABLE_ALL_RIGHTS = Collections.unmodifiableList(ALL_RIGHTS);
 
     /**
@@ -160,22 +204,34 @@ public class Right implements RightDescription, Serializable, Comparable<Right>
         RightFactory.setCreator(Right::new);
     }
 
-    /** The numeric value of this access right. */
+    /**
+     * The numeric value of this access right.
+     */
     private final int value;
 
-    /** The string representation. */
+    /**
+     * The string representation.
+     */
     private final String name;
 
-    /** The string representation. */
+    /**
+     * The string representation.
+     */
     private final RuleState defaultState;
 
-    /** Whether this right should be allowed or denied in case of a tie. */
+    /**
+     * Whether this right should be allowed or denied in case of a tie.
+     */
     private final RuleState tieResolutionPolicy;
 
-    /** Policy on how this right should be overridden by lower levels. */
+    /**
+     * Policy on how this right should be overridden by lower levels.
+     */
     private final boolean inheritanceOverridePolicy;
 
-    /** Additional rights implied by this right. */
+    /**
+     * Additional rights implied by this right.
+     */
     private final Set<Right> impliedRights;
 
     /**
@@ -183,7 +239,9 @@ public class Right implements RightDescription, Serializable, Comparable<Right>
      */
     private transient Set<Right> immutableImpliedRights;
 
-    /** Additional rights implied by this right. */
+    /**
+     * Additional rights implied by this right.
+     */
     private final boolean isReadOnly;
 
     /**

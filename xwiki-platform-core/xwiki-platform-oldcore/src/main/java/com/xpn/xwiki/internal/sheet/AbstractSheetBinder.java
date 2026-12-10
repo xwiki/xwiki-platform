@@ -64,7 +64,9 @@ public abstract class AbstractSheetBinder implements SheetBinder, Initializable
      */
     private static final String SHEET_PROPERTY = "sheet";
 
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     @Inject
     private Logger logger;
 

@@ -18,14 +18,16 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { XWikiFileUploader } from "./attachments/XWikiFileUploader";
-import { DefaultBlockNoteIterator } from "./blocknote/DefaultBlockNoteIterator";
 import { DefaultLinkMetadataHandler } from "./blocknote/DefaultLinkMetadataHandler";
+import { XWikiBlockNoteIterator } from "./blocknote/XWikiBlockNoteIterator";
 import { XWikiBlockNoteProcessor } from "./blocknote/XWikiBlockNoteProcessor";
 import { MinimalApp } from "./cristal/MinimalApp";
 import { DefaultImageEditor } from "./image/DefaultImageEditor";
 import { DefaultImageMetadataHandler } from "./image/DefaultImageMetadataHandler";
 import { DefaultMacroEditor } from "./macros/DefaultMacroEditor";
 import { DefaultMacroWizard } from "./macros/DefaultMacroWizard";
+import { XWikiMacroRenderer } from "./macros/XWikiMacroRenderer";
+import { DefaultMentionFactory } from "./mentions/DefaultMentionFactory";
 import { DefaultSkinManager } from "./skin/DefaultSkinManager";
 import { DefaultLogger } from "@xwiki/platform-api";
 import { ComponentInit as DefaultAttachmentsComponentInit } from "@xwiki/platform-attachments-default";
@@ -55,6 +57,7 @@ import { ComponentInit as ModelReferenceXWikiComponentList } from "@xwiki/platfo
 import { ComponentInit as ModelRemoteURLComponentList } from "@xwiki/platform-model-remote-url-api";
 import { ComponentInit as ModelRemoteURLXWikiComponentList } from "@xwiki/platform-model-remote-url-xwiki";
 import { DefaultResourceReferenceParser } from "@xwiki/platform-rendering-api";
+import { ComponentInit as UserSuggestXWikiComponentList } from "@xwiki/platform-user-suggest-xwiki";
 import { ComponentInit as XWikiSyntaxConfig } from "@xwiki/platform-xwiki-syntax-config";
 import { Container } from "inversify";
 import type {
@@ -92,6 +95,7 @@ new LinkSuggestXWikiComponentList(container);
 new LinkTypeComponentInit(container);
 new LinkTypeDefaultComponentInit(container);
 new LinkTypeUIComponentInit(container);
+new UserSuggestXWikiComponentList(container);
 
 // The generic editing features of the BlockNote editor, then the block types and text styles of the content converted
 // by the XWiki rendering, with the keys of the metadata it keeps in the content (so that their pasted values are
@@ -104,7 +108,8 @@ XWIKI_METADATA_KEYS.forEach((key) =>
   container.bind<BlockMetadataKey>(blockMetadataKeyName).toConstantValue(key),
 );
 
-DefaultBlockNoteIterator.bind(container);
+// The XWiki rendering produces macro calls whose parameters and content can hold other macro calls.
+XWikiBlockNoteIterator.bind(container);
 XWikiBlockNoteProcessor.bind(container);
 
 XWikiFileUploader.bind(container);
@@ -113,6 +118,8 @@ DefaultImageMetadataHandler.bind(container);
 DefaultLinkMetadataHandler.bind(container);
 DefaultMacroWizard.bind(container);
 DefaultMacroEditor.bind(container);
+DefaultMentionFactory.bind(container);
+XWikiMacroRenderer.bind(container);
 
 MinimalApp.bind(container);
 

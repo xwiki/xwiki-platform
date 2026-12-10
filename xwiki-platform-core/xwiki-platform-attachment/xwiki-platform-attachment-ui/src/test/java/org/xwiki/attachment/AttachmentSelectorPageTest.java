@@ -55,6 +55,7 @@ import org.xwiki.test.page.IconSetup;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
@@ -95,6 +96,7 @@ import static org.xwiki.test.page.WikiMacroSetup.loadWikiMacro;
     EntityReferenceConverter.class,
     ModelScriptService.class,
 })
+@WCAG
 class AttachmentSelectorPageTest extends PageTest
 {
     private static final DocumentReference ATTACHMENT_SELECTOR_DOCUMENT_REFERENCE =
@@ -242,6 +244,9 @@ class AttachmentSelectorPageTest extends PageTest
 
     @ParameterizedTest
     @MethodSource("attachmentSelectorMacroSource")
+    // FIXME: the image link of the attachment has no accessible name when the macro has no alternateText
+    // parameter: the image has an empty alt text.
+    @WCAG(enabled = false)
     void attachmentSelectorMacroWidthWithLink(String widthValue, String expectedWidth) throws Exception
     {
         loadWikiMacro(this, this.componentManager, ATTACHMENT_SELECTOR_DOCUMENT_REFERENCE);
@@ -262,6 +267,9 @@ class AttachmentSelectorPageTest extends PageTest
 
     @ParameterizedTest
     @MethodSource("attachmentSelectorMacroSource")
+    // FIXME: the image link of the attachment has no accessible name when the macro has no alternateText
+    // parameter: the image has an empty alt text.
+    @WCAG(enabled = false)
     void attachmentSelectorMacroHeightWithLink(String widthValue, String expectedWidth) throws Exception
     {
         loadWikiMacro(this, this.componentManager, ATTACHMENT_SELECTOR_DOCUMENT_REFERENCE);
@@ -394,6 +402,9 @@ class AttachmentSelectorPageTest extends PageTest
         "false, __blank",
         "true, lightbox"
     })
+    // FIXME: the image link of the attachment has no accessible name when the macro has no alternateText
+    // parameter: the image has an empty alt text.
+    @WCAG(enabled = false)
     void attachmentSelectorMacroLink(String displayImage, String expectedRel) throws Exception
     {
         loadWikiMacro(this, this.componentManager, ATTACHMENT_SELECTOR_DOCUMENT_REFERENCE);

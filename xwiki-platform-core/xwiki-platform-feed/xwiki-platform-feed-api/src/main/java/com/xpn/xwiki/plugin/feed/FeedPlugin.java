@@ -34,6 +34,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Vector;
 
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.exception.ExceptionUtils;
@@ -45,11 +48,13 @@ import org.xwiki.cache.CacheManager;
 import org.xwiki.cache.config.CacheConfiguration;
 import org.xwiki.cache.eviction.EntryEvictionConfiguration;
 import org.xwiki.cache.eviction.LRUEvictionConfiguration;
+import org.xwiki.component.annotation.Component;
 import org.xwiki.rendering.converter.ConversionException;
 import org.xwiki.rendering.converter.Converter;
 import org.xwiki.rendering.renderer.printer.DefaultWikiPrinter;
 import org.xwiki.rendering.renderer.printer.WikiPrinter;
 import org.xwiki.rendering.syntax.Syntax;
+import org.xwiki.stability.Unstable;
 
 import com.rometools.rome.feed.synd.SyndCategory;
 import com.rometools.rome.feed.synd.SyndContent;
@@ -67,7 +72,7 @@ import com.xpn.xwiki.api.Api;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.objects.classes.BaseClass;
-import com.xpn.xwiki.plugin.XWikiDefaultPlugin;
+import com.xpn.xwiki.plugin.AbstractXWikiPlugin;
 import com.xpn.xwiki.plugin.XWikiPluginInterface;
 import com.xpn.xwiki.plugin.feed.internal.AggregatorURLClassDocumentInitializer;
 import com.xpn.xwiki.plugin.feed.internal.FeedEntryClassDocumentInitializer;
@@ -75,8 +80,13 @@ import com.xpn.xwiki.plugin.feed.internal.XWikiFeedFetcher;
 import com.xpn.xwiki.user.api.XWikiRightService;
 import com.xpn.xwiki.web.Utils;
 
-public class FeedPlugin extends XWikiDefaultPlugin implements XWikiPluginInterface
+@Component
+@Named(FeedPlugin.PLUGIN_NAME)
+@Singleton
+public class FeedPlugin extends AbstractXWikiPlugin
 {
+    static final String PLUGIN_NAME = "feed";
+
     private Cache<SyndFeed> feedCache;
 
     private int refreshPeriod;
@@ -144,17 +154,32 @@ public class FeedPlugin extends XWikiDefaultPlugin implements XWikiPluginInterfa
         }
     }
 
-    public FeedPlugin(String name, String className, XWikiContext context)
+    /**
+     * Create the plugin, used by the component manager.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    public FeedPlugin()
     {
-        super(name, className, context);
-
-        init(context);
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
     }
 
-    @Override
-    public String getName()
+    /**
+     * Plugin constructor, used when the plugin is not created by the component manager.
+     *
+     * @param name the plugin name, ignored
+     * @param className the plugin class name, ignored
+     * @param context the XWiki context
+     * @deprecated the plugin is a component, get it from the component manager instead of creating it
+     */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
+    public FeedPlugin(String name, String className, XWikiContext context)
     {
-        return "feed";
+        super(PLUGIN_NAME, className, context);
+
+        init(context);
     }
 
     @Override

@@ -166,7 +166,9 @@ class UserProfileIT
         new EditPage();
     }
 
-    /** Functionality check: changing profile information. */
+    /**
+     * Functionality check: changing profile information.
+     */
     @Test
     @Order(1)
     void editProfile(TestUtils setup)
@@ -210,7 +212,9 @@ class UserProfileIT
         assertEquals(USER_EMAIL, userProfilePage.getUserEmail());
     }
 
-    /** Functionality check: changing the profile picture. */
+    /**
+     * Functionality check: changing the profile picture.
+     */
     @Test
     @Order(2)
     void changeAvatarImage(TestConfiguration testConfiguration)
@@ -235,7 +239,9 @@ class UserProfileIT
         assertEquals(OTHER_IMAGE_NAME, ProfileUserProfilePage.gotoPage(this.userName).getAvatarImageName());
     }
 
-    /** Functionality check: changing the user type. */
+    /**
+     * Functionality check: changing the user type.
+     */
     @Test
     @Order(3)
     void changeUserProfile()
@@ -265,7 +271,9 @@ class UserProfileIT
         assertEquals(ADVANCED_USER, preferencesPage.getUserType());
     }
 
-    /** Functionality check: changing the default editor. */
+    /**
+     * Functionality check: changing the default editor.
+     */
     @Test
     @Order(4)
     void changeDefaultEditor()

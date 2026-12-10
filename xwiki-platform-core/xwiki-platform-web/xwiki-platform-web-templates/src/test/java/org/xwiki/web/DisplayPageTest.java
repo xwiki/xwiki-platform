@@ -39,6 +39,7 @@ import org.xwiki.template.script.TemplateScriptService;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
@@ -69,6 +70,7 @@ import static org.mockito.Mockito.when;
     CollectionConverter.class
 })
 @SuppressWarnings("multipleStringLiterals")
+@WCAG
 class DisplayPageTest extends PageTest
 {
     private static final String DISPLAY_VM = "display.vm";
@@ -82,8 +84,11 @@ class DisplayPageTest extends PageTest
     private static final String VALUE_1 = "value1";
 
     private static final String DEFAULT_SELECT =
+        // PageTest's localization stub returns every key as its own translation (see LocalizationSetup), so this
+        // resolves the property's full name instead of falling back to its untranslated pretty name as it would in
+        // a real wiki.
         "<select size='1' id='space.page_0_testField' "
-        + "aria-label='core.model.xclass.editClassProperty.textAlternative [space.page_testField]' "
+        + "aria-label='space.page_testField' "
         + "name='space.page_0_testField'>"
         + "<option selected='selected' value='' label='space.page_testField_'>space.page_testField_</option>"
         + "<option value='value1' label='space.page_testField_value1'>space.page_testField_value1</option></select>"

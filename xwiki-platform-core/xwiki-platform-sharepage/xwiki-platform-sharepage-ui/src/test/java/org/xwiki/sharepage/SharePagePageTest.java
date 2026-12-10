@@ -40,6 +40,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.velocity.VelocityManager;
 
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -61,6 +62,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ComponentList({
     ModelScriptService.class
 })
+@WCAG
 class SharePagePageTest extends PageTest
 {
     private static final DocumentReference SHARE_PAGE = new DocumentReference("xwiki", "XWiki", "SharePage");

@@ -144,9 +144,7 @@ function pushMissingUpdatesOnSync(
     emitSynced,
     messageType,
   ) => {
-    // Messages received through the BroadcastChannel (emitSynced is false) come from other browser tabs, that are
-    // responsible for synchronizing their own changes with the server.
-    if (!gate.syncing || !emitSynced || !holdBack(provider, gate, decoder)) {
+    if (!gate.syncing || !holdBack(provider, gate, decoder)) {
       handleSyncMessage?.(encoder, decoder, provider, emitSynced, messageType);
     }
   };
@@ -306,11 +304,7 @@ function readClientId(handlerDecoder: decoding.Decoder) {
 
 /**
  * Remove our awareness state when the page is hidden (closed, reloaded or left), so that the other clients see us
- * leave right away. Browser tabs of the same origin also exchange awareness updates directly, through a
- * BroadcastChannel, so the updates we send while leaving can reach them after the server announced our departure, and
- * bring us back to their list of collaborators until our awareness times out (30 seconds). The removal has a higher
- * clock than any of these updates, and it's the last message we send on both channels, so it wins whatever order the
- * messages arrive in.
+ * leave right away, instead of when our awareness state times out (30 seconds).
  *
  * The browser may also keep the page in its back/forward cache (bfcache) instead of destroying it. The page is then
  * frozen with its WebSocket connection still open, so the server keeps the room, and its history, as long as the page

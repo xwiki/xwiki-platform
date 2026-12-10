@@ -32,13 +32,16 @@
   <description>Handle how notifications are retrieved</description>
   <properties>
     <xwiki.jacoco.instructionRatio>0.75</xwiki.jacoco.instructionRatio>
-    <!-- Skipping revapi since xwiki-platform-legacy-notifications-sources wraps this module and runs checks on it -->
-    <xwiki.revapi.skip>true</xwiki.revapi.skip>
   </properties>
   <dependencies>
     <dependency>
       <groupId>org.xwiki.commons</groupId>
       <artifactId>xwiki-commons-component-api</artifactId>
+      <version>${commons.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.xwiki.commons</groupId>
+      <artifactId>xwiki-commons-properties</artifactId>
       <version>${commons.version}</version>
     </dependency>
     <dependency>

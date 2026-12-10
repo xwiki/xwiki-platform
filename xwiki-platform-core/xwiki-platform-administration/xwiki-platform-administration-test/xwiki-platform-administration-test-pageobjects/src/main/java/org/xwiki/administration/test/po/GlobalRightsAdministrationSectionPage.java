@@ -54,13 +54,17 @@ public class GlobalRightsAdministrationSectionPage extends AdministrationSection
         return new GlobalRightsAdministrationSectionPage();
     }
 
-    /** Checks the "always authenticate user for view" option. */
+    /**
+     * Checks the "always authenticate user for view" option.
+     */
     public void forceAuthenticatedView()
     {
         setAuthenticatedView(true);
     }
 
-    /** Unchecks the "always authenticate user for view" option. */
+    /**
+     * Unchecks the "always authenticate user for view" option.
+     */
     public void unforceAuthenticatedView()
     {
         setAuthenticatedView(false);

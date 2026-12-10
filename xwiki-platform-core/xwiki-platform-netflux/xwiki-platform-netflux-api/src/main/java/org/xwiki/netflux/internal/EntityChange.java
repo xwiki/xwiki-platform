@@ -42,13 +42,19 @@ public class EntityChange implements Comparable<EntityChange>
      */
     public enum ScriptLevel
     {
-        /** The change author is not allowed to execute scripts. */
+        /**
+         * The change author is not allowed to execute scripts.
+         */
         NO_SCRIPT,
 
-        /** The change author is allowed to execute safe scripts. */
+        /**
+         * The change author is allowed to execute safe scripts.
+         */
         SCRIPT,
 
-        /** The change author is allowed to execute any type of script. */
+        /**
+         * The change author is allowed to execute any type of script.
+         */
         PROGRAMMING
     }
 

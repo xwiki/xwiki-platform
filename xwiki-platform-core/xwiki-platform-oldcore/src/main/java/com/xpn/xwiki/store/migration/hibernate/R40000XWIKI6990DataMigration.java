@@ -97,23 +97,33 @@ import com.xpn.xwiki.util.Util;
 @Singleton
 public class R40000XWIKI6990DataMigration extends AbstractHibernateDataMigration
 {
-    /** Document classes to migrate, using the document id in the first column of their key. */
+    /**
+     * Document classes to migrate, using the document id in the first column of their key.
+     */
     private static final Class<?>[] DOC_CLASSES =
         new Class<?>[] { XWikiDocument.class, XWikiRCSNodeInfo.class, XWikiLink.class };
 
-    /** Document related classes to migrate, using a property docId without FK information. */
+    /**
+     * Document related classes to migrate, using a property docId without FK information.
+     */
     private static final Class<?>[] DOCLINK_CLASSES = new Class<?>[] { XWikiAttachment.class, DeletedAttachment.class };
 
-    /** Property classes to migrate, using the object id in the first column of their key. */
+    /**
+     * Property classes to migrate, using the object id in the first column of their key.
+     */
     private static final Class<?>[] PROPERTY_CLASS = new Class<?>[] { DateProperty.class, DBStringListProperty.class,
     DoubleProperty.class, FloatProperty.class, IntegerProperty.class, LargeStringProperty.class, LongProperty.class,
     StringListProperty.class, StringProperty.class, BaseProperty.class };
 
-    /** Statistics classes to migrate. (ID is the stats identifier) */
+    /**
+     * Statistics classes to migrate. (ID is the stats identifier)
+     */
     private static final Class<?>[] STATS_CLASSES =
         new Class<?>[] { DocumentStats.class, RefererStats.class, VisitStats.class };
 
-    /** Mark internal mapping. */
+    /**
+     * Mark internal mapping.
+     */
     private static final String INTERNAL = "internal";
 
     private static final String TIME_ELAPSED_COLLECTION_MESSAGE = "Time elapsed for {} collection: {} ms";
@@ -126,15 +136,21 @@ public class R40000XWIKI6990DataMigration extends AbstractHibernateDataMigration
 
     private static final String ELEMENT_CLOSE = "\"/>\n";
 
-    /** Stub statistic class used to compute new ids from existing objects. */
+    /**
+     * Stub statistic class used to compute new ids from existing objects.
+     */
     private static final class StatsIdComputer extends XWikiStats
     {
         private static final long serialVersionUID = 1L;
 
-        /** Name of the statistic. */
+        /**
+         * Name of the statistic.
+         */
         private String name;
 
-        /** Number of the statistic. */
+        /**
+         * Number of the statistic.
+         */
         private int statNumber;
 
         /**
@@ -189,16 +205,24 @@ public class R40000XWIKI6990DataMigration extends AbstractHibernateDataMigration
      */
     private abstract static class AbstractUpdateHibernateCallback implements HibernateCallback<Object>
     {
-        /** Place holder for new id. */
+        /**
+         * Place holder for new id.
+         */
         protected static final String NEWID = "newid";
 
-        /** Place holder for old id. */
+        /**
+         * Place holder for old id.
+         */
         protected static final String OLDID = "oldid";
 
-        /** The new identifier. */
+        /**
+         * The new identifier.
+         */
         protected Session session;
 
-        /** The current timer. */
+        /**
+         * The current timer.
+         */
         public int timer;
 
         @Override
@@ -223,19 +247,29 @@ public class R40000XWIKI6990DataMigration extends AbstractHibernateDataMigration
     private abstract static class AbstractIdConversionHibernateCallback extends AbstractUpdateHibernateCallback
         implements IdConversionHibernateCallback
     {
-        /** Name for the id column. */
+        /**
+         * Name for the id column.
+         */
         public static final String ID = "id";
 
-        /** Name for the subid column. */
+        /**
+         * Name for the subid column.
+         */
         public static final String IDID = "id.id";
 
-        /** Name for the docid column. */
+        /**
+         * Name for the docid column.
+         */
         public static final String DOCID = "docId";
 
-        /** The old identifier. */
+        /**
+         * The old identifier.
+         */
         private long currentOldId;
 
-        /** The new identifier. */
+        /**
+         * The new identifier.
+         */
         private long currentNewId;
 
         @Override
@@ -328,7 +362,9 @@ public class R40000XWIKI6990DataMigration extends AbstractHibernateDataMigration
             throws XWikiException;
     }
 
-    /** Statistics ids computer. */
+    /**
+     * Statistics ids computer.
+     */
     private StatsIdComputer statsIdComputer = new StatsIdComputer();
 
     /**
@@ -337,35 +373,53 @@ public class R40000XWIKI6990DataMigration extends AbstractHibernateDataMigration
     @Inject
     private Logger logger;
 
-    /** Resolve document names. */
+    /**
+     * Resolve document names.
+     */
     @Inject
     @Named("current")
     private DocumentReferenceResolver<String> resolver;
 
-    /** Serialize references to identifiers. */
+    /**
+     * Serialize references to identifiers.
+     */
     @Inject
     @Named("local/uid")
     private EntityReferenceSerializer<String> serializer;
 
-    /** Counter for change log rules. */
+    /**
+     * Counter for change log rules.
+     */
     private int logCount;
 
-    /** True if migrating MySQL. */
+    /**
+     * True if migrating MySQL.
+     */
     private boolean isMySQL;
 
-    /** True if migrating MySQL tables using MyISAM engine. */
+    /**
+     * True if migrating MySQL tables using MyISAM engine.
+     */
     private boolean isMySQLMyISAM;
 
-    /** True if migrating Oracle database. */
+    /**
+     * True if migrating Oracle database.
+     */
     private boolean isOracle;
 
-    /** True if migrating Microsoft SQL server database. */
+    /**
+     * True if migrating Microsoft SQL server database.
+     */
     private boolean isMSSQL;
 
-    /** Tables in which update of foreign keys will be cascade from primary keys by a constraints. */
+    /**
+     * Tables in which update of foreign keys will be cascade from primary keys by a constraints.
+     */
     private Set<Table> fkTables = new HashSet<>();
 
-    /** Hold the current store configuration. */
+    /**
+     * Hold the current store configuration.
+     */
     private Metadata metadata;
 
     @Override

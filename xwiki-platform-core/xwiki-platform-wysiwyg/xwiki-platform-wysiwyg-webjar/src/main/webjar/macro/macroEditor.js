@@ -36,6 +36,101 @@ define('xwiki-wysiwyg-macro-editor-translation-keys', {
 });
 
 /**
+ * Joins and splits the values of the macro parameters converted into a collection, like List<SpaceReference>. The
+ * values are written so that org.xwiki.properties.converter.collection.AbstractCollectionConverter reads them back on
+ * the server. They are read more leniently than that converter does: a value without quotes isn't split on its
+ * whitespaces, so that a value typed by hand like My Space is shown as one value. Since a value containing a
+ * whitespace is put in quotes when written, editing such a macro call changes what the macro gets for it: My and
+ * Space before, the single value My Space after.
+ */
+define('xwiki-wysiwyg-macro-collection-parameter', [], function() {
+  'use strict';
+
+  const isWhitespace = function(character) {
+    return character.trim() === '';
+  };
+
+  // The braces are listed because the macro removes the braces wrapping the whole value.
+  const charactersToQuote = [',', '\\', '"', "'", '{', '}'];
+
+  /**
+   * @return whether the macro would split the given value, or read it wrongly, unless it is put in quotes
+   */
+  const needsQuotes = function(value) {
+    return [...value].some(character => charactersToQuote.includes(character) || isWhitespace(character));
+  };
+
+  /**
+   * Joins the values of a collection parameter with commas. A value containing a comma, a whitespace, a quote, a
+   * backslash or a brace is put in double quotes, escaping the backslashes and the double quotes it contains, so that
+   * the macro gets it as one value. The other values are left as they are.
+   */
+  const joinCollectionValues = function(values) {
+    return values.map(value => needsQuotes(value) ?
+      '"' + value.replaceAll('\\', '\\\\').replaceAll('"', '\\"') + '"' : value).join(',');
+  };
+
+  // Matches one value of a collection parameter: a value in double quotes, a value in single quotes or a value without
+  // quotes, captured by the first, second and third group. A value is read as quoted only when its closing quote is
+  // followed by the next comma or by the end, whitespaces aside. The values are read like
+  // org.xwiki.properties.internal.converter.CollectionValueSplitter reads them on the server, keep the two in sync.
+  const collectionValuePattern = /\s*(?:"((?:\\.|[^"\\])*)"(?=\s*(?:,|$))|'((?:\\.|[^'\\])*)'(?=\s*(?:,|$))|([^,]+))/g;
+
+  /**
+   * @return whether a closing brace outside the quoted values closes the opening brace found before the given content
+   */
+  const closesOpeningBrace = function(content) {
+    let depth = 0;
+    return [...content.matchAll(collectionValuePattern)].some(([, , , unquoted]) => [...(unquoted ?? '')]
+      .some(character => {
+        if (character === '{') {
+          depth++;
+        } else if (character === '}') {
+          depth--;
+        }
+        return depth < 0;
+      }));
+  };
+
+  /**
+   * Removes the braces wrapping the whole value, only when the opening brace at the start is still open at the end, so
+   * that {foo},{bar} is kept as it is.
+   */
+  const removeWrappingBraces = function(collectionValue) {
+    const text = collectionValue.trim();
+    if (text.length > 1 && text.startsWith('{') && text.endsWith('}')) {
+      const content = text.substring(1, text.length - 1);
+      if (!closesOpeningBrace(content)) {
+        return content;
+      }
+    }
+    return text;
+  };
+
+  /**
+   * Splits the value of a collection parameter on the commas that are not inside quotes, after removing the braces
+   * wrapping it. A value can be put in double or single quotes, a backslash escaping the next character inside them.
+   * Unlike the conversion done by the macro, the value isn't split on whitespaces, so that a value typed by hand with
+   * whitespaces and without quotes is kept whole.
+   *
+   * @param collectionValue the value of the collection parameter, as written in the macro call
+   * @return the values it holds, without their quotes and escaping, trimmed when not quoted, empty values excluded
+   */
+  const splitCollectionValue = function(collectionValue) {
+    const text = removeWrappingBraces(collectionValue);
+    return [...text.matchAll(collectionValuePattern)]
+      .map(([, doubleQuoted, singleQuoted, unquoted]) => unquoted === undefined ?
+        (doubleQuoted ?? singleQuoted).replace(/\\(.)/g, '$1') : unquoted.trim())
+      .filter(value => value !== '');
+  };
+
+  return {
+    joinCollectionValues,
+    splitCollectionValue
+  };
+});
+
+/**
  * Macro Parameter Tree Sorter
  */
 define('xwiki-wysiwyg-macro-parameter-enhancer', [], function() {
@@ -135,8 +230,9 @@ define('xwiki-wysiwyg-macro-parameter-enhancer', [], function() {
  */
 define('xwiki-wysiwyg-macro-parameter-tree-displayer', [
   'jquery',
-  'xwiki-l10n!xwiki-wysiwyg-macro-editor-translation-keys'
-], function($, translations) {
+  'xwiki-l10n!xwiki-wysiwyg-macro-editor-translation-keys',
+  'xwiki-wysiwyg-macro-collection-parameter'
+], function($, translations, collectionParameter) {
   'use strict';
 
   let displayMacroParameterTree = function(macroParameterTree) {
@@ -364,19 +460,20 @@ define('xwiki-wysiwyg-macro-parameter-tree-displayer', [
     return output;
   },
 
-  normalizeSelectValue = function (value, valueInputs) {
+  normalizeSelectValue = function (value, valueInputs, isCollection) {
     if (Array.isArray(value)) {
       return value;
     }
 
     const isMultiSelect = valueInputs.prop('type') === 'select-multiple';
     if (isMultiSelect) {
-      return value.split(',');
+      return isCollection ? collectionParameter.splitCollectionValue(value) :
+        value.split(',');
     }
     return [value];
   },
 
-  getParameterValue = function (valueInputs, originalValue, isCaseInsensitive) {
+  getParameterValue = function (valueInputs, originalValue, isCaseInsensitive, isCollection) {
     let matchesParameterValue = function(value) {
       return function() {
         if (isCaseInsensitive) {
@@ -402,7 +499,7 @@ define('xwiki-wysiwyg-macro-parameter-tree-displayer', [
       valueInputs = valueInputs.first();
       // For select inputs we should add the value to the list of options if it's missing.
       if (value && valueInputs.is('select')) {
-        value = normalizeSelectValue(value, valueInputs);
+        value = normalizeSelectValue(value, valueInputs, isCollection);
         value.forEach(function (val, index) {
           let matchedOption = valueInputs.find('option').filter(matchesParameterValue(val));
           if (matchedOption.length > 0) {
@@ -435,7 +532,8 @@ define('xwiki-wysiwyg-macro-parameter-tree-displayer', [
       }
     }
 
-    [value, valueInputs] = getParameterValue(valueInputs, value, parameter.caseInsensitive);
+    [value, valueInputs] = getParameterValue(valueInputs, value, parameter.caseInsensitive,
+      parameter.collection);
 
     // We pass the value as an array in order to properly handle radio inputs and checkboxes
     // and in case it's an object we properly serialize the value.
@@ -479,9 +577,11 @@ define('xwiki-wysiwyg-macro-editor', [
   'xwiki-wysiwyg-macro-service',
   'xwiki-wysiwyg-macro-parameter-enhancer',
   'xwiki-wysiwyg-macro-parameter-tree-displayer',
+  'xwiki-wysiwyg-macro-collection-parameter',
   'bootstrap'
   // jshint maxparams:false
-], function($, $modal, translations, macroService, macroParameterEnhancer, macroParameterTreeDisplayer) {
+], function($, $modal, translations, macroService, macroParameterEnhancer, macroParameterTreeDisplayer,
+    collectionParameter) {
   'use strict';
 
   const macroEditorTemplate =
@@ -534,6 +634,13 @@ define('xwiki-wysiwyg-macro-editor', [
 
   extractFormData = function(container) {
     let data = {};
+    // A multiple select gives a list of values even when a single value is selected, so that a collection parameter
+    // with a single value is joined like one with several values.
+    container.find('select[multiple]').each(function() {
+      if (this.name) {
+        data[this.name] = [];
+      }
+    });
     container.find(':input').serializeArray().forEach(function(parameter) {
       let value = data[parameter.name];
       if (value === undefined) {
@@ -592,7 +699,13 @@ define('xwiki-wysiwyg-macro-editor', [
   addParameterValueToMacroCall = function(macroCall, formData, parameterDescriptor) {
     let value = formData[parameterDescriptor.id];
     if (Array.isArray(value)) {
-      value = isBooleanType(parameterDescriptor.displayType) ? value[0] : value.join();
+      if (isBooleanType(parameterDescriptor.displayType)) {
+        value = value[0];
+      } else if (parameterDescriptor.collection) {
+        value = collectionParameter.joinCollectionValues(value);
+      } else {
+        value = value.join();
+      }
     }
     let defaultValue = parameterDescriptor.defaultValue;
     // A parameter is missing from the form data when its field is disabled.

@@ -23,9 +23,9 @@ package org.xwiki.test.escaping;
 import java.io.IOException;
 import java.util.Map;
 
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.xwiki.test.escaping.framework.AbstractEscapingTest;
 import org.xwiki.test.escaping.framework.AbstractManualTest;
 import org.xwiki.test.escaping.framework.XMLEscapingValidator;
@@ -38,13 +38,13 @@ import org.xwiki.test.escaping.framework.XMLEscapingValidator;
  * @version $Id$
  * @since 2.5M1
  */
-public class ManualTemplateTest extends AbstractManualTest
+class ManualTemplateTest extends AbstractManualTest
 {
     /**
      * Initialize tests.
      */
-    @BeforeClass
-    public static void init()
+    @BeforeAll
+    static void init()
     {
         // for tests using "language" parameter
         AbstractEscapingTest.setMultiLanguageMode(true);
@@ -53,15 +53,15 @@ public class ManualTemplateTest extends AbstractManualTest
     /**
      * Shutdown tests
      */
-    @AfterClass
-    public static void shutdown()
+    @AfterAll
+    static void shutdown()
     {
         // restore single language mode
         AbstractEscapingTest.setMultiLanguageMode(false);
     }
 
     @Test
-    public void testVersionSummary()
+    void testVersionSummary()
     {
         String space = "Test";
         String page = "TestVersionSummary";
@@ -79,21 +79,21 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testEditReflectedXSS()
+    void testEditReflectedXSS()
     {
         skipIfIgnored("templates/htmlheader.vm");
         checkUnderEscaping(createUrl("edit", "Main", XMLEscapingValidator.getTestString(), null), "XWIKI-4758");
     }
 
     @Test
-    public void testErrorTraceEscaping()
+    void testErrorTraceEscaping()
     {
         skipIfIgnored("templates/exceptioninline.vm");
         checkUnderEscaping(createUrl("view", "Main", "WebHome", params(test("rev"))), "XWIKI-5170 error trace");
     }
 
     @Test
-    public void testEditorEscaping()
+    void testEditorEscaping()
     {
         skipIfIgnored("templates/edit.vm");
         // tests for XWIKI-5164, XML symbols in editor parameter should be escaped
@@ -105,7 +105,7 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testAdminEditor()
+    void testAdminEditor()
     {
         skipIfIgnored("templates/admin.vm");
         checkUnderEscaping(createUrl("admin", "XWiki", "AdminSheet", params(test("editor"))),
@@ -116,7 +116,7 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testAdminSection()
+    void testAdminSection()
     {
         skipIfIgnored("templates/admin.vm");
         // kind of covered (only the redirect version)
@@ -128,16 +128,17 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testAttachmentsInline()
+    void testAttachmentsInline()
     {
         skipIfIgnored("templates/attachments*.vm");
         // need a page with attachments, Sandbox has an image attached by default
-        checkUnderEscaping(createUrl("view", "Sandbox", "WebHome", params(kv("viewer", "attachments"), test("xredirect"))),
+        checkUnderEscaping(
+            createUrl("view", "Sandbox", "WebHome", params(kv("viewer", "attachments"), test("xredirect"))),
             "XWIKI-5191 attachments inline");
     }
 
     @Test
-    public void testLoginRedirect()
+    void testLoginRedirect()
     {
         skipIfIgnored("templates/login.vm");
         // need to be logged off
@@ -151,7 +152,7 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testLoginSrid()
+    void testLoginSrid()
     {
         skipIfIgnored("templates/login.vm");
         // need to be logged off
@@ -165,7 +166,7 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testEditActions()
+    void testEditActions()
     {
         skipIfIgnored("edit comment");
         // need an existing page with name = title = test string
@@ -175,7 +176,7 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testCreateEditMode()
+    void testCreateEditMode()
     {
         skipIfIgnored("templates/create.vm");
         checkUnderEscaping(createUrl("edit", "Main", XMLEscapingValidator.getTestString(),
@@ -185,19 +186,19 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testCopySourcedoc()
+    void testCopySourcedoc()
     {
         testCopy("sourcedoc");
     }
 
     @Test
-    public void testCopyLanguage()
+    void testCopyLanguage()
     {
         testCopy("language");
     }
 
     @Test
-    public void testCopyExistingPage()
+    void testCopyExistingPage()
     {
         skipIfIgnored("templates/copy.vm");
         // need an existing page with name = test string
@@ -223,7 +224,7 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testRename()
+    void testRename()
     {
         skipIfIgnored("templates/rename.vm");
         // rename.vm is only used with step=2, otherwise renameStep1.vm is used
@@ -248,7 +249,7 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testRenameExistingTarget()
+    void testRenameExistingTarget()
     {
         skipIfIgnored("templates/rename.vm");
 
@@ -264,7 +265,7 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testRenameSuccess()
+    void testRenameSuccess()
     {
         skipIfIgnored("templates/rename.vm");
 
@@ -286,17 +287,18 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testDelete()
+    void testDelete()
     {
         skipIfIgnored("templates/delete.vm");
         // xredirect is only used if id is set
         // doesn't actually delete anything (confirmation dialog is shown)
-        checkUnderEscaping(createUrl("view", null, null, params(template("delete"), kv("id", "bla"), test("xredirect"))),
+        checkUnderEscaping(
+            createUrl("view", null, null, params(template("delete"), kv("id", "bla"), test("xredirect"))),
             "XWIKI-5239");
     }
 
     @Test
-    public void testDeleteVersionsConfirm()
+    void testDeleteVersionsConfirm()
     {
         skipIfIgnored("templates/deleteversionsconfirm.vm");
         // needs both revisions
@@ -305,7 +307,7 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testSuggestHibquery() throws IOException
+    void testSuggestHibquery() throws IOException
     {
         skipIfIgnored("templates/suggest.vm");
         // tests the first if-case, needs an object with a custom sql query
@@ -313,7 +315,7 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testSuggestDBTree() throws IOException
+    void testSuggestDBTree() throws IOException
     {
         skipIfIgnored("templates/suggest.vm");
         // tests properties of DBList type
@@ -321,7 +323,7 @@ public class ManualTemplateTest extends AbstractManualTest
     }
 
     @Test
-    public void testSuggestStaticList() throws IOException
+    void testSuggestStaticList() throws IOException
     {
         skipIfIgnored("templates/suggest.vm");
         // tests properties of StringList type

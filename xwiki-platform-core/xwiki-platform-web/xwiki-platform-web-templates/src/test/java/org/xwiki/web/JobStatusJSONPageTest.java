@@ -29,6 +29,7 @@ import org.xwiki.script.service.ScriptService;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalToCompressingWhiteSpace;
@@ -40,6 +41,7 @@ import static org.mockito.Mockito.when;
  *
  * @version $Id$
  */
+@WCAG
 class JobStatusJSONPageTest extends PageTest
 {
     @Inject

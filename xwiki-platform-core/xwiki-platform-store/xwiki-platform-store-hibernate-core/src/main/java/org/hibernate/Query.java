@@ -382,6 +382,9 @@ public interface Query<R> extends TypedQuery<R>
      * @param lockMode the lock mode
      * @return this query
      */
+    // The cast is not needed by the compiler but makes the call target the Hibernate 7 method: in the patched
+    // org.hibernate.query.Query, setLockMode(String, LockMode) is also the restored Hibernate 5 method
+    @SuppressWarnings("java:S1905")
     default Query<R> setLockMode(String alias, LockMode lockMode)
     {
         ((org.hibernate.query.SelectionQuery<R>) hibernateQuery()).setLockMode(alias, lockMode);

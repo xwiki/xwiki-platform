@@ -38,6 +38,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.xpn.xwiki.api.Attachment;
@@ -65,6 +66,7 @@ import static org.mockito.Mockito.when;
     DocumentReferenceConverter.class,
     EntityReferenceConverter.class
 })
+@WCAG
 class FileUploaderPageTest extends PageTest
 {
     private ScriptContext scriptContext;

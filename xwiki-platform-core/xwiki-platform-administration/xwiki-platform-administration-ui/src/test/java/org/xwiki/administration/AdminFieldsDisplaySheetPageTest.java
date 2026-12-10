@@ -41,6 +41,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.internal.mandatory.XWikiPreferencesDocumentInitializer;
@@ -72,6 +73,7 @@ import static org.mockito.Mockito.when;
     ModelScriptService.class,
     RestrictedConfigurationSource.class
 })
+@WCAG
 class AdminFieldsDisplaySheetPageTest extends PageTest
 {
     private ScriptContext scriptContext;

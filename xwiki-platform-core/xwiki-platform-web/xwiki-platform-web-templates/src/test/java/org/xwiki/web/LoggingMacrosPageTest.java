@@ -33,6 +33,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.wiki.descriptor.WikiDescriptor;
 import org.xwiki.wiki.script.WikiManagerScriptService;
 
@@ -50,6 +51,7 @@ import static org.xwiki.rendering.syntax.Syntax.XWIKI_2_1;
  */
 @XWikiSyntax21ComponentList
 @ComponentList(TemplateMacro.class)
+@WCAG
 class LoggingMacrosPageTest extends PageTest
 {
     @MockComponent(classToMock = WikiManagerScriptService.class)

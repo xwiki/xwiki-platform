@@ -46,6 +46,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.DefaultUserComponentList;
 import org.xwiki.user.internal.AllUserPropertiesResolver;
 
@@ -75,6 +76,7 @@ import static org.mockito.Mockito.when;
 @HTML50ComponentList
 @XWikiSyntax21ComponentList
 @DefaultUserComponentList
+@WCAG
 class SuggestSolrServicePageTest extends PageTest
 {
     private static final DocumentReference SUGGEST_SOLR_SERVICE =

@@ -32,6 +32,7 @@ import org.xwiki.security.authorization.Right;
 import org.xwiki.security.script.SecurityScriptServiceComponentList;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.velocity.tools.JSONTool;
 
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -56,6 +57,7 @@ import static org.mockito.Mockito.when;
  * @since 13.4.4
  */
 @SecurityScriptServiceComponentList
+@WCAG
 class GetgroupsPageTest extends PageTest
 {
     private static final String GETGROUPS = "getgroups.vm";

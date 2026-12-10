@@ -42,6 +42,7 @@ import org.xwiki.script.service.ScriptService;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.classes.BaseClass;
@@ -64,6 +65,7 @@ import static org.mockito.Mockito.when;
  * @since 14.2
  * @since 13.10.4
  */
+@WCAG
 class SuggestPageTest extends PageTest
 {
     private static final String EMAIL_FIELD = "email";

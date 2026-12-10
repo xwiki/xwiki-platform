@@ -39,6 +39,7 @@ import org.xwiki.template.script.TemplateScriptService;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
@@ -69,6 +70,7 @@ import static org.mockito.Mockito.when;
     CollectionConverter.class
 })
 @SuppressWarnings("multipleStringLiterals")
+@WCAG
 class DisplayPageTest extends PageTest
 {
     private static final String DISPLAY_VM = "display.vm";
@@ -150,6 +152,8 @@ class DisplayPageTest extends PageTest
     }
 
     @Test
+    // The select of the static list property in edit mode has no accessible name (select-name).
+    @WCAG(enabled = false)
     void displayNonExistingPropertyWithUpdateOrCreateEdit() throws Exception
     {
         when(this.oldcore.getMockContextualAuthorizationManager().hasAccess(Right.EDIT)).thenReturn(true);
@@ -163,6 +167,8 @@ class DisplayPageTest extends PageTest
     }
 
     @Test
+    // The select of the static list property in edit mode has no accessible name (select-name).
+    @WCAG(enabled = false)
     void displayExistingPropertyEditing() throws Exception
     {
         when(this.oldcore.getMockContextualAuthorizationManager().hasAccess(Right.EDIT)).thenReturn(true);
@@ -181,6 +187,8 @@ class DisplayPageTest extends PageTest
     }
 
     @Test
+    // The select of the static list property in edit mode has no accessible name (select-name).
+    @WCAG(enabled = false)
     void displayNonExistingPropertyWithNumberEditing() throws Exception
     {
         when(this.oldcore.getMockContextualAuthorizationManager().hasAccess(Right.EDIT)).thenReturn(true);

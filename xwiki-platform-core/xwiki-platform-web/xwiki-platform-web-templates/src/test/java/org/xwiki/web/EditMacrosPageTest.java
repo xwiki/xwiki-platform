@@ -57,6 +57,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 
@@ -83,6 +84,7 @@ import static org.mockito.Mockito.when;
     RenderingConfigClassDocumentConfigurationSource.class,
     // End - Required in additional of RenderingScriptServiceComponentList
 })
+@WCAG
 class EditMacrosPageTest extends PageTest
 {
     @MockComponent

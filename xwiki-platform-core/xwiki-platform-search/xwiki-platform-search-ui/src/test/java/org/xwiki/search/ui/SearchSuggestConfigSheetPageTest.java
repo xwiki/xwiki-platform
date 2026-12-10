@@ -39,6 +39,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.velocity.VelocityEngine;
 import org.xwiki.velocity.VelocityManager;
 
@@ -64,6 +65,7 @@ import static org.mockito.Mockito.when;
     SearchSuggestSourceObjectEvaluator.class,
     TestNoScriptMacro.class,
 })
+@WCAG
 public class SearchSuggestConfigSheetPageTest extends PageTest
 {
     private static final String WIKI_NAME = "xwiki";
@@ -132,6 +134,8 @@ public class SearchSuggestConfigSheetPageTest extends PageTest
     }
 
     @Test
+    // The escaping fixtures put markup in the page name the tab ids are built from, which makes aria-controls invalid.
+    @WCAG(disabledRules = "aria-valid-attr-value")
     void displaySourceWithoutScriptRights() throws Exception
     {
         when(this.oldcore.getMockDocumentAuthorizationManager()
@@ -159,6 +163,8 @@ public class SearchSuggestConfigSheetPageTest extends PageTest
     }
 
     @Test
+    // The escaping fixtures put markup in the page name the tab ids are built from, which makes aria-controls invalid.
+    @WCAG(disabledRules = "aria-valid-attr-value")
     void displaySourceWithScriptRights() throws Exception
     {
         when(this.oldcore.getMockDocumentAuthorizationManager()

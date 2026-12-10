@@ -50,6 +50,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax20ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.GuestUserReference;
 import org.xwiki.user.SuperAdminUserReference;
 import org.xwiki.user.UserReferenceComponentList;
@@ -103,6 +104,7 @@ import static org.xwiki.rendering.syntax.Syntax.XWIKI_2_1;
     CurrentUserReferenceConverter.class,
     DocumentReferenceConverter.class
 })
+@WCAG
 class LiveTableResultsTest extends PageTest
 {
     private QueryManagerScriptService queryService;

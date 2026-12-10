@@ -59,6 +59,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.DefaultSkinAccessBridge;
 import com.xpn.xwiki.XWikiException;
@@ -112,6 +113,7 @@ import static org.mockito.Mockito.when;
     DefaultEditorManager.class,
     TemplateScriptService.class
 })
+@WCAG
 class XWikiSkinsSheetPageTest extends PageTest
 {
     private static final DocumentReference XWIKI_SKINS_SHEET = new DocumentReference("xwiki", "SkinsCode",
@@ -189,6 +191,8 @@ class XWikiSkinsSheetPageTest extends PageTest
     }
 
     @Test
+    // The Output Syntax select of the skin object has no accessible name (select-name).
+    @WCAG(enabled = false)
     void editMode() throws Exception
     {
         // Add the object to test.

@@ -451,4 +451,36 @@ class TagCloudPageTest extends PageTest
 
         verify(this.query).bindValues(List.of("Apo'stroph, Space", "Apo'stroph, Space.%"));
     }
+
+    @Test
+    void withSpaceContainingMarkup() throws Exception
+    {
+        when(this.query.execute()).thenReturn(List.of());
+        XWikiDocument xwikiDocument =
+            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Page"), this.context);
+        xwikiDocument.setSyntax(Syntax.XWIKI_2_1);
+        xwikiDocument.setContent(
+            "{{tagcloud space=\"A~{~{/html~}~}~{~{error~}~}injected~{~{/error~}~}\"/}}");
+        this.xwiki.saveDocument(xwikiDocument, this.context);
+
+        Document document = renderHTMLPage(xwikiDocument);
+
+        assertNull(document.selectFirst(".errormessage"));
+        assertEquals("xe.tag.notagsforspace", document.selectFirst("p.noitems").text());
+    }
+
+    @Test
+    void pageContentWithSpaceContainingQuote() throws Exception
+    {
+        when(this.query.execute()).thenReturn(List.of());
+        String space = "A\"/}}{{error}}injected{{/error}}{{tagcloud space=\"B";
+        this.componentManager.<VelocityManager>getInstance(VelocityManager.class).getVelocityContext()
+            .put("tagCloudSpace", space);
+
+        Document document = renderHTMLPage(new DocumentReference("xwiki", "XWiki", "TagCloud"));
+
+        assertNull(document.selectFirst(".errormessage"));
+        assertEquals("xe.tag.notagsforspace", document.selectFirst("p.noitems").text());
+        verify(this.query).bindValues(List.of(space, "A\"/}}{{error}}injected{{/error}}{{tagcloud space=\"B.%"));
+    }
 }

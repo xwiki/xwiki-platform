@@ -28,6 +28,7 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Properties;
 import java.util.TreeSet;
 import java.util.zip.ZipEntry;
@@ -261,7 +262,7 @@ class EmbeddedSolrInitializationTest
             properties.load(in);
         }
         String dataDir = properties.getProperty("dataDir");
-        return dataDir != null ? new File(solrSearchCoreDirectory, dataDir) : new File(solrSearchCoreDirectory, "data");
+        return new File(solrSearchCoreDirectory, Objects.requireNonNullElse(dataDir, "data"));
     }
 
     @Test

@@ -560,7 +560,11 @@ public class EmbeddedSolr extends AbstractSolr implements Disposable, Initializa
         try (ZipInputStream zstream = new ZipInputStream(this.solrConfiguration.getSearchCoreDefaultContent())) {
             for (ZipEntry entry = zstream.getNextEntry(); entry != null; entry = zstream.getNextEntry()) {
                 String name = entry.getName();
-                Path targetPath = this.solrSearchCorePath.resolve(name);
+                Path targetPath = this.solrSearchCorePath.resolve(name).normalize();
+                if (!targetPath.startsWith(this.solrSearchCorePath.normalize())) {
+                    throw new IOException(
+                        String.format("The entry [%s] of the search core package is outside of the core", name));
+                }
                 boolean isLibrary = name.startsWith(LIB_DIRECTORY);
                 if (entry.isDirectory()) {
                     Files.createDirectories(targetPath);

@@ -1,0 +1,15 @@
+{
+  "name": "@xwiki/platform-test-page-accessibility",
+  "license": "LGPL-2.1-or-later",
+  "private": true,
+  "description": "Bundles the axe-core bridge used by the page test framework to validate WCAG",
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "axe-core": "catalog:",
+    "jsdom": "catalog:",
+    "vite": "catalog:"
+  }
+}

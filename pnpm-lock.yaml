@@ -84,6 +84,9 @@ catalogs:
     '@xwiki/cristal-uniast-markdown':
       specifier: 0.23.1
       version: 0.23.1
+    axe-core:
+      specifier: 4.11.4
+      version: 4.11.4
     dompurify:
       specifier: 3.5.0
       version: 3.5.0
@@ -470,6 +473,18 @@ importers:
       vue-tsc:
         specifier: 'catalog:'
         version: 3.0.6(typescript@5.9.3)
+
+  xwiki-platform-core/xwiki-platform-test/xwiki-platform-test-page/src/main/node:
+    devDependencies:
+      axe-core:
+        specifier: 'catalog:'
+        version: 4.11.4
+      jsdom:
+        specifier: 'catalog:'
+        version: 29.1.1
+      vite:
+        specifier: 'catalog:'
+        version: 7.3.7(@types/node@22.18.8)(jiti@2.6.0)
 
 packages:
 
@@ -1737,6 +1752,10 @@ packages:
 
   argparse@2.0.1:
     resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
+
+  axe-core@4.11.4:
+    resolution: {integrity: sha512-KunSNx+TVpkAw/6ULfhnx+HWRecjqZGTOyquAoWHYLRSdK1tB5Ihce1ZW+UY3fj33bYAFWPu7W/GRSmmrCGuxA==}
+    engines: {node: '>=4'}
 
   bail@2.0.2:
     resolution: {integrity: sha512-0xO6mYd7JB2YesxDKplafRpsiOzPt9V02ddPCLbY1xYGPOX24NTyN50qnUxgCPcSoYMhKpAuBTjQoRZCAkUDRw==}
@@ -4871,6 +4890,8 @@ snapshots:
   anynum@1.0.1: {}
 
   argparse@2.0.1: {}
+
+  axe-core@4.11.4: {}
 
   bail@2.0.2: {}
 

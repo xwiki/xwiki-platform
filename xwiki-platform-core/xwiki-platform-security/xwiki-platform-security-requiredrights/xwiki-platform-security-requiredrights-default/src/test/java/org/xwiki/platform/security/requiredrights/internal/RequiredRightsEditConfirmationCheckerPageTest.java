@@ -20,7 +20,7 @@
 package org.xwiki.platform.security.requiredrights.internal;
 
 import org.jsoup.Jsoup;
-import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.xwiki.model.reference.DocumentReference;
@@ -42,7 +42,8 @@ import org.xwiki.test.page.XWikiSyntax21ComponentList;
 import com.xpn.xwiki.doc.XWikiDocument;
 
 import static com.xpn.xwiki.doc.XWikiDocument.CKEY_TDOC;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.xwiki.platform.security.requiredrights.internal.configuration.RequiredRightsConfiguration.RequiredRightDocumentProtection.WARNING;
@@ -74,7 +75,7 @@ class RequiredRightsEditConfirmationCheckerPageTest extends PageTest
     private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
 
     @Test
-    void checkDisplaysTheCauseOfAFailedAnalysis() throws Exception
+    void checkDisplaysAnErrorWithoutTheCauseOfAFailedAnalysis() throws Exception
     {
         when(this.requiredRightsConfiguration.getDocumentProtection()).thenReturn(WARNING);
         XWikiDocument document = new XWikiDocument(DOCUMENT_REFERENCE);
@@ -90,8 +91,11 @@ class RequiredRightsEditConfirmationCheckerPageTest extends PageTest
         this.componentManager.<BlockRenderer>getInstance(BlockRenderer.class, "html/5.0")
             .render(checker.check().orElseThrow().getMessage(), printer);
 
-        Element details = Jsoup.parse(printer.toString()).selectFirst(".xwikirenderingerrordescription pre");
-        assertTrue(details.text().contains("RequiredRightsException: analysis failure"), details::text);
-        assertTrue(this.logCapture.getMessage(0).contains("Root cause is [RequiredRightsException: analysis failure]"));
+        Document html = Jsoup.parse(printer.toString());
+        assertEquals("security.requiredRights.configurationChecker.exception",
+            html.selectFirst(".box.errormessage > div").text());
+        assertFalse(html.text().contains("analysis failure"), html::text);
+        assertEquals("Failed to analyze the required rights of [xwiki:Space.Page]. "
+            + "Root cause is [RequiredRightsException: analysis failure].", this.logCapture.getMessage(0));
     }
 }

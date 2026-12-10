@@ -127,10 +127,8 @@ public class RequiredRightsEditConfirmationChecker implements EditConfirmationCh
                 } catch (RequiredRightsException e) {
                     this.logger.warn("Failed to analyze the required rights of [{}]. Root cause is [{}].",
                         tdoc.getDocumentReference(), ExceptionUtils.getRootCauseMessage(e));
-                    // Not named "exception", which is a reserved Velocity binding that never reaches the template.
-                    this.scriptContextManager.getCurrentScriptContext()
-                        .setAttribute("requiredRightsException", e, ENGINE_SCOPE);
-                    // Display an error message in case of exception.
+                    this.logger.debug("Full stack trace of the required rights analysis failure:", e);
+                    // Display a generic error message, the details of the failure are only logged.
                     XDOM message = this.templateManager
                         .executeNoException("security/requiredrights/requiredRightsEditConfirmationCheckerError.vm");
                     checkResult = Optional.of(new EditConfirmationCheckerResult(message, false));

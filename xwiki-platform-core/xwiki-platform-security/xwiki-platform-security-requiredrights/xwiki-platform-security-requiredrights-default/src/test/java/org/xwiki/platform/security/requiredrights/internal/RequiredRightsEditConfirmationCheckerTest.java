@@ -183,8 +183,6 @@ class RequiredRightsEditConfirmationCheckerTest
             this.editConfirmationChecker.check());
         verify(this.templateManager)
             .executeNoException("security/requiredrights/requiredRightsEditConfirmationCheckerError.vm");
-        assertEquals("error message", ((RequiredRightsException) this.scriptContext
-            .getAttribute("requiredRightsException", ScriptContext.ENGINE_SCOPE)).getMessage());
         assertEquals("Failed to analyze the required rights of [xwiki:Space.Page]. "
             + "Root cause is [RequiredRightsException: error message].", this.logCapture.getMessage(0));
     }

@@ -18,9 +18,5 @@
 ## 02110-1301 USA, or see the FSF site: http://www.fsf.org.
 ## ---------------------------------------------------------------------------
 ## Since 15.9RC1
-## Present a message to the user in case of failure during the the required rights analysis.
-#template("display_macros.vm")
-#initRequiredSkinExtensions()
-#set ($message = $services.localization.render('security.requiredRights.configurationChecker.exception'))
-#displayException($escapetool.xml($message) $requiredRightsException)
-#sendRequiredSkinExtensions()
+## Present a message to the user in case of failure during the required rights analysis.
+#error($escapetool.xml($services.localization.render('security.requiredRights.configurationChecker.exception')))

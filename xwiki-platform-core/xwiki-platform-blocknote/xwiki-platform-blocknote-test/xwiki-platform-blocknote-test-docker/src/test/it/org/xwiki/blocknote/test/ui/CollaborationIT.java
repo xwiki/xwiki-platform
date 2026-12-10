@@ -1055,6 +1055,14 @@ class CollaborationIT extends AbstractBlockNoteIT
         // the changes made while disconnected are shared.
         firstEditPage.restoreCollaborationServer();
         firstToolbar.waitUntilEditingAlone();
+
+        // The user, editing alone, loses the connection to the collaboration server while editing, then reconnects.
+        // The toolbar lists the user again among the coeditors.
+        firstEditPage.simulateUnreachableCollaborationServer();
+        // The coeditors are not listed while disconnected.
+        assertEquals(0, firstToolbar.getVisibleCoeditorCount());
+        firstEditPage.restoreCollaborationServer();
+        firstToolbar.waitUntilEditingAlone();
         firstTextArea.appendParagraph("three").waitUntilTextContains("three");
 
         //

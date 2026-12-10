@@ -253,6 +253,9 @@ public class RealtimeEditToolbar extends BaseElement
     }
 
     /**
+     * Counts the coeditors currently listed directly on the toolbar, without waiting for them to be listed (e.g. use
+     * {@link #waitForCoeditor(String)} first).
+     *
      * @return the number of coeditors listed directly on the toolbar
      * @since 18.7.0RC1
      * @since 18.4.4
@@ -261,7 +264,7 @@ public class RealtimeEditToolbar extends BaseElement
      */
     public int getVisibleCoeditorCount()
     {
-        return getDriver().findElements(VISIBLE_COEDITORS).size();
+        return getDriver().findElementsWithoutWaiting(VISIBLE_COEDITORS).size();
     }
 
     /**

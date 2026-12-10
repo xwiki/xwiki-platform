@@ -66,6 +66,8 @@ public class WCAGContext
      * Note: There is a parameter for rules *reviewOnFail* in axe-core, however it's not possible to change it using the
      * current selenium integration library.
      **/
+    // Note: the rules set to false need to be in sync with the disabled rules of the page tests, in
+    // org.xwiki.test.page.accessibility.WCAGCustomizer.
     private static final Map<String, Boolean> FAILS_ON_RULE = Map.ofEntries(
 
             // WCAG 2.0 Level A & AA Rules
@@ -144,6 +146,7 @@ public class WCAGContext
      * All rules with at least one of those tags will be validated.
      */
     // Note: this list needs to be in sync with the vitest configuration in @xwiki/platform-test-accessibility
+    // and with the page test configuration in org.xwiki.test.page.accessibility.WCAGCustomizer.
     private static final List<String> VALIDATE_TAGS = Arrays.asList("wcag2a", "wcag2aa", "wcag21a", "wcag21aa");
 
     /**

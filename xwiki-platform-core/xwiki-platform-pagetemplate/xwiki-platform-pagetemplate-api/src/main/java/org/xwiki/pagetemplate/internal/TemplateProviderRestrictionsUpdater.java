@@ -58,6 +58,7 @@ import static org.xwiki.pagetemplate.internal.TemplateProviderClassDocumentIniti
  *
  * @version $Id$
  * @since 19.0.0RC1
+ * @since 18.10.1
  */
 @Component(roles = TemplateProviderRestrictionsUpdater.class)
 @Singleton

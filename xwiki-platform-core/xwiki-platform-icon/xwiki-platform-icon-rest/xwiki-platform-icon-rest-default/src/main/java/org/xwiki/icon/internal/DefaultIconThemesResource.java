@@ -111,19 +111,7 @@ public class DefaultIconThemesResource implements IconThemesResource, XWikiRestC
                 throw new WebApplicationException(Response.Status.NOT_FOUND);
             }
             this.iconRenderer.use(iconSet);
-            String iconSetName = iconSet.getName();
-            ObjectFactory objectFactory = new ObjectFactory();
-            Icons icons = objectFactory.createIcons();
-            for (String iconName : iconNames) {
-                // First checks if the icon name is known.
-                if (this.iconManager.hasIcon(iconSetName, iconName)) {
-                    Map<String, Object> metaData = this.iconManager.getMetaData(iconName, iconSetName);
-                    icons.getIcons().add(convertMapToIcon(objectFactory, metaData, iconName, iconSetName));
-                } else if (iconName != null) {
-                    // We only add non null icon names to the missing icons list.
-                    icons.getMissingIcons().add(iconName);
-                }
-            }
+            Icons icons = getIcons(iconSet, iconNames);
             String skinExtensions = skinExtensionsRecorder.stop();
             return Response.ok(icons)
                 .header(RequiredSkinExtensionsRecorder.XWIKI_SKIN_EXTENSIONS_DEFAULT_HEADER, skinExtensions)
@@ -134,6 +122,53 @@ public class DefaultIconThemesResource implements IconThemesResource, XWikiRestC
             // Restore the old entity reference in the context.
             this.modelContext.setCurrentEntityReference(oldEntityReference);
         }
+    }
+
+    private Icons getIcons(IconSet iconSet, List<String> iconNames) throws IconException
+    {
+        ObjectFactory objectFactory = new ObjectFactory();
+        Icons icons = objectFactory.createIcons();
+        // Loaded only when an icon is missing from the requested icon set, which is the uncommon case.
+        IconSet fallbackIconSet = null;
+        for (String iconName : iconNames) {
+            // Icons missing from the requested icon set are taken from the default icon set, as the icon script and
+            // Java APIs do, so that an icon theme defining only some icons still displays all of them.
+            IconSet resolvedIconSet = null;
+            if (this.iconManager.hasIcon(iconSet.getName(), iconName)) {
+                resolvedIconSet = iconSet;
+            } else if (iconName != null) {
+                if (fallbackIconSet == null) {
+                    fallbackIconSet = getFallbackIconSet(iconSet);
+                }
+                if (fallbackIconSet != iconSet && this.iconManager.hasIcon(fallbackIconSet.getName(), iconName)) {
+                    resolvedIconSet = fallbackIconSet;
+                }
+            }
+            if (resolvedIconSet != null) {
+                String iconSetName = resolvedIconSet.getName();
+                Map<String, Object> metaData = this.iconManager.getMetaData(iconName, iconSetName);
+                icons.getIcons().add(convertMapToIcon(objectFactory, metaData, iconName, iconSetName));
+            } else if (iconName != null) {
+                // We only add non null icon names to the missing icons list.
+                icons.getMissingIcons().add(iconName);
+            }
+        }
+        return icons;
+    }
+
+    /**
+     * @param iconSet the requested icon set
+     * @return the default icon set, activated so that its resources (for example its CSS) are returned along with
+     *     the icons taken from it, or the requested icon set when it is the default one
+     */
+    private IconSet getFallbackIconSet(IconSet iconSet) throws IconException
+    {
+        IconSet defaultIconSet = this.iconSetManager.getDefaultIconSet();
+        if (defaultIconSet.getName().equals(iconSet.getName())) {
+            return iconSet;
+        }
+        this.iconRenderer.use(defaultIconSet);
+        return defaultIconSet;
     }
 
     private IconSet getIconSet(String iconSetName) throws IconException

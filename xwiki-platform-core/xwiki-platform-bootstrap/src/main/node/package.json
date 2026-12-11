@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "xwiki-bootstrap",
-  "version": "3.4.1.1-xwiki",
+  "version": "3.4.1-xwiki.1",
   "description": "The most popular front-end framework for developing responsive, mobile first projects on the web.",
   "license": "MIT",
   "type": "module",

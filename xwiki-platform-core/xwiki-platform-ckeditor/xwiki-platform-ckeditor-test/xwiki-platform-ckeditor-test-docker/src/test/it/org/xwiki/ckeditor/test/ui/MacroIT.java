@@ -250,8 +250,13 @@ class MacroIT extends AbstractCKEditorIT
         WYSIWYGEditPage editPage = edit(setup, testReference, true);
         this.textArea.sendKeys("before", Keys.ENTER);
 
+        // The Page Tree macro is found by its id.
         MacroDialogEditModal macroEditModal =
-            this.editor.getToolBar().insertOtherMacro().filterByText("Info Message", 1).clickSelect();
+            this.editor.getToolBar().insertOtherMacro().filterByText("documentTree", 1).clickSelect();
+        assertEquals("Page Tree", macroEditModal.getMacroName());
+        macroEditModal.clickCancel();
+
+        macroEditModal = this.editor.getToolBar().insertOtherMacro().filterByText("Info Message", 1).clickSelect();
         macroEditModal.setMacroParameter("title", "This is a title!");
         macroEditModal.setMacroContent("This is an info macro!");
         macroEditModal.clickSubmit();

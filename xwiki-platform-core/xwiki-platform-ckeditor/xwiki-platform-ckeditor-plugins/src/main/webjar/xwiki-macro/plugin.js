@@ -472,7 +472,8 @@
             var command = this;
 
             // Find the macro we are going to insert.
-            macroService.getMacros(editor.config.sourceSyntax).done(function (macros) {
+            macroService.getMacros(editor.config.sourceSyntax, false, editor.config.sourceDocument.documentReference)
+              .done(function (macros) {
               macros.forEach(function (macro) {
                 if (macro.id.id === macroCall.id) {
 
@@ -564,7 +565,8 @@
                                                 'success',
                                                 5000);
                         // Update the cache for future insertions.
-                        macroService.getMacros(editor.config.sourceSyntax, true);
+                        macroService.getMacros(editor.config.sourceSyntax, true,
+                          editor.config.sourceDocument.documentReference);
 
                         // Update the pre-inserted widget
                         insertMacro(evt.data);
@@ -663,7 +665,8 @@
         };
 
         // Register macros in Quick Actions plugin
-        macroService.getMacros(editor.config.sourceSyntax).done(function (macros) {
+        macroService.getMacros(editor.config.sourceSyntax, false, editor.config.sourceDocument.documentReference)
+          .done(function (macros) {
 
           // Keep track of how many groups we created
           var macroGroupsCount = 0;

@@ -28,16 +28,25 @@ const ATTACHMENT_ICON = { iconSetType: "FONT", cssClass: "fa fa-paperclip" };
 
 /**
  * The globals that the Velocity code of icons.js would have filled: each map associates a media type or a file name
- * extension with the icon metadata and the translated file type.
+ * extension with the icon name and the translated file type.
  */
 const pageGlobals = {
   $jsontool: { serialize: (input) => input },
   $mimetypeMap: {
-    "image/": [IMAGE_ICON, "Image"],
-    "application/pdf": [PDF_ICON, "PDF"],
-    attachment: [ATTACHMENT_ICON, "Attachment"],
+    "image/": ["file-image", "Image"],
+    "application/pdf": ["file-pdf", "PDF"],
+    attachment: ["attach", "Attachment"],
   },
   $extensionMap: {},
+};
+
+/**
+ * The icon metadata that the xwiki-icon RequireJS plugin would have fetched for the icon names used by the maps above.
+ */
+const iconsMetaData = {
+  "file-image": IMAGE_ICON,
+  "file-pdf": PDF_ICON,
+  attach: ATTACHMENT_ICON,
 };
 
 /**
@@ -68,7 +77,9 @@ let attachmentsIcon;
 
 function loadAttachmentsIcon() {
   Object.assign(globalThis, pageGlobals);
-  requirejs = mockRequireJS();
+  requirejs = mockRequireJS({
+    "xwiki-icon!xwiki-attachments-icon-names": iconsMetaData,
+  });
   // Evaluate the script in the global scope, where the RequireJS mock is installed.
   (0, eval)(ICONS_SOURCE);
   let module;

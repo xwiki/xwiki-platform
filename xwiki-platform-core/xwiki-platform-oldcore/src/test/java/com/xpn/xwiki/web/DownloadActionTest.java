@@ -37,6 +37,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.xwiki.container.Container;
 import org.xwiki.container.servlet.ServletRequest;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.context.ExecutionContextManager;
 import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
@@ -46,6 +47,7 @@ import org.xwiki.resource.ResourceReference;
 import org.xwiki.resource.ResourceReferenceManager;
 import org.xwiki.resource.entity.EntityResourceAction;
 import org.xwiki.resource.entity.EntityResourceReference;
+import org.xwiki.security.authorization.Right;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
@@ -141,6 +143,9 @@ class DownloadActionTest
 
     @MockComponent
     private Container container;
+
+    @MockComponent
+    private CrossOriginFontManager crossOriginFontManager;
 
     private DocumentReference documentReference;
 
@@ -241,6 +246,35 @@ class DownloadActionTest
         assertNull(this.action.render(this.oldcore.getXWikiContext()));
 
         verifyResponseExpectations(d.getTime(), this.fileContent.length);
+        verifyOutputExpectations(0, this.fileContent.length);
+    }
+
+    @Test
+    void downloadFontThatGuestsCanView() throws Exception
+    {
+        XWikiAttachment font = createAttachment(new Date(), "font.woff");
+        when(this.crossOriginFontManager.isFont("font.woff")).thenReturn(true);
+        setRequestExpectations("/xwiki/bin/download/space/page/font.woff", null, null, null, -1l, "font.woff");
+        when(this.oldcore.getMockAuthorizationManager().hasAccess(Right.VIEW, null, font.getReference()))
+            .thenReturn(true);
+
+        assertNull(this.action.render(this.oldcore.getXWikiContext()));
+
+        // Style sheets of other origins (for example of another wiki on another domain) can use the font.
+        verify(this.response).setHeader("Access-Control-Allow-Origin", "*");
+        verifyOutputExpectations(0, this.fileContent.length);
+    }
+
+    @Test
+    void downloadFontThatGuestsCannotView() throws Exception
+    {
+        createAttachment(new Date(), "font.woff");
+        when(this.crossOriginFontManager.isFont("font.woff")).thenReturn(true);
+        setRequestExpectations("/xwiki/bin/download/space/page/font.woff", null, null, null, -1l, "font.woff");
+
+        assertNull(this.action.render(this.oldcore.getXWikiContext()));
+
+        verify(this.response, never()).setHeader(eq("Access-Control-Allow-Origin"), any());
         verifyOutputExpectations(0, this.fileContent.length);
     }
 

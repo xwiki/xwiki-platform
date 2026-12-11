@@ -1,0 +1,225 @@
+/*
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation; either version 2.1 of
+ * the License, or (at your option) any later version.
+ *
+ * This software is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this software; if not, write to the Free
+ * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+ * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+ */
+
+/* Livetable */
+
+/* The styles of the Bootstrap .table and .table-striped classes, since the livetable markup doesn't use them. */
+.xwiki-livetable-display {
+  width: 100%;
+  max-width: 100%;
+  /* Stands for @line-height-computed. */
+  margin-bottom: round(down, 1lh, 1px);
+
+  & > thead > tr > th,
+  & > tbody > tr > th,
+  & > tfoot > tr > th,
+  & > thead > tr > td,
+  & > tbody > tr > td,
+  & > tfoot > tr > td {
+    padding: var(--table-cell-padding);
+    vertical-align: top;
+    border-top: 1px solid var(--table-border-color);
+  }
+
+  & > thead > tr > th {
+    vertical-align: bottom;
+    border-bottom: 2px solid var(--table-border-color);
+  }
+
+  & > caption + thead > tr:first-child > th,
+  & > colgroup + thead > tr:first-child > th,
+  & > thead:first-child > tr:first-child > th,
+  & > caption + thead > tr:first-child > td,
+  & > colgroup + thead > tr:first-child > td,
+  & > thead:first-child > tr:first-child > td {
+    border-top: 0;
+  }
+
+  & > tbody + tbody {
+    border-top: 2px solid var(--table-border-color);
+  }
+
+  & .table {
+    background-color: var(--body-bg);
+  }
+
+  & > tbody > tr:nth-of-type(odd) {
+    background-color: var(--table-bg-accent);
+  }
+}
+
+/* Make the livetable responsive to the screen size. The .skin-flamingo prefix is needed to override the rules of
+   livetable.css and usersandgroups.css. 767px stands for @screen-xs-max. */
+@media only screen and (max-width: 767px) {
+  .skin-flamingo {
+    .xwiki-livetable-display table,
+    .xwiki-livetable-display thead,
+    .xwiki-livetable-display tbody,
+    .xwiki-livetable-display th,
+    .xwiki-livetable-display td,
+    .xwiki-livetable-display tr {
+      display: block;
+    }
+
+    .xwiki-livetable-display-header {
+      border-top: 2px solid var(--table-border-color);
+
+      & tr {
+        width: 50%;
+        float: left;
+
+        & th.xwiki-livetable-display-header-text {
+          background-color: var(--table-border-color);
+        }
+
+        &:first-child {
+          border-right: 0;
+        }
+
+        &.xwiki-livetable-display-filters {
+          border-left: 0;
+        }
+      }
+
+      & .xwiki-livetable-display-header-text,
+      & .xwiki-livetable-display-header-filter {
+        /* Stands for @input-height-base + @padding-base-vertical, where @input-height-base is
+           @line-height-computed + 2 * @padding-base-vertical + 2px. The additions are written as subtractions of
+           negative values because the minifier removes the spaces around the + sign, which invalidates calc(). */
+        height: calc(round(down, 1lh, 1px) - -3 * var(--padding-base-vertical) - -2px);
+        vertical-align: middle;
+      }
+
+      & .xwiki-livetable-display-header-text,
+      & .xwiki-livetable-display-header-text label,
+      & .xwiki-livetable-display-header-text a {
+        font-weight: bold;
+        vertical-align: middle;
+      }
+    }
+
+    /* Each row is displayed as a block, and each cell as a line of this block, with the title of the column on the
+       left. */
+    .xwiki-livetable-display-body {
+      clear: left;
+    }
+
+    .xwiki-livetable-display-body > tr {
+      border-top: 2px solid var(--table-border-color);
+    }
+
+    /* Clear the floating cells. Selector lists are not nested, to keep the specificity of each selector. */
+    .xwiki-livetable-display-body > tr::before,
+    .xwiki-livetable-display-body > tr::after,
+    .xwiki-livetable-display-header #unregistered::before,
+    .xwiki-livetable-display-header #unregistered::after {
+      display: table;
+      content: " ";
+    }
+
+    .xwiki-livetable-display-body > tr::after,
+    .xwiki-livetable-display-header #unregistered::after {
+      clear: both;
+    }
+
+    .xwiki-livetable-display-body > tr > td,
+    .xwiki-livetable-display-body > tr > th,
+    .xwiki-livetable-display-header #unregistered > td {
+      border: none;
+      border-bottom: 1px dotted var(--table-border-color);
+      float: left;
+      /* Stands for @input-height-base, see the height of the header cells above. */
+      min-height: calc(round(down, 1lh, 1px) - -2 * var(--padding-base-vertical) - -2px);
+      overflow: hidden;
+      position: relative;
+      padding-left: 50%;
+      padding-top: var(--table-cell-padding);
+      top: 0;
+      text-align: left;
+      text-overflow: ellipsis;
+      width: 100%;
+      white-space: normal;
+    }
+
+    /* Fake header: display the title of the column, stored in the data-title attribute of the cell. */
+    .xwiki-livetable-display-body > tr > td::before,
+    .xwiki-livetable-display-body > tr > th::before,
+    .xwiki-livetable-display-header #unregistered > td::before {
+      color: var(--text-color);
+      content: attr(data-title);
+      display: inline-block;
+      font-weight: bold;
+      left: var(--table-cell-padding);
+      overflow: hidden;
+      padding-right: var(--table-cell-padding);
+      /* The position is absolute to put the fake cell exactly where we want and to express its width relative to
+         the screen size. Because of it, the text can't wrap, since it wouldn't resize the whole row. */
+      position: absolute;
+      text-align: left;
+      text-overflow: ellipsis;
+      top: var(--table-cell-padding);
+      white-space: nowrap;
+      width: 45%;
+    }
+
+    .xwiki-livetable-display-body > tr > td:last-child,
+    .xwiki-livetable-display-body > tr > th:last-child,
+    .xwiki-livetable-display-header #unregistered > td:last-child {
+      border: 0;
+    }
+
+    /* Adaptations for the rights UI, see XWIKI-11583. */
+    #usersandgroupstable td.rights {
+      padding-left: 50% !important;
+    }
+
+    /* The minimum width overrides the important width of the rights cells set by usersandgroups.css. */
+    #usersandgroupstable.rights .rights {
+      min-width: 100%;
+    }
+
+    .xwiki-livetable-display-header {
+      & > .userorgroups-header {
+        width: 100%;
+
+        /* Hide the headers that don't propose filtering. */
+        & > .rights {
+          display: none;
+        }
+      }
+
+      & > #usersandgroupstable-filters {
+        width: 100%;
+      }
+
+      & #unregistered {
+        width: 100%;
+        border: 0;
+        border-bottom: 2px solid var(--table-border-color);
+      }
+    }
+
+    #usersandgroupstable .xwiki-livetable-display-body td,
+    #alldocstable .xwiki-livetable-display-body td {
+      border-color: var(--table-border-color);
+      width: 100%;
+    }
+  }
+}

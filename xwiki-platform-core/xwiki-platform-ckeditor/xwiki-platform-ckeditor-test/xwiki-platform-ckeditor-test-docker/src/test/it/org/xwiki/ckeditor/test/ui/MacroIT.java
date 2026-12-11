@@ -123,6 +123,11 @@ class MacroIT extends AbstractCKEditorIT
     {
         WYSIWYGEditPage editPage = edit(setup, testReference, true);
 
+        // An empty macro content without a dedicated placeholder shows the generic one, and stays empty.
+        setSource("{{box}}{{/box}}");
+        textArea.waitForNestedEditablePlaceholders("Type the content here.");
+        assertSourceEquals("{{box}}{{/box}}");
+
         setSource("""
             {{box}}
             Inline {{box}}<param></param>{{/box}}.
@@ -226,11 +231,11 @@ class MacroIT extends AbstractCKEditorIT
     {
         WYSIWYGEditPage editPage = edit(setup, testReference, true);
 
-        // The Info Box is inserted directly, with a default message, and the caret is placed at the start of it.
+        // The Info Box is inserted directly, with an empty message showing a placeholder, and the caret is in it.
         this.editor.getToolBar().insertInfoBox();
-        assertThat(this.textArea.getText(), containsString("Type your information message here."));
-        this.textArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
+        this.textArea.waitForNestedEditablePlaceholders("Type your information message here.");
         this.textArea.sendKeys("This is an info macro!");
+        this.textArea.waitForNestedEditablePlaceholders();
         assertThat(this.textArea.getText(), containsString("This is an info macro!"));
 
         // The editor keeps an empty paragraph after the inserted macro, so that the user can type after it.
@@ -461,5 +466,38 @@ class MacroIT extends AbstractCKEditorIT
 
         ViewPage viewPage = editPage.clickSaveAndView();
         assertEquals("before\n{Draft}\nSpace.My, Page\nMy Space\nSay \"Hi\"\nafter", viewPage.getContent());
+    }
+
+    @Test
+    @Order(10)
+    void emptyMandatoryMacroContent(TestUtils setup, TestReference testReference)
+    {
+        // Only a user with script rights can define a wiki macro.
+        setup.loginAsSuperAdmin();
+        String macroId = "mandatoryContent";
+        DocumentReference macroReference =
+            new DocumentReference("MandatoryContentMacro", testReference.getLastSpaceReference());
+        setup.deletePage(macroReference);
+        setup.createPage(macroReference, "", "Mandatory Content Macro");
+        setup.addObject(macroReference, "XWiki.WikiMacroClass",
+            "id", macroId,
+            "name", "Mandatory Content",
+            "description", "A macro whose content is mandatory and edited in place.",
+            "contentType", "Mandatory",
+            "contentJavaType", "Wiki",
+            "visibility", "Current Wiki",
+            "code", "{{wikimacrocontent/}}");
+
+        loginStandardUser(setup);
+        // The test page isn't deleted because the macro page is one of its children.
+        edit(setup, testReference, false);
+        setSource(String.format("before\n\n{{%1$s}}\ncontent\n{{/%1$s}}", macroId));
+
+        // Empty the macro content in place.
+        this.textArea.sendKeys(Keys.DOWN, Keys.END, Keys.chord(Keys.SHIFT, Keys.HOME), Keys.BACK_SPACE);
+        this.textArea.waitForNestedEditablePlaceholders("Type the content here.");
+
+        // The mandatory content is not saved empty, so that the macro can still be rendered.
+        assertSourceEquals(String.format("before\n\n{{%1$s}}\n \n{{/%1$s}}", macroId), true);
     }
 }

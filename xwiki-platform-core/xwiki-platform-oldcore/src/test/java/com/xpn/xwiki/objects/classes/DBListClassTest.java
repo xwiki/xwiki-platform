@@ -20,19 +20,24 @@
 package com.xpn.xwiki.objects.classes;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Callable;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.xwiki.internal.objects.classes.DBListAllowedValueResolver;
 import org.xwiki.localization.ContextualLocalizationManager;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.query.Query;
 import org.xwiki.query.QueryBuilder;
 import org.xwiki.security.SecurityConfiguration;
 import org.xwiki.security.authorization.AuthorExecutor;
+import org.xwiki.test.LogLevel;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.MockComponent;
 
 import com.xpn.xwiki.XWikiContext;
@@ -51,7 +56,9 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -63,6 +70,9 @@ import static org.mockito.Mockito.when;
 @ReferenceComponentList
 class DBListClassTest
 {
+    @RegisterExtension
+    private final LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
+
     @InjectMockitoOldcore
     private MockitoOldcore oldcore;
 
@@ -74,6 +84,9 @@ class DBListClassTest
 
     @MockComponent
     private AuthorExecutor authorExecutor;
+
+    @MockComponent
+    private DBListAllowedValueResolver allowedValueResolver;
 
     @MockComponent
     private ContextualLocalizationManager contextualLocalizationManager;
@@ -98,6 +111,8 @@ class DBListClassTest
         dblc.displayEdit(buffer, "related", "prefix_", object, this.oldcore.getXWikiContext());
 
         assertThat(buffer.toString(), containsString("aria-label='Related pages'"));
+        assertEquals("Cannot load the owner document of property [dblist] from object [] and from doc with reference "
+            + "[null]. Falling back on empty database list values.", this.logCapture.getMessage(0));
     }
 
     @Test
@@ -482,5 +497,140 @@ class DBListClassTest
             verify(mockQuery, never()).setLimit(anyInt());
         }
         verify(mockQuery).execute();
+    }
+
+    @Test
+    void displayViewValueBeyondQueryLimit() throws Exception
+    {
+        when(this.securityConfiguration.getQueryItemsLimit()).thenReturn(1);
+        DBListClass dbListClass = createDBListClassWithFirstAllowedValue();
+        when(this.allowedValueResolver.resolve(dbListClass, "b"))
+            .thenReturn(Collections.singletonList(new Object[] { "b", "B" }));
+        when(this.allowedValueResolver.resolve(dbListClass, "c")).thenReturn(List.of());
+
+        assertEquals("A", displayView(dbListClass, "a"));
+        assertEquals("B", displayView(dbListClass, "b"));
+        // A value that isn't allowed (anymore) is displayed as is.
+        assertEquals("c", displayView(dbListClass, "c"));
+        // The looked up values are cached for the current request.
+        assertEquals("B", displayView(dbListClass, "b"));
+        assertEquals("c", displayView(dbListClass, "c"));
+
+        verify(this.allowedValueResolver, never()).resolve(dbListClass, "a");
+        verify(this.allowedValueResolver, times(1)).resolve(dbListClass, "b");
+        verify(this.allowedValueResolver, times(1)).resolve(dbListClass, "c");
+    }
+
+    @Test
+    void displayViewMultipleValuesBeyondQueryLimit() throws Exception
+    {
+        when(this.securityConfiguration.getQueryItemsLimit()).thenReturn(1);
+        DBListClass dbListClass = createDBListClassWithFirstAllowedValue();
+        dbListClass.setMultiSelect(true);
+        dbListClass.setSeparator(", ");
+        when(this.allowedValueResolver.resolve(dbListClass, "b")).thenReturn(List.of("b"));
+        when(this.allowedValueResolver.resolve(dbListClass, "c"))
+            .thenReturn(Collections.singletonList(new Object[] { "c", "C", "a" }));
+
+        BaseObject object = new BaseObject();
+        object.setStringListValue("category", List.of("c", "a", "b"));
+        StringBuffer buffer = new StringBuffer();
+        dbListClass.displayView(buffer, "category", "", object, this.oldcore.getXWikiContext());
+
+        assertEquals("C, A, b", buffer.toString());
+    }
+
+    @Test
+    void displayViewValueBeyondQueryLimitCachedPerUser() throws Exception
+    {
+        when(this.securityConfiguration.getQueryItemsLimit()).thenReturn(1);
+        DBListClass dbListClass = createDBListClassWithFirstAllowedValue();
+        XWikiContext context = this.oldcore.getXWikiContext();
+        DocumentReference alice = new DocumentReference("wiki", "XWiki", "Alice");
+        // A user with the same name in another wiki is another user.
+        DocumentReference otherAlice = new DocumentReference("otherwiki", "XWiki", "Alice");
+        // The allowed values are filtered based on the current user's view right.
+        when(this.allowedValueResolver.resolve(dbListClass, "b")).then(invocation -> alice.equals(
+            context.getUserReference()) ? Collections.singletonList(new Object[] { "b", "B" }) : List.of());
+
+        context.setUserReference(alice);
+        assertEquals("B", displayView(dbListClass, "b"));
+        context.setUserReference(otherAlice);
+        assertEquals("b", displayView(dbListClass, "b"));
+        context.setUserReference(null);
+        assertEquals("b", displayView(dbListClass, "b"));
+        context.setUserReference(alice);
+        assertEquals("B", displayView(dbListClass, "b"));
+        context.setUserReference(null);
+        assertEquals("b", displayView(dbListClass, "b"));
+
+        verify(this.allowedValueResolver, times(3)).resolve(dbListClass, "b");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        ", Alpha",
+        "none, Alpha",
+        "id, Alpha",
+        "value, Gamma"
+    })
+    void displayViewValueWithSeveralRowsBeyondQueryLimit(String sort, String expectedLabel) throws Exception
+    {
+        when(this.securityConfiguration.getQueryItemsLimit()).thenReturn(2);
+        // Same order as the allowed values query of a property using the document title as label, which returns one
+        // row per document translation.
+        DBListClass dbListClass = createDBListClassWithFirstAllowedValue();
+        dbListClass.setCachedDBList(new ArrayList<>(List.of(new ListItem("a", "Gamma"), new ListItem("a", "Alpha"))),
+            this.oldcore.getXWikiContext());
+        if (sort != null) {
+            dbListClass.setSort(sort);
+        }
+        when(this.allowedValueResolver.resolve(dbListClass, "b"))
+            .thenReturn(List.of(new Object[] { "b", "Gamma" }, new Object[] { "b", "Alpha" }));
+
+        // The value is displayed the same whether it's among the first allowed values or looked up alone.
+        assertEquals(expectedLabel, displayView(dbListClass, "a"));
+        assertEquals(expectedLabel, displayView(dbListClass, "b"));
+    }
+
+    @Test
+    void displayViewValueBeyondFailingLookup() throws Exception
+    {
+        when(this.securityConfiguration.getQueryItemsLimit()).thenReturn(1);
+        DBListClass dbListClass = createDBListClassWithFirstAllowedValue();
+        when(this.allowedValueResolver.resolve(dbListClass, "b")).thenThrow(new Exception("Failed"));
+
+        assertEquals("b", displayView(dbListClass, "b"));
+        assertEquals("Failed to look up the Database List value [b]. Root cause is [Exception: Failed].",
+            this.logCapture.getMessage(0));
+    }
+
+    @Test
+    void displayViewWithoutQueryLimit()
+    {
+        when(this.securityConfiguration.getQueryItemsLimit()).thenReturn(0);
+        DBListClass dbListClass = createDBListClassWithFirstAllowedValue();
+
+        // Without query limit all allowed values are known so there's nothing to look up.
+        assertEquals("b", displayView(dbListClass, "b"));
+        verifyNoInteractions(this.allowedValueResolver);
+    }
+
+    private DBListClass createDBListClassWithFirstAllowedValue()
+    {
+        DBListClass dbListClass = new DBListClass();
+        dbListClass.setName("category");
+        dbListClass.setOwnerDocument(new XWikiDocument(new DocumentReference("wiki", "space", "page")));
+        dbListClass.setCachedDBList(List.of(new ListItem("a", "A")), this.oldcore.getXWikiContext());
+        return dbListClass;
+    }
+
+    private String displayView(DBListClass dbListClass, String value)
+    {
+        BaseObject object = new BaseObject();
+        object.setStringValue("category", value);
+        StringBuffer buffer = new StringBuffer();
+        dbListClass.displayView(buffer, "category", "", object, this.oldcore.getXWikiContext());
+        return buffer.toString();
     }
 }

@@ -19,11 +19,14 @@
  */
 package org.xwiki.rest.internal.resources.classes;
 
+import java.util.List;
+
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Singleton;
 
 import org.xwiki.component.annotation.Component;
+import org.xwiki.internal.objects.classes.DBListAllowedValueResolver;
 import org.xwiki.model.reference.ClassPropertyReference;
 import org.xwiki.query.QueryBuilder;
 import org.xwiki.rest.XWikiRestException;
@@ -50,6 +53,9 @@ public class DBListClassPropertyValuesProvider extends AbstractListClassProperty
     @Inject
     private AuthorExecutor authorExecutor;
 
+    @Inject
+    private DBListAllowedValueResolver allowedValueResolver;
+
     @Override
     protected Class<DBListClass> getPropertyType()
     {
@@ -72,10 +78,12 @@ public class DBListClassPropertyValuesProvider extends AbstractListClassProperty
         DBListClass dbListClass = getPropertyDefinition(propertyReference);
         if (rawValue != null) {
             try {
-                propertyValue = this.authorExecutor
-                        .call(() -> getValue(this.allowedValuesQueryBuilder.build(dbListClass), rawValue.toString(),
-                                dbListClass), dbListClass.getOwnerDocument().getAuthorReference(),
-                                dbListClass.getDocumentReference());
+                List<Object> rows = this.allowedValueResolver.resolve(dbListClass, rawValue.toString());
+                // Use the last row like the displayers of the property do when there are several rows for the same
+                // value (e.g., one per document translation when the label is the document title).
+                if (!rows.isEmpty()) {
+                    propertyValue = getValueFromQueryResult(rows.get(rows.size() - 1), dbListClass);
+                }
             } catch (Exception e) {
                 throw new XWikiRestException(e);
             }

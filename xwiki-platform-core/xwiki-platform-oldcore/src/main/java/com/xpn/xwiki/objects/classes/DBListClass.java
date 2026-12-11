@@ -21,9 +21,11 @@ package com.xpn.xwiki.objects.classes;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.StringTokenizer;
 
 import org.apache.commons.lang3.StringUtils;
@@ -32,6 +34,8 @@ import org.apache.ecs.xhtml.input;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xwiki.component.util.DefaultParameterizedType;
+import org.xwiki.internal.objects.classes.DBListAllowedValueResolver;
+import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.query.Query;
 import org.xwiki.query.QueryBuilder;
 import org.xwiki.security.SecurityConfiguration;
@@ -68,6 +72,10 @@ public class DBListClass extends ListClass
     private static final Logger LOGGER = LoggerFactory.getLogger(DBListClass.class);
 
     protected static final String DEFAULT_QUERY = "select doc.name from XWikiDocument doc where 1 = 0";
+
+    private static final String SORT_ID = "id";
+
+    private static final String SORT_VALUE = "value";
 
     private List<ListItem> cachedDBList;
 
@@ -169,9 +177,9 @@ public class DBListClass extends ListClass
 
         String sort = getSort();
 
-        if ("id".equals(sort)) {
+        if (SORT_ID.equals(sort)) {
             Collections.sort(dblist, ListItem.ID_COMPARATOR);
-        } else if ("value".equals(sort)) {
+        } else if (SORT_VALUE.equals(sort)) {
             Collections.sort(dblist, ListItem.VALUE_COMPARATOR);
         }
 
@@ -192,9 +200,9 @@ public class DBListClass extends ListClass
         }
 
         String sort = getSort();
-        if ("id".equals(sort)) {
+        if (SORT_ID.equals(sort)) {
             Collections.sort(list, ListItem.ID_COMPARATOR);
-        } else if ("value".equals(sort)) {
+        } else if (SORT_VALUE.equals(sort)) {
             Collections.sort(list, ListItem.VALUE_COMPARATOR);
         }
 
@@ -202,6 +210,65 @@ public class DBListClass extends ListClass
             result.put(item.getId(), item);
         }
         return result;
+    }
+
+    @Override
+    public String getDisplayValue(String value, String name, Map<String, ListItem> map, XWikiContext context)
+    {
+        Map<String, ListItem> knownValues = map;
+        if (!map.containsKey(value)) {
+            // The allowed values are limited to the configured query items limit, so the value might be missing only
+            // because it isn't among the first allowed values.
+            ListItem item = getAllowedValue(value, context);
+            if (item != null) {
+                knownValues = Map.of(value, item);
+            }
+        }
+        return super.getDisplayValue(value, name, knownValues, context);
+    }
+
+    private ListItem getAllowedValue(String value, XWikiContext context)
+    {
+        // When the allowed values aren't limited, they're all known already.
+        if (StringUtils.isEmpty(value) || getOwnerDocument() == null
+            || Utils.getComponent(SecurityConfiguration.class).getQueryItemsLimit() <= 0)
+        {
+            return null;
+        }
+
+        // Cache the looked up values for the current request as the same value is often displayed many times, e.g.,
+        // in a list of objects. Cache them per user (the reference is null for guest users) because the allowed values
+        // are filtered based on the current user's view right and the current user can change while the same context
+        // is used, e.g., when the notification emails of several recipients are generated.
+        String cacheKey = getContextCacheKey(context) + ":allowedValues";
+        @SuppressWarnings("unchecked")
+        Map<DocumentReference, Map<String, Optional<ListItem>>> userCaches =
+            (Map<DocumentReference, Map<String, Optional<ListItem>>>) context.computeIfAbsent(cacheKey,
+                key -> new HashMap<>());
+        Map<String, Optional<ListItem>> cache =
+            userCaches.computeIfAbsent(context.getUserReference(), user -> new HashMap<>());
+
+        return cache.computeIfAbsent(value, this::lookUpAllowedValue).orElse(null);
+    }
+
+    private Optional<ListItem> lookUpAllowedValue(String value)
+    {
+        try {
+            List<ListItem> items =
+                makeList(Utils.getComponent(DBListAllowedValueResolver.class).resolve(this, value));
+            // Pick the item that #getMap would keep if the value was among the first allowed values: the last one
+            // after sorting, as later items replace earlier ones with the same id. There can be several items for the
+            // same value, e.g., one per document translation when the label is the document title (see XWIKI-14804:
+            // DBList properties on document with translation are not properly displayed/edited).
+            if (SORT_VALUE.equals(getSort())) {
+                items.sort(ListItem.VALUE_COMPARATOR);
+            }
+            return items.isEmpty() ? Optional.empty() : Optional.of(items.get(items.size() - 1));
+        } catch (Exception e) {
+            LOGGER.warn("Failed to look up the Database List value [{}]. Root cause is [{}].", value,
+                ExceptionUtils.getRootCauseMessage(e));
+            return Optional.empty();
+        }
     }
 
     /**
@@ -397,7 +464,7 @@ public class DBListClass extends ListClass
         if (isCache()) {
             return this.cachedDBList;
         } else {
-            return (List<ListItem>) context.get(context.getWikiId() + ":" + getFieldFullName());
+            return (List<ListItem>) context.get(getContextCacheKey(context));
         }
     }
 
@@ -406,8 +473,13 @@ public class DBListClass extends ListClass
         if (isCache()) {
             this.cachedDBList = cachedDBList;
         } else {
-            context.put(context.getWikiId() + ":" + getFieldFullName(), cachedDBList);
+            context.put(getContextCacheKey(context), cachedDBList);
         }
+    }
+
+    private String getContextCacheKey(XWikiContext context)
+    {
+        return context.getWikiId() + ":" + getFieldFullName();
     }
 
     @Override

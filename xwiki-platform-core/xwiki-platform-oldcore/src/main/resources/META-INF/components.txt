@@ -284,6 +284,7 @@ org.xwiki.internal.objects.ListPropertyParser
 org.xwiki.internal.objects.NumberPropertyParser
 org.xwiki.internal.objects.PasswordPropertyParser
 org.xwiki.internal.objects.StringPropertyParser
+org.xwiki.internal.objects.classes.DBListAllowedValueResolver
 500:org.xwiki.internal.velocity.XWikiVelocityManager
 org.xwiki.internal.script.XWikiScriptContextInitializer
 org.xwiki.security.authservice.internal.AuthServiceConfiguration

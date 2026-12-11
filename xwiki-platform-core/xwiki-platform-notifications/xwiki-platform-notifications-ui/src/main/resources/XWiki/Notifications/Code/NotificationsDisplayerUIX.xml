@@ -281,7 +281,9 @@ Get the actual notifications.
     // Create the counter if it is not present
     if (counter.length == 0) {
       counter = $('&lt;span&gt;').addClass('notifications-count badge');
-      $('#tmNotifications &gt; button.dropdown-toggle').append(counter);
+      const stylingContainer = $('&lt;div&gt;').addClass("badge-count-container");
+      stylingContainer.append(counter);
+      $('#tmNotifications &gt; button.dropdown-toggle').prepend(stylingContainer);
     }
     // Update the counter
     counter.text(count);
@@ -589,14 +591,16 @@ Get the actual notifications.
   color: var(--btn-danger-color);
   background-color: var(--btn-danger-bg);
   position: absolute;
-  top: 0;
+  /* Overlap the top right corner of the bell icon. The offsets are relative to .badge-count-container, which spans
+     the top edge of the button content. */
+  right: -1em;
+  top: -1em;
 }
 
-@media (min-width: 768px) {
-  .notifications-count {
-    top: 3px;
-    right: 3px;
-  }
+.badge-count-container {
+  /* Anchor the badge to the button content instead of its padding, so that it stays next to the icon whatever the
+     button padding is on small screens or with a custom navbar height. */
+  position: relative;
 }
 
 .notifications-header-uix {

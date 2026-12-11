@@ -17,6 +17,7 @@ org.xwiki.search.solr.internal.SolrInstanceProvider
 org.xwiki.search.solr.internal.SolrSchemaUtils
 org.xwiki.search.solr.internal.SolrSearchCoreUtils
 org.xwiki.search.solr.internal.job.IndexerJob
+org.xwiki.search.solr.internal.job.IndexVersionJob
 org.xwiki.search.solr.internal.job.DatabaseDocumentIterator
 org.xwiki.search.solr.internal.job.SolrDocumentIterator
 org.xwiki.search.solr.internal.metadata.AttachmentSolrMetadataExtractor
@@ -42,4 +43,9 @@ org.xwiki.search.solr.internal.search.SearchCoreInitializer
 org.xwiki.search.solr.internal.search.SearchCoreMigrationManager
 org.xwiki.search.solr.internal.search.V170700000SearchCoreMigration
 org.xwiki.search.solr.internal.search.V171009000SearchCoreMigration
+org.xwiki.search.solr.internal.search.V190000000SearchCoreMigration
+org.xwiki.search.solr.internal.version.CoreSolrIndexVersionContributor
+org.xwiki.search.solr.internal.version.LocalesSolrIndexVersionContributor
+org.xwiki.search.solr.internal.version.SolrIndexVersionListener
+org.xwiki.search.solr.internal.version.SolrIndexVersionManager
 org.xwiki.search.solr.script.SolrIndexScriptService

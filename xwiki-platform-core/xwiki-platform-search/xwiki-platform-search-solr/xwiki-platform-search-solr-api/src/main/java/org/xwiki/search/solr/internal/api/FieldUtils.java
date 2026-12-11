@@ -65,6 +65,14 @@ public final class FieldUtils
     public static final String REFERENCE = "reference";
 
     /**
+     * The index version of the wiki of the entry at the time it was indexed. An entry whose index version differs from
+     * the current one of its wiki is indexed again in the background.
+     *
+     * @since 19.0.0RC1
+     */
+    public static final String INDEX_VERSION = "indexversion";
+
+    /**
      * Language of the document.
      */
     public static final String LANGUAGE = "language";

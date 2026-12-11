@@ -29,10 +29,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -90,6 +95,19 @@ public class EmbeddedSolr extends AbstractSolr implements Disposable, Initializa
 
     private static final String SCHEMA_PATH = "conf/managed-schema.xml";
 
+    private static final String LIB_DIRECTORY = "lib/";
+
+    /**
+     * The file listing the libraries copied to the {@code lib/} directory of the search core from the search core
+     * package. It's not in the {@code lib/} directory as Solr adds every file of that directory to the class path.
+     */
+    private static final String LIBRARIES_FILENAME = "xwiki-libraries.txt";
+
+    /**
+     * Matches the version at the end of a library file name, e.g., {@code -1.2.3.jar} in {@code library-1.2.3.jar}.
+     */
+    private static final Pattern LIBRARY_VERSION_PATTERN = Pattern.compile("-\\d.*$");
+
     private static final long SEARCH_CORE_MAJOR_VERSION = AbstractSolrCoreInitializer.SCHEMA_VERSION_18_10;
 
     private static final String CORE_PROPERTIES_FILENAME = "core.properties";
@@ -144,6 +162,9 @@ public class EmbeddedSolr extends AbstractSolr implements Disposable, Initializa
                 if (!isSearchCoreValid()) {
                     // Recreate the home folder
                     recreateSearchCore();
+                } else {
+                    // Apply the configuration and libraries of the current version
+                    updateSearchCore();
                 }
             } else {
                 // Remove search cores from previous locations
@@ -257,7 +278,7 @@ public class EmbeddedSolr extends AbstractSolr implements Disposable, Initializa
 
         // Copy configuration
         try (InputStream stream = this.solrConfiguration.getMinimalCoreDefaultContent()) {
-            copyCoreConfiguration(stream, corePath, true, null);
+            copyCoreConfiguration(stream, corePath, null);
         }
 
         return corePath;
@@ -490,7 +511,7 @@ public class EmbeddedSolr extends AbstractSolr implements Disposable, Initializa
                     if (luceneVersion == null || getSolrMajorVersion() == luceneVersion.major) {
                         // Reset solr configuration
                         try (InputStream stream = this.solrConfiguration.getMinimalCoreDefaultContent()) {
-                            copyCoreConfiguration(stream, corePath, true, Set.of(SOLRCONFIG_PATH));
+                            copyCoreConfiguration(stream, corePath, Set.of(SOLRCONFIG_PATH));
                         }
                     }
                 }
@@ -500,16 +521,15 @@ public class EmbeddedSolr extends AbstractSolr implements Disposable, Initializa
         }
     }
 
-    private void copyCoreConfiguration(InputStream stream, Path corePath, boolean skipCoreProperties, Set<String> force)
-        throws IOException
+    private void copyCoreConfiguration(InputStream stream, Path corePath, Set<String> force) throws IOException
     {
         try (ZipInputStream zstream = new ZipInputStream(stream)) {
             for (ZipEntry entry = zstream.getNextEntry(); entry != null; entry = zstream.getNextEntry()) {
                 Path targetPath = corePath.resolve(entry.getName());
                 if (entry.isDirectory()) {
                     Files.createDirectories(targetPath);
-                } else if ((force != null && force.contains(entry.getName())) || (!Files.exists(targetPath)
-                    && (!skipCoreProperties || !entry.getName().equals(CORE_PROPERTIES_FILENAME)))) {
+                } else if ((force != null && force.contains(entry.getName()))
+                    || (!Files.exists(targetPath) && !entry.getName().equals(CORE_PROPERTIES_FILENAME))) {
                     FileUtils.copyInputStreamToFile(CloseShieldInputStream.wrap(zstream), targetPath.toFile());
                 }
             }
@@ -519,11 +539,88 @@ public class EmbeddedSolr extends AbstractSolr implements Disposable, Initializa
     private void createSearchCore() throws IOException
     {
         // Copy configuration
-        copyCoreConfiguration(this.solrConfiguration.getSearchCoreDefaultContent(), this.solrSearchCorePath, false,
-            null);
+        Files.createDirectories(this.solrSearchCorePath);
+        updateSearchCore();
 
         // Indicate the path of the data
         createCacheCore(this.solrSearchCorePath, toSolrCoreName(SolrClientInstance.CORE_NAME));
+    }
+
+    /**
+     * Apply the search core package of the current version to the search core without touching the index: replace
+     * {@code solrconfig.xml} and the libraries copied from the package, and add the missing configuration files. The
+     * schema is kept as the search core migrations update it in place, and the other configuration files are kept as
+     * administrators may have customized them (e.g., the synonyms). Administrators can customize
+     * {@code solrconfig.xml} through {@code conf/configoverlay.json} and add their own libraries to {@code lib/}.
+     */
+    private void updateSearchCore() throws IOException
+    {
+        Set<String> libraries = new TreeSet<>();
+
+        try (ZipInputStream zstream = new ZipInputStream(this.solrConfiguration.getSearchCoreDefaultContent())) {
+            for (ZipEntry entry = zstream.getNextEntry(); entry != null; entry = zstream.getNextEntry()) {
+                String name = entry.getName();
+                Path targetPath = this.solrSearchCorePath.resolve(name).normalize();
+                if (!targetPath.startsWith(this.solrSearchCorePath.normalize())) {
+                    throw new IOException(
+                        String.format("The entry [%s] of the search core package is outside of the core", name));
+                }
+                boolean isLibrary = name.startsWith(LIB_DIRECTORY);
+                if (entry.isDirectory()) {
+                    Files.createDirectories(targetPath);
+                } else if (isLibrary || name.equals(SOLRCONFIG_PATH)) {
+                    if (isLibrary) {
+                        libraries.add(targetPath.getFileName().toString());
+                    }
+                    Files.createDirectories(targetPath.getParent());
+                    Files.copy(zstream, targetPath, StandardCopyOption.REPLACE_EXISTING);
+                } else if (!name.equals(CORE_PROPERTIES_FILENAME) && !Files.exists(targetPath)) {
+                    Files.createDirectories(targetPath.getParent());
+                    Files.copy(zstream, targetPath);
+                }
+            }
+        }
+
+        removePreviousLibraries(libraries);
+
+        Files.write(this.solrSearchCorePath.resolve(LIBRARIES_FILENAME), libraries, StandardCharsets.UTF_8);
+    }
+
+    private void removePreviousLibraries(Set<String> libraries) throws IOException
+    {
+        Path libPath = this.solrSearchCorePath.resolve(LIB_DIRECTORY);
+        Path librariesFile = this.solrSearchCorePath.resolve(LIBRARIES_FILENAME);
+
+        List<String> previousLibraries;
+        if (Files.exists(librariesFile)) {
+            previousLibraries = Files.readAllLines(librariesFile, StandardCharsets.UTF_8);
+        } else if (Files.isDirectory(libPath)) {
+            // The libraries weren't recorded by the version that created the core. As the file names of the
+            // libraries contain their version, consider the libraries with the same name but another version as
+            // previously copied, the other ones might have been added by an administrator.
+            Set<String> libraryNames =
+                libraries.stream().map(EmbeddedSolr::getLibraryName).collect(Collectors.toSet());
+            try (Stream<Path> stream = Files.list(libPath)) {
+                previousLibraries = stream.map(path -> path.getFileName().toString())
+                    .filter(fileName -> libraryNames.contains(getLibraryName(fileName))).toList();
+            }
+        } else {
+            previousLibraries = List.of();
+        }
+
+        for (String previousLibrary : previousLibraries) {
+            Path previousLibraryPath = libPath.resolve(previousLibrary).normalize();
+            // Only remove files from the lib directory, even if the list of libraries has been modified
+            if (!libraries.contains(previousLibrary) && libPath.equals(previousLibraryPath.getParent())
+                && Files.deleteIfExists(previousLibraryPath)) {
+                this.logger.info("Removed the outdated library [{}] from the Solr search core", previousLibraryPath);
+            }
+        }
+    }
+
+    private static String getLibraryName(String fileName)
+    {
+        return LIBRARY_VERSION_PATTERN.matcher(fileName).replaceFirst("");
     }
 
     private File getCacheCorePropertiesFile(Path corePath)

@@ -37,6 +37,13 @@ public enum IndexOperation
      */
     DELETE,
 
+    /**
+     * Index the entry again if its entity still exists, otherwise remove it from the index.
+     *
+     * @since 19.0.0RC1
+     */
+    REFRESH,
+
     // General operations
 
     /**

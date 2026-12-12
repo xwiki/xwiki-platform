@@ -157,12 +157,12 @@ solr.field.attcontent=Contenu du fichier joint
 solr.field.comment=Commentaires
 solr.field.objcontent=Objet
 solr.field.mimetype=Type de fichier
-solr.field.attauthor=Enregistré par
+solr.field.attauthor=Ajouté par
 solr.field.attauthor_display=Enregistré par
-solr.field.attdate=Date d'enregistrement
+solr.field.attdate=Date d'ajout
 solr.field.attsize=Taille de fichier
-solr.uix.docdoesnotexist.title=Recherchez-vous plutôt une de ces pages ?
-solr.uix.attachmentdoesnotexist.title=Recherchez-vous plutôt une de ces pièces jointes ?
+solr.uix.docdoesnotexist.title=Recherchez-vous l'une des pages suivantes ?
+solr.uix.attachmentdoesnotexist.title=Recherchez-vous l'une des pièces jointes suivantes ?
 
 ## Used to indicate where deprecated keys start
 #@deprecatedstart
@@ -180,7 +180,7 @@ solr.sortBy.author_display_sort=Dernier auteur
 solr.sortBy.filename_sort=Nom de fichier
 solr.sortBy.attsize_sort=Taille de fichier
 solr.sortBy.attdate_sort=Date d'enregistrement
-solr.sortBy.attauthor_display_sort=Enregistré par
+solr.sortBy.attauthor_display_sort=Ajouté par
 solr.options=Afficher :
 solr.options.highlight=Surligner
 solr.options.facet=Filtres

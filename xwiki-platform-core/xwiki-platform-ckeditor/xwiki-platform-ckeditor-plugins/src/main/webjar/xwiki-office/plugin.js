@@ -111,14 +111,18 @@
         startDisabled: !officeConfig.enabled,
         exec: function(editor) {
           var command = this;
+          var afterExec = function() {
+            editor.fire('afterCommandExec', {name: command.name, command: command});
+          };
           require(['xwiki-wysiwyg-office-importer'], function(officeImporter) {
             officeImporter.selectFile({
-              formURL: officeConfig.importer
+              importerURL: officeConfig.importer
             }).done(function(formData) {
               thisPlugin.importOfficeFile(editor, formData);
-            }).always(function() {
-              editor.fire('afterCommandExec', {name: command.name, command: command});
-            });
+            }).always(afterExec);
+          }, function() {
+            editor.showNotification(editor.localization.get('xwiki-office.importer.fail'), 'warning');
+            afterExec();
           });
         }
       });
@@ -128,10 +132,17 @@
           var notification = editor.showNotification(editor.localization.get('xwiki-office.importer.inProgress'),
             'progress');
           var widget = this;
+          var onFail = function() {
+            notification.update({
+              message: editor.localization.get('xwiki-office.importer.fail'),
+              type: 'warning'
+            });
+            editor.widgets.del(widget);
+          };
           require(['xwiki-wysiwyg-office-importer'], function(officeImporter) {
             // No output syntax: CKEditor edits the annotated XHTML the importer page returns by default.
             officeImporter.importFile({
-              formURL: officeConfig.importer,
+              importerURL: officeConfig.importer,
               fileName: upload.fileName,
               filterStyles: upload.file.filterStyles,
               useOfficeViewer: upload.file.useOfficeViewer
@@ -141,14 +152,8 @@
                 message: editor.localization.get('xwiki-office.importer.done'),
                 type: 'success'
               });
-            }).fail(function() {
-              notification.update({
-                message: editor.localization.get('xwiki-office.importer.fail'),
-                type: 'warning'
-              });
-              editor.widgets.del(widget);
-            });
-          });
+            }).fail(onFail);
+          }, onFail);
         }
       });
     },

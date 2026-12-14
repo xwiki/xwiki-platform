@@ -44,7 +44,7 @@ define('xwiki-wysiwyg-office-importer', [
       modal.on('show.bs.modal', function() {
         if (modalBody.is(':empty') && !modalBody.hasClass('loading')) {
           modalBody.addClass('loading');
-          $.get(modal.data('input').formURL).done(function(html) {
+          $.get(modal.data('input').importerURL).done(function(html) {
             modalBody.html(html);
           }).fail(function() {
             const errorMessage = $('<div class="box errormessage"></div>').text(translations.get('failedToLoadForm'));
@@ -83,7 +83,7 @@ define('xwiki-wysiwyg-office-importer', [
         parameters.outputSyntaxVersion = input.outputSyntaxVersion;
       }
     }
-    return $.get(input.formURL, parameters);
+    return $.get(input.importerURL, parameters);
   }
 
   return {

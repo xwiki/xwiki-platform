@@ -292,6 +292,7 @@ class PropertyClassTest
         PropertyClass propertyClass = new PropertyClass();
         propertyClass.setCustomDisplay(CUSTOM_DISPLAY);
         propertyClass.setObject(this.xclass);
+        propertyClass.setPrettyName("Date");
 
         StringBuffer buffer = new StringBuffer();
         propertyClass.displayCustom(buffer, "date", "Path.To.Class_0_", "edit", new BaseObject(),
@@ -299,6 +300,9 @@ class PropertyClassTest
 
         // The wrapping top level paragraph is removed in edit mode too (not only in view mode).
         assertEquals("value", buffer.toString());
+        ScriptContext scriptContext = this.oldCore.getScriptContext();
+        assertEquals("Date", scriptContext.getAttribute("ariaLabel"));
+        assertEquals("Date", scriptContext.getAttribute("aria-label"));
     }
 
     @Test
@@ -325,26 +329,6 @@ class PropertyClassTest
 
         // More than one top level block: nothing must be removed so we don't alter complex displayers.
         assertEquals("<p>a</p><p>b</p>", buffer.toString());
-    }
-
-    @Test
-    void displayCustomBindsAriaLabel() throws Exception
-    {
-        DocumentReference authorReference = new DocumentReference("wiki", "XWiki", "Alice");
-        this.xclass.getOwnerDocument().setAuthorReference(authorReference);
-        mockAuthorExecutor(authorReference);
-
-        PropertyClass propertyClass = new PropertyClass();
-        propertyClass.setCustomDisplay(CUSTOM_DISPLAY);
-        propertyClass.setObject(this.xclass);
-        propertyClass.setPrettyName("Date");
-
-        propertyClass.displayCustom(new StringBuffer(), "date", "Path.To.Class_0_", "edit", new BaseObject(),
-            this.oldCore.getXWikiContext());
-
-        ScriptContext scriptContext = this.oldCore.getScriptContext();
-        assertEquals("Date", scriptContext.getAttribute("ariaLabel"));
-        assertEquals("Date", scriptContext.getAttribute("aria-label"));
     }
 
     private void mockAuthorExecutor(DocumentReference authorReference) throws Exception

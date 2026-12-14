@@ -17,6 +17,11 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
+
+// This file is shared by xwiki-commons, xwiki-rendering and xwiki-platform. It is synchronized from
+// https://github.com/xwiki/.github/blob/master/sync/files/.mvn/develocity-custom-user-data.groovy, which
+// overwrites any change made here: change it there instead.
+
 import com.gradle.develocity.agent.maven.adapters.BuildScanApiAdapter
 
 /**

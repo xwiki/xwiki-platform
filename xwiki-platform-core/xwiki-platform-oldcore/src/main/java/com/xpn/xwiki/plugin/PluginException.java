@@ -32,10 +32,14 @@ import com.xpn.xwiki.XWikiException;
 @Deprecated
 public class PluginException extends XWikiException
 {
-    /** Custom message format to use for plugin exceptions. */
+    /**
+     * Custom message format to use for plugin exceptions.
+     */
     private static final MessageFormat CUSTOM_MESSAGE = new MessageFormat("Exception in plugin [{0}]: {1}");
 
-    /** The name of the plugin that triggered the exception. */
+    /**
+     * The name of the plugin that triggered the exception.
+     */
     private final String pluginName;
 
     /**
@@ -129,7 +133,9 @@ public class PluginException extends XWikiException
         this.pluginName = plugin.getName();
     }
 
-    /** Empty constructor, with no information provided. */
+    /**
+     * Empty constructor, with no information provided.
+     */
     public PluginException()
     {
         this.pluginName = "unknown";

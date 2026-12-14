@@ -41,14 +41,14 @@ platform.appwithinminutes.homePageTitle=Un'App in Pochi Minuti
 platform.appwithinminutes.description=Creazione di applicazioni web collaborative in pochi minuti, grazie al potente sistema di gestione dati strutturati di XWiki.
 platform.appwithinminutes.createAppButtonLabel=Crea un'Applicazione
 platform.appwithinminutes.appsLiveTableHeading=Applicazioni
-### Missing: platform.appwithinminutes.appsLiveTable.doc.title=Application
+platform.appwithinminutes.appsLiveTable.doc.title=Applicazione
 platform.appwithinminutes.appsLiveTable.doc.author=Ultimo autore
 platform.appwithinminutes.appsLiveTable.doc.date=Data aggiornamento
-### Missing: platform.appwithinminutes.appsLiveTable._actions=Actions
-### Missing: platform.appwithinminutes.grantSpaceAdminRightsSaveComment=Grant space administration rights.
+platform.appwithinminutes.appsLiveTable._actions=Azioni
+platform.appwithinminutes.grantSpaceAdminRightsSaveComment=Concessione dei diritti di gestione dello spazio.
 
 ### AWM Applications panel entry
-### Missing: platform.appwithinminutes.appPanelCreateEntry=Create your own!
+platform.appwithinminutes.appPanelCreateEntry=Crea il tuo!
 
 ### Wizard step
 platform.appwithinminutes.wizardStepHeading=Passo {0} — {1}
@@ -58,9 +58,9 @@ appWithinMinutes.wizardStep.name.description=Fornire un nome per l'applicazione.
 appWithinMinutes.wizardStep.structure.name=Struttura
 appWithinMinutes.wizardStep.structure.title=Definire la struttura dell'applicazione
 appWithinMinutes.wizardStep.structure.description=Generare la struttura dell'applicazione specificando i tipi di dati che conterrà.
-### Missing: appWithinMinutes.wizardStep.entries.name=Entries
-### Missing: appWithinMinutes.wizardStep.entries.title=Locate your data
-### Missing: appWithinMinutes.wizardStep.entries.description=Choose where to store the data
+appWithinMinutes.wizardStep.entries.name=Entrate
+appWithinMinutes.wizardStep.entries.title=Localizza i tuoi dati
+appWithinMinutes.wizardStep.entries.description=Scegliere dove salvare i dati
 appWithinMinutes.wizardStep.presentation.name=Presentazione
 appWithinMinutes.wizardStep.presentation.title=Personalizzazione della home page dell'applicazione
 appWithinMinutes.wizardStep.presentation.description=Personalizzazione della home page dell'applicazione.
@@ -74,19 +74,19 @@ platform.appwithinminutes.wizardStepHelpTitle=Passi
 platform.appwithinminutes.wizardStepHelpDescription=Questa composizione assistita vi guiderà nella costruzione dell'applicazione. Questi passi configureranno il modo in cui verrà visualizzata l'applicazione e che tipo di informazioni conterrà\:
 
 ### Wizard Step 1: Application Name
-### Missing: appWithinMinutes.createApp.location.label=Location
-### Missing: appWithinMinutes.createApp.location.hint=The location in the page hierarchy where the application will be created.
-### Missing: appWithinMinutes.createApp.parent.label=Parent
-### Missing: appWithinMinutes.createApp.parent.hint=The parent of the new application. Leave this field empty if you want to create a top level application.
-### Missing: appWithinMinutes.createApp.parent.placeholder=Path.To.Parent
-### Missing: appWithinMinutes.codeSpace.title=Code
-### Missing: appWithinMinutes.codeSpace.description=This is the place where the application code is located.
-### Missing: appWithinMinutes.codeSpace.hiddenPagesInfo=The hidden pages are also listed, even though your current user profile settings prevent to do so, otherwise none of the application code pages would be visible because they are all hidden by default.
+appWithinMinutes.createApp.location.label=Localizzazione
+appWithinMinutes.createApp.location.hint=La locazione nella gerarchia delle pagine in cui verrà creata l'applicazione.
+appWithinMinutes.createApp.parent.label=Genitore
+appWithinMinutes.createApp.parent.hint=Il genitore della nuova domanda. Lasciare vuoto questo campo se si desidera creare un'applicazione di primo livello.
+appWithinMinutes.createApp.parent.placeholder=Percorso.Per.Il.Genitore
+appWithinMinutes.codeSpace.title=Codice
+appWithinMinutes.codeSpace.description=Questo è il luogo in cui è localizzato il codice dell'applicazione.
+appWithinMinutes.codeSpace.hiddenPagesInfo=Vengono elencate anche le pagine nascoste, anche se le impostazioni correnti del profilo utente impediscono di farlo, altrimenti nessuna delle pagine del codice applicazione sarebbe visibile perché sono tutte nascoste per impostazione predefinita.
 platform.appwithinminutes.appNamePageTitle=Crea Applicazione
 platform.appwithinminutes.appNameLabel=Nome dell'Applicazione
 platform.appwithinminutes.appNameHint=Il nome dell'applicazione determina l'URL della home page dell'applicazione, lo spazio in cui i dati dell'applicazione saranno memorizzati e anche il nome della classe che descriverà la struttura dell'applicazione.
 platform.appwithinminutes.appNamePreviewHomePageUrlLabel=URL della home page dell'applicazione
-### Missing: platform.appwithinminutes.appNamePreviewCodeSpaceLabel=Application code location
+platform.appwithinminutes.appNamePreviewCodeSpaceLabel=Localizzazione del codice applicazione
 platform.appwithinminutes.appNameIsUsedWarning=Quest'applicazione esiste già. Se si continua con il passo successivo verrà modificata l'applicazione esistente.
 platform.appwithinminutes.appNameEmptyError=Inserire il nome dell'applicazione.
 
@@ -94,26 +94,22 @@ platform.appwithinminutes.appNameEmptyError=Inserire il nome dell'applicazione.
 platform.appwithinminutes.classEditorPaletteTitle=Palette dei Campi
 platform.appwithinminutes.classEditorPaletteHint=Fare il Drag&amp;Drop dei campi che sono nella palette per creare il vostro modulo.
 platform.appwithinminutes.classEditorCanvasHint=Trascinare i campi della palette e lasciarli in quest'area.
-
 platform.appwithinminutes.classEditorUpdateTemplateLabel=Aggiornamento modello della classe
 platform.appwithinminutes.classEditorUpdateTemplateHint=Salvare i valori di default dei campi nel modello della classe ({0}).
 platform.appwithinminutes.classEditorUpdateSheetLabel=Aggiornamento sheet della classe
 platform.appwithinminutes.classEditorUpdateSheetHint=Ricreare il foglio (sheet) usato per visualizzare e modificare gli oggetti di questa classe ({0}).
-### Missing: platform.appwithinminutes.classEditorUpdateTranslationsLabel=Update the translation
-### Missing: platform.appwithinminutes.classEditorUpdateTranslationsHint=Update the translation of field pretty names and list values ({0}).
-
+platform.appwithinminutes.classEditorUpdateTranslationsLabel=Aggiornare la traduzione
+platform.appwithinminutes.classEditorUpdateTranslationsHint=Aggiornare la traduzione dei nomi dei campi graziosi e dei valori della lista ({0}).
 platform.appwithinminutes.classEditorMultipleSheetsWarning=Questa classe ha più di un foglio (sheet).
 platform.appwithinminutes.classEditorDuplicateFieldNameError=La classe ha due campi con lo stesso nome\: {0}
 platform.appwithinminutes.classEditorTemplateSaveComment=Aggiornamento valori di default
 platform.appwithinminutes.classEditorBindSheetSaveComment=Collegamento dello sheet della classe
 platform.appwithinminutes.classEditorSheetSaveComment=Aggiornamento foglio (sheet) della classe
-### Missing: platform.appwithinminutes.classEditorTranslationsSaveComment=Update translations
-
+platform.appwithinminutes.classEditorTranslationsSaveComment=Aggiornare le traduzioni
 platform.appwithinminutes.classEditorStandardCategoryName=Standard
 platform.appwithinminutes.classEditorPickersCategoryName=Scelta
-### Missing: platform.appwithinminutes.classEditorDocumentCategoryName=Page
+platform.appwithinminutes.classEditorDocumentCategoryName=Pagina
 platform.appwithinminutes.classEditorAdvancedCategoryName=Avanzata
-
 platform.appwithinminutes.classEditorDBListFieldName=Elenco Database
 platform.appwithinminutes.classEditorGroupsFieldName=Gruppo
 platform.appwithinminutes.classEditorUsersFieldName=Utente
@@ -123,18 +119,18 @@ platform.appwithinminutes.classEditorBooleanFieldName=Booleano
 platform.appwithinminutes.classEditorNumberFieldName=Numero
 platform.appwithinminutes.classEditorTextAreaFieldName=Testo Lungo
 platform.appwithinminutes.classEditorStringFieldName=Testo Breve
-### Missing: platform.appwithinminutes.classEditorContentFieldName=Content
-### Missing: platform.appwithinminutes.classEditorTitleFieldName=Title
+platform.appwithinminutes.classEditorContentFieldName=Contenuto
+platform.appwithinminutes.classEditorTitleFieldName=Titolo
 ### Missing: platform.appwithinminutes.classEditorPageFieldName=Page
-
 platform.appwithinminutes.classEditorDeleteFieldLabel=Elimina
 platform.appwithinminutes.classEditorConfigureFieldLabel=Configura
 platform.appwithinminutes.classEditorPreviewFieldLabel=Anteprima
 platform.appwithinminutes.classEditorPreviewFieldHint=Nascondi il riquadro di configurazione e applica le modifiche
 platform.appwithinminutes.classEditorMoveFieldLabel=Sposta
 platform.appwithinminutes.classEditorMoveFieldHint=Drag and drop per cambiare l'ordine
-
 platform.appwithinminutes.classEditorFieldDefaultValueToolTip=Valore di Default
+platform.appwithinminutes.classEditorFieldPrettyNameToolTip=Nome visualizzato
+platform.appwithinminutes.classEditorFieldHintToolTip=Suggerimento
 
 ### Date Picker
 platform.appwithinminutes.classEditorDatePickerAcceptSelectedDate=OK
@@ -147,9 +143,10 @@ platform.appwithinminutes.classEditorStaticListEditorItemValueLabel=Valore
 platform.appwithinminutes.classEditorStaticListEditorItemIDLabel=ID
 platform.appwithinminutes.classEditorStaticListEditorAddItemLabel=Aggiungi
 platform.appwithinminutes.classEditorStaticListEditorDeleteItemLabel=Elimina
-
 ### Missing: appWithinMinutes.templateProviderEditor.hint=Application entries are wiki pages that contain structured data.
+appWithinMinutes.templateProviderEditor.icon.name=Icona
 ### Missing: appWithinMinutes.templateProviderEditor.icon.hint=The icon associated with an application entry.
+appWithinMinutes.templateProviderEditor.description.name=Descrizione
 ### Missing: appWithinMinutes.templateProviderEditor.description.hint=Short description of an application entry.
 ### Missing: appWithinMinutes.templateProviderEditor.visibilityRestrictions.name=Where to create the entries from
 ### Missing: appWithinMinutes.templateProviderEditor.visibilityRestrictions.hint=If no location is selected, the entries can be created from any page.
@@ -157,6 +154,7 @@ platform.appwithinminutes.classEditorStaticListEditorDeleteItemLabel=Elimina
 ### Missing: appWithinMinutes.templateProviderEditor.creationRestrictions.hint=If no location is selected, the entries can be created anywhere in the wiki.
 ### Missing: appWithinMinutes.templateProviderEditor.creationRestrictionsAreSuggestions.name=Don't enforce entry location
 ### Missing: appWithinMinutes.templateProviderEditor.creationRestrictionsAreSuggestions.hint=Use the locations specified above only as suggestions, allowing the user to select a different location when creating an application entry.
+appWithinMinutes.templateProviderEditor.terminal.name=Terminale
 ### Missing: appWithinMinutes.templateProviderEditor.terminal.hint=Whether the application entries should be terminal pages or not.
 
 ### Wizard Step 3: Application Presentation
@@ -194,6 +192,8 @@ platform.appwithinminutes.liveTableEditorMoveColumnHint=Drag and drop per cambia
 platform.appwithinminutes.liveTableEditorDeleteColumnHint=Elimina
 platform.appwithinminutes.liveTableEditorAddColumnHint=Aggiungi
 platform.appwithinminutes.liveTableEditorDeprecatedColumnsWarningMessage=Alcune colonne sono sconsigliate, probabilmente perchè i corrispondenti campi della classe sono stati eliminati. Si vuole eliminarle?
+platform.appwithinminutes.liveTableEditorDeprecatedColumnsRemove=Rimuovi le colonne deprecate
+platform.appwithinminutes.liveTableEditorDeprecatedColumnsKeep=Mantienile
 ### Missing: platform.appwithinminutes.liveTableEditorIcon=Icon
 ### Missing: platform.appwithinminutes.liveTableEditorIconHintWithPicker=The application icon. You can select an icon from the icon picker or you can reference an attached image.
 
@@ -210,6 +210,7 @@ platform.appwithinminutes.appHomePageEntryNameLabel=Nome della voce\:
 ### Missing: platform.appwithinminutes.appHomePageTranslateAppLabel=Translate application
 ### Missing: platform.appwithinminutes.appHomePageDeleteAppLabel=Delete application
 ### Missing: platform.appwithinminutes.appHomePageMovedWarning=The application might not function correctly because it has been renamed or moved without updating the code. Please edit the application and follow the steps in order to update the code.
+platform.appwithinminutes.appHomePageNoScriptRight=Non disponi del diritto di esecuzione degli script, necessario per creare o modificare un'applicazione. L'applicazione potrebbe non funzionare correttamente se continui.
 ### Missing: AppWithinMinutes.LiveTableClass_description=Description
 ### Missing: AppWithinMinutes.LiveTableClass_columns=Live Table Columns
 
@@ -219,6 +220,10 @@ platform.appwithinminutes.appHomePageEntryNameLabel=Nome della voce\:
 ### Missing: platform.appwithinminutes.deleteAppDoesNotExistError=The specified application does not exist.
 ### Missing: platform.appwithinminutes.deleteAppInvalidAppError=The specified name is not a valid App Within Minutes application.
 ### Missing: platform.appwithinminutes.deleteAppNotSpecifiedError=No application name was specified.
+
+### Rename Application
+appWithinMinutes.renameApp.label=Rinomina applicazione
+appWithinMinutes.renameApp.close=Chiudi
 
 ### Rename Application
 ### Missing: appWithinMinutes.renameApp.changeAppTitleInfo=You can change the application title without renaming the application just by editing the application home page.
@@ -238,7 +243,6 @@ platform.appwithinminutes.appHomePageEntryNameLabel=Nome della voce\:
 ### Since 8.4
 platform.appwithinminutes.appNamePreviewClassReferenceLabel=Classe dell'applicazione
 platform.appwithinminutes.appNamePreviewDataSpaceLabel=Spazio per i dati dell'applicazione
-
 platform.appwithinminutes.liveTableEditorDocSpaceColumnName=Spazio
 platform.appwithinminutes.liveTableEditorDocSpaceColumnDescription=Lo spazio della pagina che contiene la voce dell'applicazione
 platform.appwithinminutes.liveTableEditorDocFullNameColumnName=Nome completo dlla Pagina
@@ -270,5 +274,6 @@ platform.appwithinminutes.appsLiveTable.doc.space=Nome Applicazione
 
 ### Since 18.6.0
 #@deprecated platform.appwithinminutes.liveTableEditorDeprecatedColumnsWarningMessage
-platform.appwithinminutes.liveTableEditorDeprecatedColumnsWarning=Alcune colonne sono sconsigliate, probabilmente perchè i corrispondenti campi della classe sono stati eliminati. Si vuole eliminarle? &lt;a href\=""&gt;Sì&lt;/a&gt; / &lt;a href\=""&gt;No&lt;/a&gt;</content>
+platform.appwithinminutes.liveTableEditorDeprecatedColumnsWarning=Alcune colonne sono sconsigliate, probabilmente perchè i corrispondenti campi della classe sono stati eliminati. Si vuole eliminarle? &lt;a href\=""&gt;Sì&lt;/a&gt; / &lt;a href\=""&gt;No&lt;/a&gt;
+</content>
 </xwikidoc>

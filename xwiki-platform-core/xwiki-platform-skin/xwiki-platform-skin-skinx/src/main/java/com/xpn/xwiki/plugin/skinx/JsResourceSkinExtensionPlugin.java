@@ -19,9 +19,15 @@
  */
 package com.xpn.xwiki.plugin.skinx;
 
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
+import org.xwiki.component.annotation.Component;
+import org.xwiki.stability.Unstable;
 import org.xwiki.xml.XMLUtils;
 
 import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.plugin.XWikiPluginInterface;
 
 /**
  * Skin Extension plugin that allows pulling javascript files from JAR resources.
@@ -29,8 +35,25 @@ import com.xpn.xwiki.XWikiContext;
  * @version $Id$
  * @since 1.3
  */
+@Component(roles = XWikiPluginInterface.class)
+@Named(JsResourceSkinExtensionPlugin.PLUGIN_NAME)
+@Singleton
 public class JsResourceSkinExtensionPlugin extends AbstractResourceSkinExtensionPlugin
 {
+    static final String PLUGIN_NAME = "jsrx";
+
+    /**
+     * Create the plugin, used by the component manager.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    public JsResourceSkinExtensionPlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
+
     /**
      * XWiki plugin constructor.
      *
@@ -38,16 +61,12 @@ public class JsResourceSkinExtensionPlugin extends AbstractResourceSkinExtension
      * @param className The canonical classname of the plugin. Unused.
      * @param context The current request context.
      * @see com.xpn.xwiki.plugin.XWikiDefaultPlugin#XWikiDefaultPlugin(String, String, com.xpn.xwiki.XWikiContext)
+     * @deprecated the plugin is a component, get it from the component manager instead of creating it
      */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     public JsResourceSkinExtensionPlugin(String name, String className, XWikiContext context)
     {
-        super(name, className, context);
-    }
-
-    @Override
-    public String getName()
-    {
-        return "jsrx";
+        super(PLUGIN_NAME, className, context);
     }
 
     @Override

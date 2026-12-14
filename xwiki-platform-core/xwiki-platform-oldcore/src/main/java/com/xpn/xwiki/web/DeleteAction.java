@@ -58,7 +58,9 @@ import com.xpn.xwiki.doc.XWikiDocument;
 @Singleton
 public class DeleteAction extends XWikiAction
 {
-    /** confirm parameter name. */
+    /**
+     * confirm parameter name.
+     */
     protected static final String CONFIRM_PARAM = "confirm";
 
     protected static final String ACTION_NAME = "delete";

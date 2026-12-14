@@ -90,9 +90,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @UITest(
     properties = {
-        "xwikiDbHbmCommonExtraMappings=notification-filter-preferences.hbm.xml",
-        // Required to upload files during the real-time editing session.
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.fileupload.FileUploadPlugin"
+        "xwikiDbHbmCommonExtraMappings=notification-filter-preferences.hbm.xml"
     },
     extraJARs = {
         // The WebSocket end-point implementation based on XWiki components needs to be installed as core extension.
@@ -427,7 +425,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeRichTextAreaElement secondTextArea = secondEditor.getRichTextArea();
 
         secondTextArea.waitUntilTextContains("one");
-        secondTextArea.insertMacro("/info", "Info Box");
+        secondTextArea.insertMacro("/info", "Info Message");
 
         // Replace the default message text.
         secondTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END));
@@ -794,7 +792,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeCKEditor firstEditor = firstEditPage.getContenEditor();
         RealtimeRichTextAreaElement firstTextArea = firstEditor.getRichTextArea();
 
-        firstTextArea.insertMacro("/info", "Info Box");
+        firstTextArea.insertMacro("/info", "Info Message");
 
         // Replace the default message text.
         firstTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END));
@@ -1062,7 +1060,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
 
         // Type some text and insert an information box.
         firstTextArea.sendKeys("before", Keys.ENTER);
-        firstTextArea.insertMacro("/info", "Info Box");
+        firstTextArea.insertMacro("/info", "Info Message");
 
         // Select the default information message and delete it.
         firstTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END));
@@ -1070,7 +1068,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
 
         // Insert a nested error box.
         firstTextArea.sendKeys("inside", Keys.ENTER);
-        firstTextArea.insertMacro("/err", "Error Box");
+        firstTextArea.insertMacro("/err", "Error Message");
 
         // Replace the default error message.
         firstTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END));
@@ -2678,6 +2676,23 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         assertTrue(firstEditor.getToolBar().canUndo());
         assertTrue(firstEditor.getToolBar().isRedoDisabled());
         assertEquals("142", firstTextArea.getText());
+
+        // Leave the realtime session. The default undo / redo should be restored, keeping the history of the changes
+        // made in the realtime session.
+        firstEditPage.getToolbar().leaveCollaboration();
+        assertTrue(firstEditor.getToolBar().canUndo());
+
+        firstTextArea.sendKeys("5");
+        assertTrue(firstEditor.getToolBar().canUndo());
+        assertTrue(firstEditor.getToolBar().isRedoDisabled());
+
+        firstEditor.getToolBar().undo();
+        firstTextArea.waitUntilTextIs("142");
+        assertTrue(firstEditor.getToolBar().canRedo());
+
+        firstEditor.getToolBar().redo();
+        firstTextArea.waitUntilTextIs("1452");
+        assertTrue(firstEditor.getToolBar().isRedoDisabled());
     }
 
     @Test

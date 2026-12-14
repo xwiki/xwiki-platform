@@ -77,15 +77,15 @@ platform.wiki.menu.userwikis=I Wiki
 
 ## Dependencies
 platform.wiki.dependencies.wiki.missing=Il componente java per la Gestione Spazi di Lavoro non è installato. Questa pagina non funzionerà correttamente. Assicuratevi che l'estensione "Workspace API" sia installata (usando la Gestione Estensioni) o che il file 'xwiki-platform-workspace-api-&lt;version&gt;.jar' sia presente nella cartella 'WEB-INF/lib/' delle applicazioni web (in caso d'installazione manuale).
-### Missing: platform.wiki.dependencies.template.missing=The "Wiki Template" java component is not installed. This page will not work properly. Make sure that the "Wiki Template API" and "Wiki Template Script" extensions are installed (using the Extension Manager) or that the files 'xwiki-platform-wiki-template-api-&lt;version&gt;.jar' and 'xwiki-platform-wiki-template-script-&lt;version&gt;.jar' are present under the 'WEB-INF/lib/' web application's folder (in case of a manual installation).
-### Missing: platform.wiki.dependencies.user.missing=The "Wiki User" java component is not installed. This page will not work properly. Make sure that the "Wiki User API" and "Wiki User Script" extensions are installed (using the Extension Manager) or that the files 'xwiki-platform-wiki-user-api-&lt;version&gt;.jar' and 'xwiki-platform-wiki-user-script-&lt;version&gt;.jar' are present under the 'WEB-INF/lib/' web application's folder (in case of a manual installation).
+platform.wiki.dependencies.template.missing=Il componente java "Wiki Template" non è installato. Questa pagina non funzionerà correttamente. Assicurarsi che le estensioni "Wiki Template API" e "Wiki Template Script" siano installate (usando l'Extension Manager) o che i file 'xwiki-platform-wiki-template-api-&lt;version&gt;.jar' e 'xwiki-platform-wiki-template-script-&lt;version&gt;.jar' siano presenti sotto la cartella dell'applicazione web 'WEB-INF/lib' (in caso di installazione manuale).\n\nTradotto con www.DeepL.com/Translator
+platform.wiki.dependencies.user.missing=Il componente java "Wiki User" non è installato. Questa pagina non funzionerà correttamente. Assicurarsi che le estensioni "Wiki User API" e "Wiki User Script" siano installate (usando l'Extension Manager) o che i file 'xwiki-platform-wiki-wiki-user-api-&lt;version&gt;.jar' e 'xwiki-platform-wiki-user-script-&lt;version&gt;.jar' siano presenti nella cartella dell'applicazione web 'WEB-INF/lib/' (in caso di installazione manuale).
 
 ## Create
-### Missing: platform.wiki.create.button=Create Wiki
-platform.wiki.create.title=Crea un nuovo Wiki
+platform.wiki.create.button=Crea Wiki
+platform.wiki.create.title=Creare un nuovo wiki
 platform.wiki.create.members=MEMBRI
-platform.wiki.create.prettyname.empty=Il nome in chiaro non può essere vuoto
-platform.wiki.create.error=Creazione del Wiki "{0}" non riuscita\: {1}.
+platform.wiki.create.prettyname.empty=Il nome del titolo non può essere vuoto
+platform.wiki.create.error=Creazione Wiki "{0}" fallita: {1}.
 platform.wiki.create.error.wikiname.databasealreadyexists=Un database con questo identificatore esiste già
 platform.wiki.create.error.wikiname.wikialreadyexists=Questo identificatore è già usato
 platform.wiki.create.error.wikiname.empty=L'identificatore non può essere vuoto
@@ -96,7 +96,7 @@ platform.wiki.error.oneParameterNotSpecified=Non è stato specificato il paramet
 platform.wiki.error.parameterAcceptsMultipleValues=Sono accettati valori multipli.
 platform.wiki.error.exceptionWithMessage=Eccezione\: {0}
 platform.wiki.form.requiredField=Richiesto
-### Missing: platform.wiki.csrf.error=Invalid security token. Please retry your operation.
+platform.wiki.csrf.error=Gettone di sicurezza non valido. Riprovare l'operazione.
 
 ## Users
 platform.wiki.users.userAlreadyMemberOfWiki=L''utente {0}{1}{2} è già un membro del wiki {3}{4}{5}.

@@ -559,7 +559,7 @@ public class ExtensionStore implements Initializable, Disposable
     private DocumentReference getVersionDocumentReference(XWikiDocument mainDocument, String version,
         XWikiContext xcontext)
     {
-        return xcontext.getWiki().getDocumentReference(getVersionPageReference(mainDocument, version), xcontext);
+        return xcontext.getWiki().getDocumentReference(getVersionPageReference(mainDocument, version));
     }
 
     private PageReference getVersionPageReference(XWikiDocument mainDocument, String version)

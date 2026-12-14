@@ -37,9 +37,13 @@ import org.xwiki.component.annotation.Role;
 @Role
 public interface SecurityCacheRulesInvalidator
 {
-    /** Suspend delivery of invalidation events. */
+    /**
+     * Suspend delivery of invalidation events.
+     */
     void suspend();
 
-    /** Resume delivery of invalidation events. */
+    /**
+     * Resume delivery of invalidation events.
+     */
     void resume();
 }

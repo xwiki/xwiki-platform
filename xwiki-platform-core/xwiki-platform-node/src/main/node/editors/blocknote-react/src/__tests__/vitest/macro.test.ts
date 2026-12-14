@@ -25,7 +25,7 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { describe, expect, test } from "vitest";
-import type { MacroCall } from "../../features/macros/utils";
+import type { MacroCall } from "../../misc/macroInvocation";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Nodes = any[];
@@ -135,6 +135,37 @@ describe("MacroOutput (mixed inline/block group content)", () => {
     const span = container.querySelector<HTMLElement>("span.sr-only");
     expect(span).not.toBeNull();
     expect(span!.textContent).toBe("label");
+  });
+
+  test("prefixes the xwikiParameters that the HTML sanitizer rejects inside macro output", () => {
+    const output = [
+      {
+        type: "xwikiGroup",
+        props: { xwikiParameters: { class: "box", onclick: "alert(1)" } },
+        children: [
+          {
+            type: "text",
+            text: "label",
+            styles: {
+              xwikiParameters: { class: "label", onmouseover: "alert(2)" },
+            },
+          },
+        ],
+      },
+    ];
+
+    const container = render(output, { name: "info", parameters: {} });
+
+    const box = container.querySelector<HTMLElement>("div.box")!;
+    expect(box.hasAttribute("onclick")).toBe(false);
+    expect(box.getAttribute("data-xwiki-translated-attribute-onclick")).toBe(
+      "alert(1)",
+    );
+    const span = container.querySelector<HTMLElement>("span.label")!;
+    expect(span.hasAttribute("onmouseover")).toBe(false);
+    expect(
+      span.getAttribute("data-xwiki-translated-attribute-onmouseover"),
+    ).toBe("alert(2)");
   });
 
   test("substitutes an editable parameter marker matched case-insensitively", () => {
@@ -385,5 +416,25 @@ describe("MacroOutput (nested macro output lookup)", () => {
     expect(
       container.querySelector('[data-macro-name="error"]')!.textContent,
     ).toBe("macro:error");
+  });
+
+  test("displays the output of a nested macro once it is rendered", () => {
+    const freshOutputs = new MacroOutputCache();
+    const container = render(
+      editableOutput,
+      infoCallWithNestedError(errorCall),
+      false,
+      freshOutputs,
+    );
+    const nested = () =>
+      container.querySelector<HTMLElement>('[data-macro-name="error"]')!;
+    expect(nested().textContent).toBe("macro:error");
+
+    flushSync(() =>
+      freshOutputs.set("nested-1", JSON.stringify(errorCall), errorOutput),
+    );
+
+    expect(nested().querySelector("div.box.errormessage")).not.toBeNull();
+    expect(nested().textContent).toBe("test");
   });
 });

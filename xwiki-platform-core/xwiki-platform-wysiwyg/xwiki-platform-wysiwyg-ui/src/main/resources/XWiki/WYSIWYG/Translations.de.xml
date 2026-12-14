@@ -1,0 +1,163 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<!--
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation; either version 2.1 of
+ * the License, or (at your option) any later version.
+ *
+ * This software is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this software; if not, write to the Free
+ * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+ * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+-->
+
+<xwikidoc version="1.6" reference="XWiki.WYSIWYG.Translations" locale="de">
+  <web>XWiki.WYSIWYG</web>
+  <name>Translations</name>
+  <language>de</language>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>1</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>XWiki.WYSIWYG.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title/>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>plain/1.0</syntaxId>
+  <hidden>true</hidden>
+  <content>modal.ok=Ok
+modal.cancel=Abbrechen
+modal.close=Schließen
+resource.attach.label=Anhang
+resource.attach.placeholder=Pfad.zur.Seite@Anhang.png
+resource.data.label=Daten URI
+resource.doc.label=Seite
+resource.doc.placeholder=Pfad.zur.Seite
+resource.icon.label=Icon
+resource.mailto.label=E-Mail-Adresse
+resource.mailto.placeholder=benutzer@example.org
+resource.path.label=Pfad
+resource.path.placeholder=/pfad/zur/datei
+resource.unc.label=UNC Pfad
+resource.unc.placeholder=//server/share/pfad/zur/datei
+resource.unknown.label=Unbekannt
+resource.url.label=URL
+resource.url.placeholder=http://www.example.org/image.png
+resource.user.label=Benutzer
+resource.user.placeholder=Alias
+resourcePicker.attach.hint=Anhang auswählen
+resourcePicker.doc.hint=Seite auswählen
+resourcePicker.dropdown.toggle.title=Die Anzeige der Ressourcentypen ein- oder ausschalten.
+entityResourceSuggester.doc.placeholder=Seite finden...
+entityResourceSuggester.attach.placeholder=Anhang finden...
+entityResourceSuggester.create.resolvedInSpace=Neue Seite erstellen...
+entityResourceSuggester.create.fullyResolvedInput=Mit genauer Referenz erstellen...
+entityResourcePicker.select=Auswählen
+entityResourcePicker.doc.title=Seite auswählen
+entityResourcePicker.attach.title=Anhang auswählen
+macroSelector.title=Makro auswählen
+macroSelector.filter.text.placeholder=Zum Filtern schreiben
+macroSelector.filter.category.all=Alle Makros
+macroSelector.filter.category.other=Andere
+macroSelector.filter.category.notinstalled=Nicht installiert
+macroSelector.failedToRetrieveMacros=Die Liste der verfügbaren Makros konnte nicht abgerufen werden.
+macroSelector.select=Auswählen
+macroSelector.recommended=Empfohlen
+macroSelector.install=Installieren
+macroSelector.install.confirm=Du bist dabei, die Erweiterung {0} {1} zu installieren. Möchtest du wirklich fortfahren?
+macroSelector.install.notAllowed=Du darfst diese Erweiterung nicht installieren
+macroSelector.filter.category.placeholder=Wähle eine Kategorie...
+macroEditor.title=Makro bearbeiten
+macroEditor.more=Mehr
+macroEditor.required=Erforderlich
+macroEditor.deprecated=Veraltet
+macroEditor.advanced=Fortgeschritten
+macroEditor.changeMacro=Makro ändern
+macroEditor.submit=Absenden
+macroEditor.content=Inhalt
+macroEditor.noParameters=Dieses Makro hat keine Parameter.
+macroEditor.descriptorRequestFailed=Der Makro-Deskriptor {0} konnte nicht abgerufen werden.
+macroEditor.parametersRequestFailed=Die Parameter für {0} konnten nicht abgerufen werden.
+macroEditor.installRequestFailed=Das Makro {0} konnte nicht installiert werden.
+macroEditor.selectFeature=Parameter {0} auswählen
+imageEditor.modal.changeImage.button=Bild ändern
+imageEditor.modal.loadFail.message=Das Formular für den Bildeditor konnte nicht abgerufen werden.
+imageEditor.modal.title=Bild bearbeiten
+imageEditor.modal.insertButton=Einfügen
+imageEditor.modal.updateButton=Aktualisieren
+imageEditor.modal.initialization.fail=Das Formular zur Bildauswahl konnte nicht abgerufen werden.
+imageEditor.modal.outscaleWarning=Eine der Abmessungen ist größer als beim Originalbild ({0}). Das kann zu einer Verschlechterung der Bildqualität führen.
+imageSelector.modal.title=Bild auswählen
+imageSelector.modal.selectButton=Auswählen
+imageSelector.modal.loadFail.message=Das Formular zur Bildauswahl konnte nicht abgerufen werden.
+imageSelector.modal.fileUpload.success=Das Hochladen der Datei war erfolgreich.
+imageSelector.modal.fileUpload.fail=Das Hochladen der Datei ist fehlgeschlagen.
+imageSelector.modal.fileUpload.abort=Datei-Upload abgebrochen.
+imageSelector.modal.initialization.fail=Das Formular zur Bildauswahl konnte nicht abgerufen werden.
+wysiwyg.imageEditor.standardTab.title=Standard
+wysiwyg.imageEditor.advancedTab.title=Fortgeschritten
+wysiwyg.imageEditor.standardTab.imageStyles.label=Bildstile
+wysiwyg.imageEditor.standardTab.imageStyles.hint=Wähle den Stil aus, den du auf das Bild anwenden möchtest.
+wysiwyg.imageEditor.standardTab.alt.label=Alternativtext
+wysiwyg.imageEditor.standardTab.alt.hint=Lege einen beschreibenden Alternativtext für ein Bild fest, falls das Bild nicht angezeigt werden kann.
+wysiwyg.imageEditor.standardTab.caption.label=Bildunterschrift
+wysiwyg.imageEditor.standardTab.caption.hint=Eine Bildunterschrift hinzufügen.
+wysiwyg.imageEditor.standardTab.caption.ariaLabel=Eine Bildunterschrift hinzufügen.
+wysiwyg.imageEditor.advancedTab.size.label=Größe
+wysiwyg.imageEditor.advancedTab.size.width.label=Breite
+wysiwyg.imageEditor.advancedTab.size.height.label=Höhe
+wysiwyg.imageEditor.advancedTab.size.hint=Lege die Bildgröße fest.
+wysiwyg.imageEditor.advancedTab.border.label=Rahmen
+wysiwyg.imageEditor.advancedTab.border.hint=Wenn dieses Option aktiviert ist, wird das Bild mit einem Rahmen angezeigt
+wysiwyg.imageEditor.advancedTab.alignment.label=Ausrichtung
+wysiwyg.imageEditor.advancedTab.alignment.hint=Lege die Bildausrichtung fest.
+wysiwyg.imageEditor.advancedTab.alignment.option.none=Keine
+wysiwyg.imageEditor.advancedTab.alignment.option.start=Start
+wysiwyg.imageEditor.advancedTab.alignment.option.center=Mitte
+wysiwyg.imageEditor.advancedTab.alignment.option.end=Ende
+wysiwyg.imageEditor.advancedTab.textWrap.label=Textumfluss
+wysiwyg.imageEditor.advancedTab.textWrap.hint=Wenn diese Option aktiviert ist, wird der Text um das Bild herum platziert.
+wysiwyg.imageSelector.treeTab.title=Baum
+wysiwyg.imageSelector.uploadTab.title=Hochladen
+wysiwyg.imageSelector.uploadTab.file.title=Datei
+wysiwyg.imageSelector.uploadTab.file.hint=Wähle eine lokale Datei aus, die du der Seite hinzufügen möchtest.
+wysiwyg.imageSelector.uploadTab.uploadButton=Hochladen
+wysiwyg.imageSelector.iconTab.title=Icon
+wysiwyg.imageSelector.iconTab.icon.title=Icon
+wysiwyg.imageSelector.iconTab.icon.hint=Die Kennung des Icons, das als Bild angezeigt werden soll.
+wysiwyg.imageSelector.iconTab.icon.placeholder=Übernehmen
+wysiwyg.imageSelector.urlTab.title=Url
+wysiwyg.imageSelector.urlTab.url.title=Url
+wysiwyg.imageSelector.urlTab.url.hint=Die Url des Bildes, das angezeigt werden soll.
+wysiwyg.imageSelector.urlTab.url.placeholder=https://...
+wysiwyg.officeImporter.filePath.label=Dateipfad
+wysiwyg.officeImporter.filePath.hint=Wählen Sie die zu importierende Office-Datei. Die Datei wird hochgeladen und an diese Seite anhängt und ihr Inhalt wird in den Inhalt der Seite eingefügt.
+wysiwyg.officeImporter.filterStyles.label=Stile filtern
+wysiwyg.officeImporter.filterStyles.hint=Filtere Textstile wie Schriftarten, Farben, Ausrichtungen, Ränder. Die Inhaltsstruktur einschließlich der Überschriftenebenen, Absätze, Listen und Tabellen bleibt erhalten.
+wysiwyg.officeImporter.useOfficeViewer.label=Verwende Office-Betrachter
+wysiwyg.officeImporter.useOfficeViewer.hint=Aktivieren Sie diese Option, wenn Sie nicht vorhaben, den Inhalt der Office-Datei nach dem Import zu bearbeiten oder wenn Sie nicht möchten, dass der Inhalt der Office-Datei mit dem Inhalt vermischt wird, den Sie bereits bearbeiten.
+wysiwyg.officeImporter.required=Pflichtfeld
+wysiwyg.upload.error.csrf=CSRF-Token fehlt.
+wysiwyg.upload.error.emptyReturn=Fehler beim Hochladen der Datei: sie überschreitet möglicherweise die festgelegte maximale Datei-Größe.
+
+## Used to indicate where deprecated keys start
+#@deprecatedstart
+
+## Deprecated since 14.10
+imageEditor.modal.backToEditor.button=Zurück
+
+## Used to indicate where deprecated keys end
+#@deprecatedend
+</content>
+</xwikidoc>

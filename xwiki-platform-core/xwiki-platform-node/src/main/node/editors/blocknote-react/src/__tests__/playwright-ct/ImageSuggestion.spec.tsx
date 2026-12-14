@@ -580,6 +580,39 @@ test("The edit action of the image toolbar uses the image editor, when bound, to
   await expectSelectedImage(page, editorEl, newReference);
 });
 
+test("The open action of the image toolbar is disabled for an image that can't be opened", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(
+    <ImageSuggestionForTest
+      content={[
+        {
+          id: "safe-image",
+          type: "image",
+          props: { url: "https://example.com/images/150" },
+          content: undefined,
+          children: [],
+        },
+        {
+          id: "unsafe-image",
+          type: "image",
+          props: { url: "javascript:alert(1)" },
+          content: undefined,
+          children: [],
+        },
+      ]}
+    />,
+  );
+
+  const editorEl = component.locator(".bn-editor");
+  const openButton = page.getByLabel("blocknote.imageToolbar.buttons.open");
+  await editorEl.locator("img.bn-visual-media").last().click();
+  await expect(openButton).toBeDisabled();
+  await editorEl.locator("img.bn-visual-media").first().click();
+  await expect(openButton).toBeEnabled();
+});
+
 test("Canceling the image editor leaves the edited image unchanged", async ({
   mount,
   page,

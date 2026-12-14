@@ -83,6 +83,8 @@ public class LiveTableLiveDataEntryStore extends WithParameters implements LiveD
 
     private static final String CLASS_SUFFIX = "_class";
 
+    private static final String EQUALS_OPERATOR = "equals";
+
     @Inject
     private LiveTableLiveDataResultsRenderer resultsRenderer;
 
@@ -118,7 +120,8 @@ public class LiveTableLiveDataEntryStore extends WithParameters implements LiveD
         String idProperty = this.liveDataConfigurationProvider.get().getMeta().getEntryDescriptor().getIdProperty();
         query.setProperties(Stream.concat(Stream.of(idProperty), properties.stream())
             .filter(StringUtils::isNotEmpty).distinct().toList());
-        query.setFilters(List.of(new LiveDataQuery.Filter(idProperty, entryId)));
+        // Match the id exactly: a partial match could return the entry of another id that contains this one.
+        query.setFilters(List.of(new LiveDataQuery.Filter(idProperty, EQUALS_OPERATOR, entryId)));
         query.setLimit(1);
         return this.get(query).getEntries().stream().findFirst();
     }

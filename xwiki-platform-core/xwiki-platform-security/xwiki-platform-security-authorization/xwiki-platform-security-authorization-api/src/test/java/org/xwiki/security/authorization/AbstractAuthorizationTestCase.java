@@ -68,28 +68,44 @@ import static org.xwiki.security.authorization.Right.SCRIPT;
     DefaultEntityReferenceProvider.class, DefaultModelConfiguration.class})
 public abstract class AbstractAuthorizationTestCase
 {
-    /** SuperAdmin user. */
+    /**
+     * SuperAdmin user.
+     */
     protected static final DocumentReference SUPERADMIN = new DocumentReference("anyWiki", "anySpace", "SuperAdmin");
 
-    /** VIEW, EDIT, COMMENT, DELETE, REGISTER, LOGIN, SCRIPT, ADMIN, PROGRAM, CREATE_WIKI. */
+    /**
+     * VIEW, EDIT, COMMENT, DELETE, REGISTER, LOGIN, SCRIPT, ADMIN, PROGRAM, CREATE_WIKI.
+     */
     protected static final RightSet ALL_RIGHTS = new RightSet();
 
-    /** VIEW, EDIT, COMMENT, DELETE, REGISTER, LOGIN, SCRIPT, ADMIN, CREATE_WIKI. */
+    /**
+     * VIEW, EDIT, COMMENT, DELETE, REGISTER, LOGIN, SCRIPT, ADMIN, CREATE_WIKI.
+     */
     protected static final RightSet ALL_RIGHTS_EXCEPT_PROGRAMING = new RightSet();
 
-    /** VIEW, EDIT, COMMENT, DELETE, REGISTER, LOGIN, SCRIPT, ADMIN. */
+    /**
+     * VIEW, EDIT, COMMENT, DELETE, REGISTER, LOGIN, SCRIPT, ADMIN.
+     */
     protected static final RightSet ALL_RIGHTS_EXCEPT_PROGRAMING_AND_CREATE_WIKI = new RightSet();
 
-    /** VIEW, EDIT, COMMENT, DELETE, REGISTER, LOGIN, SCRIPT. */
+    /**
+     * VIEW, EDIT, COMMENT, DELETE, REGISTER, LOGIN, SCRIPT.
+     */
     protected static final RightSet ALL_RIGHTS_EXCEPT_ADMIN_AND_CREATE_WIKI = new RightSet();
 
-    /** VIEW, EDIT, COMMENT, DELETE, SCRIPT, ADMIN. */
+    /**
+     * VIEW, EDIT, COMMENT, DELETE, SCRIPT, ADMIN.
+     */
     protected static final RightSet ALL_SPACE_RIGHTS = new RightSet();
 
-    /** VIEW, EDIT, COMMENT, REGISTER, LOGIN. */
+    /**
+     * VIEW, EDIT, COMMENT, REGISTER, LOGIN.
+     */
     protected static final RightSet DEFAULT_DOCUMENT_RIGHTS = new RightSet();
 
-    /** VIEW, EDIT, COMMENT, DELETE, SCRIPT. */
+    /**
+     * VIEW, EDIT, COMMENT, DELETE, SCRIPT.
+     */
     protected static final RightSet ALL_DOCUMENT_RIGHTS = new RightSet();
 
     /**
@@ -133,7 +149,9 @@ public abstract class AbstractAuthorizationTestCase
     @InjectComponentManager
     public MockitoComponentManager componentManager;
 
-    /** Current wiki mock. */
+    /**
+     * Current wiki mock.
+     */
     protected TestDefinition testDefinition;
 
     /**

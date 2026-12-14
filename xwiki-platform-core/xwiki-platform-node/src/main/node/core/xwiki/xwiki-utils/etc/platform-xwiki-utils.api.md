@@ -38,7 +38,7 @@ export type LegacyNotificationType = "plain" | "info" | "warning" | "error" | "i
 // @beta
 export interface LegacyXWikiAttachment {
     // (undocumented)
-    getURL(): string;
+    getURL(parameters?: URLSearchParams, fragment?: string): string;
 }
 
 // @beta

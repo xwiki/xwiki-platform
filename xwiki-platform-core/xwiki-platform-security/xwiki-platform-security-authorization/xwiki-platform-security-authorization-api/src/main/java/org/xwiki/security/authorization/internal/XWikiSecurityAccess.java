@@ -33,16 +33,24 @@ import org.xwiki.security.authorization.SecurityAccess;
  */
 public class XWikiSecurityAccess implements SecurityAccess
 {
-    /** The default access. */
+    /**
+     * The default access.
+     */
     private static XWikiSecurityAccess defaultAccess;
 
-    /** The default access size. Check to update defaultAccess if a new Right is added. */
+    /**
+     * The default access size. Check to update defaultAccess if a new Right is added.
+     */
     private static int defaultAccessSize;
 
-    /** Allowed rights. */
+    /**
+     * Allowed rights.
+     */
     protected RightSet allowed = new RightSet();
 
-    /** Denied rights. */
+    /**
+     * Denied rights.
+     */
     protected RightSet denied = new RightSet();
 
     /**

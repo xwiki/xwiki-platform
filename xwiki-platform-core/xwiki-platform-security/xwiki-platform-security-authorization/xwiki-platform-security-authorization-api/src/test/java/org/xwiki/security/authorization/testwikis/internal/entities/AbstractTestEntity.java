@@ -35,16 +35,24 @@ import org.xwiki.security.authorization.testwikis.TestEntity;
  */
 public abstract class AbstractTestEntity implements TestEntity
 {
-    /** Reference of this entity. */
+    /**
+     * Reference of this entity.
+     */
     private final EntityReference reference;
 
-    /** Parent entity of this entity. */
+    /**
+     * Parent entity of this entity.
+     */
     private final TestEntity parent;
 
-    /** Map of children entities. */
+    /**
+     * Map of children entities.
+     */
     private final Map<EntityReference, TestEntity> entities = new HashMap<EntityReference, TestEntity>();
 
-    /** Create a new root entity (wikis). */
+    /**
+     * Create a new root entity (wikis).
+     */
     AbstractTestEntity() {
         reference = null;
         parent = null;

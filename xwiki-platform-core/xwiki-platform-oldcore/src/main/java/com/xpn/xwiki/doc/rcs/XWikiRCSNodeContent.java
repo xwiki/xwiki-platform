@@ -32,10 +32,14 @@ import com.xpn.xwiki.util.AbstractSimpleClass;
 public class XWikiRCSNodeContent extends AbstractSimpleClass
     implements Comparable<XWikiRCSNodeContent>
 {
-    /** composite primary id of class. Not null. */
+    /**
+     * composite primary id of class. Not null.
+     */
     private XWikiRCSNodeId id;
 
-    /** Diff or full version of revision. Not null. */
+    /**
+     * Diff or full version of revision. Not null.
+     */
     private XWikiPatch patch;
 
     /**

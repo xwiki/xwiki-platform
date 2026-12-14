@@ -42,6 +42,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.url.internal.DefaultURLConfiguration;
 import org.xwiki.url.internal.DefaultURLSecurityManager;
 import org.xwiki.url.script.URLSecurityScriptService;
@@ -74,6 +75,7 @@ import static org.xwiki.test.LogLevel.INFO;
 @SecurityScriptServiceComponentList
 @HTML50ComponentList
 @XWikiSyntax21ComponentList
+@WCAG
 class CommentsinlinePageTest extends PageTest
 {
     private static final Path TEMPLATE = Path.of("src/main/resources/flamingo/commentsinline.vm");

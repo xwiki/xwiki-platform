@@ -31,7 +31,9 @@ import com.xpn.xwiki.doc.rcs.XWikiRCSNodeInfo;
  */
 public class RevisionInfo extends Api
 {
-    /** used for get all information. */
+    /**
+     * used for get all information.
+     */
     private XWikiRCSNodeInfo nodeInfo;
 
     /**
@@ -44,31 +46,41 @@ public class RevisionInfo extends Api
         this.nodeInfo = nodeInfo;
     }
 
-    /** @return version of this revision */
+    /**
+     * @return version of this revision
+     */
     public String getVersion()
     {
         return this.nodeInfo.getId().getVersion().toString();
     }
 
-    /** @return date of this revision */
+    /**
+     * @return date of this revision
+     */
     public Date getDate()
     {
         return this.nodeInfo.getDate();
     }
 
-    /** @return author of this revision */
+    /**
+     * @return author of this revision
+     */
     public String getAuthor()
     {
         return this.nodeInfo.getAuthor();
     }
 
-    /** @return revision comment */
+    /**
+     * @return revision comment
+     */
     public String getComment()
     {
         return this.nodeInfo.getComment();
     }
 
-    /** @return is revision is minor */
+    /**
+     * @return is revision is minor
+     */
     public boolean isMinorEdit()
     {
         return this.nodeInfo.isMinorEdit();

@@ -20,6 +20,7 @@
 import { useLinkEditing } from "./linkEditing";
 import { EditorInstanceContext } from "../../contexts";
 import { stripLinkMetadata } from "../../misc/contentMetadata";
+import { isSafeURL } from "../../misc/url";
 import { getEditedLink, updateLink } from "../../services/linkEditor";
 import { LinkToolbarExtension } from "@blocknote/core/extensions";
 import { useComponentsContext, useExtension } from "@blocknote/react";
@@ -46,6 +47,9 @@ export const CustomLinkToolbar: React.FC<CustomLinkToolbarProps> = ({
   const { t } = useTranslation();
 
   const { deleteLink } = useExtension(LinkToolbarExtension);
+  // The metadata carried by the URL isn't for the link target.
+  const targetURL = stripLinkMetadata(linkToolbarProps.url);
+  const canOpen = isSafeURL(targetURL);
 
   return (
     <>
@@ -77,8 +81,8 @@ export const CustomLinkToolbar: React.FC<CustomLinkToolbarProps> = ({
         data-test="openLink"
         label={t("blocknote.linkToolbar.buttons.open")}
         icon={<RiExternalLinkLine />}
-        // The metadata carried by the URL isn't for the link target.
-        onClick={() => window.open(stripLinkMetadata(linkToolbarProps.url))}
+        isDisabled={!canOpen}
+        onClick={() => window.open(targetURL)}
       />
 
       <Components.FormattingToolbar.Button

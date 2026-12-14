@@ -34,10 +34,14 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 public class XWikiRootServlet extends HttpServlet
 {
-    /** Class version identifier. Needed for serialization. */
+    /**
+     * Class version identifier. Needed for serialization.
+     */
     private static final long serialVersionUID = -4907199005755391420L;
 
-    /** Name of the WebDAV header and value of the {@code MS-Author-Via} header. */
+    /**
+     * Name of the WebDAV header and value of the {@code MS-Author-Via} header.
+     */
     private static final String DAV = "DAV";
 
     /**

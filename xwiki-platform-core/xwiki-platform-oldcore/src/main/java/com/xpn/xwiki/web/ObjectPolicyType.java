@@ -48,13 +48,19 @@ package com.xpn.xwiki.web;
  */
 public enum ObjectPolicyType
 {
-    /** Only update objects. */
+    /**
+     * Only update objects.
+     */
     UPDATE("update"),
 
-    /** Update and/or create objects. */
+    /**
+     * Update and/or create objects.
+     */
     UPDATE_OR_CREATE("updateOrCreate");
 
-    /** Name that is used in HTTP parameters to specify the object policy. */
+    /**
+     * Name that is used in HTTP parameters to specify the object policy.
+     */
     private final String name;
 
     /**

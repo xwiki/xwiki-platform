@@ -35,6 +35,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.uiextension.internal.UIExtensionClassDocumentInitializer;
 import org.xwiki.uiextension.script.UIExtensionScriptServiceComponentList;
 
@@ -63,6 +64,7 @@ import static org.xwiki.uiextension.internal.WikiUIExtensionConstants.UI_EXTENSI
 @HTML50ComponentList
 @XWikiSyntax21ComponentList
 @SecurityScriptServiceComponentList
+@WCAG
 class ApplicationsPageTest extends PageTest
 {
     private static final DocumentReference PANEL_REFERENCE = new DocumentReference("xwiki", "Panels", "Applications");

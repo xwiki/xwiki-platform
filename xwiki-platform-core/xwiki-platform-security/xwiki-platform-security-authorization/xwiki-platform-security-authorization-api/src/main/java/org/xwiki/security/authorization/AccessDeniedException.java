@@ -30,7 +30,9 @@ import org.xwiki.model.reference.EntityReference;
  */
 public class AccessDeniedException extends AuthorizationException
 {
-    /** Serialization identifier. */
+    /**
+     * Serialization identifier.
+     */
     private static final long serialVersionUID = 1L;
 
     /**

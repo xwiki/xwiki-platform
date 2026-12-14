@@ -37,6 +37,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax20ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.internal.mandatory.XWikiUsersDocumentInitializer;
 
@@ -57,6 +58,7 @@ import static org.mockito.Mockito.when;
     PanelClassDocumentInitializer.class,
     DefaultContextStoreManager.class
 })
+@WCAG
 class MembersPageTest extends PageTest
 {
     private static final DocumentReference PANEL_REFERENCE = new DocumentReference("xwiki", "Panels", "Members");

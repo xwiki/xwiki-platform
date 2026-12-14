@@ -47,13 +47,19 @@ import com.xpn.xwiki.web.Utils;
  */
 public class XWikiCachingRightService implements XWikiRightService
 {
-    /** Logger. */
+    /**
+     * Logger.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(XWikiCachingRightService.class);
 
-    /** The login action. */
+    /**
+     * The login action.
+     */
     private static final String DELETE_ACTION = "delete";
 
-    /** The delete action. */
+    /**
+     * The delete action.
+     */
     private static final String LOGIN_ACTION = "login";
 
     /**
@@ -121,21 +127,29 @@ public class XWikiCachingRightService implements XWikiRightService
             .putAction("webjars", Right.VIEW);
     }
 
-    /** Resolver for document references. */
+    /**
+     * Resolver for document references.
+     */
     @SuppressWarnings("unchecked")
     private DocumentReferenceResolver<String> documentReferenceResolver
         = Utils.getComponent(DocumentReferenceResolver.TYPE_STRING, "currentmixed");
 
-    /** Resolver for user and group document references. */
+    /**
+     * Resolver for user and group document references.
+     */
     @SuppressWarnings("unchecked")
     private DocumentReferenceResolver<String> userAndGroupReferenceResolver
         = Utils.getComponent(DocumentReferenceResolver.TYPE_STRING, "user");
 
-    /** The authorization manager used to really do the job. */
+    /**
+     * The authorization manager used to really do the job.
+     */
     private final AuthorizationManager authorizationManager
         = Utils.getComponent(AuthorizationManager.class);
 
-    /** The contextual authorization manager used to really do the job. */
+    /**
+     * The contextual authorization manager used to really do the job.
+     */
     private final ContextualAuthorizationManager contextualAuthorizationManager
         = Utils.getComponent(ContextualAuthorizationManager.class);
 
@@ -144,7 +158,9 @@ public class XWikiCachingRightService implements XWikiRightService
      */
     private static final class ActionMap extends HashMap<String, Right>
     {
-        /** Serialization identifier for conformance to Serializable. */
+        /**
+         * Serialization identifier for conformance to Serializable.
+         */
         private static final long serialVersionUID = 1;
 
         /** Allow filling the map in the initializer without exceeding code complexity.

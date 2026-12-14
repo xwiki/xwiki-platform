@@ -27,6 +27,7 @@ import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -36,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  *
  * @version $Id$
  */
+@WCAG
 class ForgotusernamePageTest extends PageTest
 {
     @Inject

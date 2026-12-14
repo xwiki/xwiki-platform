@@ -39,16 +39,24 @@ import org.xwiki.security.internal.AbstractSecurityConfiguration;
 public class DefaultAuthorizationManagerConfiguration extends AbstractSecurityConfiguration
     implements AuthorizationManagerConfiguration
 {
-    /** Prefix for right resolver configuration keys. */
+    /**
+     * Prefix for right resolver configuration keys.
+     */
     private static final String AUTHORIZATION = AbstractSecurityConfiguration.SECURITY + ".authorization";
 
-    /** Prefix for right resolver configuration keys. */
+    /**
+     * Prefix for right resolver configuration keys.
+     */
     private static final String SETTLER = AUTHORIZATION + ".settler";
 
-    /** Default hint for component manager. */
+    /**
+     * Default hint for component manager.
+     */
     private static final String DEFAULT_SETTLER = "default";
 
-    /** Obtain configuration from the xwiki.properties file. */
+    /**
+     * Obtain configuration from the xwiki.properties file.
+     */
     @Inject
     @Named("xwikiproperties")
     private ConfigurationSource configuration;

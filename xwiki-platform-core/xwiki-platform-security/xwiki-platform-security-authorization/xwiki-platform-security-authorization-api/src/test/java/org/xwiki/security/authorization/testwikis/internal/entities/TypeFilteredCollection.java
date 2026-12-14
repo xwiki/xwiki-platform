@@ -35,10 +35,14 @@ import java.util.NoSuchElementException;
  */
 public class TypeFilteredCollection<T> extends AbstractCollection<T>
 {
-    /** The source collection. */
+    /**
+     * The source collection.
+     */
     private final Collection<?> source;
 
-    /** The type to filter. */
+    /**
+     * The type to filter.
+     */
     private final Class<T> type;
 
     /**
@@ -86,10 +90,14 @@ public class TypeFilteredCollection<T> extends AbstractCollection<T>
      */
     class TypeFilteredIterator<T> implements Iterator<T>
     {
-        /** Iterator on the source collection. */
+        /**
+         * Iterator on the source collection.
+         */
         private final Iterator<?> it = source.iterator();
 
-        /** Temporary cache of the next available object during iteration. */
+        /**
+         * Temporary cache of the next available object during iteration.
+         */
         private Object next;
 
         @Override

@@ -76,16 +76,24 @@ import org.xwiki.security.internal.GroupSecurityEntry;
 @SuppressWarnings("checkstyle:ClassFanOutComplexity")
 public class DefaultSecurityCache implements SecurityCache, Initializable
 {
-    /** Default capacity for security cache. */
+    /**
+     * Default capacity for security cache.
+     */
     private static final int DEFAULT_CAPACITY = 10000;
 
-    /** Separator used for composing key for the cache. */
+    /**
+     * Separator used for composing key for the cache.
+     */
     private static final String KEY_CACHE_SEPARATOR = "@@";
 
-    /** Escaped separator used for composing key for the cache. */
+    /**
+     * Escaped separator used for composing key for the cache.
+     */
     private static final String KEY_CACHE_SEPARATOR_ESCAPED = KEY_CACHE_SEPARATOR + KEY_CACHE_SEPARATOR;
 
-    /** Logger. **/
+    /**
+     * Logger. *
+     */
     @Inject
     private Logger logger;
 
@@ -105,7 +113,9 @@ public class DefaultSecurityCache implements SecurityCache, Initializable
      */
     private final AtomicBoolean invalidationInProgress = new AtomicBoolean();
 
-    /** Fair write lock. */
+    /**
+     * Fair write lock.
+     */
     private final Lock writeLock = new ReentrantLock();
 
     private final ReadWriteLock invalidationReadWriteLock = new ReentrantReadWriteLock(true);
@@ -114,15 +124,21 @@ public class DefaultSecurityCache implements SecurityCache, Initializable
 
     private final Lock invalidationWriteLock = invalidationReadWriteLock.writeLock();
 
-    /** The keys in the cache are generated from instances of {@link org.xwiki.model.reference.EntityReference}. */
+    /**
+     * The keys in the cache are generated from instances of {@link org.xwiki.model.reference.EntityReference}.
+     */
     @Inject
     private EntityReferenceSerializer<String> keySerializer;
 
-    /** Cache manager to create the cache. */
+    /**
+     * Cache manager to create the cache.
+     */
     @Inject
     private CacheManager cacheManager;
 
-    /** The cache instance. */
+    /**
+     * The cache instance.
+     */
     private Cache<SecurityCacheEntry> cache;
 
     /**

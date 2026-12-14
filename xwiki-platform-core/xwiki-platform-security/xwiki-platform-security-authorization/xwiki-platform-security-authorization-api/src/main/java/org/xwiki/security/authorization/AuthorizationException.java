@@ -30,13 +30,19 @@ import org.xwiki.model.reference.EntityReference;
  */
 public class AuthorizationException extends Exception
 {
-    /** Constant value displayed for null entityReference. */
+    /**
+     * Constant value displayed for null entityReference.
+     */
     static final String NULL_ENTITY = "Main Wiki";
 
-    /** Constant value displayed for null userReference. */
+    /**
+     * Constant value displayed for null userReference.
+     */
     static final String NULL_USER = "Public";
 
-    /** Serialization identifier. */
+    /**
+     * Serialization identifier.
+     */
     private static final long serialVersionUID = 1L;
 
     /**

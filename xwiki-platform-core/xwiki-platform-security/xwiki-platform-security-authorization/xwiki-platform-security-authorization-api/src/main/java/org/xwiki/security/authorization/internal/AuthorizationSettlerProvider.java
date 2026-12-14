@@ -41,15 +41,21 @@ import org.xwiki.security.authorization.AuthorizationSettler;
 @Singleton
 public class AuthorizationSettlerProvider implements Provider<AuthorizationSettler>, Initializable
 {
-    /** Authorisation manager configuration to retrieve the settler hint. */
+    /**
+     * Authorisation manager configuration to retrieve the settler hint.
+     */
     @Inject
     private AuthorizationManagerConfiguration authorizationManagerConfiguration;
 
-    /** Component manager to lookup the appropriate settler. */
+    /**
+     * Component manager to lookup the appropriate settler.
+     */
     @Inject
     private ComponentManager componentManager;
 
-    /** Settle the access rights. */
+    /**
+     * Settle the access rights.
+     */
     private AuthorizationSettler authorizationSettler;
 
     @Override

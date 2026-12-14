@@ -70,8 +70,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         ServletEngine.JETTY_STANDALONE
     },
     properties = {
-        // Add the FileUploadPlugin which is needed by the test to upload some office files to import
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.fileupload.FileUploadPlugin",
         // Starting or stopping the Office server requires PR (for the current user, on the main wiki reference)
         "xwikiPropertiesAdditionalProperties=test.prchecker.excludePattern=.*:XWiki\\.OfficeImporterAdmin"
     },

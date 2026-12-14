@@ -35,7 +35,9 @@ import org.openqa.selenium.support.FindBy;
 
 public class EditRightsPane extends BaseElement
 {
-    /** The known access rights. */
+    /**
+     * The known access rights.
+     */
     public enum Right
     {
         VIEW,
@@ -53,7 +55,9 @@ public class EditRightsPane extends BaseElement
         }
     }
 
-    /** The possible states of an access right box. */
+    /**
+     * The possible states of an access right box.
+     */
     public enum State
     {
         NONE("none"),

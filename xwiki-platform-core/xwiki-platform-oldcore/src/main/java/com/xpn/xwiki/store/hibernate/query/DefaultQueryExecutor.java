@@ -41,7 +41,9 @@ import org.xwiki.query.QueryExecutor;
 @Singleton
 public class DefaultQueryExecutor implements QueryExecutor
 {
-    /** The Hibernate HQL query executor. */
+    /**
+     * The Hibernate HQL query executor.
+     */
     @Inject
     @Named("hql")
     private QueryExecutor executor;

@@ -27,7 +27,9 @@ package com.xpn.xwiki.web.sx;
  */
 public interface SxSource
 {
-    /** Cache policies available for extensions. */
+    /**
+     * Cache policies available for extensions.
+     */
     enum CachePolicy
     {
         /**
@@ -50,7 +52,9 @@ public interface SxSource
          */
         DEFAULT,
 
-        /** Do not cache at all in server cache or in proxy/browser. */
+        /**
+         * Do not cache at all in server cache or in proxy/browser.
+         */
         FORBID
     }
 

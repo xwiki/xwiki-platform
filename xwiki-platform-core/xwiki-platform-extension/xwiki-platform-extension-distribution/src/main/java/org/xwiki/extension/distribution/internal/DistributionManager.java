@@ -38,10 +38,14 @@ public interface DistributionManager
      */
     enum DistributionState
     {
-        /** The distribution did not changed. */
+        /**
+         * The distribution did not changed.
+         */
         SAME,
 
-        /** No distribution information can be found. */
+        /**
+         * No distribution information can be found.
+         */
         NONE,
 
         /**

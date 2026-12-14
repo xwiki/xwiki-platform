@@ -48,6 +48,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -80,6 +81,7 @@ import static org.mockito.Mockito.when;
     ErrorMessageMacro.class,
     SuccessMessageMacro.class
 })
+@WCAG
 class ImportExtensionPageTest extends PageTest
 {
     private static final DocumentReference IMPORT_EXTENSION_REFERENCE =

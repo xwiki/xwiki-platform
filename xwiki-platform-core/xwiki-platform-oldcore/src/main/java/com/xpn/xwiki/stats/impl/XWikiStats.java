@@ -91,7 +91,9 @@ public class XWikiStats extends BaseCollection
      */
     private static final String XMLNODE_PROPERTY = "property";
 
-    /** Resolve names into reference for uid string serialization. */
+    /**
+     * Resolve names into reference for uid string serialization.
+     */
     private final EntityReferenceResolver<String> resolver = Utils.getComponent(EntityReferenceResolver.TYPE_STRING);
 
     /**

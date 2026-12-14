@@ -77,18 +77,26 @@ import com.xpn.xwiki.util.Util;
 public class SkinAction extends XWikiAction
 {
 
-    /** Path delimiter. */
+    /**
+     * Path delimiter.
+     */
     private static final String DELIMITER = "/";
 
-    /** The directory where the skins are placed in the webapp. */
+    /**
+     * The directory where the skins are placed in the webapp.
+     */
     private static final String SKINS_DIRECTORY = "skins";
 
-    /** The directory where resources are placed in the webapp. */
+    /**
+     * The directory where resources are placed in the webapp.
+     */
     private static final String RESOURCES_DIRECTORY = "resources";
 
     private static final String DOCDOESNOTEXIST = "docdoesnotexist";
 
-    /** Logging helper. */
+    /**
+     * Logging helper.
+     */
     @Inject
     private Logger logger;
 

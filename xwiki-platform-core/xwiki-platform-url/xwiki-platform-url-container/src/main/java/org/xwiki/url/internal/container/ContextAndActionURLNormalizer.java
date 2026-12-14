@@ -53,21 +53,31 @@ import org.xwiki.url.URLNormalizer;
 @Singleton
 public class ContextAndActionURLNormalizer implements URLNormalizer<ExtendedURL>, Initializable
 {
-    /** This will be removed from the context and servlet paths. */
+    /**
+     * This will be removed from the context and servlet paths.
+     */
     private static final String URL_SEGMENT_DELIMITER = "/";
 
-    /** These will be removed from the configured action servlet mappings. */
+    /**
+     * These will be removed from the configured action servlet mappings.
+     */
     private static final String IGNORED_MAPPING_CHARACTERS = "/*";
 
-    /** Provides access to the current request, if any. */
+    /**
+     * Provides access to the current request, if any.
+     */
     @Inject
     private Container container;
 
-    /** Provides access to the application context configuration. */
+    /**
+     * Provides access to the application context configuration.
+     */
     @Inject
     private Environment environment;
 
-    /** The default mapping for the action servlet. */
+    /**
+     * The default mapping for the action servlet.
+     */
     private String defaultServletMapping = "bin";
 
     /**

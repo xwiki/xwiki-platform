@@ -39,7 +39,9 @@ import com.xpn.xwiki.doc.XWikiAttachment;
 
 public class Attachment extends Api
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(Attachment.class);
 
     private Document doc;

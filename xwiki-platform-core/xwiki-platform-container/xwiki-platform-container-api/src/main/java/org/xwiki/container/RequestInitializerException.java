@@ -27,7 +27,9 @@ package org.xwiki.container;
  */
 public class RequestInitializerException extends Exception
 {
-    /** Serial version ID. */
+    /**
+     * Serial version ID.
+     */
     private static final long serialVersionUID = 1L;
 
     /**

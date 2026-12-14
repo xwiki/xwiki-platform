@@ -37,7 +37,9 @@ import org.xwiki.security.authorization.testwikis.internal.entities.DefaultTestD
  */
 public class TestWikisFactory extends AbstractEntityFactory<TestDefinition>
 {
-    /** The entity created for the root. */
+    /**
+     * The entity created for the root.
+     */
     private TestDefinition wikis;
 
     @Override

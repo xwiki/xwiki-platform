@@ -38,17 +38,23 @@ import org.xwiki.security.internal.XWikiBridge;
 @Singleton
 public class DefaultSecurityReferenceFactory implements SecurityReferenceFactory
 {
-    /** Bridge to the XWiki to retrieve the main wiki reference. */
+    /**
+     * Bridge to the XWiki to retrieve the main wiki reference.
+     */
     @Inject
     private XWikiBridge wikiBridge;
 
     @Inject
     private EntityReferenceFactory referenceFactory;
 
-    /** Cache the main wiki reference. */
+    /**
+     * Cache the main wiki reference.
+     */
     private SecurityReference mainWikiReference;
 
-    /** @return the main wiki reference. */
+    /**
+     * @return the main wiki reference.
+     */
     private SecurityReference getMainWikiReference()
     {
         if (mainWikiReference == null) {

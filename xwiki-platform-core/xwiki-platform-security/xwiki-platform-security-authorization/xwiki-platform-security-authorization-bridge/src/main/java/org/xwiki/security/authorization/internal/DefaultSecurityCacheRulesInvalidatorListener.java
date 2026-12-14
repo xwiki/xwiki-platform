@@ -79,24 +79,34 @@ public class DefaultSecurityCacheRulesInvalidatorListener extends AbstractEventL
         new HashSet<>(Arrays.asList(XWikiConstants.GROUP_CLASS_REFERENCE, XWikiConstants.GLOBAL_CLASS_REFERENCE,
             XWikiConstants.LOCAL_CLASS_REFERENCE, XWIKISERVER_CLASS));
 
-    /** The right cache. */
+    /**
+     * The right cache.
+     */
     @Inject
     private SecurityCache securityCache;
 
-    /** The security reference factory. */
+    /**
+     * The security reference factory.
+     */
     @Inject
     private SecurityReferenceFactory securityReferenceFactory;
 
-    /** Document reference resolver. */
+    /**
+     * Document reference resolver.
+     */
     @Inject
     private DocumentReferenceResolver<String> resolver;
 
-    /** User document reference resolver. */
+    /**
+     * User document reference resolver.
+     */
     @Inject
     @Named("user")
     private DocumentReferenceResolver<String> userResolver;
 
-    /** Execution object. */
+    /**
+     * Execution object.
+     */
     @Inject
     private Provider<XWikiContext> xcontextProvider;
 

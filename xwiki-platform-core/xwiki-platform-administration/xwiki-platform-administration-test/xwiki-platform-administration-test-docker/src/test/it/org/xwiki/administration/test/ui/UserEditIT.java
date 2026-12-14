@@ -37,8 +37,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @version $Id$
  */
 @UITest(properties = {
-    // Add the RightsManagerPlugin needed by the test
-    "xwikiCfgPlugins=com.xpn.xwiki.plugin.rightsmanager.RightsManagerPlugin",
     "xwikiDbHbmCommonExtraMappings=notification-filter-preferences.hbm.xml"
     },
     extraJARs = {

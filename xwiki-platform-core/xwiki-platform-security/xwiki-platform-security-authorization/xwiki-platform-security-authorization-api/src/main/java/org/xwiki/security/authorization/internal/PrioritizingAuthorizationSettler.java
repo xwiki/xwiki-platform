@@ -54,10 +54,14 @@ import static org.xwiki.security.authorization.RuleState.UNDETERMINED;
 @Singleton
 public class PrioritizingAuthorizationSettler extends AbstractAuthorizationSettler
 {
-    /** Priority of rights specified for users. */
+    /**
+     * Priority of rights specified for users.
+     */
     private static final int USER_PRIORITY = Integer.MAX_VALUE;
 
-    /** Priority of rights specified for "all group". */
+    /**
+     * Priority of rights specified for "all group".
+     */
     private static final int ALL_GROUP_PRIORITY = 0;
 
     @Override

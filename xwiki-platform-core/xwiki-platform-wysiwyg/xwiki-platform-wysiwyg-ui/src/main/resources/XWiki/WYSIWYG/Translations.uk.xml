@@ -1,0 +1,163 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<!--
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation; either version 2.1 of
+ * the License, or (at your option) any later version.
+ *
+ * This software is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this software; if not, write to the Free
+ * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+ * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+-->
+
+<xwikidoc version="1.6" reference="XWiki.WYSIWYG.Translations" locale="uk">
+  <web>XWiki.WYSIWYG</web>
+  <name>Translations</name>
+  <language>uk</language>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>1</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>XWiki.WYSIWYG.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title/>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>plain/1.0</syntaxId>
+  <hidden>true</hidden>
+  <content>### Missing: modal.ok=OK
+modal.cancel=Скасувати
+modal.close=Закрити
+resource.attach.label=Вкладення
+resource.attach.placeholder=Шлях.До.Сторінки@зображення.png
+resource.data.label=Дата URI
+resource.doc.label=Сторінка
+resource.doc.placeholder=Шлях.До.Сторінки
+resource.icon.label=Піктограма
+resource.mailto.label=Адреса електронної пошти
+### Missing: resource.mailto.placeholder=user@example.org
+resource.path.label=Шлях
+resource.path.placeholder=/шлях/до/файлу
+resource.unc.label=Шлях UNC
+resource.unc.placeholder=//сервер/спільний доступ/шлях/до/файлу
+resource.unknown.label=Невідомий
+### Missing: resource.url.label=URL
+### Missing: resource.url.placeholder=http://www.example.org/image.png
+resource.user.label=Користувач
+resource.user.placeholder=псевдонім
+resourcePicker.attach.hint=Виберіть вкладення
+resourcePicker.doc.hint=Виберіть сторінку
+resourcePicker.dropdown.toggle.title=Перемикання відображення типів ресурсів.
+entityResourceSuggester.doc.placeholder=Знайти сторінку...
+entityResourceSuggester.attach.placeholder=Знайти вкладення...
+entityResourceSuggester.create.resolvedInSpace=Створення нової сторінки...
+entityResourceSuggester.create.fullyResolvedInput=Створення з точним посиланням...
+entityResourcePicker.select=Вибрати
+entityResourcePicker.doc.title=Вибір сторінки
+entityResourcePicker.attach.title=Вибір вкладення
+macroSelector.title=Вибір макросу
+macroSelector.filter.text.placeholder=Введіть, щоб відфільтрувати
+macroSelector.filter.category.all=Всі макроси
+macroSelector.filter.category.other=Інше
+macroSelector.filter.category.notinstalled=Не встановлені
+macroSelector.failedToRetrieveMacros=Не вдалося отримати список доступних макросів.
+macroSelector.select=Вибрати
+macroSelector.recommended=Рекомендовані
+macroSelector.install=Встановлені
+macroSelector.install.confirm=Ви збираєтеся встановити розширення {0} {1}. Ви дійсно бажаєте продовжити?
+macroSelector.install.notAllowed=Вам заборонено встановлювати це розширення
+macroSelector.filter.category.placeholder=Виберіть категорію...
+macroEditor.title=Редагувати макрос
+macroEditor.more=Більше
+macroEditor.required=Обов'язковий
+macroEditor.deprecated=Застарілий
+macroEditor.advanced=Додатково
+macroEditor.changeMacro=Змінити макрос
+macroEditor.submit=Надіслати
+macroEditor.content=Вміст
+macroEditor.noParameters=У цього макросу немає параметрів.
+macroEditor.descriptorRequestFailed=Не вдалося отримати дескриптор макросу {0}.
+macroEditor.parametersRequestFailed=Не вдалося отримати параметри для {0}.
+macroEditor.installRequestFailed=Не вдалося встановити макрос {0}.
+macroEditor.selectFeature=Вибрати параметр {0}
+imageEditor.modal.changeImage.button=Змінити зображення
+imageEditor.modal.loadFail.message=Не вдалося отримати форму редактора зображень.
+imageEditor.modal.title=Редагувати зображення
+imageEditor.modal.insertButton=Вставити
+imageEditor.modal.updateButton=Оновити
+imageEditor.modal.initialization.fail=Не вдалося отримати форму вибору зображення.
+imageEditor.modal.outscaleWarning=Один із розмірів більший за вихідне зображення ({0}). Результатом може бути зниження якості показаного зображення.
+imageSelector.modal.title=Вибрати зображення
+imageSelector.modal.selectButton=Вибрати
+imageSelector.modal.loadFail.message=Не вдалося отримати форму вибору зображення.
+imageSelector.modal.fileUpload.success=Файл завантажено.
+imageSelector.modal.fileUpload.fail=Не вдалося завантажити файл.
+imageSelector.modal.fileUpload.abort=Завантаження файлу перервано.
+imageSelector.modal.initialization.fail=Не вдалося отримати форму вибору зображення.
+wysiwyg.imageEditor.standardTab.title=Звичайний
+wysiwyg.imageEditor.advancedTab.title=Розширений
+wysiwyg.imageEditor.standardTab.imageStyles.label=Стилі зображення
+wysiwyg.imageEditor.standardTab.imageStyles.hint=Виберіть стиль, який потрібно застосувати до зображення.
+wysiwyg.imageEditor.standardTab.alt.label=Альтернативний текст
+wysiwyg.imageEditor.standardTab.alt.hint=Визначте альтернативний текст зображення, якщо зображення не може бути відображено.
+wysiwyg.imageEditor.standardTab.caption.label=Підпис
+wysiwyg.imageEditor.standardTab.caption.hint=Увімкніть і визначте підпис до зображення.
+wysiwyg.imageEditor.standardTab.caption.ariaLabel=Увімкніть і визначте підпис до зображення.
+wysiwyg.imageEditor.advancedTab.size.label=Розмір
+wysiwyg.imageEditor.advancedTab.size.width.label=Ширина
+wysiwyg.imageEditor.advancedTab.size.height.label=Висота
+wysiwyg.imageEditor.advancedTab.size.hint=Задайте розмір зображення.
+wysiwyg.imageEditor.advancedTab.border.label=Рамка
+wysiwyg.imageEditor.advancedTab.border.hint=Якщо позначено, зображення буде відображено у рамці
+wysiwyg.imageEditor.advancedTab.alignment.label=Вирівнювання
+wysiwyg.imageEditor.advancedTab.alignment.hint=Визначте вирівнювання зображення.
+### Missing: wysiwyg.imageEditor.advancedTab.alignment.option.none=None
+wysiwyg.imageEditor.advancedTab.alignment.option.start=Ліворуч
+wysiwyg.imageEditor.advancedTab.alignment.option.center=По центру
+wysiwyg.imageEditor.advancedTab.alignment.option.end=Праворуч
+wysiwyg.imageEditor.advancedTab.textWrap.label=Перенесення тексту
+wysiwyg.imageEditor.advancedTab.textWrap.hint=Якщо позначено, текст обтикається навколо зображення.
+wysiwyg.imageSelector.treeTab.title=Дерево
+wysiwyg.imageSelector.uploadTab.title=Завантажити
+wysiwyg.imageSelector.uploadTab.file.title=Файл
+wysiwyg.imageSelector.uploadTab.file.hint=Виберіть локальний файл, який потрібно додати на сторінку.
+wysiwyg.imageSelector.uploadTab.uploadButton=Завантажити
+wysiwyg.imageSelector.iconTab.title=Піктограма
+wysiwyg.imageSelector.iconTab.icon.title=Піктограма
+wysiwyg.imageSelector.iconTab.icon.hint=Ідентифікатор піктограми, яка відображатиметься як зображення.
+wysiwyg.imageSelector.iconTab.icon.placeholder=прийняти
+### Missing: wysiwyg.imageSelector.urlTab.title=Url
+### Missing: wysiwyg.imageSelector.urlTab.url.title=Url
+wysiwyg.imageSelector.urlTab.url.hint=URL-адреса зображення для відображення.
+### Missing: wysiwyg.imageSelector.urlTab.url.placeholder=https://...
+wysiwyg.officeImporter.filePath.label=Шлях до файлу
+wysiwyg.officeImporter.filePath.hint=Виберіть файл Office для імпорту. Цей файл буде завантажено, додано як вкладення до сторінки, а його вміст буде додано як вміст на сторінку.
+wysiwyg.officeImporter.filterStyles.label=Стилі фільтрів
+wysiwyg.officeImporter.filterStyles.hint=Фільтруйте стилі тексту, такі як шрифти, вирівнювання, колір або відступи. Зберігається структура рівнів заголовків, списків або абзаців.
+wysiwyg.officeImporter.useOfficeViewer.label=Використовувати програму перегляду Office
+wysiwyg.officeImporter.useOfficeViewer.hint=Позначте цей параметр, якщо ви не плануєте редагувати вміст файлу Office після імпорту або якщо ви не хочете змішувати вміст файлу Office з вмістом, який ви редагуєте наразі.
+wysiwyg.officeImporter.required=Обов'язковий
+wysiwyg.upload.error.csrf=Токен CSRF відсутній.
+wysiwyg.upload.error.emptyReturn=Помилка під час завантаження файлу: можливо, він перевищує налаштований максимальний розмір завантаження.
+
+## Used to indicate where deprecated keys start
+#@deprecatedstart
+
+## Deprecated since 14.10
+imageEditor.modal.backToEditor.button=Назад
+
+## Used to indicate where deprecated keys end
+#@deprecatedend
+</content>
+</xwikidoc>

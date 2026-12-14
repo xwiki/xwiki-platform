@@ -29,10 +29,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @version $Id$
  * @since 10.6RC1
  */
-public class XMLEscapingValidatorTest
+class XMLEscapingValidatorTest
 {
     @Test
-    public void checkStringDelimitersWhenSingleQuoteInsideAttributeValue()
+    void checkStringDelimitersWhenSingleQuoteInsideAttributeValue()
     {
         XMLEscapingValidator validator = new XMLEscapingValidator();
 
@@ -78,5 +78,31 @@ public class XMLEscapingValidatorTest
         // Not escaped quotes in content: that's ok
         validator.checkStringDelimiters("<p>aaa\"bbb'ccc&gt;ddd&lt;eee</p>", 1);
         assertEquals(0, validator.getErrors().size());
+    }
+
+    @Test
+    void checkStringDelimitersWhenQuoteInsideEscapedMarkup()
+    {
+        XMLEscapingValidator validator = new XMLEscapingValidator();
+
+        // Not escaped quotes in content displaying escaped markup: that's ok
+        validator.checkStringDelimiters(
+            "<p>&lt;span class=\"x\"&gt;aaa\"bbb'ccc&amp;gt;ddd&amp;lt;eee&lt;/span&gt;</p>", 1);
+        assertEquals(0, validator.getErrors().size());
+
+        // Not escaped double quote inside double quotes of a real tag: that's not ok!
+        validator.checkStringDelimiters("<p><span title=\"aaa\"bbb'ccc&gt;ddd&lt;eee\"></span></p>", 1);
+        assertEquals(1, validator.getErrors().size());
+
+        // Same in a real tag having an earlier attribute value containing a not escaped ">": still not ok!
+        validator.checkStringDelimiters(
+            "<p><a onclick=\"return a>b\" title=\"aaa\"bbb'ccc&gt;ddd&lt;eee\"></a></p>", 1);
+        assertEquals(2, validator.getErrors().size());
+        validator.clear();
+
+        // Not escaped double quote inside double quotes of a real tag after some content: that's not ok!
+        validator.checkStringDelimiters("<p>text</p><span title=\"aaa\"bbb'ccc&gt;ddd&lt;eee\"></span>", 1);
+        assertEquals(1, validator.getErrors().size());
+        validator.clear();
     }
 }

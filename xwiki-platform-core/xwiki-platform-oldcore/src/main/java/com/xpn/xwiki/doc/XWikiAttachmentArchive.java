@@ -50,17 +50,25 @@ import static org.apache.commons.lang3.exception.ExceptionUtils.getRootCauseMess
  */
 public class XWikiAttachmentArchive implements Cloneable
 {
-    /** Generic message to put in any exception which occurs in this class. */
+    /**
+     * Generic message to put in any exception which occurs in this class.
+     */
     private static final String GENERIC_EXCEPTION_MESSAGE =
         "Exception while manipulating the archive for attachment {0}";
 
-    /** The log, used to log if there is an error while cloning the archive. */
+    /**
+     * The log, used to log if there is an error while cloning the archive.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(XWikiAttachmentArchive.class);
 
-    /** The attachment which this is an archive of. */
+    /**
+     * The attachment which this is an archive of.
+     */
     private XWikiAttachment attachment;
 
-    /** The underlying JRCS archive. */
+    /**
+     * The underlying JRCS archive.
+     */
     private Archive archive;
     
     /**

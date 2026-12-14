@@ -55,11 +55,15 @@ import org.xwiki.security.authorization.Right;
 @Singleton
 public class PermissionCheckerListener extends AbstractScriptCheckerListener
 {
-    /** Used to find the type of a Macro defined by a Macro Marker block. */
+    /**
+     * Used to find the type of a Macro defined by a Macro Marker block.
+     */
     @Inject
     private MacroManager macroManager;
 
-    /** Used to check if programming rights is allowed. */
+    /**
+     * Used to check if programming rights is allowed.
+     */
     @Inject
     private ContextualAuthorizationManager authorizationManager;
 

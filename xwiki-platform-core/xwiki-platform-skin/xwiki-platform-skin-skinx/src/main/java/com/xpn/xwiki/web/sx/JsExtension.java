@@ -46,7 +46,9 @@ import com.xpn.xwiki.web.Utils;
  */
 public class JsExtension implements Extension
 {
-    /** Logging helper. */
+    /**
+     * Logging helper.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(JsExtension.class);
 
     @Override

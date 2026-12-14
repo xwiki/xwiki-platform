@@ -83,7 +83,9 @@ class UserChangePasswordIT
         new EditPage();
     }
 
-    /** Functionality check: changing the password. */
+    /**
+     * Functionality check: changing the password.
+     */
     @Test
     @Order(1)
     void changePassword(TestUtils setup, TestReference testReference)

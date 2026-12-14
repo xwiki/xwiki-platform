@@ -35,10 +35,14 @@ import org.xwiki.security.authorization.testwikis.TestGroup;
  */
 public class DefaultTestGroup extends AbstractTestEntity implements TestGroup
 {
-    /** The type of reference used by this class. */
+    /**
+     * The type of reference used by this class.
+     */
     public static final EntityType TYPE = EntityType.OBJECT;
 
-    /** The reference to the group this entity link to. */
+    /**
+     * The reference to the group this entity link to.
+     */
     private final DocumentReference groupReference;
 
     /**

@@ -18,9 +18,22 @@
 # 02110-1301 USA, or see the FSF site: http://www.fsf.org.
 # ---------------------------------------------------------------------------
 
+# This file is shared by the XWiki repositories. It is synchronized from
+# https://github.com/xwiki/.github/blob/master/sync/files/gitignore, which overwrites any change made
+# here: change it there instead. Ignores specific to one repository go in a .gitignore file of the
+# subdirectory they concern, and personal ones in .git/info/exclude.
+
 # Maven
 target
 target-eclipse
+release.properties
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
 
 # Gradle
 build
@@ -57,15 +70,14 @@ nbproject
 .mvn/.gradle-enterprise
 .mvn/.develocity
 
-# Debugging stuff to not commit
-xwiki-platform-core/xwiki-platform-search/xwiki-platform-search-solr/xwiki-platform-search-solr-embedded/src/main/resources/xwiki-platform-search-solr-server-core-search.zip
-xwiki-platform-core/xwiki-platform-search/xwiki-platform-search-solr/xwiki-platform-search-solr-embedded/src/main/resources/xwiki-platform-search-solr-server-core-minimal.zip
-xwiki-platform-core/xwiki-platform-web/xwiki-platform-web-templates/src/main/resources/templates/replication
-
 # XVNC
 .Xauthority-*
 
+# Operating systems
+.DS_Store
+
 # Misc
+hs_err_pid*
 *.log.*
 *.log
 .sonar-ide.properties
@@ -73,6 +85,12 @@ xwiki-platform-core/xwiki-platform-web/xwiki-platform-web-templates/src/main/res
 *~
 **/overlays/*.info
 
-## Node specific
+# Node
 node_modules/
 .nx/
+
+# Python
+__pycache__/
+
+# Private keys
+*.pem

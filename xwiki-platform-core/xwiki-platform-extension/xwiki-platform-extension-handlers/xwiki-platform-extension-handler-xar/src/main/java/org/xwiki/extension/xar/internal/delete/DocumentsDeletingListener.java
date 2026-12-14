@@ -19,11 +19,11 @@
  */
 package org.xwiki.extension.xar.internal.delete;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -39,8 +39,7 @@ import org.xwiki.extension.xar.internal.delete.question.ExtensionBreakingQuestio
 import org.xwiki.extension.xar.internal.repository.XarInstalledExtension;
 import org.xwiki.extension.xar.internal.repository.XarInstalledExtensionRepository;
 import org.xwiki.job.Job;
-import org.xwiki.job.event.status.CancelableJobStatus;
-import org.xwiki.job.event.status.JobStatus;
+import org.xwiki.job.JobQuestionManager;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
 import org.xwiki.observation.AbstractEventListener;
@@ -68,6 +67,9 @@ public class DocumentsDeletingListener extends AbstractEventListener
 
     @Inject
     private XarExtensionConfiguration configuration;
+
+    @Inject
+    private JobQuestionManager questionManager;
 
     @Inject
     private Logger logger;
@@ -119,35 +121,14 @@ public class DocumentsDeletingListener extends AbstractEventListener
             }
         }
 
-        JobStatus jobStatus = job.getStatus();
         // Ask a confirmation to the user if some pages belong to extensions
         if (!question.getExtensions().isEmpty()) {
             // Conservative choice: we let the user enable the pages to delete.
             question.unselectAll();
-            try {
-                // The user can modify the question so it could disable some EntitySelection.
-                // We add a timeout because when a refactoring job is running, it prevents others to run.
-                // 5 minutes is probably enough for the user to decide if the process should go on.
-                boolean ack = jobStatus.ask(question, 5, TimeUnit.MINUTES);
-                if (!ack) {
-                    // Without any confirmation, we must cancel the operation.
-                    String message = "The question has been asked, however no answer has been received.";
-                    this.logger.warn(message);
-                    cancelableEvent.cancel(message);
-                }
-            } catch (InterruptedException e) {
-                this.logger.warn("Confirm question has been interrupted.");
-                cancelableEvent.cancel("Question has been interrupted.");
-            }
-            // we always want the event and the CancelableJobStatus to be consistent
-            if (jobStatus instanceof CancelableJobStatus cancelableJobStatus) {
-                if (cancelableJobStatus.isCanceled()) {
-                    cancelableEvent.cancel();
-                }
-                if (cancelableEvent.isCanceled()) {
-                    cancelableJobStatus.cancel();
-                }
-            }
+            // The user can modify the question so it could disable some EntitySelection.
+            // We add a timeout because when a refactoring job is running, it prevents others to run.
+            // 5 minutes is probably enough for the user to decide if the process should go on.
+            this.questionManager.askOrCancel(job, question, Duration.ofMinutes(5), cancelableEvent);
         }
     }
 

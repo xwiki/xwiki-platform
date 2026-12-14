@@ -37,7 +37,9 @@ import com.xpn.xwiki.web.Utils;
  */
 public class Util extends Api
 {
-    /** The internal object wrapped by this API. */
+    /**
+     * The internal object wrapped by this API.
+     */
     private com.xpn.xwiki.XWiki xwiki;
 
     /**

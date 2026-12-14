@@ -28,47 +28,79 @@ import {
 } from "@xwiki/platform-model-xwiki";
 import { injectable } from "inversify";
 import type { EntityReference } from "@xwiki/platform-model-api";
-import type { RemoteURLSerializer } from "@xwiki/platform-model-remote-url-api";
+import type {
+  RemoteURLOptions,
+  RemoteURLSerializer,
+} from "@xwiki/platform-model-remote-url-api";
+
+/**
+ * @param queryString - the query string parameters, as the caller passed them
+ * @returns the query string parameters in the form the legacy URL computation expects
+ */
+function toParameters(
+  queryString?: string | URLSearchParams,
+): URLSearchParams | undefined {
+  return typeof queryString === "string"
+    ? new URLSearchParams(queryString)
+    : queryString;
+}
 
 @injectable()
 class XWikiRemoteURLSerializer implements RemoteURLSerializer {
-  public serialize(reference?: EntityReference): string | undefined {
+  public serialize(
+    reference?: EntityReference,
+    options?: RemoteURLOptions,
+  ): string | undefined {
     if (!reference) {
       return undefined;
     }
     switch (reference.type) {
       case EntityType.WIKI:
         // URL of the wiki home page.
-        return this.serialize(new SpaceReference(reference, "Main"));
+        return this.serialize(new SpaceReference(reference, "Main"), options);
       case EntityType.SPACE:
         // URL of the space home page.
-        return this.getDocumentURL(new DocumentReference("WebHome", reference));
+        return this.getDocumentURL(
+          new DocumentReference("WebHome", reference),
+          options,
+        );
       case EntityType.DOCUMENT: {
-        return this.getDocumentURL(reference);
+        return this.getDocumentURL(reference, options);
       }
       case EntityType.ATTACHMENT: {
-        return this.getAttachmentURL(reference);
+        return this.getAttachmentURL(reference, options);
       }
     }
   }
 
-  private getDocumentURL(reference: EntityReference): string {
+  private getDocumentURL(
+    reference: EntityReference,
+    options?: RemoteURLOptions,
+  ): string {
     // Resolving the serialized form of a complete reference always yields a reference back.
     return new XWiki.Document(
       absoluteXWikiEntityReference(
         toXWikiEntityReference(reference),
         XWiki.currentDocument.documentReference,
       )!,
-    ).getURL();
+    ).getURL(
+      options?.action,
+      toParameters(options?.queryString),
+      options?.fragment,
+    );
   }
 
-  private getAttachmentURL(reference: EntityReference): string {
+  private getAttachmentURL(
+    reference: EntityReference,
+    options?: RemoteURLOptions,
+  ): string {
+    // The attachment URL downloads it, so there is no action to perform on it.
     return new XWiki.Attachment(
       absoluteXWikiEntityReference(
         toXWikiEntityReference(reference),
         XWiki.currentDocument.documentReference,
       )!,
-    ).getURL();
+    ).getURL(toParameters(options?.queryString), options?.fragment);
   }
 }
 

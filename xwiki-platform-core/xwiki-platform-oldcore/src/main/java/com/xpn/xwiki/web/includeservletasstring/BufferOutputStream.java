@@ -29,7 +29,9 @@ public class BufferOutputStream extends ServletOutputStream
 {
     protected ByteArrayOutputStream buffer;
 
-    /** Creates a new instance of BufferOutputStream */
+    /**
+     * Creates a new instance of BufferOutputStream
+     */
     public BufferOutputStream()
     {
         this.buffer = new ByteArrayOutputStream();

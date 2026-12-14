@@ -89,7 +89,9 @@ public class TableTimeTableXYDatasetBuilder implements TableDatasetBuilder
      */
     private final Map<TimePeriodType, Class<? extends RegularTimePeriod>> timePeriodClasses
         = new EnumMap<TimePeriodType, Class<? extends RegularTimePeriod>>(TimePeriodType.class) {
-            /** Serial version uid. */
+            /**
+             * Serial version uid.
+             */
             private static final long serialVersionUID = 1L;
 
             {

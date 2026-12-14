@@ -37,6 +37,7 @@ import javax.inject.Singleton;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
+import org.xwiki.component.util.ReflectionUtils;
 import org.xwiki.displayer.HTMLDisplayerException;
 import org.xwiki.displayer.HTMLDisplayerManager;
 import org.xwiki.localization.ContextualLocalizationManager;
@@ -195,6 +196,7 @@ public class MacroDescriptorUIFactory
 
         String editTemplate = getEditTemplate(parameterDescriptor, parameterType, parameterTranslationKey);
         node.setDisplayType(parameterType.getTypeName())
+            .setCollection(isCollection(parameterType))
             .setDefaultValue(defaultValue)
             .setEditTemplate(editTemplate);
     }
@@ -361,6 +363,15 @@ public class MacroDescriptorUIFactory
     private boolean isEnum(Type displayType)
     {
         return (displayType instanceof Class classType && classType.isEnum());
+    }
+
+    /**
+     * Same check as the converter manager uses to convert the value with the collection converter.
+     */
+    private boolean isCollection(Type displayType)
+    {
+        Class<?> typeClass = ReflectionUtils.getTypeClass(displayType);
+        return typeClass != null && (typeClass.isArray() || Collection.class.isAssignableFrom(typeClass));
     }
 
     private String getEditTemplateFallback(ParameterDescriptor parameterDescriptor, Type parameterType,

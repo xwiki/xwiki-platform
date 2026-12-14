@@ -46,7 +46,9 @@ import org.xwiki.observation.event.Event;
 @Singleton
 public class CSRFTokenInvalidator implements EventListener
 {
-    /** CSRF Token manager. */
+    /**
+     * CSRF Token manager.
+     */
     @Inject
     private CSRFToken tokenManager;
 

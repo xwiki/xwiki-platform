@@ -22,6 +22,7 @@ package org.xwiki.index.test.ui.docker;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.xwiki.index.test.po.AllDocsPage;
 import org.xwiki.index.test.po.DeletedDocsPage;
 import org.xwiki.index.test.po.RestoreDocumentConfirmationModal;
 import org.xwiki.model.reference.DocumentReference;
@@ -116,5 +117,60 @@ class DeletedDocsIT
         assertFalse(deletedDocs.hasDoc(terminalName));
         assertEquals("nested content", setup.gotoPage(reference).getContent());
         assertEquals("terminal content", setup.gotoPage(terminalReference).getContent());
+    }
+
+    /**
+     * Automates the manual test
+     * <a href="https://test.xwiki.org/xwiki/bin/view/Index%20Tests/Permanently%20delete%20a%20page">Permanently
+     * delete a page</a>: permanently delete a deleted nested page and a deleted terminal page from the Deleted Pages
+     * tab of the Page Index.
+     */
+    @Test
+    @Order(3)
+    void permanentlyDeleteDeletedPages(TestUtils setup, TestReference reference) throws Exception
+    {
+        // The manual test is run by an admin: a member of XWikiAdminGroup, not superadmin.
+        setup.createAdminUser();
+
+        // Step 1: Create a nested and a terminal page.
+        DocumentReference terminalReference = new DocumentReference("Terminal", reference.getLastSpaceReference());
+        setup.createPage(reference, "nested content", "Nested page");
+        setup.createPage(terminalReference, "terminal content", "Terminal page");
+
+        // Step 2: Delete both the nested and terminal page.
+        setup.deletePage(terminalReference);
+        setup.deletePage(reference);
+
+        // Step 3: Go to the wiki Page Index from the Drawer.
+        ViewPage viewPage = setup.gotoPage("Main", "WebHome");
+        viewPage.getDrawerMenu().clickEntry("Page Index");
+        AllDocsPage allDocsPage = new AllDocsPage();
+
+        // Step 4: Click on the Deleted Pages Tab. Filter the table since the module tests delete other pages, which
+        // could push these ones to another page of the table.
+        allDocsPage.clickDeletedDocsTab();
+        DeletedDocsPage deletedDocs = new DeletedDocsPage();
+        String nestedName = setup.serializeLocalReference(reference);
+        String terminalName = setup.serializeLocalReference(terminalReference);
+        String spaceName = setup.serializeLocalReference(reference.getLastSpaceReference());
+        deletedDocs.filterByDocName(spaceName);
+        assertTrue(deletedDocs.hasDoc(nestedName));
+        assertTrue(deletedDocs.hasDoc(terminalName));
+
+        // Steps 5 and 6: Click on the 'Delete' button from the Actions column for both pages and click "Yes".
+        deletedDocs.deletePermanently(nestedName);
+        assertFalse(deletedDocs.hasDoc(nestedName));
+        assertTrue(deletedDocs.hasDoc(terminalName));
+        deletedDocs.deletePermanently(terminalName);
+        assertFalse(deletedDocs.hasDoc(terminalName));
+
+        // Expected result: both pages are permanently deleted and they don't appear in the table anymore, even after
+        // reloading it, and they were not restored at their original location.
+        deletedDocs = DeletedDocsPage.gotoPage();
+        deletedDocs.filterByDocName(spaceName);
+        assertFalse(deletedDocs.hasDoc(nestedName));
+        assertFalse(deletedDocs.hasDoc(terminalName));
+        assertFalse(setup.rest().exists(reference));
+        assertFalse(setup.rest().exists(terminalReference));
     }
 }

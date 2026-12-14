@@ -32,23 +32,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * 
  * @version $Id$
  */
-public class Upgrade1210CustomTest extends UpgradeTest
+class Upgrade1210CustomTest extends UpgradeTest
 {
     @Override
-    protected void postUpdateValidate() throws Exception
+    protected void postUpdateValidate(TestUtils setup) throws Exception
     {
         // Make sure the Solr migration went as planned
-        assertSolrMigration();
+        assertSolrMigration(setup);
     }
 
-    private void assertSolrMigration() throws Exception
+    private void assertSolrMigration(TestUtils setup)
     {
         // We expect the page Test.Rating to be liked by users "Admin" and "user1"
-        getUtil().gotoPage(new LocalDocumentReference(List.of("Test", "Rating"), "WebHome"));
+        setup.gotoPage(new LocalDocumentReference(List.of("Test", "Rating"), "WebHome"));
         LikeButton likeButton = new LikeButton();
         assertEquals(2, likeButton.getLikeNumber());
 
-        getUtil().loginAsAdmin();
+        setup.loginAsAdmin();
         // We expect the user "user1" to have a notification associated
         NotificationsTrayPage.waitOnNotificationCount("xwiki:XWiki.user1", "xwiki", 1);
     }

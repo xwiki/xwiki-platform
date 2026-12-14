@@ -30,38 +30,68 @@ import org.xwiki.chart.dataset.DatasetType;
  */
 public enum PlotType
 {
-    /** Line plot type. */
+    /**
+     * Line plot type.
+     */
     LINE("line", DatasetType.CATEGORY, AxisType.CATEGORY, AxisType.NUMBER),
-    /** Area plot type. */
+    /**
+     * Area plot type.
+     */
     AREA("area", DatasetType.CATEGORY, AxisType.CATEGORY, AxisType.NUMBER),
-    /** Bar plot type. */
+    /**
+     * Bar plot type.
+     */
     BAR("bar", DatasetType.CATEGORY, AxisType.CATEGORY, AxisType.NUMBER),
-    /** Stacked Bar plot type. */
+    /**
+     * Stacked Bar plot type.
+     */
     STACKEDBAR("stackedbar", DatasetType.CATEGORY, AxisType.CATEGORY, AxisType.NUMBER),
-    /** Pie plot type. */
+    /**
+     * Pie plot type.
+     */
     PIE("pie", DatasetType.PIE),
-    /** 3D bar plot type. */
+    /**
+     * 3D bar plot type.
+     */
     BAR3D("bar3D", DatasetType.CATEGORY, AxisType.CATEGORY, AxisType.NUMBER),
-    /** Stacked 3D bar plot type. */
+    /**
+     * Stacked 3D bar plot type.
+     */
     STACKEDBAR3D("stackedbar3D", DatasetType.CATEGORY, AxisType.CATEGORY, AxisType.NUMBER),
-    /** 3D line plot type. */
+    /**
+     * 3D line plot type.
+     */
     LINE3D("line3D", DatasetType.CATEGORY, AxisType.CATEGORY, AxisType.NUMBER),
-    /** xy area plot type. */
+    /**
+     * xy area plot type.
+     */
     XYAREA("xy_area", DatasetType.XY, AxisType.NUMBER, AxisType.NUMBER),
-    /** xy line and shape plot type. */
+    /**
+     * xy line and shape plot type.
+     */
     XYLINEANDSHAPE("xy_line_and_shape", DatasetType.XY, AxisType.NUMBER, AxisType.NUMBER),
-    /** xy line3D plot type. */
+    /**
+     * xy line3D plot type.
+     */
     XYLINE3D("xy_line3D", DatasetType.XY, AxisType.NUMBER, AxisType.NUMBER),
-    /** xy step plot type. */
+    /**
+     * xy step plot type.
+     */
     XYSTEP("xy_step", DatasetType.XY, AxisType.NUMBER, AxisType.NUMBER);
 
-    /** The name of the plot type. */
+    /**
+     * The name of the plot type.
+     */
     private final String name;
 
-    /** The default dataset for the plot type. */
+    /**
+     * The default dataset for the plot type.
+     */
     private final DatasetType defaultDatasetType;
 
-    /** The default axis types for the plot type. */
+    /**
+     * The default axis types for the plot type.
+     */
     private final AxisType [] defaultAxisTypes;
 
     /**
@@ -76,13 +106,17 @@ public enum PlotType
         this.defaultAxisTypes = defaultAxisTypes;
     }
 
-    /** @return the name (the string representation) of this dataset type. */
+    /**
+     * @return the name (the string representation) of this dataset type.
+     */
     public String getName()
     {
         return name;
     }
 
-    /** @return the default dataset type used by this plot type. */
+    /**
+     * @return the default dataset type used by this plot type.
+     */
     public DatasetType getDefaultDatasetType()
     {
         return defaultDatasetType;

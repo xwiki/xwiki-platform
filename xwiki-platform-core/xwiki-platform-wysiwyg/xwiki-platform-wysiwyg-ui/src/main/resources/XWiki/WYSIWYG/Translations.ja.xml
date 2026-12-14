@@ -1,0 +1,163 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<!--
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation; either version 2.1 of
+ * the License, or (at your option) any later version.
+ *
+ * This software is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this software; if not, write to the Free
+ * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+ * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+-->
+
+<xwikidoc version="1.6" reference="XWiki.WYSIWYG.Translations" locale="ja">
+  <web>XWiki.WYSIWYG</web>
+  <name>Translations</name>
+  <language>ja</language>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>1</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>XWiki.WYSIWYG.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title/>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>plain/1.0</syntaxId>
+  <hidden>true</hidden>
+  <content>modal.ok=OK
+modal.cancel=キャンセル
+modal.close=閉じる
+resource.attach.label=添付ファイル
+resource.attach.placeholder=ページ.への.パス@attachment.png
+### Missing: resource.data.label=Data URI
+resource.doc.label=ページ
+resource.doc.placeholder=ページ.への.パス
+resource.icon.label=アイコン
+resource.mailto.label=メールアドレス
+resource.mailto.placeholder=user@example.org
+resource.path.label=パス
+resource.path.placeholder=/ファイル/への/パス
+resource.unc.label=UNCパス
+resource.unc.placeholder=//server/share/ファイルへのパス
+resource.unknown.label=不明
+resource.url.label=URL
+### Missing: resource.url.placeholder=http://www.example.org/image.png
+resource.user.label=ユーザー
+resource.user.placeholder=エイリアス
+resourcePicker.attach.hint=添付ファイルを選択
+resourcePicker.doc.hint=ページを選択してください
+### Missing: resourcePicker.dropdown.toggle.title=Toggle the display of resource types.
+entityResourceSuggester.doc.placeholder=ページを探す…
+entityResourceSuggester.attach.placeholder=添付ファイルを探す…
+### Missing: entityResourceSuggester.create.resolvedInSpace=Create new page...
+### Missing: entityResourceSuggester.create.fullyResolvedInput=Create with exact reference...
+entityResourcePicker.select=選択
+entityResourcePicker.doc.title=ページを選択
+entityResourcePicker.attach.title=添付ファイルを選択
+macroSelector.title=マクロを選択
+macroSelector.filter.text.placeholder=入力してフィルタリング
+macroSelector.filter.category.all=全てのマクロ
+macroSelector.filter.category.other=その他
+macroSelector.filter.category.notinstalled=インストールされていません
+macroSelector.failedToRetrieveMacros=利用できるマクロのリストを取得できませんでした。
+macroSelector.select=選択
+macroSelector.recommended=推奨
+macroSelector.install=インストール
+macroSelector.install.confirm=拡張機能{0} {1}をインストールします。続行してよろしいですか？
+macroSelector.install.notAllowed=この拡張機能のインストールは許可されていません
+macroSelector.filter.category.placeholder=カテゴリーを選択…
+macroEditor.title=マクロを編集
+macroEditor.more=その他
+### Missing: macroEditor.required=Required
+### Missing: macroEditor.deprecated=Deprecated
+### Missing: macroEditor.advanced=Advanced
+macroEditor.changeMacro=マクロを変更
+macroEditor.submit=送信
+macroEditor.content=内容
+macroEditor.noParameters=このマクロにはパラメーターがありません。
+macroEditor.descriptorRequestFailed={0}のマクロの記述子を取得できませんでした。
+### Missing: macroEditor.parametersRequestFailed=Failed to retrieve the parameters for {0}.
+macroEditor.installRequestFailed={0}のマクロをインストールできませんでした。
+### Missing: macroEditor.selectFeature=Select parameter {0}
+imageEditor.modal.changeImage.button=画像を変更
+imageEditor.modal.loadFail.message=画像エディターフォームを取得できませんでした。
+imageEditor.modal.title=画像を編集
+imageEditor.modal.insertButton=挿入
+### Missing: imageEditor.modal.updateButton=Update
+imageEditor.modal.initialization.fail=画像の選択フォームを取得できませんでした。
+### Missing: imageEditor.modal.outscaleWarning=One of the dimensions is larger than the original image ({0}). The result may be a reduction in the quality of the displayed image.
+imageSelector.modal.title=画像を選択
+imageSelector.modal.selectButton=選択
+imageSelector.modal.loadFail.message=画像の選択フォームを取得できませんでした。
+imageSelector.modal.fileUpload.success=ファイルをアップロードしました。
+imageSelector.modal.fileUpload.fail=ファイルをアップロードできませんでした。
+imageSelector.modal.fileUpload.abort=ファイルのアップロードを中止しました。
+imageSelector.modal.initialization.fail=画像の選択フォームを取得できませんでした。
+wysiwyg.imageEditor.standardTab.title=標準
+wysiwyg.imageEditor.advancedTab.title=高度
+wysiwyg.imageEditor.standardTab.imageStyles.label=画像のスタイル
+wysiwyg.imageEditor.standardTab.imageStyles.hint=画像に適用するスタイルを選択してください。
+wysiwyg.imageEditor.standardTab.alt.label=代替テキスト
+wysiwyg.imageEditor.standardTab.alt.hint=画像が表示できない場合のために、画像の代替テキストを規定してください。
+wysiwyg.imageEditor.standardTab.caption.label=キャプション
+wysiwyg.imageEditor.standardTab.caption.hint=画像のキャプションを有効化して規定。
+wysiwyg.imageEditor.standardTab.caption.ariaLabel=画像のキャプションを有効化して規定。
+wysiwyg.imageEditor.advancedTab.size.label=サイズ
+wysiwyg.imageEditor.advancedTab.size.width.label=幅
+wysiwyg.imageEditor.advancedTab.size.height.label=高さ
+wysiwyg.imageEditor.advancedTab.size.hint=画像のサイズを規定してください。
+wysiwyg.imageEditor.advancedTab.border.label=枠
+wysiwyg.imageEditor.advancedTab.border.hint=チェックすると、画像に枠線を付けて表示します
+wysiwyg.imageEditor.advancedTab.alignment.label=配置
+wysiwyg.imageEditor.advancedTab.alignment.hint=画像の配置を規定してください。
+wysiwyg.imageEditor.advancedTab.alignment.option.none=なし
+wysiwyg.imageEditor.advancedTab.alignment.option.start=先端
+wysiwyg.imageEditor.advancedTab.alignment.option.center=中央
+wysiwyg.imageEditor.advancedTab.alignment.option.end=末端
+wysiwyg.imageEditor.advancedTab.textWrap.label=テキストの回り込み
+wysiwyg.imageEditor.advancedTab.textWrap.hint=チェックすると、画像の周囲をテキストが回り込みます。
+wysiwyg.imageSelector.treeTab.title=ツリー
+wysiwyg.imageSelector.uploadTab.title=アップロード
+wysiwyg.imageSelector.uploadTab.file.title=ファイル
+wysiwyg.imageSelector.uploadTab.file.hint=ページに追加するローカルファイルを選択してください。
+wysiwyg.imageSelector.uploadTab.uploadButton=アップロード
+wysiwyg.imageSelector.iconTab.title=アイコン
+wysiwyg.imageSelector.iconTab.icon.title=アイコン
+wysiwyg.imageSelector.iconTab.icon.hint=画像として表示するアイコンの識別子。
+wysiwyg.imageSelector.iconTab.icon.placeholder=許可
+wysiwyg.imageSelector.urlTab.title=URL
+wysiwyg.imageSelector.urlTab.url.title=URL
+wysiwyg.imageSelector.urlTab.url.hint=表示する画像のURL。
+wysiwyg.imageSelector.urlTab.url.placeholder=https://...
+wysiwyg.officeImporter.filePath.label=ファイルのパス
+wysiwyg.officeImporter.filePath.hint=インポートするOfficeファイルを選択してください。ファイルをアップロードしてページに添付し、ファイルの内容をページのコンテンツに挿入します。
+wysiwyg.officeImporter.filterStyles.label=スタイルをフィルタリング
+wysiwyg.officeImporter.filterStyles.hint=フォント、色、並べ方、マージンなどに関するテキストのスタイルをフィルタリング。ヘッダーのレベル、段落、リスト、表など内容の構造は保存されます。
+wysiwyg.officeImporter.useOfficeViewer.label=Officeビューワーを使用
+wysiwyg.officeImporter.useOfficeViewer.hint=インポートした後にOfficeファイルの内容を変更する予定、または、Officeファイルの内容を現在編集中のコンテンツと合わせる予定がない場合は、このオプションをチェックしてください。
+wysiwyg.officeImporter.required=必須
+wysiwyg.upload.error.csrf=CSRFトークンがありません。
+wysiwyg.upload.error.emptyReturn=ファイルのアップロードの際のエラー：設定されている最大のアップロードのサイズを超えているかもしれません。
+
+## Used to indicate where deprecated keys start
+#@deprecatedstart
+
+## Deprecated since 14.10
+imageEditor.modal.backToEditor.button=戻る
+
+## Used to indicate where deprecated keys end
+#@deprecatedend
+</content>
+</xwikidoc>

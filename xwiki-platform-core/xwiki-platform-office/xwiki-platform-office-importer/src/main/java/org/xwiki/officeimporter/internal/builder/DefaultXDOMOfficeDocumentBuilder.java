@@ -22,9 +22,10 @@ package org.xwiki.officeimporter.internal.builder;
 import java.io.InputStream;
 import java.io.StringReader;
 
-import javax.inject.Inject;
-import javax.inject.Named;
-import javax.inject.Singleton;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.inject.Provider;
+import jakarta.inject.Singleton;
 
 import org.w3c.dom.Document;
 import org.xwiki.component.annotation.Component;
@@ -66,10 +67,12 @@ public class DefaultXDOMOfficeDocumentBuilder implements XDOMOfficeDocumentBuild
     private Parser xHtmlParser;
 
     /**
-     * Component manager to be passed into XDOMOfficeDocument.
+     * Provides the component manager used by {@link XDOMOfficeDocument}: the context one, because the root component
+     * manager doesn't see the renderers of extensions installed on a wiki.
      */
     @Inject
-    private ComponentManager componentManager;
+    @Named("context")
+    private Provider<ComponentManager> contextComponentManagerProvider;
 
     /**
      * Used to serialize the target document reference.
@@ -100,7 +103,7 @@ public class DefaultXDOMOfficeDocumentBuilder implements XDOMOfficeDocumentBuild
         } catch (ParseException ex) {
             throw new OfficeImporterException("Error: Could not parse xhtml office content.", ex);
         }
-        return new XDOMOfficeDocument(xdom, xhtmlOfficeDocument.getArtifactsMap(), this.componentManager,
-            xhtmlOfficeDocument.getConverterResult());
+        return new XDOMOfficeDocument(xdom, xhtmlOfficeDocument.getArtifactsMap(),
+            this.contextComponentManagerProvider.get(), xhtmlOfficeDocument.getConverterResult());
     }
 }

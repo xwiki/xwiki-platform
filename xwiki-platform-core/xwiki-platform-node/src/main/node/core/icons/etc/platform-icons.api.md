@@ -24,6 +24,13 @@ onClick?: ((event: MouseEvent) => any) | undefined;
 size: Size;
 }, {}, {}, {}, string, ComponentProvideOptions, false, {}, HTMLSpanElement>;
 
+// @beta
+export type IconMetadata = {
+    url: string;
+} | {
+    cssClass: string;
+};
+
 // @beta (undocumented)
 export enum Size {
     // (undocumented)

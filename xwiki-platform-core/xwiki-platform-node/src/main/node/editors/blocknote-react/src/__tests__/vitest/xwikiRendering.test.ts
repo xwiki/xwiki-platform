@@ -85,4 +85,66 @@ describe("XWikiParametersStyle", () => {
     expect(span).not.toBeNull();
     expect(span!.textContent).toBe("x");
   });
+
+  test("prefixes the xwikiParameters that the HTML sanitizer rejects on export", () => {
+    const html = editor.blocksToHTMLLossy([
+      {
+        type: "paragraph",
+        content: [
+          {
+            type: "text",
+            text: "x",
+            styles: {
+              xwikiParameters: '{"class":"foo","onanimationstart":"alert(1)"}',
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            } as any,
+          },
+        ],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any,
+    ]);
+
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    const span = container.querySelector<HTMLElement>("span.foo")!;
+    expect(span.hasAttribute("onanimationstart")).toBe(false);
+    expect(
+      span.getAttribute("data-xwiki-translated-attribute-onanimationstart"),
+    ).toBe("alert(1)");
+  });
+});
+
+describe("XWikiRawBlock", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let editor: BlockNoteEditor<any, any, any>;
+
+  beforeAll(() => {
+    editor = BlockNoteEditor.create({
+      schema: createBlockNoteSchema(
+        xwikiRenderingFeature.contribute({} as FeatureContext)?.schema,
+      ),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    }) as BlockNoteEditor<any, any, any>;
+  });
+
+  const blocks = [
+    {
+      type: "xwikiRaw",
+      props: { syntax: "html/5.0", text: '<img src="x" alt="raw">' },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any,
+  ];
+
+  test.each([
+    ["rendered", () => editor.blocksToFullHTML(blocks)],
+    ["exported", () => editor.blocksToHTMLLossy(blocks)],
+  ])("displays HTML content as text when %s", (_, toHTML) => {
+    const container = document.createElement("div");
+    container.innerHTML = toHTML();
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("pre.xwiki-raw")?.textContent).toBe(
+      '<img src="x" alt="raw">',
+    );
+  });
 });

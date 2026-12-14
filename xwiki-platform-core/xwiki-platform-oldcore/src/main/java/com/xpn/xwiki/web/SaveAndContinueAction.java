@@ -47,10 +47,14 @@ import com.xpn.xwiki.internal.web.LegacyAction;
 public class SaveAndContinueAction extends XWikiAction
 {
 
-    /** Key for storing the wrapped action in the context. */
+    /**
+     * Key for storing the wrapped action in the context.
+     */
     private static final String WRAPPED_ACTION_CONTEXT_KEY = "SaveAndContinueAction.wrappedAction";
 
-    /** Logger. */
+    /**
+     * Logger.
+     */
     @Inject
     private Logger logger;
 

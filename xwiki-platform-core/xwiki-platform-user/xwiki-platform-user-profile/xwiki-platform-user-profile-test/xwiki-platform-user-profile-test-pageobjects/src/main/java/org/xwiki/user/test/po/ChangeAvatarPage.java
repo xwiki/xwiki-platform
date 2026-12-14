@@ -23,7 +23,9 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.xwiki.test.ui.po.BasePage;
 
-/** User profile, change avatar action. */
+/**
+ * User profile, change avatar action.
+ */
 public class ChangeAvatarPage extends BasePage
 {
     @FindBy(xpath = "//input[@id='attachfile']")

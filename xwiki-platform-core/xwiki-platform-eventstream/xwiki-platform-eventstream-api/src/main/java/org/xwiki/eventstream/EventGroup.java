@@ -32,10 +32,14 @@ import java.util.Set;
  */
 public class EventGroup
 {
-    /** The events inside this group. */
+    /**
+     * The events inside this group.
+     */
     private Set<Event> events = new LinkedHashSet<>();
 
-    /** Default constructor that creates an empty event group. */
+    /**
+     * Default constructor that creates an empty event group.
+     */
     public EventGroup()
     {
         // Nothing to do
@@ -110,7 +114,9 @@ public class EventGroup
         }
     }
 
-    /** Remove all the events from this group. */
+    /**
+     * Remove all the events from this group.
+     */
     public void clearEvents()
     {
         this.events.clear();

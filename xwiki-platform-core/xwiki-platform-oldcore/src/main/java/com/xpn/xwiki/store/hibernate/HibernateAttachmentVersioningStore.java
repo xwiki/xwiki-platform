@@ -46,7 +46,9 @@ import com.xpn.xwiki.store.XWikiHibernateBaseStore;
 @Singleton
 public class HibernateAttachmentVersioningStore extends XWikiHibernateBaseStore implements AttachmentVersioningStore
 {
-    /** logger. */
+    /**
+     * logger.
+     */
     @Inject
     private Logger logger;
 

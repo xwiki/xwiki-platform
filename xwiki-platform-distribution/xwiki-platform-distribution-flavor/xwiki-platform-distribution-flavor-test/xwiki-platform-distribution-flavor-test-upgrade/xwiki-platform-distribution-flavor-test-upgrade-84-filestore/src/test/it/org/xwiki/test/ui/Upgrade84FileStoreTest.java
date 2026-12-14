@@ -19,11 +19,9 @@
  */
 package org.xwiki.test.ui;
 
-import java.io.IOException;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
-import org.apache.commons.io.IOUtils;
+import org.xwiki.test.integration.junit.LogCaptureConfiguration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -32,49 +30,40 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * 
  * @version $Id$
  */
-public class Upgrade84FileStoreTest extends UpgradeTest
+class Upgrade84FileStoreTest extends UpgradeTest
 {
-    private void assertURLContent(String expected, URL url) throws IOException
+    private void assertAttachments(String wiki, TestUtils setup) throws Exception
     {
-        String content = IOUtils.toString(url.openStream(), StandardCharsets.UTF_8);
-
-        assertEquals(expected, content);
-    }
-
-    private void assertAttachments(String wiki) throws IOException
-    {
-        // Check migrated attachment
-        URL attachmentURL = new URL(getUtil().getBaseBinURL(wiki) + "download/Attachments/WebHome/attachment.txt");
-
-        assertURLContent("attachment", attachmentURL);
+        // Note: The attachments are downloaded by the test itself, which can't use the URLs of the browser since the
+        // browser runs in a container.
+        String binPath = setup.getBaseBinPath(wiki);
 
         // Check migrated attachment
-        URL attachmentURLWithWhiteSpaces = new URL(
-            getUtil().getBaseBinURL(wiki) + "download/Attachments/WebHome/attachment%20with%20white%20spaces.txt");
+        assertEquals("attachment", setup.getString(binPath + "download/Attachments/WebHome/attachment.txt", null));
 
-        assertURLContent("attachment with white spaces", attachmentURLWithWhiteSpaces);
+        // Check migrated attachment
+        assertEquals("attachment with white spaces",
+            setup.getString(binPath + "download/Attachments/WebHome/attachment with white spaces.txt", null));
 
         // Check migrated deleted attachment
-        URL deletedAttachmentURL = new URL(
-            getUtil().getBaseBinURL(wiki) + "downloadrev/Attachments/WebHome/deletedattachment.txt?rev=1.1&rid=1");
-
-        assertURLContent("deletedattachment", deletedAttachmentURL);
+        assertEquals("deletedattachment", setup.getString(
+            binPath + "downloadrev/Attachments/WebHome/deletedattachment.txt", Map.of("rev", "1.1", "rid", "1")));
     }
 
     @Override
-    protected void postUpdateValidate() throws Exception
+    protected void postUpdateValidate(TestUtils setup) throws Exception
     {
         // Main wiki
-        assertAttachments(null);
+        assertAttachments(null, setup);
 
         // wiki1
-        assertAttachments("wiki1");
+        assertAttachments("wiki1", setup);
     }
 
     @Override
-    protected void setupLogs()
+    protected void setupLogs(LogCaptureConfiguration logCaptureConfiguration)
     {
-        validateConsole.getLogCaptureConfiguration().registerExpected(
+        logCaptureConfiguration.registerExpected(
             // Caused by the fact that we upgrade from an old version of XWiki having these deprecated uses
             "Deprecated usage of getter [com.xpn.xwiki.api.Document.getName]",
 

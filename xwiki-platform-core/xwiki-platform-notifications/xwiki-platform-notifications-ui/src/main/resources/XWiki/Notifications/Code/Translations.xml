@@ -226,11 +226,41 @@ rendering.macro.notificationsApplicationsPreferences.name=Notifications Applicat
 rendering.macro.notificationsApplicationsPreferences.description=Display the preferences of the current user about notification applications.
 rendering.macro.notificationsApplicationsPreferences.parameter.target.name=Target
 rendering.macro.notificationsApplicationsPreferences.parameter.target.description=Target of the macro (could be "user" for the current user or "wiki" for the current wiki)
+rendering.macro.notificationsApplicationsPreferences.parameter.user.name=User
+rendering.macro.notificationsApplicationsPreferences.parameter.user.description=User reference of the user for which to display and manipulate the application preferences. This parameter is optional, only used if the target parameter is set to "user" and default value is the context user. Note that for using this parameter, the context user needs administrator right on the given user reference.
 
 rendering.macro.notificationsAutoWatchPreferences.name=Notifications Auto Watch Preferences
 rendering.macro.notificationsAutoWatchPreferences.description=Display the preferences of the current user about auto watched pages.
 rendering.macro.notificationsAutoWatchPreferences.parameter.target.name=Target
 rendering.macro.notificationsAutoWatchPreferences.parameter.target.description=Target of the macro (could be "user" for the current user or "wiki" for the current wiki)
+rendering.macro.notificationsAutoWatchPreferences.parameter.user.name=User
+rendering.macro.notificationsAutoWatchPreferences.parameter.user.description=User reference of the user for which to display and manipulate the autowatch preferences. This parameter is optional, only used if the target parameter is set to "user" and default value is the context user. Note that for using this parameter, the context user needs administrator right on the given user reference.
+
+rendering.macro.notificationsEmailPreferences.name=Notifications Email Preferences
+rendering.macro.notificationsEmailPreferences.description=Display the preferences of the current user about notification emails.
+rendering.macro.notificationsEmailPreferences.parameter.target.name=Target
+rendering.macro.notificationsEmailPreferences.parameter.target.description=Target of the macro (could be "user" for the current user or "wiki" for the current wiki)
+rendering.macro.notificationsEmailPreferences.parameter.user.name=User
+rendering.macro.notificationsEmailPreferences.parameter.user.description=User reference of the user for which to display and manipulate the email preferences. This parameter is optional, only used if the target parameter is set to "user" and default value is the context user. Note that for using this parameter, the context user needs administrator right on the given user reference.
+
+rendering.macro.notificationsCustomFiltersPreferences.name=Notifications Custom Filters Preferences
+rendering.macro.notificationsCustomFiltersPreferences.description=Display the preferences of the given user about custom notification filters.
+rendering.macro.notificationsCustomFiltersPreferences.parameter.target.name=Target
+rendering.macro.notificationsCustomFiltersPreferences.parameter.target.description=Target of the macro (could be "user" for the given user or "wiki" for the current wiki)
+rendering.macro.notificationsCustomFiltersPreferences.parameter.user.name=User
+rendering.macro.notificationsCustomFiltersPreferences.parameter.user.description=User reference of the user for which to display and manipulate the filter preferences. This parameter is optional, default value is the context user. Note that for using this parameter, the context user needs administrator right on the given user reference.
+
+rendering.macro.notificationsSystemFiltersPreferences.name=Notifications System Filters Preferences
+rendering.macro.notificationsSystemFiltersPreferences.description=Display the preferences of the given user about system notification filters.
+rendering.macro.notificationsSystemFiltersPreferences.parameter.target.name=Target
+rendering.macro.notificationsSystemFiltersPreferences.parameter.target.description=Target of the macro (could be "user" for the given user or "wiki" for the current wiki)
+rendering.macro.notificationsSystemFiltersPreferences.parameter.user.name=User
+rendering.macro.notificationsSystemFiltersPreferences.parameter.user.description=User reference of the user for which to display and manipulate the filter preferences. This parameter is optional, default value is the context user. Note that for using this parameter, the context user needs administrator right on the given user reference.
+
+rendering.macro.notificationsFiltersPreferences.name=Notifications Filters Preferences (deprecated)
+rendering.macro.notificationsFiltersPreferences.description=Display the preferences of the current user about notification filters. This macro is deprecated in favor of the Notifications Custom Filters Preferences and Notifications System Filters Preferences macros.
+rendering.macro.notificationsFiltersPreferences.parameter.user.name=User
+rendering.macro.notificationsFiltersPreferences.parameter.user.description=User reference of the user for which to display and manipulate the filter preferences. This parameter is optional, default value is the context user. Note that for using this parameter, the context user needs administrator right on the given user reference.
 
 ## Toggle notification filters labels
 notifications.filters.preferences.label.page=Toggle Page notifications only

@@ -39,6 +39,7 @@ import org.xwiki.script.service.ScriptService;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.velocity.VelocityManager;
 
 import com.xpn.xwiki.XWikiException;
@@ -57,6 +58,7 @@ import static org.mockito.Mockito.when;
  * @since 14.10.12
  * @since 15.5RC1
  */
+@WCAG
 class CreateInlinePageTest extends PageTest
 {
     /**
@@ -97,6 +99,8 @@ class CreateInlinePageTest extends PageTest
      * Test that when there is a name validation error, the name is correctly escaped.
      */
     @Test
+    // The page type picker (#xwikiSelect) nests radio inputs in its options, and the location of a Wanted Link nests a dl in a dl.
+    @WCAG(enabled = false)
     void testNameValidationError() throws Exception
     {
         // Set "createException" to an XWikiException to simulate a validation error.
@@ -124,6 +128,8 @@ class CreateInlinePageTest extends PageTest
      * Test that when there is an exception about the document already existing, the name is correctly escaped.
      */
     @Test
+    // The page type picker (#xwikiSelect) nests radio inputs in its options, and the location of a Wanted Link nests a dl in a dl.
+    @WCAG(enabled = false)
     void testDocumentAlreadyExistsError() throws Exception
     {
         // Set "createException" to an XWikiException to simulate a document exists already error.
@@ -152,6 +158,8 @@ class CreateInlinePageTest extends PageTest
      */
     @ParameterizedTest
     @MethodSource("allowedSpacesProvider")
+    // The page type picker (#xwikiSelect) nests radio inputs in its options, and the location of a Wanted Link nests a dl in a dl.
+    @WCAG(enabled = false)
     void templateProviderRestrictionErrorEscaping(List<String> allowedSpaces) throws Exception
     {
         String provider = "\"provider</div>";
@@ -186,6 +194,8 @@ class CreateInlinePageTest extends PageTest
     }
 
     @Test
+    // The page type picker (#xwikiSelect) nests radio inputs in its options, and the location of a Wanted Link nests a dl in a dl.
+    @WCAG(enabled = false)
     void closeButtonHasLabel() throws Exception
     {
         // The template only renders the modal, and so its close button, for an AJAX request.

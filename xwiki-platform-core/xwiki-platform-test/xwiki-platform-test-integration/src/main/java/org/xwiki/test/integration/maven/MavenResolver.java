@@ -57,6 +57,21 @@ public class MavenResolver
 {
     private static final Logger LOGGER = LoggerFactory.getLogger(MavenResolver.class);
 
+    private static final String COMMONS_VERSION = "commons.version";
+
+    private static final String RENDERING_VERSION = "rendering.version";
+
+    private static final String PLATFORM_VERSION = "platform.version";
+
+    /**
+     * The properties of the current POM holding the version of the XWiki Commons, XWiki Rendering and XWiki Platform
+     * artifacts. The current POM module can have a different version: an extension tested with the test framework
+     * (e.g. a contrib extension) has its own version, and a branch of XWiki Platform can be built with a version of its
+     * own (e.g. a {@code feature-deploy-*} branch) without matching XWiki Commons and XWiki Rendering branches.
+     */
+    private static final Map<String, String> GROUP_VERSION_PROPERTIES = Map.of("org.xwiki.commons", COMMONS_VERSION,
+        "org.xwiki.rendering", RENDERING_VERSION, "org.xwiki.platform", PLATFORM_VERSION);
+
     private Map<String, Model> modelCache = new HashMap<>();
 
     private List<String> profiles;
@@ -104,7 +119,7 @@ public class MavenResolver
      */
     public String getCommonsVersion() throws Exception
     {
-        return getPropertyFromCurrentPOM("commons.version");
+        return getPropertyFromCurrentPOM(COMMONS_VERSION);
     }
 
     /**
@@ -113,7 +128,7 @@ public class MavenResolver
      */
     public String getPlatformVersion() throws Exception
     {
-        return getPropertyFromCurrentPOM("platform.version");
+        return getPropertyFromCurrentPOM(PLATFORM_VERSION);
     }
 
     /**
@@ -295,13 +310,13 @@ public class MavenResolver
 
     /**
      * Find the version to use if it's not specified. We look in the current Maven POM's dependencies to try to find
-     * a matching artifact and get its version. If not, we default to the version of the current Maven POM module:
-     * {@code getModelFromCurrentPOM().getVersion()}. Since resolving takes time and since it'll resolve
+     * a matching artifact and get its version. If not, we default to the version returned by
+     * {@link #getDefaultVersion(String, Model)}. Since resolving takes time and since it'll resolve
      * SNAPSHOTs, and it may not be what you want (you may have modifications done locally that you want to be used),
      * we check if the {@code resolveExtraJARs} parameter is set or not.
      */
     private String resolveVersion(ArtifactCoordinate artifactCoordinate, boolean resolveExtraJARs,
-        Collection<Artifact> dependencies, String modelVersion)
+        Collection<Artifact> dependencies, Model model)
     {
         String version = null;
         // Only resolve the version if not specified, for performance reasons.
@@ -317,9 +332,28 @@ public class MavenResolver
             }
         }
         if (artifactCoordinate.getVersion() == null && version == null) {
-            version = modelVersion;
+            version = getDefaultVersion(artifactCoordinate.getGroupId(), model);
         }
         return version;
+    }
+
+    /**
+     * @param groupId the groupId of the artifact without version
+     * @param model the current POM model
+     * @return the value of the {@code commons.version}, {@code rendering.version} or {@code platform.version}
+     *         property for XWiki Commons, XWiki Rendering or XWiki Platform artifacts, and the version of the current
+     *         POM module otherwise (or when the property is not defined)
+     */
+    String getDefaultVersion(String groupId, Model model)
+    {
+        String property = GROUP_VERSION_PROPERTIES.get(groupId);
+        if (property != null) {
+            String version = model.getProperties().getProperty(property);
+            if (version != null) {
+                return version;
+            }
+        }
+        return model.getVersion();
     }
 
     private List<Artifact> resolveVersions(Collection<ArtifactCoordinate> artifactCoordinates, boolean resolveExtraJARs)
@@ -331,7 +365,7 @@ public class MavenResolver
         List<Artifact> artifacts = new ArrayList<>();
         for (ArtifactCoordinate artifactCoordinate : artifactCoordinates) {
             Artifact artifact = artifactCoordinate.toArtifact(resolveVersion(artifactCoordinate, resolveExtraJARs,
-                dependencies, model.getVersion()));
+                dependencies, model));
             artifacts.add(artifact);
         }
         return artifacts;

@@ -79,7 +79,7 @@ public abstract class AbstractEntityCodeMacroSourceFactory implements CodeMacroS
         }
 
         // Resolve the document reference
-        DocumentReference documentReference = xcontext.getWiki().getDocumentReference(entityReference, xcontext);
+        DocumentReference documentReference = xcontext.getWiki().getDocumentReference(entityReference);
 
         // Current author must have view right on the document
         try {

@@ -27,14 +27,22 @@ package org.xwiki.chart.axis;
  */
 public enum AxisType
 {
-    /** Number axis. */
+    /**
+     * Number axis.
+     */
     NUMBER("number"),
-    /** Category axis. */
+    /**
+     * Category axis.
+     */
     CATEGORY("category"),
-    /** Date axis. */
+    /**
+     * Date axis.
+     */
     DATE("date");
     
-    /** The name. */
+    /**
+     * The name.
+     */
     private final String name;
 
     /**
@@ -45,7 +53,9 @@ public enum AxisType
         this.name = name;
     }
 
-    /** @return the name. */
+    /**
+     * @return the name.
+     */
     public String getName()
     {
         return name;

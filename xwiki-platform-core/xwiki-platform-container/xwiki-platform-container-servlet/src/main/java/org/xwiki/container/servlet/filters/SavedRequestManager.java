@@ -41,10 +41,14 @@ import org.xwiki.stability.Unstable;
  */
 public final class SavedRequestManager
 {
-    /** The name of the parameter used for identifying a saved request in a new request. */
+    /**
+     * The name of the parameter used for identifying a saved request in a new request.
+     */
     private static final String SAVED_REQUESTS_IDENTIFIER = "srid";
 
-    /** The key used for storing request data in the HTTP session. */
+    /**
+     * The key used for storing request data in the HTTP session.
+     */
     private static final String SAVED_REQUESTS_KEY = SavedRequest.class.getCanonicalName() + "_SavedRequests";
 
     /**
@@ -52,10 +56,14 @@ public final class SavedRequestManager
      */
     public static class SavedRequest implements Serializable
     {
-        /** Unique serialization identifier. */
+        /**
+         * Unique serialization identifier.
+         */
         private static final long serialVersionUID = 4295744004102683007L;
 
-        /** Saved request data. */
+        /**
+         * Saved request data.
+         */
         private Map<String, String[]> parameters;
 
         private String method;

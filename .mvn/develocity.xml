@@ -20,6 +20,10 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
 -->
 
+<!-- This file is shared by xwiki-commons, xwiki-rendering and xwiki-platform. It is synchronized from
+     https://github.com/xwiki/.github/blob/master/sync/files/.mvn/develocity.xml, which overwrites any
+     change made here: change it there instead. -->
+
 <develocity
   xmlns="https://www.gradle.com/develocity-maven" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="https://www.gradle.com/develocity-maven https://www.gradle.com/schema/develocity-maven.xsd">

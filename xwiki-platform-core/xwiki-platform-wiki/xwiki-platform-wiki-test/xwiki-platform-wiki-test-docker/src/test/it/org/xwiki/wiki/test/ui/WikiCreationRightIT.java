@@ -49,8 +49,6 @@ import static org.xwiki.wiki.test.po.WikiCreationRightsAdministrationSectionPage
  */
 @UITest(
     properties = {
-        // The RightsManagerPlugin is needed to list the users in the rights editor
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.rightsmanager.RightsManagerPlugin",
         // The Notifications module contributes a Hibernate mapping that needs to be added to hibernate.cfg.xml
         "xwikiDbHbmCommonExtraMappings=notification-filter-preferences.hbm.xml",
         // Deleting a wiki through a script service currently requires that the document hold the script has

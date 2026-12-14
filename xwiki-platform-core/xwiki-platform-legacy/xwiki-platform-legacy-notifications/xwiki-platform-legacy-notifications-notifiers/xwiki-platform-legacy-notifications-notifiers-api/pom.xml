@@ -33,10 +33,6 @@
   <properties>
     <!-- Name to display by the Extension Manager -->
     <xwiki.extension.name>Legacy Notifications Notifiers API</xwiki.extension.name>
-    <!-- This application replaces the old Activity Stream Application and provide backward compatibility for it.
-         By setting this property, we make sure this application would be automatically uninstalled if the administrator
-         installs the old Activity Stream Application. -->
-    <xwiki.extension.features>org.xwiki.platform:xwiki-platform-notifications-notifiers-api</xwiki.extension.features>
     <xwiki.jacoco.instructionRatio>0.63</xwiki.jacoco.instructionRatio>
   </properties>
   <dependencies>

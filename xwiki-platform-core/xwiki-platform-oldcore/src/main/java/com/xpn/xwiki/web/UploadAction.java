@@ -67,11 +67,15 @@ public class UploadAction extends XWikiAction
      */
     public static final String FILE_FIELD_NAME = "filepath";
 
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     @Inject
     private Logger logger;
 
-    /** The prefix of the corresponding filename input field name. */
+    /**
+     * The prefix of the corresponding filename input field name.
+     */
     private static final String FILENAME_FIELD_NAME = "filename";
 
     private static final String MESSAGE = "message";

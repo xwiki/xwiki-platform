@@ -35,7 +35,9 @@ import org.slf4j.LoggerFactory;
  */
 public class NotifyListener implements LifeCycle.Listener
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifyListener.class);
 
     private static final String JETTY_PORT = System.getProperty("jetty.http.port", "8080");

@@ -21,25 +21,28 @@
 package org.xwiki.test.escaping;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
-import org.junit.Assume;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DynamicContainer;
+import org.junit.jupiter.api.TestFactory;
 import org.xwiki.test.escaping.framework.AbstractEscapingTest;
 import org.xwiki.test.escaping.framework.AbstractVelocityEscapingTest;
+import org.xwiki.test.escaping.framework.ArchiveFiles;
 import org.xwiki.test.escaping.framework.EscapingError;
-import org.xwiki.test.escaping.framework.SingleXWikiExecutor;
 import org.xwiki.test.escaping.framework.XMLEscapingValidator;
-import org.xwiki.test.escaping.suite.ArchiveSuite;
-import org.xwiki.test.escaping.suite.ArchiveSuite.AfterSuite;
-import org.xwiki.test.escaping.suite.ArchiveSuite.ArchivePathGetter;
-import org.xwiki.test.escaping.suite.ArchiveSuite.BeforeSuite;
 import org.xwiki.validator.ValidationError;
+
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.junit.jupiter.api.DynamicContainer.dynamicContainer;
+import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
 /**
  * Runs automatically generated escaping tests for all velocity templates found in XWiki Enterprise WAR file.
@@ -53,61 +56,45 @@ import org.xwiki.validator.ValidationError;
  * @version $Id$
  * @since 2.5M1
  */
-@RunWith(ArchiveSuite.class)
-public class TemplateTest extends AbstractVelocityEscapingTest
+class TemplateTest extends AbstractVelocityEscapingTest
 {
     /**
-     * Get the path to the archive from system properties defined in the maven build configuration.
-     * 
-     * @return local path to the WAR archive to use
+     * Create new TemplateTest for all *.vm files.
      */
-    @ArchivePathGetter
-    public static String getArchivePath()
+    TemplateTest()
     {
-        return System.getProperty("localRepository") + "/" + System.getProperty("pathToXWikiWar");
+        super(Pattern.compile(".*\\.vm"));
     }
 
-    /**
-     * Start XWiki server if needed and switch to multi-language mode.
-     * 
-     * @throws Exception on errors
-     */
-    @BeforeSuite
-    public static void init() throws Exception
+    @BeforeAll
+    static void init()
     {
-        SingleXWikiExecutor.getExecutor().start();
-
         // for tests using "language" parameter
         AbstractEscapingTest.setMultiLanguageMode(true);
     }
 
-    /**
-     * Switch back to single language mode and stop XWiki server if no longer needed.
-     * 
-     * @throws Exception on errors
-     */
-    @AfterSuite
-    public static void shutdown() throws Exception
+    @AfterAll
+    static void shutdown()
     {
         // restore single language mode
         AbstractEscapingTest.setMultiLanguageMode(false);
-
-        SingleXWikiExecutor.getExecutor().stop();
     }
 
-    /**
-     * Create new TemplateTest for all *.vm files.
-     */
-    public TemplateTest()
+    @TestFactory
+    Stream<DynamicContainer> templates() throws IOException
     {
-        super(Pattern.compile(".*\\.vm"));
+        String path = System.getProperty("localRepository") + "/" + System.getProperty("pathToXWikiWar");
+        return ArchiveFiles.createTests(path, TemplateTest::new).stream()
+            .map(test -> dynamicContainer(test.toString(), Stream.of(
+                dynamicTest("space", test::checkSpaceEscaping),
+                dynamicTest("page", test::checkPageEscaping),
+                dynamicTest("parameters", test::checkParameterEscaping))));
     }
 
     /**
      * Test escaping of the space name.
      */
-    @Test
-    public void testSpaceEscaping()
+    private void checkSpaceEscaping()
     {
         // space name
         String url = createUrl(XMLEscapingValidator.getTestString(), null, null, "");
@@ -117,8 +104,7 @@ public class TemplateTest extends AbstractVelocityEscapingTest
     /**
      * Test escaping of the page name.
      */
-    @Test
-    public void testPageEscaping()
+    private void checkPageEscaping()
     {
         // page name
         String url = createUrl("Main", XMLEscapingValidator.getTestString(), null, "");
@@ -128,11 +114,10 @@ public class TemplateTest extends AbstractVelocityEscapingTest
     /**
      * Test escaping of all found parameters.
      */
-    @Test
-    public void testParameterEscaping()
+    private void checkParameterEscaping()
     {
         // skip the test if there are no parameters to test
-        Assume.assumeTrue(!this.userInput.isEmpty());
+        assumeTrue(!this.userInput.isEmpty());
 
         List<EscapingError> errors = new ArrayList<EscapingError>();
         for (String parameter : this.userInput) {

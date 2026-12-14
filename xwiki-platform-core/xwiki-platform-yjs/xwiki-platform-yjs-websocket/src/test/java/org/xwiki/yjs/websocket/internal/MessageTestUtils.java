@@ -58,6 +58,18 @@ public class MessageTestUtils
     }
 
     /**
+     * Creates a message used to reply to a synchronization request.
+     *
+     * @param content the content of the update included in the reply
+     * @return the message used to reply to a synchronization request
+     * @throws Exception if an error occurs while creating the message
+     */
+    public static byte[] createSyncStep2Message(String content) throws Exception
+    {
+        return createSyncMessage(1, content);
+    }
+
+    /**
      * Creates a message used to update a Yjs document.
      *
      * @param content the content of the update message

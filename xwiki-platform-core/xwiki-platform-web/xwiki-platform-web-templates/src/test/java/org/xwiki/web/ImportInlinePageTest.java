@@ -39,6 +39,7 @@ import org.xwiki.template.TemplateManager;
 import org.xwiki.template.script.TemplateScriptService;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.xar.XarEntry;
 import org.xwiki.xar.XarPackage;
 import org.xwiki.xar.script.XarScriptService;
@@ -70,6 +71,7 @@ import static org.mockito.Mockito.when;
     ModelScriptService.class,
     TemplateScriptService.class
 })
+@WCAG
 class ImportInlinePageTest extends PageTest
 {
     private TemplateManager templateManager;

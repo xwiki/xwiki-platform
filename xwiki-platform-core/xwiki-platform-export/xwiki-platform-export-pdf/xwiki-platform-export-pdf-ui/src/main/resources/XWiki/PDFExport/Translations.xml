@@ -116,7 +116,14 @@ XWiki.PDFExport.ConfigurationClass_pageReadyTimeout.hint=The number of seconds t
 XWiki.PDFExport.ConfigurationClass_maxContentSize=Maximum Content Size
 XWiki.PDFExport.ConfigurationClass_maxContentSize.hint=The maximum content size, in kilobytes (KB), that can be included in a single PDF export. Use 0 to disable the limit.
 XWiki.PDFExport.ConfigurationClass_replaceFOP=Replace FOP
-XWiki.PDFExport.ConfigurationClass_replaceFOP.hint=Replace the old PDF export based on Apache Formatting Objects Processor (FOP).</content>
+XWiki.PDFExport.ConfigurationClass_replaceFOP.hint=Replace the old PDF export based on Apache Formatting Objects Processor (FOP).
+
+rendering.macro.pdftoc.name=PDF Table of Contents
+rendering.macro.pdftoc.description=Generates the table of contents for the PDF export.
+rendering.macro.pdftoc.parameter.jobId.name=Job id
+rendering.macro.pdftoc.parameter.jobId.description=The id of the PDF export job for which to generate the table of contents.
+rendering.macro.pdftoc.parameter.depth.name=Depth
+rendering.macro.pdftoc.parameter.depth.description=The maximum section level. For example if 3 then all section levels from 4 will not be listed.</content>
   <object>
     <name>XWiki.PDFExport.Translations</name>
     <number>0</number>

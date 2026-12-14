@@ -85,8 +85,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  *
  * @version $Id$
  */
-@UITest(properties = {
-    "xwikiCfgPlugins=com.xpn.xwiki.plugin.packaging.PackagePlugin"})
+@UITest
 class XARImportIT
 {
     private static final String PACKAGE_WITHOUT_HISTORY = "Main.TestPage-no-history.xar";

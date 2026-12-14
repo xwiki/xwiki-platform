@@ -127,6 +127,8 @@ public class TestConfiguration
 
     private WikiDescriptorTarget wikiDescriptorTarget;
 
+    private String instanceDirectory;
+
     /**
      * @param testConfiguration the configuration to merge with the current one
      * @throws DockerTestException when a merge error occurs
@@ -170,6 +172,7 @@ public class TestConfiguration
         mergeRemoteSolrTag(testConfiguration.getRemoteSolrTag());
         mergeXWikiInstances(testConfiguration.getXWikiInstances());
         mergeWikiDescriptorTarget(testConfiguration.wikiDescriptorTarget);
+        mergeInstanceDirectory(testConfiguration.getInstanceDirectory());
     }
 
     private void mergeBrowser(Browser browser) throws DockerTestException
@@ -463,6 +466,19 @@ public class TestConfiguration
             }
         } else {
             this.remoteSolrTag = remoteSolrTag;
+        }
+    }
+
+    private void mergeInstanceDirectory(String instanceDirectory) throws DockerTestException
+    {
+        if (getInstanceDirectory() != null) {
+            if (instanceDirectory != null && !getInstanceDirectory().equals(instanceDirectory)) {
+                throw new DockerTestException(
+                    String.format("Cannot merge instance directory [%s] since it was already specified as [%s]",
+                        instanceDirectory, getInstanceDirectory()));
+            }
+        } else {
+            this.instanceDirectory = instanceDirectory;
         }
     }
 
@@ -1199,6 +1215,29 @@ public class TestConfiguration
     public void setWikiDescriptorTarget(WikiDescriptorTarget wikiDescriptorTarget)
     {
         this.wikiDescriptorTarget = wikiDescriptorTarget;
+    }
+
+    /**
+     * @return the directory holding an XWiki instance already prepared outside of the test framework (e.g. an unpacked
+     *         Jetty/HSQLDB distribution with existing data), to start as is instead of building a WAR and provisioning
+     *         it, or {@code null} if the test framework should build the instance. See
+     *         {@link UITest#instanceDirectory()}.
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public String getInstanceDirectory()
+    {
+        return this.instanceDirectory;
+    }
+
+    /**
+     * @param instanceDirectory see {@link #getInstanceDirectory()}
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public void setInstanceDirectory(String instanceDirectory)
+    {
+        this.instanceDirectory = instanceDirectory;
     }
 
     /**

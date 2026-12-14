@@ -39,16 +39,24 @@ public class DiffDocumentIterator extends AbstractDocumentIterator<DiffDocumentI
      */
     public enum Action
     {
-        /** This document hasn't changed so you can skip it. */
+        /**
+         * This document hasn't changed so you can skip it.
+         */
         SKIP,
 
-        /** This document is new so you must add it. */
+        /**
+         * This document is new so you must add it.
+         */
         ADD,
 
-        /** This document doesn't exist anymore so you must delete it. */
+        /**
+         * This document doesn't exist anymore so you must delete it.
+         */
         DELETE,
 
-        /** This document has been modified so you must update it. */
+        /**
+         * This document has been modified so you must update it.
+         */
         UPDATE
     }
 

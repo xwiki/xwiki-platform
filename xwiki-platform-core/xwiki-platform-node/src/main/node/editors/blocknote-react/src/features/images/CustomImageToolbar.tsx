@@ -20,6 +20,7 @@
 import { ImageFilePanel } from "./ImageFilePanel";
 import { useImageEditing } from "./imageEditing";
 import { EditorInstanceContext } from "../../contexts";
+import { isSafeURL } from "../../misc/url";
 import { getEditedImage, updateImage } from "../../services/imageEditor";
 import { useComponentsContext, usePortalElement } from "@blocknote/react";
 import { useCallback, useContext, useState } from "react";
@@ -41,6 +42,7 @@ export const CustomImageToolbar: React.FC<CustomImageToolbarProps> = ({
   const imageEditing = useImageEditing();
 
   const [showImageEditor, setShowImageEditor] = useState(false);
+  const canOpen = isSafeURL(currentBlock.props.url);
 
   // The image is edited with the image editor when bound, and with the image selector of the editor otherwise.
   const openEditor = useCallback(() => {
@@ -85,6 +87,7 @@ export const CustomImageToolbar: React.FC<CustomImageToolbarProps> = ({
         mainTooltip={t("blocknote.imageToolbar.buttons.open")}
         label={t("blocknote.imageToolbar.buttons.open")}
         icon={<RiExternalLinkLine />}
+        isDisabled={!canOpen}
         onClick={() => window.open(currentBlock.props.url)}
       />
     </>

@@ -318,7 +318,9 @@ class RoundTripIT extends AbstractBlockNoteIT
             {{{
             public class Test
             {
-                /** **not bold** [[not a link]] {{not a macro}} ~escape */
+                /**
+                 * **not bold** [[not a link]] {{not a macro}} ~escape
+                 */
 
                 private int count;
             }
@@ -346,7 +348,9 @@ class RoundTripIT extends AbstractBlockNoteIT
                 {{{
                 public class Test
                 {
-                    /** **not bold** [[not a link]] {{not a macro}} ~escape */
+                    /**
+                     * **not bold** [[not a link]] {{not a macro}} ~escape
+                     */
 
                     private int count;
                 }

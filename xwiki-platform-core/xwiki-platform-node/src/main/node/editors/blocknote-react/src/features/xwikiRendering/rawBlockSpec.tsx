@@ -23,22 +23,16 @@ function XWikiRawContent({
   block,
 }: {
   readonly block: {
-    readonly props: { readonly syntax: string; readonly text: string };
+    readonly props: { readonly text: string };
   };
 }) {
-  const { syntax, text } = block.props;
-  if (syntax.startsWith("html/")) {
-    return (
-      <div className="xwiki-raw" dangerouslySetInnerHTML={{ __html: text }} />
-    );
-  }
-  return <pre className="xwiki-raw">{text}</pre>;
+  return <pre className="xwiki-raw">{block.props.text}</pre>;
 }
 
 /**
  * BlockNote block spec for a raw content fragment emitted by the server renderer.
- * Carries a `syntax` id (e.g. `"html/5.0"`) and a `text` value. HTML syntaxes are
- * injected verbatim; other syntaxes are rendered as plain text in a `<pre>` element.
+ * Carries a `syntax` id (e.g. `"html/5.0"`) and a `text` value, displayed as plain text in a `<pre>` element whatever
+ * its syntax.
  * Not editable and not exposed in the slash menu; it appears only inside macro output.
  *
  * @since 18.6.0RC1

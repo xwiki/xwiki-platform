@@ -45,6 +45,15 @@ import type {
 import type { DefaultReactSuggestionItem } from "@blocknote/react";
 import type { SyntaxConfig } from "@xwiki/platform-syntaxes-config";
 
+// The BlockNote syntax can't load text colors back, and BlockNote shows its color button only for styles in the schema.
+const {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  textColor: _textColor,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  backgroundColor: _backgroundColor,
+  ...defaultStyleSpecsWithoutColors
+} = defaultStyleSpecs;
+
 /**
  * Create the BlockNote editor's schema
  *
@@ -78,7 +87,7 @@ function createBlockNoteSchema(contributed?: SchemaContribution) {
     },
 
     styleSpecs: {
-      ...defaultStyleSpecs,
+      ...defaultStyleSpecsWithoutColors,
 
       // The text styles added by the editing features, whose types are erased under an index signature.
       ...Object.fromEntries(Object.entries(contributed?.styleSpecs ?? {})),

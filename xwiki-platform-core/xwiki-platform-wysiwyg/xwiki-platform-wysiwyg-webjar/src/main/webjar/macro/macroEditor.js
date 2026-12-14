@@ -691,12 +691,12 @@ define('xwiki-wysiwyg-macro-editor', [
   maybeAddMandatoryFeatureValue = function(macroCall, formData, macroDescriptor, featureDescriptor) {
     const parameters = getGroupParameters(macroDescriptor, featureDescriptor).filter(parameter => !parameter.hidden);
     if (!parameters.some(parameter => macroCall.parameters.hasOwnProperty(parameter.id))) {
-      const parameter = parameters.find(parameter => {
+      for (const parameter of parameters) {
         const value = getParameterFormValue(formData, parameter);
-        return value !== undefined && value !== '';
-      });
-      if (parameter) {
-        macroCall.parameters[parameter.id] = getParameterFormValue(formData, parameter);
+        if (value !== undefined && value !== '') {
+          macroCall.parameters[parameter.id] = value;
+          break;
+        }
       }
     }
   },

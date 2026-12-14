@@ -21,18 +21,18 @@
   'use strict';
 
   /**
-   * Collects the badges of the given action and makes each of them an object. The numbered badge fields (badge1, badge2
-   * and so on) are still supported, for backward compatibility, and their badges come after the ones of the list.
+   * Collects the badges of the given action and makes each of them an object. An action can also set numbered badge
+   * fields, from badge1 to badgeN where N is the maxBadges configuration, whose badges come after the ones of the list.
    *
    * @param {Object} action - the quick action whose badges to collect
+   * @param {number} maxBadges - the number of numbered badge fields to read
    * @return {Object[]} the badges of the action, each with a text, a description and an icon class
    */
-  const getBadges = function(action) {
-    const numberedBadges = Object.keys(action)
-      .map(key => /^badge(\d+)$/.exec(key))
-      .filter(match => match)
-      .sort((left, right) => left[1] - right[1])
-      .map(match => action[match[0]]);
+  const getBadges = function(action, maxBadges) {
+    const numberedBadges = [];
+    for (let i = 1; i <= maxBadges; i++) {
+      numberedBadges.push(action['badge' + i]);
+    }
     return [...(action.badges || []), ...numberedBadges]
       .map(badge => typeof badge === 'string' ? {text: badge} : (badge || {}))
       .filter(badge => badge.text)
@@ -59,7 +59,10 @@
           // description for screen readers and an optional icon class.
           badges: []
         },
-        defaultGroup: {id: '', name: '', order: Infinity}
+        defaultGroup: {id: '', name: '', order: Infinity},
+        // The number of numbered badge fields (badge1, badge2 and so on) read from each action. Deprecated, list the
+        // badges of an action in its badges field instead, which has no limit.
+        maxBadges: 3
       }, config);
 
       // Configuration for the quick actions search.
@@ -115,7 +118,7 @@
      */
     addAction(action) {
       action = Object.assign({}, this.config.defaultAction, action);
-      action.badges = getBadges(action);
+      action.badges = getBadges(action, this.config.maxBadges);
       action.nameTokens = action.name.split(/\s+/);
       action.descriptionTokens = action.description.split(/\s+/);
       var group;

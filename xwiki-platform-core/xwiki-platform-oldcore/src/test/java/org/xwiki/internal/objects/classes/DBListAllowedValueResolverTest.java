@@ -27,6 +27,8 @@ import jakarta.inject.Named;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.query.Query;
 import org.xwiki.query.QueryBuilder;
@@ -40,8 +42,10 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.classes.DBListClass;
+import com.xpn.xwiki.objects.classes.ListItem;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -101,55 +105,78 @@ class DBListAllowedValueResolverTest
     }
 
     @Test
-    void resolveExactMatches() throws Exception
+    void resolveItemExactMatch() throws Exception
     {
-        Object[] red = { "red", "Red" };
-        Object[] rot = { "red", "Rot" };
-        // The text filter also matches the label and ignores the case, and there can be several rows for the same
-        // value, e.g., one per document translation when the label is the document title.
+        // The text filter also matches the label and ignores the case.
         when(this.query.execute()).thenReturn(List.of(new Object[] { "Red", "Dark red" },
-            new Object[] { "blue", "red" }, red, rot, new Object[] { "redish", "Pink" }));
+            new Object[] { "blue", "red" }, new Object[] { "red", "Red" }, new Object[] { "redish", "Pink" }));
 
-        assertEquals(List.of(red, rot), this.resolver.resolve(this.dbListClass, "red"));
+        assertItem("red", "Red", this.resolver.resolveItem(this.dbListClass, "red"));
         verify(this.query).addFilter(this.textFilter);
         verify(this.queryParameter).literal("red");
         verify(this.query).setLimit(100);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        ", Alpha",
+        "none, Alpha",
+        "id, Alpha",
+        "value, Gamma"
+    })
+    void resolveItemWithSeveralRows(String sort, String expectedLabel) throws Exception
+    {
+        if (sort != null) {
+            this.dbListClass.setSort(sort);
+        }
+        // Same order as the allowed values query of a property using the document title as label, which returns one
+        // row per document translation. Like DBListClass#getMap, the last item wins, after sorting the labels
+        // case-insensitively when the property is sorted by value.
+        when(this.query.execute()).thenReturn(List.of(new Object[] { "red", "Gamma" },
+            new Object[] { "red", "beta" }, new Object[] { "red", "Alpha" }));
+
+        assertItem("red", expectedLabel, this.resolver.resolveItem(this.dbListClass, "red"));
+    }
+
     @Test
-    void resolveSingleColumn() throws Exception
+    void resolveItemSingleColumn() throws Exception
     {
         when(this.securityConfiguration.getQueryItemsLimit()).thenReturn(-1);
         when(this.query.execute()).thenReturn(List.of("RED", "red"));
 
-        assertEquals(List.of("red"), this.resolver.resolve(this.dbListClass, "red"));
+        assertItem("red", "red", this.resolver.resolveItem(this.dbListClass, "red"));
         verify(this.query).addFilter(this.textFilter);
         verify(this.query, never()).setLimit(anyInt());
     }
 
     @Test
-    void resolveNonStringValue() throws Exception
+    void resolveItemNonStringValue() throws Exception
     {
-        Object[] match = { 42L, "Answer" };
-        when(this.query.execute()).thenReturn(Collections.singletonList(match));
+        when(this.query.execute()).thenReturn(Collections.singletonList(new Object[] { 42L, "Answer" }));
 
-        assertEquals(Collections.singletonList(match), this.resolver.resolve(this.dbListClass, "42"));
+        assertItem("42", "Answer", this.resolver.resolveItem(this.dbListClass, "42"));
     }
 
     @Test
-    void resolveMissingValue() throws Exception
+    void resolveItemMissingValue() throws Exception
     {
         when(this.query.execute()).thenReturn(List.of(new Object[] { "other", "red" }, new Object[] { null, null }));
 
-        assertEquals(List.of(), this.resolver.resolve(this.dbListClass, "red"));
+        assertNull(this.resolver.resolveItem(this.dbListClass, "red"));
     }
 
     @Test
-    void resolveEmptyValue() throws Exception
+    void resolveItemEmptyValue() throws Exception
     {
-        assertEquals(List.of(), this.resolver.resolve(this.dbListClass, ""));
-        assertEquals(List.of(), this.resolver.resolve(this.dbListClass, null));
+        assertNull(this.resolver.resolveItem(this.dbListClass, ""));
+        assertNull(this.resolver.resolveItem(this.dbListClass, null));
 
         verifyNoInteractions(this.allowedValuesQueryBuilder);
+    }
+
+    private static void assertItem(String expectedId, String expectedLabel, ListItem item)
+    {
+        assertEquals(expectedId, item.getId());
+        assertEquals(expectedLabel, item.getValue());
     }
 }

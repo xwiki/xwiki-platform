@@ -19,6 +19,7 @@
  */
 package org.xwiki.internal.objects.classes;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -35,6 +36,7 @@ import org.xwiki.security.SecurityConfiguration;
 import org.xwiki.security.authorization.AuthorExecutor;
 
 import com.xpn.xwiki.objects.classes.DBListClass;
+import com.xpn.xwiki.objects.classes.ListItem;
 
 /**
  * Looks up a single allowed value of a Database List property, e.g., to get the label of a stored value. Unlike loading
@@ -54,6 +56,16 @@ public class DBListAllowedValueResolver
 {
     private static final String TEXT_PARAMETER = "text";
 
+    private static final String SORT_VALUE = "value";
+
+    /**
+     * Orders the items on their labels like {@link DBListClass#getMap(com.xpn.xwiki.XWikiContext)} does when the
+     * property is sorted by value. The items created by {@link DBListClass#makeList(List)} never have a {@code null}
+     * label.
+     */
+    private static final Comparator<ListItem> VALUE_COMPARATOR =
+        Comparator.comparing(ListItem::getValue, String::compareToIgnoreCase);
+
     @Inject
     private QueryBuilder<DBListClass> allowedValuesQueryBuilder;
 
@@ -68,21 +80,30 @@ public class DBListAllowedValueResolver
     private SecurityConfiguration securityConfiguration;
 
     /**
-     * Executes the allowed values query of the given property, restricted to the rows matching the given value.
+     * Looks up the allowed value of the given property that matches the given stored value.
      * <p>
      * There can be several rows for the same value, e.g., one per document translation when the label is the document
-     * title (see XWIKI-14804: DBList properties on document with translation are not properly displayed/edited). They
-     * are all returned, in the order of the query, so that the caller can pick the same one as when the value is
-     * found among all allowed values.
+     * title (see XWIKI-14804: DBList properties on document with translation are not properly displayed/edited). The
+     * returned item is the one that {@link DBListClass#getMap(com.xpn.xwiki.XWikiContext)} keeps when the value is
+     * among the first allowed values: the last one, after sorting the items by label if the property is sorted by
+     * value, because later items replace earlier ones with the same id.
      *
      * @param dbListClass the Database List property whose allowed values query is executed; its owner document must
      *     be set
      * @param value the stored value to look up
-     * @return the query result rows (as returned by the allowed values query, after the query filters) whose first
-     *     column is the given value, empty if the given value isn't an allowed value
+     * @return the allowed value matching the given value, {@code null} if the given value isn't an allowed value
      * @throws Exception if building or executing the query fails
      */
-    public List<Object> resolve(DBListClass dbListClass, String value) throws Exception
+    public ListItem resolveItem(DBListClass dbListClass, String value) throws Exception
+    {
+        List<ListItem> items = dbListClass.makeList(resolve(dbListClass, value));
+        if (SORT_VALUE.equals(dbListClass.getSort())) {
+            items.sort(VALUE_COMPARATOR);
+        }
+        return items.isEmpty() ? null : items.get(items.size() - 1);
+    }
+
+    private List<Object> resolve(DBListClass dbListClass, String value) throws Exception
     {
         if (StringUtils.isEmpty(value)) {
             return List.of();

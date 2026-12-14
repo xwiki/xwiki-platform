@@ -19,12 +19,11 @@
  */
 package org.xwiki.rest.internal.resources.classes;
 
-import java.util.List;
-
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Singleton;
 
+import org.apache.commons.lang3.StringUtils;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.internal.objects.classes.DBListAllowedValueResolver;
 import org.xwiki.model.reference.ClassPropertyReference;
@@ -35,6 +34,7 @@ import org.xwiki.rest.model.jaxb.PropertyValues;
 import org.xwiki.security.authorization.AuthorExecutor;
 
 import com.xpn.xwiki.objects.classes.DBListClass;
+import com.xpn.xwiki.objects.classes.ListItem;
 
 /**
  * Provides values for Database List properties.
@@ -78,11 +78,14 @@ public class DBListClassPropertyValuesProvider extends AbstractListClassProperty
         DBListClass dbListClass = getPropertyDefinition(propertyReference);
         if (rawValue != null) {
             try {
-                List<Object> rows = this.allowedValueResolver.resolve(dbListClass, rawValue.toString());
-                // Use the last row like the displayers of the property do when there are several rows for the same
+                // Use the same allowed value as the displayers of the property when there are several rows for the same
                 // value (e.g., one per document translation when the label is the document title).
-                if (!rows.isEmpty()) {
-                    propertyValue = getValueFromQueryResult(rows.get(rows.size() - 1), dbListClass);
+                ListItem item = this.allowedValueResolver.resolveItem(dbListClass, rawValue.toString());
+                if (item != null) {
+                    propertyValue = new PropertyValue(item.getId());
+                    if (StringUtils.isNotEmpty(item.getValue())) {
+                        propertyValue.getMetaData().put(META_DATA_LABEL, item.getValue());
+                    }
                 }
             } catch (Exception e) {
                 throw new XWikiRestException(e);

@@ -254,16 +254,8 @@ public class DBListClass extends ListClass
     private Optional<ListItem> lookUpAllowedValue(String value)
     {
         try {
-            List<ListItem> items =
-                makeList(Utils.getComponent(DBListAllowedValueResolver.class).resolve(this, value));
-            // Pick the item that #getMap would keep if the value was among the first allowed values: the last one
-            // after sorting, as later items replace earlier ones with the same id. There can be several items for the
-            // same value, e.g., one per document translation when the label is the document title (see XWIKI-14804:
-            // DBList properties on document with translation are not properly displayed/edited).
-            if (SORT_VALUE.equals(getSort())) {
-                items.sort(ListItem.VALUE_COMPARATOR);
-            }
-            return items.isEmpty() ? Optional.empty() : Optional.of(items.get(items.size() - 1));
+            // The same item as #getMap would keep if the value was among the first allowed values.
+            return Optional.ofNullable(Utils.getComponent(DBListAllowedValueResolver.class).resolveItem(this, value));
         } catch (Exception e) {
             LOGGER.warn("Failed to look up the Database List value [{}]. Root cause is [{}].", value,
                 ExceptionUtils.getRootCauseMessage(e));

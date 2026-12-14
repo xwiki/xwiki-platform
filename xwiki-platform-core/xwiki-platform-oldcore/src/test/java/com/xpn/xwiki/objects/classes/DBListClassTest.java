@@ -20,7 +20,6 @@
 package com.xpn.xwiki.objects.classes;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Callable;
 
@@ -504,9 +503,7 @@ class DBListClassTest
     {
         when(this.securityConfiguration.getQueryItemsLimit()).thenReturn(1);
         DBListClass dbListClass = createDBListClassWithFirstAllowedValue();
-        when(this.allowedValueResolver.resolve(dbListClass, "b"))
-            .thenReturn(Collections.singletonList(new Object[] { "b", "B" }));
-        when(this.allowedValueResolver.resolve(dbListClass, "c")).thenReturn(List.of());
+        when(this.allowedValueResolver.resolveItem(dbListClass, "b")).thenReturn(new ListItem("b", "B"));
 
         assertEquals("A", displayView(dbListClass, "a"));
         assertEquals("B", displayView(dbListClass, "b"));
@@ -516,9 +513,9 @@ class DBListClassTest
         assertEquals("B", displayView(dbListClass, "b"));
         assertEquals("c", displayView(dbListClass, "c"));
 
-        verify(this.allowedValueResolver, never()).resolve(dbListClass, "a");
-        verify(this.allowedValueResolver, times(1)).resolve(dbListClass, "b");
-        verify(this.allowedValueResolver, times(1)).resolve(dbListClass, "c");
+        verify(this.allowedValueResolver, never()).resolveItem(dbListClass, "a");
+        verify(this.allowedValueResolver, times(1)).resolveItem(dbListClass, "b");
+        verify(this.allowedValueResolver, times(1)).resolveItem(dbListClass, "c");
     }
 
     @Test
@@ -528,9 +525,8 @@ class DBListClassTest
         DBListClass dbListClass = createDBListClassWithFirstAllowedValue();
         dbListClass.setMultiSelect(true);
         dbListClass.setSeparator(", ");
-        when(this.allowedValueResolver.resolve(dbListClass, "b")).thenReturn(List.of("b"));
-        when(this.allowedValueResolver.resolve(dbListClass, "c"))
-            .thenReturn(Collections.singletonList(new Object[] { "c", "C", "a" }));
+        when(this.allowedValueResolver.resolveItem(dbListClass, "b")).thenReturn(new ListItem("b"));
+        when(this.allowedValueResolver.resolveItem(dbListClass, "c")).thenReturn(new ListItem("c", "C", "a"));
 
         BaseObject object = new BaseObject();
         object.setStringListValue("category", List.of("c", "a", "b"));
@@ -550,8 +546,8 @@ class DBListClassTest
         // A user with the same name in another wiki is another user.
         DocumentReference otherAlice = new DocumentReference("otherwiki", "XWiki", "Alice");
         // The allowed values are filtered based on the current user's view right.
-        when(this.allowedValueResolver.resolve(dbListClass, "b")).then(invocation -> alice.equals(
-            context.getUserReference()) ? Collections.singletonList(new Object[] { "b", "B" }) : List.of());
+        when(this.allowedValueResolver.resolveItem(dbListClass, "b"))
+            .then(invocation -> alice.equals(context.getUserReference()) ? new ListItem("b", "B") : null);
 
         context.setUserReference(alice);
         assertEquals("B", displayView(dbListClass, "b"));
@@ -564,33 +560,7 @@ class DBListClassTest
         context.setUserReference(null);
         assertEquals("b", displayView(dbListClass, "b"));
 
-        verify(this.allowedValueResolver, times(3)).resolve(dbListClass, "b");
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-        ", Alpha",
-        "none, Alpha",
-        "id, Alpha",
-        "value, Gamma"
-    })
-    void displayViewValueWithSeveralRowsBeyondQueryLimit(String sort, String expectedLabel) throws Exception
-    {
-        when(this.securityConfiguration.getQueryItemsLimit()).thenReturn(2);
-        // Same order as the allowed values query of a property using the document title as label, which returns one
-        // row per document translation.
-        DBListClass dbListClass = createDBListClassWithFirstAllowedValue();
-        dbListClass.setCachedDBList(new ArrayList<>(List.of(new ListItem("a", "Gamma"), new ListItem("a", "Alpha"))),
-            this.oldcore.getXWikiContext());
-        if (sort != null) {
-            dbListClass.setSort(sort);
-        }
-        when(this.allowedValueResolver.resolve(dbListClass, "b"))
-            .thenReturn(List.of(new Object[] { "b", "Gamma" }, new Object[] { "b", "Alpha" }));
-
-        // The value is displayed the same whether it's among the first allowed values or looked up alone.
-        assertEquals(expectedLabel, displayView(dbListClass, "a"));
-        assertEquals(expectedLabel, displayView(dbListClass, "b"));
+        verify(this.allowedValueResolver, times(3)).resolveItem(dbListClass, "b");
     }
 
     @Test
@@ -598,7 +568,7 @@ class DBListClassTest
     {
         when(this.securityConfiguration.getQueryItemsLimit()).thenReturn(1);
         DBListClass dbListClass = createDBListClassWithFirstAllowedValue();
-        when(this.allowedValueResolver.resolve(dbListClass, "b")).thenThrow(new Exception("Failed"));
+        when(this.allowedValueResolver.resolveItem(dbListClass, "b")).thenThrow(new Exception("Failed"));
 
         assertEquals("b", displayView(dbListClass, "b"));
         assertEquals("Failed to look up the Database List value [b]. Root cause is [Exception: Failed].",

@@ -21,7 +21,6 @@ package org.xwiki.rest.internal.resources.classes;
 
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +43,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 
 import com.xpn.xwiki.objects.classes.DBListClass;
 import com.xpn.xwiki.objects.classes.DateClass;
+import com.xpn.xwiki.objects.classes.ListItem;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -187,8 +187,7 @@ class DBListClassPropertyValuesProviderTest extends AbstractListClassPropertyVal
     void getValue() throws Exception
     {
         ClassPropertyReference propertyReference = new ClassPropertyReference("category", this.classReference);
-        when(this.allowedValueResolver.resolve(this.dbListClass, "red"))
-            .thenReturn(List.of(new Object[] { "red", "Rot" }, new Object[] { "red", "Red" }));
+        when(this.allowedValueResolver.resolveItem(this.dbListClass, "red")).thenReturn(new ListItem("red", "Red"));
 
         PropertyValue propertyValue = this.provider.getValue(propertyReference, "red");
         assertEquals("red", propertyValue.getValue());
@@ -196,10 +195,20 @@ class DBListClassPropertyValuesProviderTest extends AbstractListClassPropertyVal
     }
 
     @Test
+    void getValueWithoutLabel() throws Exception
+    {
+        ClassPropertyReference propertyReference = new ClassPropertyReference("category", this.classReference);
+        when(this.allowedValueResolver.resolveItem(this.dbListClass, "red")).thenReturn(new ListItem("red", ""));
+
+        PropertyValue propertyValue = this.provider.getValue(propertyReference, "red");
+        assertEquals("red", propertyValue.getValue());
+        assertEquals(Map.of(), propertyValue.getMetaData());
+    }
+
+    @Test
     void getValueNotAllowed() throws Exception
     {
         ClassPropertyReference propertyReference = new ClassPropertyReference("category", this.classReference);
-        when(this.allowedValueResolver.resolve(this.dbListClass, "red")).thenReturn(List.of());
 
         PropertyValue propertyValue = this.provider.getValue(propertyReference, "red");
         assertEquals("red", propertyValue.getValue());
@@ -211,7 +220,7 @@ class DBListClassPropertyValuesProviderTest extends AbstractListClassPropertyVal
     {
         ClassPropertyReference propertyReference = new ClassPropertyReference("category", this.classReference);
         Exception exception = new Exception("Failed");
-        when(this.allowedValueResolver.resolve(this.dbListClass, "red")).thenThrow(exception);
+        when(this.allowedValueResolver.resolveItem(this.dbListClass, "red")).thenThrow(exception);
 
         XWikiRestException restException =
             assertThrows(XWikiRestException.class, () -> this.provider.getValue(propertyReference, "red"));

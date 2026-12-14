@@ -24,6 +24,7 @@ import java.util.Random;
 import java.util.concurrent.Callable;
 
 import javax.inject.Named;
+import javax.script.ScriptContext;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -291,6 +292,7 @@ class PropertyClassTest
         PropertyClass propertyClass = new PropertyClass();
         propertyClass.setCustomDisplay(CUSTOM_DISPLAY);
         propertyClass.setObject(this.xclass);
+        propertyClass.setPrettyName("Date");
 
         StringBuffer buffer = new StringBuffer();
         propertyClass.displayCustom(buffer, "date", "Path.To.Class_0_", "edit", new BaseObject(),
@@ -298,6 +300,9 @@ class PropertyClassTest
 
         // The wrapping top level paragraph is removed in edit mode too (not only in view mode).
         assertEquals("value", buffer.toString());
+        ScriptContext scriptContext = this.oldCore.getScriptContext();
+        assertEquals("Date", scriptContext.getAttribute("ariaLabel"));
+        assertEquals("Date", scriptContext.getAttribute("aria-label"));
     }
 
     @Test

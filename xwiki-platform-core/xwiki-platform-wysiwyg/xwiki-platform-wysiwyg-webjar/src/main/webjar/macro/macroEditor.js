@@ -674,6 +674,8 @@ define('xwiki-wysiwyg-macro-editor', [
     for (let key in macroDescriptor.parametersMap) {
       handleDescriptorKeysToMacroCall(key, macroCall, formData, macroDescriptor);
     }
+    // Check the mandatory features once every parameter is in the macro call, because a feature can come before its
+    // parameters in the parameters map.
     for (let key in macroDescriptor.parametersMap) {
       if (key.startsWith('FEATURE:') && macroDescriptor.parametersMap[key].mandatory) {
         maybeAddMandatoryFeatureValue(macroCall, formData, macroDescriptor, macroDescriptor.parametersMap[key]);

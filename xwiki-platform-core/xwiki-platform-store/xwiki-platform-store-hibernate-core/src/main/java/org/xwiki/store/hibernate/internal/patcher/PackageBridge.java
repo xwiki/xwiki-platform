@@ -429,6 +429,9 @@ final class PackageBridge
         return parents;
     }
 
+    // computeIfAbsent cannot be used: computing the super types of a type recursively adds those of its parents to
+    // the same map, which HashMap#computeIfAbsent rejects with a ConcurrentModificationException
+    @SuppressWarnings("java:S3824")
     private Set<String> getSuperTypes(String name)
     {
         Set<String> result = this.superTypes.get(name);

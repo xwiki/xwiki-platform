@@ -387,7 +387,7 @@ $xwiki.get('ssx').use($config.get('commonPage'))
         $emailContainer.saveAsAuthor($services.localization.render('xe.invitation.doUserActionOnMultipleMessages.notSpam.reportHandledSaveComment',
                                               [$xcontext.getUser()]))
         (%id="invitation-action-message"%)((({{info}}##
-          $services.localization.render('xe.invitation.doUserActionOnMultipleMessages.notSpam.successMessage', [$memo])
+          #wikiTranslation('xe.invitation.doUserActionOnMultipleMessages.notSpam.successMessage', [$memo])
         {{/info}})))
       #else
         (%id="invitation-action-message"%)((({{error}}##

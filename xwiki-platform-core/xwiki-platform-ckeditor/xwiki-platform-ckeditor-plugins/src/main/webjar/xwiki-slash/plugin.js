@@ -26,21 +26,17 @@
    *
    * @param {Object} action - the quick action whose badges to collect
    * @param {number} maxBadges - the number of numbered badge fields to read
-   * @return {Object[]} the badges of the action, each with a text, a description and an icon class
+   * @return {Object[]} the badges of the action, each with a text, and optionally a description and an icon class
    */
   const getBadges = function(action, maxBadges) {
     const numberedBadges = [];
     for (let i = 1; i <= maxBadges; i++) {
       numberedBadges.push(action['badge' + i]);
     }
-    return [...(action.badges || []), ...numberedBadges]
+    // The badges field can also hold a single badge.
+    return [].concat(action.badges || [], numberedBadges)
       .map(badge => typeof badge === 'string' ? {text: badge} : (badge || {}))
-      .filter(badge => badge.text)
-      .map(badge => ({
-        text: badge.text,
-        description: badge.description || '',
-        iconClass: badge.iconClass || ''
-      }));
+      .filter(badge => badge.text);
   };
 
   class QuickActions {
@@ -374,11 +370,9 @@
     },
 
     createItem: function(...args) {
-      const element = withStrictHTMLEncoding(() => {
+      return withStrictHTMLEncoding(() => {
         return originalViewPrototype.createItem.apply(this, args);
       });
-      addBadges(element, args[0]);
-      return element;
     }
   });
 
@@ -507,6 +501,18 @@
 
       this.appendItems(fragment);
       this.selectedItemId = null;
+    },
+
+    /**
+     * Creates the item element. Overwrites the inherited behaviour in order to add the badges of the item.
+     *
+     * @param {CKEDITOR.plugins.autocomplete.model.item} item - the item for which an element will be created
+     * @returns {CKEDITOR.dom.element}
+     */
+    createItem: function(item) {
+      const element = View.prototype.createItem.apply(this, arguments);
+      addBadges(element, item);
+      return element;
     },
 
     /**

@@ -28,7 +28,7 @@
     'value': $value,
     'disabled': $disabled,
     'data-format': $format,
-    'aria-label': $aria-label
+    'aria-label': $ariaLabel
   })
   #set ($picker = $field.getProperty('picker').value == 1)
   #if ($picker)

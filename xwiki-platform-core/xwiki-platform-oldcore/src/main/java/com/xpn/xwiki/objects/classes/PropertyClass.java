@@ -428,8 +428,11 @@ public class PropertyClass extends BaseCollection<ClassPropertyReference>
                 ScriptContext.ENGINE_SCOPE);
             scontext.setAttribute("object", new com.xpn.xwiki.api.Object(object, context), ScriptContext.ENGINE_SCOPE);
             scontext.setAttribute("type", type, ScriptContext.ENGINE_SCOPE);
-            // Named "ariaLabel", not ARIA_LABEL ("aria-label"), because dashes in Velocity identifiers are deprecated.
-            scontext.setAttribute("ariaLabel", getAriaLabelFallback(context), ScriptContext.ENGINE_SCOPE);
+            // Prefer "ariaLabel" since dashes in Velocity identifiers are deprecated. "aria-label" is kept for the
+            // existing custom displayers that use it.
+            String ariaLabel = getAriaLabelFallback(context);
+            scontext.setAttribute("ariaLabel", ariaLabel, ScriptContext.ENGINE_SCOPE);
+            scontext.setAttribute(ARIA_LABEL, ariaLabel, ScriptContext.ENGINE_SCOPE);
 
             BaseProperty prop = (BaseProperty) object.safeget(fieldName);
             if (prop != null) {

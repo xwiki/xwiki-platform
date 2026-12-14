@@ -24,6 +24,7 @@ import java.util.Random;
 import java.util.concurrent.Callable;
 
 import javax.inject.Named;
+import javax.script.ScriptContext;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -324,6 +325,26 @@ class PropertyClassTest
 
         // More than one top level block: nothing must be removed so we don't alter complex displayers.
         assertEquals("<p>a</p><p>b</p>", buffer.toString());
+    }
+
+    @Test
+    void displayCustomBindsAriaLabel() throws Exception
+    {
+        DocumentReference authorReference = new DocumentReference("wiki", "XWiki", "Alice");
+        this.xclass.getOwnerDocument().setAuthorReference(authorReference);
+        mockAuthorExecutor(authorReference);
+
+        PropertyClass propertyClass = new PropertyClass();
+        propertyClass.setCustomDisplay(CUSTOM_DISPLAY);
+        propertyClass.setObject(this.xclass);
+        propertyClass.setPrettyName("Date");
+
+        propertyClass.displayCustom(new StringBuffer(), "date", "Path.To.Class_0_", "edit", new BaseObject(),
+            this.oldCore.getXWikiContext());
+
+        ScriptContext scriptContext = this.oldCore.getScriptContext();
+        assertEquals("Date", scriptContext.getAttribute("ariaLabel"));
+        assertEquals("Date", scriptContext.getAttribute("aria-label"));
     }
 
     private void mockAuthorExecutor(DocumentReference authorReference) throws Exception

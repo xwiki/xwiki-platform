@@ -31,6 +31,7 @@ import {
 import { filterSuggestionItems } from "@blocknote/core/extensions";
 import * as locales from "@blocknote/core/locales";
 import { getDefaultReactSlashMenuItems } from "@blocknote/react";
+import { omit } from "lodash-es";
 import type {
   SchemaContribution,
   SlashMenuItem,
@@ -46,13 +47,10 @@ import type { DefaultReactSuggestionItem } from "@blocknote/react";
 import type { SyntaxConfig } from "@xwiki/platform-syntaxes-config";
 
 // The BlockNote syntax can't load text colors back, and BlockNote shows its color button only for styles in the schema.
-const {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  textColor: _textColor,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  backgroundColor: _backgroundColor,
-  ...defaultStyleSpecsWithoutColors
-} = defaultStyleSpecs;
+const defaultStyleSpecsWithoutColors = omit(defaultStyleSpecs, [
+  "textColor",
+  "backgroundColor",
+]);
 
 /**
  * Create the BlockNote editor's schema

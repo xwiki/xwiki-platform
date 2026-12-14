@@ -26,7 +26,8 @@
    * floating tool bar and takes the available height, the other fields (e.g. comments, object properties) get a fixed
    * tool bar above them and a bottom bar below them.
    *
-   * @since 18.10.1
+   * @since 19.0.0RC1
+   * @since 18.10.2
    */
   CKEDITOR.plugins.add('xwiki-sharedspace', {
     // The configuration is set before the other plugins are initialized, since they read it then.

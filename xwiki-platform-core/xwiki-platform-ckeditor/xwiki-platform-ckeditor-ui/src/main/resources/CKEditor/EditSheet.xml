@@ -202,7 +202,7 @@ define('xwiki-ckeditor', [
     if (!replaceDeprecationLogged) {
       replaceDeprecationLogged = true;
       console.warn('The classic (iframe-based) CKEditor, created with CKEDITOR.replace(), is deprecated since ' +
-        '18.10.1. Please output the editor with $services.edit.syntaxContent.wysiwyg() instead.');
+        '19.0.0RC1 and 18.10.2. Please output the editor with $services.edit.syntaxContent.wysiwyg() instead.');
     }
     // Take into account the configuration options specified on the target element.
     return oldReplace.call(this, element, ckeditor.tools.extend(getConfig(element), config, true));

@@ -191,7 +191,8 @@ public class RichTextAreaElement extends BaseElement
      *
      * @param fieldName the name of the form field
      * @param keysToSend the keys to type in the form field
-     * @since 18.10.1
+     * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public void sendKeysToFormField(String fieldName, CharSequence... keysToSend)
     {
@@ -207,7 +208,8 @@ public class RichTextAreaElement extends BaseElement
      * Clicks on an image from the edited content, e.g. to select it before editing it.
      *
      * @param imageIndex the index of the image, among the images from the edited content
-     * @since 18.10.1
+     * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public void clickImage(int imageIndex)
     {

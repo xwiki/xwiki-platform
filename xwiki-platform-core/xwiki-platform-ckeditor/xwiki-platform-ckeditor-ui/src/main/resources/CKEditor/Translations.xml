@@ -303,7 +303,7 @@ ckeditor.plugin.office.importer.useOfficeViewer.hint=Check this option if you do
 #@deprecated wysiwyg.officeImporter.required
 ckeditor.plugin.office.importer.required=Required
 
-## Deprecated since 18.10.1
+## Deprecated since 18.10.2, 19.0.0RC1
 CKEditor.ConfigClass_loadJavaScriptSkinExtensions=Load JavaScript Skin Extensions
 CKEditor.ConfigClass_loadJavaScriptSkinExtensions.hint=Some rendering macros are displayed using JavaScript code. Loading the JavaScript code improves the WYSIWYG aspect of the editor but it may cause problems if the JavaScript code interferes with the CKEditor code or if it changes content outside of the macro output boundaries.
 

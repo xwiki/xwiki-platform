@@ -203,7 +203,8 @@ public class BlockNoteRichTextArea extends BaseElement
      * @param fieldName the name of the form field
      * @param keysToSend the keys to type in the form field
      * @return this rich text area instance
-     * @since 18.10.1
+     * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public BlockNoteRichTextArea sendKeysToFormField(String fieldName, CharSequence... keysToSend)
     {
@@ -314,7 +315,8 @@ public class BlockNoteRichTextArea extends BaseElement
      *
      * @return this rich text area instance
      * @since 19.0.0RC1
-     * @since 18.10.1
+     * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public BlockNoteRichTextArea waitUntilMacrosAreRendered()
     {

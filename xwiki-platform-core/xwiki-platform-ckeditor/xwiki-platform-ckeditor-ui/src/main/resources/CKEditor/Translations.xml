@@ -304,6 +304,8 @@ ckeditor.plugin.office.importer.useOfficeViewer=Use the Office Viewer
 ckeditor.plugin.office.importer.useOfficeViewer.hint=Check this option if you don't plan to edit the content of the office file after the import or if you don't want to mix the content of the office file with the content that you are currently editing.
 #@deprecated wysiwyg.officeImporter.required
 ckeditor.plugin.office.importer.required=Required
+
+## Deprecated since 18.10.2, 19.0.0RC1
 #@deprecated ckeditor.plugin.macro.nestedEditablePlaceholder.info.$content
 ckeditor.plugin.slash.action.info.defaultContent=Type your information message here.
 #@deprecated ckeditor.plugin.macro.nestedEditablePlaceholder.success.$content

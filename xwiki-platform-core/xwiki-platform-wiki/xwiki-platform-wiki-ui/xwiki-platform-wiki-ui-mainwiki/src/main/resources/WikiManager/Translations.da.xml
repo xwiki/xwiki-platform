@@ -71,8 +71,8 @@
 ###############################################################################
 
 ## Menus
-### Missing: platform.wiki.menu.wikiindex=Wiki Index
-### Missing: platform.wiki.menu.deletewiki=Delete wiki
+platform.wiki.menu.wikiindex=Wikioversigt
+platform.wiki.menu.deletewiki=Slet wiki
 platform.wiki.menu.userwikis=Wikier
 
 ## Dependencies
@@ -83,7 +83,7 @@ platform.wiki.dependencies.user.missing=Java-komponenten "Wiki User" er ikke ins
 ## Create
 platform.wiki.create.button=Opret wiki
 platform.wiki.create.title=Opret en ny wiki
-### Missing: platform.wiki.create.members=MEMBERS
+platform.wiki.create.members=MEDLEMMER
 platform.wiki.create.prettyname.empty=Visningsnavnet må ikke være tomt
 platform.wiki.create.error=Oprettelsen af wikien "{0}" mislykkedes: {1}.
 platform.wiki.create.error.wikiname.databasealreadyexists=Der findes allerede en database med dette id
@@ -122,11 +122,11 @@ platform.wiki.users.leave.confirmation=Er du sikker på, at du vil forlade wikie
 platform.wiki.users.leave.confirmation.yes=Ja
 platform.wiki.users.leave.confirmation.no=Nej
 platform.wiki.users.leave.success=Brugeren {0}{1}{2} har forladt wikien {3}{4}{5}.
-### Missing: platform.wiki.users.join.title=Join Wiki
+platform.wiki.users.join.title=Bliv medlem af wikien
 platform.wiki.users.leave.title=Forlad wikien "{0}"
 platform.wiki.users.leave.empty=Forlad wikien
-### Missing: platform.wiki.users.delete.title=Delete Wiki "{0}"
-### Missing: platform.wiki.users.delete.empty=Delete Wiki
+platform.wiki.users.delete.title=Slet wikien "{0}"
+platform.wiki.users.delete.empty=Slet wiki
 platform.wiki.users.invitation.reply.hint=Et besked som svar, som administratorer kan læse og hvor i du kan begrunde din beslutning.
 platform.wiki.users.join.request.hint=For at blive medlem af wikien {0}{1}{2} skal du først sende en anmodning om medlemskab. Derefter vil en administrator af wikien gennemgå din anmodning.
 platform.wiki.users.join.request.message.hint=En besked til wikiens administrator, hvor du kan begrunde din anmodning om medlemskab.
@@ -136,7 +136,7 @@ platform.wiki.users.invitation.reply.title=Svar
 platform.wiki.users.invitation.accept.label=Accepter
 platform.wiki.users.invitation.reject.label=Afvis
 platform.wiki.users.invitation.postpone.label=Senere
-### Missing: platform.wiki.users.join.request.message.label=Message
+platform.wiki.users.join.request.message.label=Besked
 platform.wiki.users.join.request.send.label=Send anmodning
 platform.wiki.users.join.request.cancel.label=Tilbage
 
@@ -157,25 +157,25 @@ platform.wiki.delete.success=Brugeren {0}{1}{2} har slettet wikien ''{3}''.
 
 ## Wiki macro
 platform.wiki.macro.noWikis=Der er endnu ikke oprettet nogen wikier (ud over hovedwikien).
-### Missing: rendering.macro.wikis.name=Wikis
+rendering.macro.wikis.name=Wikier
 rendering.macro.wikis.description=Vis alle wikier
 
 ## LegacyWorkspaces macro
 rendering.macro.workspaces.name=Arbejdsområder (forældet)
 rendering.macro.workspaces.description=Forældet makro, der kun findes af hensyn til kompatibilitet og ikke bør bruges. Brug makroen "wikis" i stedet.
-### Missing: platform.wiki.browse.emptyvalue=N/A
-### Missing: platform.wiki.browse.wikiprettyname=Name
-### Missing: platform.wiki.browse.description=Description
+platform.wiki.browse.emptyvalue=I/T
+platform.wiki.browse.wikiprettyname=Navn
+platform.wiki.browse.description=Beskrivelse
 platform.wiki.browse.owner=Ejer
 platform.wiki.browse.membershipType=Medlemskabstype
-### Missing: platform.wiki.browse.doc.creationDate=Creation Date
-### Missing: platform.wiki.browse._actions=Actions
-### Missing: platform.wiki.browse._actions.join=Join
+platform.wiki.browse.doc.creationDate=Oprettelsesdato
+platform.wiki.browse._actions=Handlinger
+platform.wiki.browse._actions.join=Tilmeld
 platform.wiki.browse._actions.requestJoin=Anmod om medlemskab
 platform.wiki.browse._actions.viewInvitation=Vis invitation
 platform.wiki.browse._actions.cancelJoinRequest=Annuller anmodning
 platform.wiki.browse._actions.leave=Forlad
-### Missing: platform.wiki.browse._actions.delete=Delete
+platform.wiki.browse._actions.delete=Slet
 
 ## Classes
 WikiManager.WikiUserClass_membershipType_open=Åben for alle brugere
@@ -186,8 +186,8 @@ WikiManager.WikiUserClass_userScope_global_only=Kun globale brugere er tilgænge
 WikiManager.WikiUserClass_userScope_local_and_global=Både globale og lokale brugere er tilgængelige i wikien
 platform.wiki.prop.wikiname=Wikiens id
 platform.wiki.prop.wikiprettyname=Visningsnavn
-### Missing: platform.wiki.prop.wikialias=Alias
-### Missing: platform.wiki.prop.description=Description
+platform.wiki.prop.wikialias=Alias
+platform.wiki.prop.description=Beskrivelse
 platform.wiki.prop.owner=Ejer
 platform.wiki.prop.membershipType.label=Medlemskabstype
 platform.wiki.prop.membershipType.hint=Den måde, brugerne kan blive medlem af denne wiki på.
@@ -201,7 +201,7 @@ platform.wiki.create.wizard.desc.description=En kort beskrivelse af wikien og de
 platform.wiki.create.wizard.desc.owner=En bruger, som altid har alle rettigheder til denne wiki, uanset hvilke rettigheder der er konfigureret under Administration.
 platform.wiki.create.wizard.desc.members=De brugere, der kan deltage i wikien.
 platform.wiki.create.wizard.step.nameAndType=Trin 1 — Vælg et navn
-### Missing: platform.wiki.create.wizard.step.nameAndType.shortname=Name
+platform.wiki.create.wizard.step.nameAndType.shortname=Navn
 platform.wiki.create.wizard.step.users=Trin 2 — Vælg medlemmer
 platform.wiki.create.wizard.step.users.shortname=Brugere
 platform.wiki.create.wizard.step.cleaningUp=Rydder op
@@ -211,39 +211,39 @@ platform.wiki.create.wizard.step.cleaningup.error=Fejl: Wikien {0} er ikke bleve
 platform.wiki.create.wizard.step.cleaningUp.confirmmessage=Du er ved at slette wikien {0}. Bekræft.
 platform.wiki.create.wizard.step.cleaningUp.confirm=Bekræft
 platform.wiki.create.wizard.setAsTemplate.label=Denne wiki bliver en skabelon
-### Missing: platform.wiki.create.wizard.template.noTemplate=No template (default)
+platform.wiki.create.wizard.template.noTemplate=Ingen skabelon (standard)
 platform.wiki.create.wizard.userScope.label=Brugerområde
 platform.wiki.create.wizard.userScope.hint=Vælg, hvilke slags brugere der har adgang til wikien
-### Missing: platform.wiki.create.wizard.template.label=Template
+platform.wiki.create.wizard.template.label=Skabelon
 platform.wiki.create.wizard.flavortemplate.label=Variant/skabelon
 platform.wiki.create.wizard.flavortemplate.hint=Den variant eller skabelon, der skal bruges som startindhold i den nye wiki
 platform.wiki.create.wizard.flavortemplate.flavorTab=Variant
-### Missing: platform.wiki.create.wizard.flavortemplate.templateTab=Template
+platform.wiki.create.wizard.flavortemplate.templateTab=Skabelon
 platform.wiki.create.wizard.step.dw=Når du klikker på knappen "Opret", oprettes wikien, og distributionsguiden starter, så du kan klargøre din wiki. Hvis du springer guiden over, er din wiki tom.
 platform.wiki.create.wizard.step.previous=Forrige trin
 platform.wiki.create.wizard.step.next=Næste trin
 platform.wiki.create.wizard.step.create=Opret
-### Missing: platform.wiki.create.wizard.step.creation=Wiki creation
+platform.wiki.create.wizard.step.creation=Oprettelse af wiki
 platform.wiki.create.wizard.step.creation.wait=Vent, til wikien er oprettet.
 platform.wiki.create.wizard.step.creation.complete=Wikien {0} er oprettet. Du kan nu åbne den.
 platform.wiki.create.wizard.step.creation.errorlog=Der opstod dog fejl undervejs, som du måske vil gennemgå.
 platform.wiki.create.wizard.step.creation.error=Oprettelsen af wikien {0} mislykkedes. Det anbefales at slette den.
-### Missing: platform.wiki.create.wizard.step.creation.go=Go to the wiki
+platform.wiki.create.wizard.step.creation.go=Gå til wikien
 
 ## Admin
 admin.wikis.description=Administration af wikier.
 admin.wikis.templates=Wikiskabeloner
 admin.wikis.templates.description=Administrer wikiskabelonerne
 admin.wikis.templates.hint=En skabelon er en wiki, der bruges som model, når der oprettes nye wikier. Når en bruger vælger en skabelon til en ny wiki, kopieres alt indholdet i skabelonen til den nye wiki.
-### Missing: admin.wikis.rights=Creation Right
+admin.wikis.rights=Ret til oprettelse
 
 ## XWikiServer Sheet
 platform.wiki.sheet.title=Beskrivelse af wikien "{0}"
 platform.wiki.sheet.erroraliasalreadynotexists=Wikialiasset "{0}" findes allerede.
 platform.wiki.sheet.erroraliasdoesnotexists=Wikialiasset "{0}" findes ikke.
-### Missing: platform.wiki.sheet.title.settings=Wiki properties
+platform.wiki.sheet.title.settings=Wikiens egenskaber
 platform.wiki.sheet.title.createnewalias=Opret nyt alias
-### Missing: platform.wiki.sheet.title.viewaliases=View aliases
+platform.wiki.sheet.title.viewaliases=Vis aliasser
 platform.wiki.sheet.desc.wikiprettyname=Wikiens visningsnavn.
 platform.wiki.sheet.desc.owner=En bruger, som har alle rettigheder til denne wiki.
 platform.wiki.sheet.desc.secure=Hvis indstillingen er slået til, starter alle eksterne URL'er, som wikien danner, med "https".
@@ -251,17 +251,17 @@ platform.wiki.sheet.desc.port=Den port, der skal bruges til alle eksterne URL'er
 platform.wiki.sheet.desc.iswikitemplate=Angiver, om denne wiki kan bruges som skabelon, når der oprettes en ny wiki.
 platform.wiki.sheet.desc.server=Det alias, der bruges til at åbne wikien.
 platform.wiki.sheet.desc.description=En kort beskrivelse af wikien.
-### Missing: platform.wiki.sheet.desc.homepage=The homepage of the wiki.
+platform.wiki.sheet.desc.homepage=Wikiens startside.
 platform.wiki.sheet.prop.wikiprettyname=Visningsnavn
 platform.wiki.sheet.prop.owner=Ejer
 platform.wiki.sheet.prop.secure=Sikker (SSL)
-### Missing: platform.wiki.sheet.prop.port=Port
-### Missing: platform.wiki.sheet.prop.description=Description
-### Missing: platform.wiki.sheet.prop.server=Alias
-### Missing: platform.wiki.sheet.prop.homepage=Homepage
-### Missing: platform.wiki.sheet.prop.iswikitemplate=Wiki template
+platform.wiki.sheet.prop.port=Port
+platform.wiki.sheet.prop.description=Beskrivelse
+platform.wiki.sheet.prop.server=Alias
+platform.wiki.sheet.prop.homepage=Startside
+platform.wiki.sheet.prop.iswikitemplate=Wikiskabelon
 platform.wiki.sheet.descriptor=Denne side angiver, hvordan wikien "{0}" åbnes, og nogle af dens egenskaber. Flere indstillinger finder du på
-### Missing: platform.wiki.sheet.descriptor.admin=administration page of the wiki.
+platform.wiki.sheet.descriptor.admin=wikiens administrationsside.
 platform.wiki.sheet.aliases=Et alias er et andet navn til wikien. Du kan tilføje aliasser for at give wikien flere URL'er.
 
 ###############################################################################
@@ -281,7 +281,7 @@ platform.wiki.dependencies.applicationmanager.missing={0}Application Manager Plu
 ## until 6.4RC1
 #######################################
 admin.wikis=Wikier
-### Missing: admin.wikis.template=Wiki Template
+admin.wikis.template=Wikiskabelon
 
 #######################################
 ## until 7.0M2

@@ -37,6 +37,7 @@ import org.xwiki.test.ui.po.SuggestInputElement;
 import org.xwiki.test.ui.po.editor.WYSIWYGEditPage;
 import org.xwiki.wysiwyg.test.po.MacroDialogEditModal;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
@@ -98,6 +99,17 @@ class QuickActionsIT extends AbstractCKEditorIT
         // (i.e. when the XWiki instance is created by the test). It is visible only if you reuse the XWiki instance to
         // run the test a second time.
         setup.gotoPage(List.of("XWiki", "Mentions"), "MentionsMacro", "save", "");
+
+        // A macro in several categories, shown in the group of the first category and with a badge for each other one.
+        setup.deletePage("QuickActionsIT", "CategoriesMacro");
+        setup.createPage("QuickActionsIT", "CategoriesMacro", "", "Categories Macro");
+        setup.addObject("QuickActionsIT", "CategoriesMacro", "XWiki.WikiMacroClass",
+            "id", "categories",
+            "name", "Categories",
+            "defaultCategories", List.of("Content", "Development", "Formatting", "Layout", "Navigation"),
+            "contentType", "No content",
+            "visibility", "Current Wiki",
+            "code", "categories");
 
         createAndLoginStandardUser(setup);
     }
@@ -281,6 +293,11 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(11)
     void infoBox()
     {
+        textArea.sendKeys("/categories");
+        AutocompleteDropdown qa = new AutocompleteDropdown().waitForItemSelected("/categories", "Categories");
+        assertEquals(List.of("Development", "Formatting", "Layout", "Navigation"), qa.getSelectedItem().getBadges());
+        textArea.sendKeys(Keys.BACK_SPACE.toString().repeat("/categories".length()));
+
         assertQuickActionSelected("/info message", "Info Message");
         textArea.insertMacro("/inf", "Info Message");
 

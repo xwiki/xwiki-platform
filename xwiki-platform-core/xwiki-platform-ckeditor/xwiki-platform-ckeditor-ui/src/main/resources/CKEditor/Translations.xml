@@ -303,7 +303,7 @@ ckeditor.plugin.office.importer.useOfficeViewer.hint=Check this option if you do
 #@deprecated wysiwyg.officeImporter.required
 ckeditor.plugin.office.importer.required=Required
 
-## Deprecated since 19.0.0RC1
+## Deprecated since 18.10.2, 19.0.0RC1
 #@deprecated wysiwyg.officeImporter.import
 ckeditor.plugin.office.importer.import=Import
 #@deprecated wysiwyg.officeImporter.failedToLoadForm

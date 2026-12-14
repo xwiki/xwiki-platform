@@ -29,7 +29,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
+import org.openqa.selenium.Keys;
 import org.xwiki.administration.test.po.AdministrationPage;
+import org.xwiki.blocknote.test.po.BlockNoteEditor;
+import org.xwiki.blocknote.test.po.BlockNoteRichTextArea;
+import org.xwiki.blocknote.test.po.SlashMenu;
 import org.xwiki.ckeditor.test.po.CKEditor;
 import org.xwiki.flamingo.skin.test.po.AttachmentsPane;
 import org.xwiki.flamingo.skin.test.po.AttachmentsViewPage;
@@ -48,6 +52,7 @@ import org.xwiki.test.ui.po.DeletingPage;
 import org.xwiki.test.ui.po.ViewPage;
 import org.xwiki.test.ui.po.editor.WYSIWYGEditPage;
 import org.xwiki.test.ui.po.editor.WikiEditPage;
+import org.xwiki.wysiwyg.test.po.OfficeImporterDialog;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -131,10 +136,60 @@ class OfficeImporterIT
         editor.getRichTextArea().waitUntilTextContains("This is a test document.");
 
         ViewPage viewPage = editPage.clickSaveAndView();
+        assertImported(viewPage, testReference, "Test");
+    }
+
+    /**
+     * Import an office file in the content of a page edited with BlockNote, using the "Office Document" item of the
+     * slash menu.
+     */
+    @Test
+    @Order(3)
+    void importOfficeFileFromBlockNote(TestReference testReference) throws Exception
+    {
+        this.setup.rest().delete(testReference);
+        this.setup.rest().savePage(testReference, "", "Imported from BlockNote");
+
+        // Edit with BlockNote only in this test, so that the other tests keep CKEditor, the default WYSIWYG editor.
+        this.setup.addObject("XWiki", "XWikiPreferences", "XWiki.EditorBindingClass", "dataType",
+            "org.xwiki.rendering.syntax.SyntaxContent#wysiwyg", "roleHint", "blocknote");
+        try {
+            // Without a WebSocket end-point there's no realtime session, so the page is saved like with CKEditor.
+            WYSIWYGEditPage editPage = WYSIWYGEditPage.gotoPage(testReference);
+            BlockNoteRichTextArea textArea = new BlockNoteEditor("content").waitToLoad().getRichTextArea();
+            textArea.click().sendKeys("/");
+            SlashMenu slashMenu = new SlashMenu();
+            textArea.sendKeys("office");
+            slashMenu.waitForItemSelected("Office Document");
+            textArea.sendKeys(Keys.ENTER);
+            // Test.odt without its linked image and its image placed inside a line of text: BlockNote's content model
+            // has neither images inside text nor links on images, so it can't hold them.
+            new OfficeImporterDialog().setFile(getResourceFile("ooffice.3.0/TestWithoutInlineImages.odt"))
+                .clickImport();
+            // The office file is uploaded and converted asynchronously.
+            textArea.waitUntilTextContains("This is a test document.");
+
+            ViewPage viewPage = editPage.clickSaveAndView();
+            assertImported(viewPage, testReference, "TestWithoutInlineImages");
+        } finally {
+            this.setup.deleteObject("XWiki", "XWikiPreferences", "XWiki.EditorBindingClass", 0);
+        }
+    }
+
+    /**
+     * Checks that the content of {@code ooffice.3.0/Test.odt}, or of a copy, was imported in the given page, images
+     * included.
+     *
+     * @param fileBaseName the name of the imported office file, without its extension, which prefixes the names of the
+     *     imported images
+     */
+    private void assertImported(ViewPage viewPage, TestReference testReference, String fileBaseName) throws Exception
+    {
         assertThat(viewPage.getContent(), containsString("This is a test document."));
         // The images of the office file are imported too, as attachments of the page.
         String wikiContent = this.setup.rest().<Page>get(testReference).getContent();
-        Matcher matcher = Pattern.compile("image:(?<imageName>Test_\\w+\\.(png|gif))").matcher(wikiContent);
+        Matcher matcher = Pattern.compile("image:(?<imageName>" + Pattern.quote(fileBaseName) + "_\\w+\\.(png|gif))")
+            .matcher(wikiContent);
         assertTrue(matcher.find(), wikiContent);
         AttachmentsPane attachmentsPane = new AttachmentsViewPage().openAttachmentsDocExtraPane();
         assertTrue(attachmentsPane.attachmentExistsByFileName(matcher.group("imageName")));

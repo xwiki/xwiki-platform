@@ -89,12 +89,14 @@
 <script setup lang="ts">
 import { temporaryUploadsName } from "../services/attachments/temporaryUploads";
 import { BLOCKNOTE_SYNTAX } from "../services/blocknote/syntax";
+import { createOfficeImportFeature } from "../services/office/officeImportFeature";
 import { collaborationManagerProviderName } from "@xwiki/platform-collaboration-api";
 import { joinFormCollaboration } from "@xwiki/platform-collaboration-xwiki";
 import { XWikiDocument } from "@xwiki/platform-document-xwiki";
 import { BlocknoteEditor } from "@xwiki/platform-editors-blocknote-headless";
 import {
   blockNoteProcessorName,
+  editorFeatureName,
   fileUploadListenerName,
 } from "@xwiki/platform-editors-blocknote-react";
 import { toCristalEntityReference } from "@xwiki/platform-model-xwiki";
@@ -122,6 +124,7 @@ import type {
   BlockNoteDocument,
   BlockNoteProcessor,
   BlockType,
+  EditorFeature,
   EditorLanguage,
   FileUploadListener,
 } from "@xwiki/platform-editors-blocknote-react";
@@ -157,6 +160,7 @@ const {
   locale,
   startupFocus = undefined,
   restricted = false,
+  officeImport = false,
 } = defineProps<{
   // The key used to submit the edited content.
   name?: string;
@@ -197,6 +201,10 @@ const {
   // Whether the edited content is executed in a restricted context (e.g. a comment), where some macros are not
   // executed. It's a string when it comes from an HTML attribute.
   restricted?: boolean | string;
+
+  // Whether the content of office files can be imported, i.e. whether the office server is connected. It's a string
+  // when it comes from an HTML attribute.
+  officeImport?: boolean | string;
 }>();
 
 const actualLocale = locale || xwikiMeta.locale;
@@ -260,6 +268,7 @@ onBeforeMount(async () => {
   editorContent.value = blockNoteDocument.content;
 
   const label = await translate("editor.label", defaultLabel);
+  await bindOfficeImportFeature();
 
   if (collaborationURL && documentReference) {
     try {
@@ -277,6 +286,31 @@ onBeforeMount(async () => {
   editorOptions.value = createEditorOptions(label);
   isLoading.value = false;
 });
+
+/**
+ * Adds the office import to the slash menu of this editor instance, when the office server is connected, once its texts
+ * are translated, since the slash menu is built synchronously.
+ */
+async function bindOfficeImportFeature(): Promise<void> {
+  if (officeImport !== true && officeImport !== "true") {
+    return;
+  }
+  const [title, subtext, group, inProgress, done, failed] = await Promise.all(
+    ["title", "subtext", "group", "inProgress", "done", "failed"].map((key) =>
+      translate(`officeImport.${key}`),
+    ),
+  );
+  editorContainer.bind<EditorFeature>(editorFeatureName).toConstantValue(
+    createOfficeImportFeature({
+      title,
+      subtext,
+      group,
+      inProgress,
+      done,
+      failed,
+    }),
+  );
+}
 
 /**
  * @param label - the accessible label of the editor

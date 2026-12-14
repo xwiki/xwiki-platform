@@ -28,6 +28,7 @@ import { DefaultMacroEditor } from "./macros/DefaultMacroEditor";
 import { DefaultMacroWizard } from "./macros/DefaultMacroWizard";
 import { XWikiMacroRenderer } from "./macros/XWikiMacroRenderer";
 import { DefaultMentionFactory } from "./mentions/DefaultMentionFactory";
+import { XWikiOfficeImporter } from "./office/XWikiOfficeImporter";
 import { DefaultSkinManager } from "./skin/DefaultSkinManager";
 import { DefaultLogger } from "@xwiki/platform-api";
 import { ComponentInit as DefaultAttachmentsComponentInit } from "@xwiki/platform-attachments-default";
@@ -119,6 +120,7 @@ DefaultLinkMetadataHandler.bind(container);
 DefaultMacroWizard.bind(container);
 DefaultMacroEditor.bind(container);
 DefaultMentionFactory.bind(container);
+XWikiOfficeImporter.bind(container);
 XWikiMacroRenderer.bind(container);
 
 MinimalApp.bind(container);

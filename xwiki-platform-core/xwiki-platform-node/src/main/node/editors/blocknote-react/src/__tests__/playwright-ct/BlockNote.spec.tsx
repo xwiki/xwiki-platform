@@ -194,6 +194,27 @@ test("The formatting toolbar offers only the text styles that the syntax support
   await expect(page.locator('button[data-test="superscript"]')).toHaveCount(0);
 });
 
+test("The editor doesn't offer text and background colors", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(
+    <BlockNoteForTest
+      content={buildParagraphs(["Yeah"])}
+      options={{ syntax: FULL_SYNTAX }}
+    />,
+  );
+
+  await component.locator("p.bn-inline-content").dblclick();
+  await page.locator('button[data-test="bold"]').waitFor();
+  await expect(page.locator('button[data-test="colors"]')).toHaveCount(0);
+
+  await component.locator("p.bn-inline-content").hover();
+  await page.locator('[data-test="dragHandle"]').click();
+  await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Colors" })).toHaveCount(0);
+});
+
 test("Macros can be inserted with the macro editor", async ({
   mount,
   page,

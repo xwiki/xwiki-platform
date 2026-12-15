@@ -85,7 +85,7 @@ class XWikiOfficeImporter {
 
   /**
    * Lets the user choose an office file and inserts its content after the block holding the caret, or in its place when
-   * that block is an empty paragraph.
+   * that block is an empty paragraph. The caret is then moved to the end of the inserted content.
    *
    * @param instance - the editor instance where the content is imported
    * @param onImportStart - called once the user has chosen the file, before it is uploaded and converted
@@ -201,11 +201,17 @@ class XWikiOfficeImporter {
     // always holds at least one block.
     const block =
       editor.getBlock(target.id) ?? editor.document[editor.document.length - 1];
-    if (this.isEmptyParagraph(block)) {
-      editor.replaceBlocks([block], blocks);
-    } else {
-      editor.insertBlocks(blocks, block, "after");
+    const inserted = this.isEmptyParagraph(block)
+      ? editor.replaceBlocks([block], blocks).insertedBlocks
+      : editor.insertBlocks(blocks, block, "after");
+    // The end of the last top-level block would put the caret before its nested blocks.
+    let last = inserted[inserted.length - 1];
+    while (last.children.length > 0) {
+      last = last.children[last.children.length - 1];
     }
+    editor.setTextCursorPosition(last, "end");
+    // The import modal took the focus away from the editor.
+    editor.focus();
   }
 
   private isEmptyParagraph(block: BlockType): boolean {

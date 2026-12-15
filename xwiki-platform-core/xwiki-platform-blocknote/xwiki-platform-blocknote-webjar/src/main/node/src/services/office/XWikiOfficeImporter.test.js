@@ -35,6 +35,13 @@ function paragraph(id, text) {
   };
 }
 
+function withChildren(blocks) {
+  return blocks.map((block) => ({
+    ...block,
+    children: withChildren(block.children ?? []),
+  }));
+}
+
 describe("XWikiOfficeImporter", () => {
   let selection, selectFile, importFile, fileUploader, officeImporter;
 
@@ -49,8 +56,13 @@ describe("XWikiOfficeImporter", () => {
         document: blocks,
         getTextCursorPosition: () => ({ block: blocks[0] }),
         getBlock: (id) => blocks.find((block) => block.id === id),
-        replaceBlocks: vi.fn(),
-        insertBlocks: vi.fn(),
+        // The editor returns complete blocks, while the test content may omit their children.
+        replaceBlocks: vi.fn((_removed, inserted) => ({
+          insertedBlocks: withChildren(inserted),
+        })),
+        insertBlocks: vi.fn((inserted) => withChildren(inserted)),
+        setTextCursorPosition: vi.fn(),
+        focus: vi.fn(),
       },
       serviceContainer: { get: () => fileUploader },
       options: {
@@ -156,6 +168,31 @@ describe("XWikiOfficeImporter", () => {
       target,
       "after",
     );
+  });
+
+  it("puts the caret at the end of the imported content and focuses the editor", async () => {
+    importFile.mockResolvedValue(
+      JSON.stringify([
+        { id: "heading", type: "heading" },
+        {
+          id: "list",
+          type: "bulletListItem",
+          children: [
+            { id: "item1", type: "bulletListItem" },
+            { id: "item2", type: "bulletListItem" },
+          ],
+        },
+      ]),
+    );
+    const instance = editorInstance([paragraph("p1", "text")]);
+
+    await officeImporter.import(instance);
+
+    expect(instance.editor.setTextCursorPosition).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "item2" }),
+      "end",
+    );
+    expect(instance.editor.focus).toHaveBeenCalled();
   });
 
   it("does nothing when the user cancels", async () => {

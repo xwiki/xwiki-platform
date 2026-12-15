@@ -162,6 +162,40 @@ test("The create link button opens the link editor prefilled with the selected t
   );
 });
 
+test("Ctrl+K opens the link editor, as the create link button does", async ({
+  mount,
+  page,
+}) => {
+  const submit = { title: "Second", url: "https://example.org/" };
+  const component = await mount(
+    <BlockNoteWithLinkMetadataHandler
+      content={buildParagraphWithLink()}
+      submit={submit}
+    />,
+  );
+
+  const editorEl = component.locator(".bn-editor");
+  await selectFirstWord(editorEl, page);
+  // The shortcut is bound while the formatting toolbar shows the create link button.
+  await expect(page.locator('button[data-test="createLink"]')).toBeVisible();
+  await pressKeySettled(page, "ControlOrMeta+k");
+
+  await expect(page.locator('[data-test="linkEditorInput"]')).toHaveText(
+    JSON.stringify({
+      title: "First",
+      reference: {
+        type: "doc",
+        typed: false,
+        reference: "First",
+        parameters: {},
+      },
+    }),
+  );
+  await expect(editorEl.locator('a[href="https://example.org/"]')).toHaveText(
+    "Second",
+  );
+});
+
 test("The links can't be created or edited when there's no link editor", async ({
   mount,
   page,

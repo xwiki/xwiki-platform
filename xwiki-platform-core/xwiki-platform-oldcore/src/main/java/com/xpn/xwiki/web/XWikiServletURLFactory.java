@@ -135,7 +135,7 @@ public class XWikiServletURLFactory extends XWikiDefaultURLFactory
 
         // Check if the request is a daemon thread request
         XWikiRequest request = context.getRequest();
-        this.daemon = request.getHttpServletRequest() instanceof XWikiServletRequestStub stub
+        this.daemon = request != null && request.getHttpServletRequest() instanceof XWikiServletRequestStub stub
             && stub.isDaemon();
 
         // Remember initial request base URL for path for last resort

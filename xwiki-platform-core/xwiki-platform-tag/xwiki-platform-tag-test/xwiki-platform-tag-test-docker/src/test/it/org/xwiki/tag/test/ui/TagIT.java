@@ -376,7 +376,7 @@ class TagIT
 
         // The tag cloud macro shows the tags of an existing nested location and warns only about the missing one.
         DocumentReference tagCloudMacroPage = new DocumentReference("TagCloudMacro", testSpace);
-        setup.rest().savePage(tagCloudMacroPage, String.format("{{tagcloud spaces=\"%s,NoSuchLocation\"/}}",
+        setup.rest().savePage(tagCloudMacroPage, String.format("{{tagcloud locations=\"%s,NoSuchLocation\"/}}",
             setup.serializeLocalReference(testSpace)), "");
         tagCloudPage = TagCloudPage.gotoPage(tagCloudMacroPage);
         assertThat(tagCloudPage.getTags(), hasItems(nestedTag, terminalTag, sharedTag));

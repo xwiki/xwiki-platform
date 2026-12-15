@@ -43,8 +43,11 @@
 ## @param tagCloudSpace - the space to display the tag cloud for. If blank, display cloud for the whole wiki. Default is blank.
 ##
 #if($tagCloudSpace &amp;&amp; "$!tagCloudSpace" != "")
-  #set ($quotedTagCloudSpace = $services.rendering.escape($tagCloudSpace.replace("'", "''"), 'xwiki/2.1'))
-  {{tagcloud spaces="'$quotedTagCloudSpace'"/}}
+  ## Put the location in double quotes, since its name could contain a comma or a whitespace.
+  #set ($quotedTagCloudSpace = $tagCloudSpace.replace('\', '\\').replace('"', '\"'))
+  #set ($quote = '"')
+  #set ($tagCloudLocation = $services.rendering.escape("$quote$quotedTagCloudSpace$quote", 'xwiki/2.1'))
+  {{tagcloud locations="$tagCloudLocation"/}}
 #else
   {{tagcloud/}}
 #end
@@ -470,10 +473,8 @@ ol.tagCloud .ultraPopular {
 ##
 ## tagCloudSpace - the space to display the tag cloud for. If blank, display cloud for the whole wiki. Default is blank.
 #set ($tagCloudSpace = $wikimacro.parameters.get('space'))
-## The value of spaces is read as typed through the deprecated $xcontext.macro binding on purpose: $wikimacro only gives
-## its conversion to a list, which splits the names typed without quotes on whitespace and doesn't read the quotes doubled
-## inside single quotes, and has no macro context in async rendering.
-#set ($tagCloudSpaces = $xcontext.macro.params.spaces)
+#set ($tagCloudSpaces = $wikimacro.parameters.get('spaces'))
+#set ($tagCloudLocations = $wikimacro.parameters.get('locations'))
 #set ($limit = $wikimacro.parameters.get('limit'))
 #if ("$!limit" != '' &amp;&amp; $limit &lt; 0)
   #set ($limit = 0)
@@ -493,52 +494,26 @@ $xwiki.ssx.use('XWiki.TagCloud')##
   #break
 #end
 
-## The locations are separated by commas. Each one is given as typed, in double quotes with the backslashes and the
-## double quotes inside its name escaped by a backslash, like the macro editor writes a name containing a comma, a
-## whitespace or a quote, or in single quotes with the single quotes inside its name doubled.
-#set ($locationPattern = "\s*(?:""((?:\\.|[^""\\])+)""|'((?:[^']|'')+)'|([^,'""\s](?:[^,]*[^,\s])?))\s*")
-#set ($tagCloudLocations = [])
-#if ($stringtool.isNotBlank($tagCloudSpaces))
-  #if (!$regextool.compile("(?:$locationPattern,)*$locationPattern").matcher($tagCloudSpaces).matches())
-    #set ($escapedSpaces = $services.rendering.escape($tagCloudSpaces, 'xwiki/2.1'))
-    {{error}}$services.localization.render('tag.cloud.invalidLocations', [$escapedSpaces]){{/error}}
-    #break
-  #end
-  #foreach ($match in $regextool.findAll($tagCloudSpaces, "(?:^|,)$locationPattern"))
-    #if ($match.get(1).group)
-      #set ($discard = $tagCloudLocations.add($match.get(1).group.replaceAll('\\(.)', '$1')))
-    #elseif ($match.get(2).group)
-      #set ($discard = $tagCloudLocations.add($match.get(2).group.replace("''", "'")))
-    #else
-      #set ($discard = $tagCloudLocations.add($match.get(3).group))
-    #end
-  #end
+#if ($tagCloudLocations &amp;&amp; ($tagCloudSpace || $tagCloudSpaces))
+  {{error}}$services.localization.render('tag.cloud.locationParameterConflict'){{/error}}
+  #break
 #end
 ## Get tag count map. Key: tag, value: number of occurrences.
-#if (!$tagCloudLocations.isEmpty())
-  ## The tag plugin expects the quoted syntax.
-  #set ($quote = "'")
-  #set ($quotedLocations = [])
+#if ($tagCloudLocations)
+  #set ($tagCount = $services.tag.getTagCount($tagCloudLocations))
+  ## Without a warning, a location that doesn't exist would only show that no tag has been found.
   #foreach ($location in $tagCloudLocations)
-    #set ($escapedLocation = $location.replace($quote, "$quote$quote"))
-    #set ($discard = $quotedLocations.add("$quote$escapedLocation$quote"))
+    #if (!$services.tag.exists($location))
+      #set ($wikiLocation = $services.rendering.escape($services.model.serialize($location, 'local'), 'xwiki/2.1'))
+      ## The empty line keeps the warning apart from the tag cloud, which is a block of HTML that can't be inline.
+      {{warning}}$services.localization.render('tag.cloud.locationNotFound', [$wikiLocation]){{/warning}}
+
+    #end
   #end
-  #set ($tagCount = $xwiki.tag.getTagCountForSpaces($stringtool.join($quotedLocations, ',')))
+#elseif ($tagCloudSpaces)
+  #set ($tagCount = $xwiki.tag.getTagCountForSpaces($tagCloudSpaces))
 #else
   #set ($tagCount = $xwiki.tag.getTagCount("$!tagCloudSpace"))
-  #if ("$!tagCloudSpace" != '')
-    #set ($discard = $tagCloudLocations.add($tagCloudSpace))
-  #end
-#end
-## Without a warning, a location that doesn't exist would only show that no tag has been found.
-#foreach ($location in $tagCloudLocations)
-  #set ($spaceQuery = $services.query.hql('select space.reference from XWikiSpace space where space.reference = :space'))
-  #if ($spaceQuery.bindValue('space', $location).setLimit(1).execute().isEmpty())
-    #set ($wikiLocation = $services.rendering.escape($location, 'xwiki/2.1'))
-    ## The empty line keeps the warning apart from the tag cloud, which is a block of HTML that can't be inline.
-    {{warning}}$services.localization.render('tag.cloud.locationNotFound', [$wikiLocation]){{/warning}}
-
-  #end
 #end
 ## Organize tags as a list of {name, count} object so that it is easier to handle (sorting, limiting, ...)
 #set ($tagCountList = [])
@@ -611,7 +586,7 @@ $xwiki.ssx.use('XWiki.TagCloud')##
   &lt;/ol&gt;
 #else
   &lt;p class="noitems"&gt;
-  #if ($tagCloudLocations.isEmpty())
+  #if (!$tagCloudLocations &amp;&amp; "$!tagCloudSpaces$!tagCloudSpace" == '')
     $escapetool.xml($services.localization.render('xe.tag.notags'))
   #else
     $escapetool.xml($services.localization.render('xe.tag.notagsforspace'))
@@ -734,7 +709,7 @@ $xwiki.ssx.use('XWiki.TagCloud')##
       <deprecated>1</deprecated>
     </property>
     <property>
-      <description>Deprecated, use spaces instead. The location to display the tags of, with its child pages. If missing, the tags of the whole wiki are displayed.</description>
+      <description>The space to display the tag cloud for. If missing, the tags in the whole wiki will be displayed.</description>
     </property>
     <property>
       <mandatory>0</mandatory>
@@ -769,6 +744,16 @@ $xwiki.ssx.use('XWiki.TagCloud')##
         <unmodifiable>0</unmodifiable>
         <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
       </defaultValue>
+      <deprecated>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>deprecated</name>
+        <number>10</number>
+        <prettyName>Parameter deprecated</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </deprecated>
       <description>
         <disabled>0</disabled>
         <name>description</name>
@@ -813,7 +798,11 @@ $xwiki.ssx.use('XWiki.TagCloud')##
       <defaultValue/>
     </property>
     <property>
-      <description>The locations to display the tags of, with their child pages, separated by commas. For example, spaces="Sandbox,My Space". To use a location with a comma in its name, put each location in single quotes and double the quotes inside a name. For example, spaces="'My, Space','Space2'". If missing, the tags of the whole wiki are displayed.</description>
+      <deprecated>1</deprecated>
+    </property>
+    <property>
+      <description>Spaces to display the tag cloud for. Spaces name must be separate by "," character and "'".
+(i.e. spaces="'My Space','Space2'")</description>
     </property>
     <property>
       <mandatory>0</mandatory>
@@ -822,7 +811,7 @@ $xwiki.ssx.use('XWiki.TagCloud')##
       <name>spaces</name>
     </property>
     <property>
-      <type>java.util.List&lt;org.xwiki.model.reference.SpaceReference&gt;</type>
+      <type/>
     </property>
   </object>
   <object>
@@ -902,6 +891,85 @@ $xwiki.ssx.use('XWiki.TagCloud')##
     </property>
     <property>
       <type>java.lang.Integer</type>
+    </property>
+  </object>
+  <object>
+    <name>XWiki.TagCloud</name>
+    <number>3</number>
+    <className>XWiki.WikiMacroParameterClass</className>
+    <guid>5e959c36-e804-40c6-a09d-53fa833f0b28</guid>
+    <class>
+      <name>XWiki.WikiMacroParameterClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <defaultValue>
+        <disabled>0</disabled>
+        <name>defaultValue</name>
+        <number>4</number>
+        <prettyName>Parameter default value</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </defaultValue>
+      <description>
+        <disabled>0</disabled>
+        <name>description</name>
+        <number>2</number>
+        <prettyName>Parameter description</prettyName>
+        <restricted>0</restricted>
+        <rows>5</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </description>
+      <mandatory>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>mandatory</name>
+        <number>3</number>
+        <prettyName>Parameter mandatory</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </mandatory>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>1</number>
+        <prettyName>Parameter name</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <type>
+        <disabled>0</disabled>
+        <name>type</name>
+        <number>5</number>
+        <prettyName>Parameter type</prettyName>
+        <size>60</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </type>
+    </class>
+    <property>
+      <defaultValue/>
+    </property>
+    <property>
+      <description>The locations to display the tags of, with their child pages, separated by commas. A location whose name contains a comma, a whitespace or a quote goes in double quotes, with a backslash before the double quotes and backslashes inside its name. If missing, the tags of the whole wiki are displayed.</description>
+    </property>
+    <property>
+      <mandatory>0</mandatory>
+    </property>
+    <property>
+      <name>locations</name>
+    </property>
+    <property>
+      <type>java.util.List&lt;org.xwiki.model.reference.SpaceReference&gt;</type>
     </property>
   </object>
 </xwikidoc>

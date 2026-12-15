@@ -26,8 +26,9 @@ import { Doc } from "yjs";
 import type { Collaboration } from "@xwiki/platform-collaboration-api";
 
 export type CollaborationForTestProps = {
-  // The editor instances taking part in the same collaboration session, each with the text of its initial content.
-  editors: Array<{ name?: string; text: string }>;
+  // The editor instances taking part in the same collaboration session, each with the text of its initial content (no
+  // text meaning empty content, as for a new page).
+  editors: Array<{ name?: string; text?: string }>;
 };
 
 /**
@@ -64,19 +65,23 @@ export const CollaborationForTest: React.FC<CollaborationForTestProps> = ({
               label: `Editor ${index}`,
               collaboration,
             }}
-            content={[
-              {
-                id: `paragraph-${index}`,
-                type: "paragraph",
-                props: {
-                  backgroundColor: "default",
-                  textAlignment: "left",
-                  textColor: "default",
-                },
-                content: [{ type: "text", text, styles: {} }],
-                children: [],
-              },
-            ]}
+            content={
+              text === undefined
+                ? []
+                : [
+                    {
+                      id: `paragraph-${index}`,
+                      type: "paragraph",
+                      props: {
+                        backgroundColor: "default",
+                        textAlignment: "left",
+                        textColor: "default",
+                      },
+                      content: [{ type: "text", text, styles: {} }],
+                      children: [],
+                    },
+                  ]
+            }
           />
         </div>
       ))}

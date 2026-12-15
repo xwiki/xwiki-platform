@@ -77,3 +77,25 @@ test("An editor without a name doesn't take part in the collaboration session", 
     component.getByTestId("editor-1").locator(".bn-editor"),
   ).toHaveText("Not shared");
 });
+
+test("Redo restores the content after undoing all the changes made to an empty content", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(
+    <CollaborationForTest editors={[{ name: "content" }]} />,
+  );
+  const editor = component.locator(".bn-editor");
+
+  await editor.click();
+  await page.keyboard.type("hello");
+  await expect(editor).toHaveText("hello");
+
+  // Wait for the end of the undo capture timeout, so that the next change is a separate undo step.
+  await page.waitForTimeout(600);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(editor).toHaveText("");
+
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(editor).toHaveText("hello");
+});

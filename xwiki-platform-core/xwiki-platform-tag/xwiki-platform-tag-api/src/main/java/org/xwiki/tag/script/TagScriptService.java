@@ -46,7 +46,7 @@ import com.xpn.xwiki.plugin.tag.TagPlugin;
  *
  * @version $Id$
  * @since 19.0.0RC1
- * @since 18.10.1
+ * @since 18.10.2
  */
 @Component
 @Named(TagPlugin.PLUGIN_NAME)

@@ -303,6 +303,7 @@ window.docgeturl = "${doc.getURL('get')}";
   $xwiki.jsfx.use('uicomponents/widgets/list/xlist.js')##
   $xwiki.jsfx.use('uicomponents/suggest/suggest.js', {'forceSkinAction' : true, 'language' : $xcontext.locale})##
   $xwiki.ssfx.use('uicomponents/suggest/suggest.css', true)##
+  $xwiki.jsfx.use('uicomponents/checkList/checkList.js')##
 #else
   $xwiki.jsfx.use('js/xwiki/xwiki.bundle.min.js', {'forceSkinAction': true, 'defer': false, 'language': $xcontext.locale})##
   $xwiki.ssfx.use('css/xwiki.bundle.min.css', {'forceSkinAction': true, 'colorTheme': $themeDoc, 'language': $xcontext.locale})##

@@ -207,14 +207,15 @@
     </class>
     <property>
       <content>{{velocity}}
-#set($tagSpaces = $NULL)
+#set($tagLocation = $NULL)
 #if ($doc.space != "Main")
-  ## Quote the space, since its name could contain a comma.
-  #set($quotedSpace = $doc.space.replace("'", "''"))
-  #set($tagSpaces = $services.rendering.escape("'$quotedSpace'", 'xwiki/2.1'))
+  ## Put the location in double quotes, since its name could contain a comma or a whitespace.
+  #set($quotedSpace = $doc.space.replace('\', '\\').replace('"', '\"'))
+  #set($quote = '"')
+  #set($tagLocation = $services.rendering.escape("$quote$quotedSpace$quote", 'xwiki/2.1'))
 #end
 
-{{tagcloud spaces="$!tagSpaces" /}}
+{{tagcloud locations="$!tagLocation" /}}
 {{/velocity}}</content>
     </property>
     <property>

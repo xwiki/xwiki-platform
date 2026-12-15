@@ -20,15 +20,27 @@
 import { serviceContainerMock } from "./serviceContainer.mock";
 import { FULL_SYNTAX } from "./syntax.mock";
 import { BlockNoteViewWrapper } from "../../components/BlockNoteViewWrapper";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Awareness } from "y-protocols/awareness";
 import { Doc } from "yjs";
+import type { BlockType } from "../../blocknote";
 import type { Collaboration } from "@xwiki/platform-collaboration-api";
 
 export type CollaborationForTestProps = {
   // The editor instances taking part in the same collaboration session, each with the text of its initial content (no
   // text meaning empty content, as for a new page).
-  editors: Array<{ name?: string; text?: string }>;
+  // The initial content can also be given as blocks, e.g. to load a content that the editor doesn't support.
+  editors: Array<{ name?: string; text?: string; blocks?: BlockType[] }>;
+};
+
+/**
+ * What the collaboration session holds for an editor instance that failed.
+ */
+type FailedEditor = {
+  // Whether the editor instance marked its content as loaded in the collaboration session.
+  loaded: boolean;
+  // The number of top-level nodes of the content shared under the name of the editor instance.
+  sharedNodes: number;
 };
 
 /**
@@ -52,9 +64,13 @@ export const CollaborationForTest: React.FC<CollaborationForTestProps> = ({
     } as unknown as Collaboration;
   }, []);
 
+  const [failedEditors, setFailedEditors] = useState<
+    Record<number, FailedEditor>
+  >({});
+
   return (
     <>
-      {editors.map(({ name, text }, index) => (
+      {editors.map(({ name, text, blocks }, index) => (
         <div key={index} data-testid={`editor-${index}`}>
           <BlockNoteViewWrapper
             options={{
@@ -65,8 +81,20 @@ export const CollaborationForTest: React.FC<CollaborationForTestProps> = ({
               label: `Editor ${index}`,
               collaboration,
             }}
+            onError={() =>
+              setFailedEditors((failed) => ({
+                ...failed,
+                [index]: {
+                  loaded: !!collaboration.doc
+                    .getMap<boolean>("initialContentLoaded")
+                    .get(name!),
+                  sharedNodes: collaboration.doc.getXmlFragment(name!).length,
+                },
+              }))
+            }
             content={
-              text === undefined
+              blocks ??
+              (text === undefined
                 ? []
                 : [
                     {
@@ -80,9 +108,14 @@ export const CollaborationForTest: React.FC<CollaborationForTestProps> = ({
                       content: [{ type: "text", text, styles: {} }],
                       children: [],
                     },
-                  ]
+                  ])
             }
           />
+          {failedEditors[index] && (
+            <output data-testid={`failed-editor-${index}`}>
+              {JSON.stringify(failedEditors[index])}
+            </output>
+          )}
         </div>
       ))}
     </>

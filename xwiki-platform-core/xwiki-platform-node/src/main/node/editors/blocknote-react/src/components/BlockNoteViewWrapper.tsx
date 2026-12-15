@@ -19,6 +19,7 @@
  */
 
 import { CustomFormattingToolbar } from "./CustomFormattingToolbar";
+import { EditorErrorBoundary } from "./EditorErrorBoundary";
 import { centerOnFirstLine } from "./SideMenu/centerOnFirstLine";
 import {
   createBlockNoteSchema,
@@ -30,7 +31,7 @@ import { EditorInstanceContext } from "../contexts";
 import { contributeFeatures } from "../features/editorFeature";
 import { getSyntaxConfig } from "../misc/syntax";
 import { UniqueID } from "@blocknote/core/extensions";
-import { blocksToYXmlFragment, withCollaboration } from "@blocknote/core/yjs";
+import { blocksToYDoc, withCollaboration } from "@blocknote/core/yjs";
 import { BlockNoteView } from "@blocknote/mantine";
 import "@blocknote/mantine/style.css";
 import "./BlockNoteViewWrapper.css";
@@ -43,6 +44,7 @@ import {
 import { Container } from "inversify";
 import { Fragment, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { applyUpdate, encodeStateAsUpdate } from "yjs";
 import type { BlockType, EditorSchema, EditorType } from "../blocknote";
 import type { EditorInstance } from "../editorInstance";
 import type { EditorOptions } from "../editorOptions";
@@ -75,6 +77,15 @@ type BlockNoteViewWrapperProps = {
   onChange?: (editor: EditorType) => void;
 
   /**
+   * Called when the editor fails, e.g. when the initial content doesn't fit the schema of the editor (it uses
+   * something the editor doesn't support). The editor is then removed, and its content must not be saved: it is
+   * unknown, and nothing was written to the collaboration session.
+   *
+   * @since 18.10.2
+   */
+  onError?: (error: unknown) => void;
+
+  /**
    * Make the wrapper forward some data through references
    */
   refs?: {
@@ -100,14 +111,27 @@ const SIDE_MENU_FLOATING_OPTIONS = {
 /**
  * BlockNote editor wrapper
  */
-
 const BlockNoteViewWrapper: React.FC<BlockNoteViewWrapperProps> = ({
+  onError,
+  ...props
+}: BlockNoteViewWrapperProps) => (
+  <EditorErrorBoundary onError={onError}>
+    <BlockNoteEditorView {...props} />
+  </EditorErrorBoundary>
+);
+
+/**
+ * The BlockNote editor, which throws while rendering when it can't load its initial content.
+ */
+const BlockNoteEditorView: React.FC<
+  Omit<BlockNoteViewWrapperProps, "onError">
+> = ({
   options,
   content,
   onChange,
   refs: { setInstance } = {},
   // eslint-disable-next-line max-statements
-}: BlockNoteViewWrapperProps) => {
+}: Omit<BlockNoteViewWrapperProps, "onError">) => {
   const {
     name,
     syntax: syntaxId,
@@ -247,21 +271,28 @@ const BlockNoteViewWrapper: React.FC<BlockNoteViewWrapperProps> = ({
     );
     if (!initialContentLoaded.get(name!)) {
       // This is the first user joining the realtime collaboration session with this editor instance.
-      initialContentLoaded.set(name!, true);
       console.debug(
         "Setting initial content for realtime collaboration session.",
         content,
       );
-      // Initialize the realtime collaboration session with the provided content. The shared content must not be empty:
-      // the editor can't show an empty document, so it fills it with an empty block that it then writes back to the
-      // shared content as a change of the user, which would clear the redo history after an undo that brings the
-      // content back to its initial (empty) state.
-      const fragment = collaboration.doc.getXmlFragment(name!);
-      blocksToYXmlFragment(
+      // The content is loaded in a separate document first, because the conversion throws when the content doesn't
+      // fit the schema of the editor, and Yjs can't roll back what a failed change wrote to the shared document. The
+      // shared document gets the loaded content, together with the mark that it's loaded, as one update, only once
+      // the conversion succeeds. Otherwise it stays untouched: the editor fails without marking the content as loaded,
+      // and without sharing an empty content that would be saved over the edited one. The mark is set in the
+      // separate document too, because Yjs gives the shared document a new client id when a change of the local user
+      // is made in the same transaction as an applied update, and the user would then see their own cursor as the
+      // cursor of another user.
+      const loadedContent = blocksToYDoc(
         editor,
+        // The shared content must not be empty: the editor can't show an empty document, so it fills it with an empty
+        // block that it then writes back to the shared content as a change of the user, which would clear the redo
+        // history after an undo that brings the content back to its initial (empty) state.
         content.length ? content : [createEmptyParagraph()],
-        fragment,
+        name!,
       );
+      loadedContent.getMap<boolean>("initialContentLoaded").set(name!, true);
+      applyUpdate(collaboration.doc, encodeStateAsUpdate(loadedContent));
     }
   }
 

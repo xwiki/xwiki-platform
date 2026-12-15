@@ -18,6 +18,8 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 
+import type { BlockType } from "../../blocknote";
+
 interface PageWithKeyboard {
   keyboard: { press(key: string): Promise<void> };
   evaluate<T>(pageFunction: () => T | Promise<T>): Promise<T>;
@@ -74,4 +76,28 @@ async function waitForPaint(page: PageWithKeyboard): Promise<void> {
   );
 }
 
-export { clickSettled, pressKeySettled };
+/**
+ * @returns a content that the editor can't load because it doesn't fit its schema: a paragraph holding an image, which
+ *   the editor supports only as a block
+ */
+function buildUnsupportedContent(): BlockType[] {
+  return [
+    {
+      id: "unsupported",
+      type: "paragraph",
+      props: {
+        backgroundColor: "default",
+        textAlignment: "left",
+        textColor: "default",
+      },
+      content: [
+        { type: "text", text: "before ", styles: {} },
+        { type: "image", props: { url: "image.png" } },
+        { type: "text", text: " after", styles: {} },
+      ],
+      children: [],
+    } as unknown as BlockType,
+  ];
+}
+
+export { buildUnsupportedContent, clickSettled, pressKeySettled };

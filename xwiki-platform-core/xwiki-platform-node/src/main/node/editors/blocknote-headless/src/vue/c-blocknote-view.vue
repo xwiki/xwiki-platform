@@ -98,6 +98,10 @@ const emit = defineEmits<{
   // initial content load is a local change as far as Yjs itself is concerned, so it cannot be told apart by looking
   // at the shared document.
   "local-instant-change": [];
+
+  // Emitted when the editor fails, e.g. when the content it's initialized with uses something the editor doesn't
+  // support. The editor is then removed, and its content must not be saved: it is unknown.
+  error: [error: unknown];
 }>();
 
 function getContent(): BlockType[] {
@@ -139,6 +143,11 @@ const blockNoteProps: Omit<BlockNoteViewWrapperProps, "content"> = {
   onChange: () => {
     emit("instant-change");
     notifyChangesDebounced();
+  },
+  onError: (error) => {
+    // A pending change notification would hand over the content of the failed editor.
+    notifyChangesDebounced.cancel();
+    emit("error", error);
   },
   refs: {
     setInstance({ editor }) {

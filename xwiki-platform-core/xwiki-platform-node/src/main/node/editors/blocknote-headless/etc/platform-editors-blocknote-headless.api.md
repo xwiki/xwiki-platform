@@ -21,6 +21,7 @@ content: BlockType[];
 getContent: () => BlockType[];
 getEditor: () => EditorType | undefined;
 }, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {
+error: (error: unknown) => any;
 "instant-change": () => any;
 "debounced-change": (content: BlockType[]) => any;
 "local-instant-change": () => any;
@@ -28,6 +29,7 @@ getEditor: () => EditorType | undefined;
 options: HeadlessEditorOptions;
 content: BlockType[];
 }> & Readonly<{
+onError?: ((error: unknown) => any) | undefined;
 "onInstant-change"?: (() => any) | undefined;
 "onDebounced-change"?: ((content: BlockType[]) => any) | undefined;
 "onLocal-instant-change"?: (() => any) | undefined;

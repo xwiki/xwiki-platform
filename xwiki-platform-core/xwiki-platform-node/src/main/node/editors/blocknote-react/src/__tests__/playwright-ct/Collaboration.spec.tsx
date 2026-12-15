@@ -18,6 +18,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { CollaborationForTest } from "./Collaboration.story";
+import { buildUnsupportedContent } from "./utils";
 import { expect, test } from "@playwright/experimental-ct-react";
 
 test("Editors with different names in the same collaboration session keep their own content", async ({
@@ -98,4 +99,23 @@ test("Redo restores the content after undoing all the changes made to an empty c
 
   await page.keyboard.press("ControlOrMeta+Shift+z");
   await expect(editor).toHaveText("hello");
+});
+
+test("An editor that can't load its content leaves the collaboration session untouched", async ({
+  mount,
+}) => {
+  const component = await mount(
+    <CollaborationForTest
+      editors={[{ name: "content", blocks: buildUnsupportedContent() }]}
+    />,
+  );
+
+  // The content isn't marked as loaded, and nothing is shared, so the other participants don't get an empty content
+  // that the auto-save would write over the edited one.
+  await expect(component.getByTestId("failed-editor-0")).toHaveText(
+    JSON.stringify({ loaded: false, sharedNodes: 0 }),
+  );
+  await expect(
+    component.getByTestId("editor-0").locator(".bn-editor"),
+  ).toHaveCount(0);
 });

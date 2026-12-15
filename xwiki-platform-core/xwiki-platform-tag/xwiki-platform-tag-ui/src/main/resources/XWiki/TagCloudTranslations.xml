@@ -36,10 +36,10 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>rendering.macro.tagcloud.parameter.space.description=Deprecated, use spaces instead. The location to display the tags of, with its child pages. If missing, the tags of the whole wiki are displayed.
-rendering.macro.tagcloud.parameter.spaces.description=The locations to display the tags of, with their child pages, separated by commas. For example, spaces="Sandbox,My Space". To use a location with a comma in its name, put each location in single quotes and double the quotes inside a name. For example, spaces="'My, Space','Space2'". If missing, the tags of the whole wiki are displayed.
+  <content>rendering.macro.tagcloud.parameter.locations.name=Locations
+rendering.macro.tagcloud.parameter.locations.description=The locations to display the tags of, with their child pages, separated by commas. A location whose name contains a comma, a whitespace or a quote goes in double quotes, with a backslash before the double quotes and backslashes inside its name. If missing, the tags of the whole wiki are displayed.
 
-tag.cloud.invalidLocations=The locations {0} can''t be read. Separate them with commas, and put a location in single quotes when its name contains a comma or starts with a quote, doubling the quotes inside its name.
+tag.cloud.locationParameterConflict=Use the locations parameter without the space and spaces parameters.
 tag.cloud.locationNotFound=The location {0} does not exist.</content>
   <object>
     <name>XWiki.TagCloudTranslations</name>

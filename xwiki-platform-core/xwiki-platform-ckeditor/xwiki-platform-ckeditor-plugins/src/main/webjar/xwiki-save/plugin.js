@@ -60,9 +60,10 @@
       const textArea = editor.element.$;
       const fieldSet = document.createElement('fieldset');
       fieldSet.className = 'ckeditor-content xwiki-form-ignore';
+      // jQuery's wrap() clones the wrapper, and we need to keep the same fieldset to disable it later.
       const wrap = function(element) {
         element.before(fieldSet);
-        fieldSet.append(element);
+        fieldSet.replaceChildren(element);
       };
       wrap($(textArea).next('.cke_textarea_inline')[0]);
       // The WYSIWYG editing area is put back where the other modes (e.g. Source) were shown.

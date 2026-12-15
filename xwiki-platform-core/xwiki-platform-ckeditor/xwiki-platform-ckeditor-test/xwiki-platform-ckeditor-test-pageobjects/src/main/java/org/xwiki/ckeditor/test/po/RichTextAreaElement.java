@@ -61,7 +61,7 @@ public class RichTextAreaElement extends BaseElement
         public List<WebElement> getImages()
         {
 
-            return getRootEditableElement(false).findElements(By.tagName("img"));
+            return getRootEditableElement().findElements(By.tagName("img"));
         }
 
         /**
@@ -70,7 +70,7 @@ public class RichTextAreaElement extends BaseElement
          */
         public List<WebElement> getMacros()
         {
-            return getRootEditableElement(false).findElements(By.className("macro"));
+            return getRootEditableElement().findElements(By.className("macro"));
         }
     }
 
@@ -106,8 +106,6 @@ public class RichTextAreaElement extends BaseElement
      */
     private final WebElement container;
 
-    private final boolean isFrame;
-
     private final RichTextAreaContent content = new RichTextAreaContent();
 
     /**
@@ -125,7 +123,6 @@ public class RichTextAreaElement extends BaseElement
     {
         this.editor = editor;
         this.container = editor.getContentContainer();
-        this.isFrame = "iframe".equals(container.getTagName());
 
         if (wait) {
             this.waitUntilContentEditable();
@@ -137,11 +134,7 @@ public class RichTextAreaElement extends BaseElement
      */
     public String getText()
     {
-        try {
-            return getRootEditableElement().getText();
-        } finally {
-            maybeSwitchToDefaultContent();
-        }
+        return getRootEditableElement().getText();
     }
 
     /**
@@ -149,11 +142,7 @@ public class RichTextAreaElement extends BaseElement
      */
     public void clear()
     {
-        try {
-            getRootEditableElement().clear();
-        } finally {
-            maybeSwitchToDefaultContent();
-        }
+        getRootEditableElement().clear();
     }
 
     /**
@@ -161,11 +150,7 @@ public class RichTextAreaElement extends BaseElement
      */
     public void click()
     {
-        try {
-            getRootEditableElement().click();
-        } finally {
-            maybeSwitchToDefaultContent();
-        }
+        getRootEditableElement().click();
     }
 
     /**
@@ -178,12 +163,8 @@ public class RichTextAreaElement extends BaseElement
      */
     public void click(By contentSelector)
     {
-        try {
-            WebElement rootEditableElement = getRootEditableElement();
-            getDriver().findElementWithoutWaiting(rootEditableElement, contentSelector).click();
-        } finally {
-            maybeSwitchToDefaultContent();
-        }
+        WebElement rootEditableElement = getRootEditableElement();
+        getDriver().findElementWithoutWaiting(rootEditableElement, contentSelector).click();
     }
 
     /**
@@ -196,12 +177,8 @@ public class RichTextAreaElement extends BaseElement
      */
     public void sendKeysToFormField(String fieldName, CharSequence... keysToSend)
     {
-        try {
-            WebElement rootEditableElement = getRootEditableElement();
-            getDriver().findElementWithoutWaiting(rootEditableElement, By.name(fieldName)).sendKeys(keysToSend);
-        } finally {
-            maybeSwitchToDefaultContent();
-        }
+        WebElement rootEditableElement = getRootEditableElement();
+        getDriver().findElementWithoutWaiting(rootEditableElement, By.name(fieldName)).sendKeys(keysToSend);
     }
 
     /**
@@ -213,14 +190,10 @@ public class RichTextAreaElement extends BaseElement
      */
     public void clickImage(int imageIndex)
     {
-        try {
-            WebElement rootEditableElement = getRootEditableElement();
-            // Skip the images that CKEditor adds to the edited content, like the drag handle of the image widgets.
-            getDriver().findElementsWithoutWaiting(rootEditableElement, By.cssSelector("img:not(.cke_reset)"))
-                .get(imageIndex).click();
-        } finally {
-            maybeSwitchToDefaultContent();
-        }
+        WebElement rootEditableElement = getRootEditableElement();
+        // Skip the images that CKEditor adds to the edited content, like the drag handle of the image widgets.
+        getDriver().findElementsWithoutWaiting(rootEditableElement, By.cssSelector("img:not(.cke_reset)"))
+            .get(imageIndex).click();
     }
 
     /**
@@ -233,27 +206,9 @@ public class RichTextAreaElement extends BaseElement
      */
     public void clickImageCaption(int captionedImageIndex)
     {
-        try {
-            WebElement rootEditableElement = getRootEditableElement();
-            getDriver().findElementsWithoutWaiting(rootEditableElement, By.tagName("figcaption"))
-                .get(captionedImageIndex).click();
-        } finally {
-            maybeSwitchToDefaultContent();
-        }
-    }
-
-    protected void maybeSwitchToEditedContent()
-    {
-        if (this.isFrame) {
-            getDriver().switchTo().frame(this.container);
-        }
-    }
-
-    protected void maybeSwitchToDefaultContent()
-    {
-        if (this.isFrame) {
-            getDriver().switchTo().defaultContent();
-        }
+        WebElement rootEditableElement = getRootEditableElement();
+        getDriver().findElementsWithoutWaiting(rootEditableElement, By.tagName("figcaption"))
+            .get(captionedImageIndex).click();
     }
 
     /**
@@ -264,12 +219,8 @@ public class RichTextAreaElement extends BaseElement
     public void sendKeys(CharSequence... keysToSend)
     {
         if (keysToSend.length > 0) {
-            try {
-                getActiveElement().sendKeys(keysToSend);
-            } finally {
-                maybeSwitchToDefaultContent();
-                forceSelectionChange();
-            }
+            getActiveElement().sendKeys(keysToSend);
+            forceSelectionChange();
         }
     }
 
@@ -307,11 +258,7 @@ public class RichTextAreaElement extends BaseElement
      */
     public String getContent()
     {
-        try {
-            return getRootEditableElement().getDomProperty("innerHTML");
-        } finally {
-            maybeSwitchToDefaultContent();
-        }
+        return getRootEditableElement().getDomProperty("innerHTML");
     }
 
     /**
@@ -321,11 +268,7 @@ public class RichTextAreaElement extends BaseElement
      */
     public void setContent(String content)
     {
-        try {
-            getDriver().executeScript("arguments[0].innerHTML = arguments[1];", getRootEditableElement(), content);
-        } finally {
-            maybeSwitchToDefaultContent();
-        }
+        getDriver().executeScript("arguments[0].innerHTML = arguments[1];", getRootEditableElement(), content);
     }
 
     /**
@@ -428,24 +371,7 @@ public class RichTextAreaElement extends BaseElement
      */
     private WebElement getRootEditableElement()
     {
-        return getRootEditableElement(true);
-    }
-
-    /**
-     * @return the top most editable element in the rich text area (that includes all the editable content, including
-     *         nested editable areas)
-     * @param switchToFrame {@code true} if the driver should switch to the frame containing the rich text area
-     */
-    private WebElement getRootEditableElement(boolean switchToFrame)
-    {
-        if (this.isFrame) {
-            if (switchToFrame) {
-                getDriver().switchTo().frame(this.container);
-            }
-            return getDriver().findElementWithoutWaitingWithoutScrolling(By.tagName("body"));
-        } else {
-            return this.container;
-        }
+        return this.container;
     }
 
     /**
@@ -457,7 +383,7 @@ public class RichTextAreaElement extends BaseElement
     public void waitUntilContentEditable()
     {
         getDriver().waitUntilCondition(driver -> getFromEditedContent(
-            () -> "true".equals(getRootEditableElement(false).getDomAttribute("contenteditable"))));
+            () -> "true".equals(getRootEditableElement().getDomAttribute("contenteditable"))));
         this.cachedRefreshCounter = getRefreshCounter();
     }
 
@@ -467,13 +393,9 @@ public class RichTextAreaElement extends BaseElement
      */
     public RichTextAreaElement waitForPlaceholder(String placeholder)
     {
-        try {
-            WebElement rootEditableElement = getRootEditableElement();
-            getDriver().waitUntilCondition(driver -> Objects.equals(placeholder,
-                rootEditableElement.getDomAttribute("data-cke-editorplaceholder")));
-        } finally {
-            maybeSwitchToDefaultContent();
-        }
+        WebElement rootEditableElement = getRootEditableElement();
+        getDriver().waitUntilCondition(driver -> Objects.equals(placeholder,
+            rootEditableElement.getDomAttribute("data-cke-editorplaceholder")));
 
         return this;
     }
@@ -481,15 +403,10 @@ public class RichTextAreaElement extends BaseElement
     protected <T> T getFromEditedContent(Supplier<T> supplier)
     {
         try {
-            maybeSwitchToEditedContent();
-            try {
-                return supplier.get();
-            } catch (StaleElementReferenceException e) {
-                // Try again in case the edited content has been updated.
-                return supplier.get();
-            }
-        } finally {
-            maybeSwitchToDefaultContent();
+            return supplier.get();
+        } catch (StaleElementReferenceException e) {
+            // Try again in case the edited content has been updated.
+            return supplier.get();
         }
     }
 
@@ -642,7 +559,7 @@ public class RichTextAreaElement extends BaseElement
      */
     public String getRefreshCounter()
     {
-        return getFromEditedContent(() -> getRootEditableElement(false).getDomAttribute("data-xwiki-refresh-counter"));
+        return getFromEditedContent(() -> getRootEditableElement().getDomAttribute("data-xwiki-refresh-counter"));
     }
 
     private void focus(WebElement element)
@@ -735,9 +652,7 @@ public class RichTextAreaElement extends BaseElement
         script.append("const dataTransfer = new DataTransfer();\n");
         script.append("dataTransfer.items.add(file);\n");
         script.append("const dropEvent = new DragEvent('drop', {\n");
-        // For the standalone edit mode the drop listener is added on the inner (iframe) document but we have to trigger
-        // the drop event on a lower level (because CKEditor expects the event target to be an element not the DOM
-        // document) so we need the drop event to bubble up.
+        // A real drop event bubbles up.
         script.append("  bubbles: true,\n");
         script.append("  cancelable: true,\n");
         script.append("  dataTransfer\n");

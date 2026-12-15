@@ -32,7 +32,7 @@ define("xwiki-blocknote", [], () => factory);
  * @param host - the element that hosts the BlockNote instance
  */
 function disableFormFieldsInContent(host) {
-  const fieldSet = host.querySelector(".xwiki-blocknote-content");
+  const fieldSet = host.querySelector("fieldset.xwiki-blocknote-content");
   if (fieldSet) {
     fieldSet.disabled = true;
     // The form data is collected right after these events, whether the form is submitted or not.
@@ -44,7 +44,7 @@ function disableFormFieldsInContent(host) {
 
 // The buttons in the edited content (e.g. output by macros) would submit the whole form, i.e. save the page.
 document.addEventListener("submit", (event) => {
-  const fieldSet = event.submitter?.closest(".xwiki-blocknote-content");
+  const fieldSet = event.submitter?.closest("fieldset.xwiki-blocknote-content");
   if (fieldSet && fieldSet.form === event.target) {
     event.preventDefault();
   }
@@ -60,7 +60,7 @@ document.addEventListener(
       event.key === "Enter" &&
       field instanceof HTMLInputElement &&
       field.form &&
-      field.closest(".xwiki-blocknote-content")?.form === field.form
+      field.closest("fieldset.xwiki-blocknote-content")?.form === field.form
     ) {
       event.preventDefault();
     }
@@ -89,6 +89,7 @@ requirejs(["jquery", "xwiki-meta", "xwiki-events-bridge"], ($, xwikiMeta) => {
       factory.getAll().forEach((blockNote) => {
         // Make sure that all BlockNote instances update their data before the form is submitted.
         blockNote.data();
+        // When editing in place, the editor is not inside a form, so its form fields are never submitted.
         if (!form || blockNote.host.closest("form") === form) {
           disableFormFieldsInContent(blockNote.host);
         }

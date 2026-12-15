@@ -159,10 +159,11 @@ define('xwiki-ckeditor', [
 
   // Extend the default CKEditor configuration with settings that depend on the source document.
   var getConfig = function(element) {
-    var sourceSyntax = $(element).attr('data-syntax');
+    const domElement = ckeditor.dom.element.get(element).$;
+    var sourceSyntax = $(domElement).attr('data-syntax');
     var sourceDocument = XWiki.currentDocument;
     sourceDocument.syntax = XWiki.docsyntax;
-    var sourceDocumentReference = XWiki.Model.resolve($(element).attr('data-sourceDocumentReference'),
+    var sourceDocumentReference = XWiki.Model.resolve($(domElement).attr('data-sourceDocumentReference'),
       XWiki.EntityType.DOCUMENT, XWiki.currentDocument.documentReference);
     if (!XWiki.currentDocument.documentReference.equals(sourceDocumentReference)) {
       sourceDocument = new XWiki.Document(sourceDocumentReference);
@@ -170,13 +171,13 @@ define('xwiki-ckeditor', [
       sourceDocument.syntax = sourceSyntax;
     }
 
-    var uploadDisabled = element.hasAttribute('data-upload-disabled');
-    var startupFocus = element.hasAttribute('data-startup-focus');
+    var uploadDisabled = domElement.hasAttribute('data-upload-disabled');
+    var startupFocus = domElement.hasAttribute('data-startup-focus');
 
     var config = {
       filebrowserUploadUrl: uploadDisabled ? '' : getUploadURL(sourceDocument, 'filebrowser'),
       startupFocus,
-      height: $(element).height(),
+      height: $(domElement).height(),
       // Used to resolve and serialize relative references. Also used to make HTTP requests with the right context.
       sourceDocument: sourceDocument,
       // The syntax of the edited content is not always the same as the syntax of the source document (which applies to

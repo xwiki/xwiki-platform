@@ -22,7 +22,6 @@ package org.xwiki.ckeditor.test.po;
 import java.time.Duration;
 import java.util.Objects;
 
-import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.xwiki.test.ui.XWikiWebDriver;
@@ -214,12 +213,8 @@ public class CKEditor extends BaseElement
 
     protected WebElement getContentContainer()
     {
-        WebElement contentContainer = (WebElement) getDriver()
+        return (WebElement) getDriver()
             .executeScript("return CKEDITOR.instances[arguments[0]].ui.contentsElement.$;", this.name);
-        if (!"textbox".equals(contentContainer.getDomAttribute("role"))) {
-            contentContainer = getDriver().findElementWithoutWaiting(contentContainer, By.tagName("iframe"));
-        }
-        return contentContainer;
     }
 
     /**

@@ -169,8 +169,8 @@
     });
   }
 
-  // The main field (e.g. the page content) takes all the available height, without making the page scroll, so that the
-  // user can click anywhere below the content to edit it.
+  // The main field (e.g. the page content) takes all the available height, without making the page scroll, because a
+  // new page would otherwise start with a one line editor, and a minimum height looks odd without a border around it.
   function fillAvailableHeight(editor) {
     // Set on the parent of the text area, so that it applies to all editing modes (WYSIWYG, Source).
     const parent = editor.element.getParent().$;

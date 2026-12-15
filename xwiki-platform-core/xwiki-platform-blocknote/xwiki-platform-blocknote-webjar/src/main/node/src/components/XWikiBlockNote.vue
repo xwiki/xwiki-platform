@@ -295,8 +295,8 @@ async function bindOfficeImportFeature(): Promise<void> {
   if (officeImport !== true && officeImport !== "true") {
     return;
   }
-  const [title, subtext, group, inProgress, done, failed] = await Promise.all(
-    ["title", "subtext", "group", "inProgress", "done", "failed"].map((key) =>
+  const [title, subtext, inProgress, done, failed] = await Promise.all(
+    ["title", "subtext", "inProgress", "done", "failed"].map((key) =>
       translate(`officeImport.${key}`),
     ),
   );
@@ -304,7 +304,6 @@ async function bindOfficeImportFeature(): Promise<void> {
     createOfficeImportFeature({
       title,
       subtext,
-      group,
       inProgress,
       done,
       failed,

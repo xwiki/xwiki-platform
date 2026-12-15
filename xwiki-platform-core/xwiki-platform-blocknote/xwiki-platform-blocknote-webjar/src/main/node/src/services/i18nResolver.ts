@@ -34,7 +34,6 @@ const TRANSLATION_KEYS = [
   "upload.failed",
   "officeImport.title",
   "officeImport.subtext",
-  "officeImport.group",
   "officeImport.inProgress",
   "officeImport.done",
   "officeImport.failed",

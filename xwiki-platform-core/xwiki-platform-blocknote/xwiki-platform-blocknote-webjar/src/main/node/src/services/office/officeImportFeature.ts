@@ -29,8 +29,6 @@ type OfficeImportLabels = {
   title: string;
   // The description of the slash menu item.
   subtext: string;
-  // The slash menu group of the item.
-  group: string;
   // The notification shown while the office file is uploaded and converted.
   inProgress: string;
   // The notification shown once the content is imported.
@@ -41,7 +39,7 @@ type OfficeImportLabels = {
 
 /**
  * @param labels - the translated texts of the feature
- * @returns the editor feature adding the "Office document" item to the slash menu, which imports the content of an
+ * @returns the editor feature adding the "Import Office File" item to the slash menu, which imports the content of an
  *   office file with the {@link XWikiOfficeImporter}; it contributes nothing when the user can't attach files, since
  *   the office file has to be attached to the source document to be converted
  * @since 19.0.0RC1
@@ -59,7 +57,8 @@ function createOfficeImportFeature(labels: OfficeImportLabels): EditorFeature {
           {
             title: labels.title,
             subtext: labels.subtext,
-            group: labels.group,
+            // BlockNote's "Others" group, named after the emoji item, the only default item in it, so it's translated.
+            group: getInstance().editor.dictionary.slash_menu.emoji.group,
             aliases: ["office", "import", "word", "docx", "odt"],
             onItemClick: () => {
               void importOfficeFile(

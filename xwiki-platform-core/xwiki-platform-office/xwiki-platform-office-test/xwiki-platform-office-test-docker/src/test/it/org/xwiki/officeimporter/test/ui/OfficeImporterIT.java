@@ -25,6 +25,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.Strings;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,7 @@ import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.docker.junit5.servletengine.ServletEngine;
 import org.xwiki.test.ui.TestUtils;
+import org.xwiki.test.ui.TestUtils.RestTestUtils;
 import org.xwiki.test.ui.po.CreatePagePage;
 import org.xwiki.test.ui.po.DeletePageConfirmationPage;
 import org.xwiki.test.ui.po.DeletingPage;
@@ -140,7 +142,7 @@ class OfficeImporterIT
     }
 
     /**
-     * Import an office file in the content of a page edited with BlockNote, using the "Office Document" item of the
+     * Import an office file in the content of a page edited with BlockNote, using the "Import Office File" item of the
      * slash menu.
      */
     @Test
@@ -151,8 +153,7 @@ class OfficeImporterIT
         this.setup.rest().savePage(testReference, "", "Imported from BlockNote");
 
         // Edit with BlockNote only in this test, so that the other tests keep CKEditor, the default WYSIWYG editor.
-        this.setup.addObject("XWiki", "XWikiPreferences", "XWiki.EditorBindingClass", "dataType",
-            "org.xwiki.rendering.syntax.SyntaxContent#wysiwyg", "roleHint", "blocknote");
+        int bindingNumber = bindBlockNote();
         try {
             // Without a WebSocket end-point there's no realtime session, so the page is saved like with CKEditor.
             WYSIWYGEditPage editPage = WYSIWYGEditPage.gotoPage(testReference);
@@ -160,7 +161,7 @@ class OfficeImporterIT
             textArea.click().sendKeys("/");
             SlashMenu slashMenu = new SlashMenu();
             textArea.sendKeys("office");
-            slashMenu.waitForItemSelected("Office Document");
+            slashMenu.waitForItemSelected("Import Office File");
             textArea.sendKeys(Keys.ENTER);
             // Test.odt without its linked image and its image placed inside a line of text: BlockNote's content model
             // has neither images inside text nor links on images, so it can't hold them.
@@ -172,7 +173,26 @@ class OfficeImporterIT
             ViewPage viewPage = editPage.clickSaveAndView();
             assertImported(viewPage, testReference, "TestWithoutInlineImages");
         } finally {
-            this.setup.deleteObject("XWiki", "XWikiPreferences", "XWiki.EditorBindingClass", 0);
+            this.setup.deleteObject("XWiki", "XWikiPreferences", "XWiki.EditorBindingClass", bindingNumber);
+        }
+    }
+
+    /**
+     * Makes BlockNote the WYSIWYG editor of the wiki.
+     *
+     * @return the number of the added editor binding object, needed to remove it
+     */
+    private int bindBlockNote() throws Exception
+    {
+        org.xwiki.rest.model.jaxb.Object binding = this.setup.rest()
+            .object(new DocumentReference(this.setup.getCurrentWiki(), "XWiki", "XWikiPreferences"),
+                "XWiki.EditorBindingClass")
+            .withProperties(RestTestUtils.property("dataType", "org.xwiki.rendering.syntax.SyntaxContent#wysiwyg"),
+                RestTestUtils.property("roleHint", "blocknote"));
+        // The new object takes the next free number, which isn't 0 when the wiki already has an editor binding.
+        try (CloseableHttpResponse response = this.setup.rest().add(binding, false)) {
+            return this.setup.rest().<org.xwiki.rest.model.jaxb.Object>toResource(response.getEntity().getContent())
+                .getNumber();
         }
     }
 

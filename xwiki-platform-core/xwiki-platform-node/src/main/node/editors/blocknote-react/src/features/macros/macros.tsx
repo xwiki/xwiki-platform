@@ -19,10 +19,18 @@
  */
 import { CustomInsertMacroButton } from "./CustomInsertMacroButton";
 import { CustomMacroEditButton } from "./CustomMacroEditButton";
+import { MacroBlockToolbar } from "./macroBlockToolbar";
+import { MACRO_EDITABLE_TYPE } from "./macroEditables";
 import { getMacroEditing } from "./macroEditing";
+import { MacroKeyboardExtension } from "./macroKeyboard";
+import { MacroLayoutStore } from "./macroLayout";
 import { MacroOutputCache } from "./macroOutputCache";
 import { MacroOutputUpdate } from "./macroOutputUpdate";
-import { createXWikiInlineMacro, createXWikiMacroBlock } from "./macroSpec";
+import {
+  createXWikiInlineMacro,
+  createXWikiMacroBlock,
+  createXWikiMacroEditable,
+} from "./macroSpec";
 import { MACRO_NAME_PREFIX, adaptMacroForBlockNote } from "./utils";
 import { insertMacroInvocation } from "../../misc/macroInvocation";
 import { filterMap } from "@xwiki/platform-fn-utils";
@@ -68,16 +76,19 @@ function adaptMacros(
 /**
  * @param macros - the client-rendered macros
  * @param outputs - the output of the server-rendered macro calls of the editor instance
- * @returns the block and inline content types of the macro calls: the server-rendered ones, and those of the
- *   client-rendered macros
+ * @returns the block and inline content types of the macro calls: the server-rendered ones (with the editable areas
+ *   of the block macro calls), and those of the client-rendered macros
  */
 function macroSchema(
   macros: BlockNoteConcreteMacro[],
   outputs: MacroOutputCache,
 ): SchemaContribution {
+  // Shares the layout of the macro blocks with their editable areas.
+  const layouts = new MacroLayoutStore();
   return {
     blockSpecs: {
-      xwikiMacroBlock: createXWikiMacroBlock(outputs)(),
+      xwikiMacroBlock: createXWikiMacroBlock(outputs, layouts)(),
+      [MACRO_EDITABLE_TYPE]: createXWikiMacroEditable(outputs, layouts)(),
       ...Object.fromEntries(
         filterMap(macros, ({ macro, bnRendering }) =>
           bnRendering.type === "block"
@@ -196,6 +207,7 @@ const macrosFeature: EditorFeature = {
     const outputs = new MacroOutputCache(macroOptions?.outputs);
     return {
       schema: macroSchema(macros, outputs),
+      blockNoteExtensions: [MacroKeyboardExtension],
       slashMenuItems: () =>
         macroSlashMenuItems(getInstance(), macros, syntax, t),
       formattingToolbar: {
@@ -209,8 +221,13 @@ const macrosFeature: EditorFeature = {
           (macro) => macro.dropdownTransformItem,
         ),
       },
-      // Renders the macro calls whose output is missing or out of date, when a MacroRenderer is bound.
-      components: <MacroOutputUpdate outputs={outputs} />,
+      components: (
+        <>
+          {/* Renders the macro calls whose output is missing or out of date, when a MacroRenderer is bound. */}
+          <MacroOutputUpdate outputs={outputs} />
+          <MacroBlockToolbar />
+        </>
+      ),
     };
   },
 };

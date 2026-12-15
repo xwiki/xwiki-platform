@@ -220,6 +220,9 @@ export type EditorStyleSchema = EditorSchema extends BlockNoteSchema<infer _, in
 export type EditorType = BlockNoteEditor<EditorBlockSchema, EditorInlineContentSchema, EditorStyleSchema>;
 
 // @beta
+export function extractInPlaceEditables(macroNode: Record<string, unknown>, output: unknown): void;
+
+// @beta
 export function extractMacroRawContent(content: InlineContent<DefaultInlineContentSchema, DefaultStyleSchema>[]): string;
 
 // @beta
@@ -453,6 +456,9 @@ export type PastedMetadataContext = {
 
 // @beta
 export const pasteFilterFeature: EditorFeature;
+
+// @beta
+export function restoreInPlaceEditables(macroNode: Record<string, unknown>): void;
 
 // @beta
 export type SaveOptions = {

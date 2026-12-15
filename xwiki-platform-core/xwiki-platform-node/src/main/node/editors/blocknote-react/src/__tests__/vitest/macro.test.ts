@@ -438,3 +438,43 @@ describe("MacroOutput (nested macro output lookup)", () => {
     expect(nested().textContent).toBe("test");
   });
 });
+
+describe("MacroOutput (replacements)", () => {
+  test("draws the replacements instead of the replaced nodes, ending the current list", () => {
+    const marker = { type: "xwikiEditable", name: "title" };
+    const hidden = { type: "bulletListItem", content: "hidden", children: [] };
+    const output = [
+      { type: "bulletListItem", content: "one", children: [] },
+      marker,
+      hidden,
+      { type: "bulletListItem", content: "two", children: [] },
+    ];
+    const container = document.createElement("div");
+    flushSync(() =>
+      createRoot(container).render(
+        createElement(MacroOutput, {
+          nodes: output,
+          call: { name: "box", parameters: { title: "Title" } },
+          inline: false,
+          replacements: new Map<unknown, unknown>([
+            [marker, createElement("section", null, "replacement")],
+            [hidden, null],
+          ]) as never,
+        }),
+      ),
+    );
+
+    expect(container.innerHTML).toBe(
+      "<ul><li>one</li></ul><section>replacement</section><ul><li>two</li></ul>",
+    );
+  });
+
+  test("draws nothing for a parameter whose value is edited in place", () => {
+    const container = render([{ type: "xwikiEditable", name: "title" }], {
+      name: "box",
+      parameters: { Title: null },
+    });
+
+    expect(container.innerHTML).toBe("");
+  });
+});

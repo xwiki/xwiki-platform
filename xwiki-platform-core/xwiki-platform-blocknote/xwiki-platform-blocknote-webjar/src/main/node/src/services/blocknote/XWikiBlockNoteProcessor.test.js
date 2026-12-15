@@ -68,7 +68,8 @@ function documentWithInlineMacro() {
   ];
 }
 
-// A block macro whose content holds a nested macro call, with its own output (the content is editable in-place).
+// A block macro whose content holds a nested macro call, with its own output. The content is used verbatim, but
+// inline, so it stays in the macro call (it isn't edited in place).
 function blockMacroWithNestedMacro() {
   return {
     id: "m2",
@@ -87,9 +88,55 @@ function blockMacroWithNestedMacro() {
           },
         ],
       },
-      output: [{ type: "xwikiEditable" }],
+      output: [{ type: "paragraph", content: [{ type: "xwikiEditable" }] }],
     },
     children: [],
+  };
+}
+
+// A box macro whose title and content are edited in place: their markers are in separate children of the macro output.
+// The content holds a nested macro call, with its own output.
+function boxMacro() {
+  return {
+    id: "box",
+    type: "xwikiMacroBlock",
+    props: {
+      call: {
+        name: "box",
+        parameters: { Title: [paragraph("Title")], cssClass: "note" },
+        content: [
+          paragraph("Content"),
+          {
+            type: "xwikiMacroBlock",
+            props: {
+              call: { name: "velocity", parameters: {}, content: "$x" },
+              output: [{ type: "paragraph", content: "secret" }],
+            },
+          },
+        ],
+      },
+      output: [
+        {
+          type: "xwikiGroup",
+          children: [
+            {
+              type: "xwikiGroup",
+              children: [{ type: "xwikiEditable", name: "title" }],
+            },
+            { type: "xwikiEditable" },
+          ],
+        },
+      ],
+    },
+    children: [],
+  };
+}
+
+function paragraph(text) {
+  return {
+    type: "paragraph",
+    props: {},
+    content: [{ type: "text", text, styles: {} }],
   };
 }
 
@@ -470,7 +517,7 @@ describe("XWikiBlockNoteProcessor", () => {
       // parent's output is bound to the call of its parent, so that the editor finds the output of both.
       expect(document.macroOutputs.m2).toEqual({
         call: document.content[0].props.call,
-        output: [{ type: "xwikiEditable" }],
+        output: [{ type: "paragraph", content: [{ type: "xwikiEditable" }] }],
       });
     });
 
@@ -499,6 +546,96 @@ describe("XWikiBlockNoteProcessor", () => {
       const saved = JSON.parse(processor.save(document));
       expect(saved[0].props.call.content[0].props).toEqual({
         call: { name: "velocity", parameters: {}, content: "$x" },
+      });
+    });
+
+    describe("editable areas", () => {
+      // eslint-disable-next-line max-statements
+      it("moves the parameters and the content edited in place to the editable areas of the macro block on load", () => {
+        const document = processor.load(JSON.stringify([boxMacro()]));
+        const loaded = document.content[0];
+        // The parameters edited in place keep their place in the macro call.
+        expect(JSON.parse(loaded.props.call)).toEqual({
+          name: "box",
+          parameters: { Title: null, cssClass: "note" },
+          content: null,
+        });
+        // In the order of their markers in the macro output.
+        expect(loaded.children.map((area) => area.type)).toEqual([
+          "xwikiMacroEditable",
+          "xwikiMacroEditable",
+        ]);
+        expect(loaded.children.map((area) => area.props)).toEqual([
+          { name: "Title" },
+          { name: "" },
+        ]);
+        expect(loaded.children[0].children).toEqual([paragraph("Title")]);
+        // The macro nested in the content is a block of the edited content, whose output is moved to the output of the
+        // document macro calls, under its block id.
+        const nestedMacro = loaded.children[1].children[1];
+        expect(nestedMacro.props).toEqual({
+          call: JSON.stringify({
+            name: "velocity",
+            parameters: {},
+            content: "$x",
+          }),
+        });
+        expect(JSON.stringify(document.content)).not.toContain("secret");
+        expect(document.macroOutputs[nestedMacro.id]).toEqual({
+          call: nestedMacro.props.call,
+          output: [{ type: "paragraph", content: "secret" }],
+        });
+        expect(document.macroOutputs.box.call).toBe(loaded.props.call);
+      });
+
+      // eslint-disable-next-line max-statements
+      it("puts the editable areas back into the macro call on save", () => {
+        const macro = boxMacro();
+        const document = processor.load(JSON.stringify([macro]));
+        // The editor adds the block properties, with their default value.
+        const area = document.content[0].children[0];
+        area.props.metadata = "";
+        area.children[0].props.textAlignment = "left";
+        const saved = JSON.parse(processor.save(document));
+        expect(saved[0].children).toEqual([]);
+        const call = saved[0].props.call;
+        expect(call.parameters).toEqual({
+          Title: [paragraph("Title")],
+          cssClass: "note",
+        });
+        expect(Object.keys(call.parameters)).toEqual(["Title", "cssClass"]);
+        expect(call.content[0]).toEqual(paragraph("Content"));
+        // The nested macro is saved as a macro nested in the macro content.
+        expect(call.content[1].props).toEqual({
+          call: { name: "velocity", parameters: {}, content: "$x" },
+        });
+      });
+
+      it("saves an empty value for an empty editable area, or a removed one", () => {
+        const document = processor.load(JSON.stringify([boxMacro()]));
+        const macro = document.content[0];
+        // The title is cleared, and the content area is removed.
+        macro.children[0].children = [
+          { id: "p", type: "paragraph", props: {}, content: [], children: [] },
+        ];
+        macro.children.pop();
+        const call = JSON.parse(processor.save(document))[0].props.call;
+        expect(call).toEqual({
+          name: "box",
+          parameters: { Title: [], cssClass: "note" },
+          content: [],
+        });
+      });
+
+      it("keeps the id of the macro calls of the editable areas as a macro parameter, when asked", () => {
+        const document = processor.load(JSON.stringify([boxMacro()]));
+        const nestedMacro = document.content[0].children[1].children[1];
+        const call = JSON.parse(processor.save(document, { macroIds: true }))[0]
+          .props.call;
+        expect(call.parameters.xwikiBlockNoteMacroId).toBe("box");
+        expect(call.content[1].props.call.parameters).toEqual({
+          xwikiBlockNoteMacroId: nestedMacro.id,
+        });
       });
     });
 

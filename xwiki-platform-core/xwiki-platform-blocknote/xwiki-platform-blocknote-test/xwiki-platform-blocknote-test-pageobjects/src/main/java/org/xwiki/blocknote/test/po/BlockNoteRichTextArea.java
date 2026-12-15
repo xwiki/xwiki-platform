@@ -52,6 +52,13 @@ public class BlockNoteRichTextArea extends BaseElement
 
     private static final By LINK = By.tagName("a");
 
+    /**
+     * The distance, in pixels, from the top left corner of a macro output to the point where it is clicked.
+     */
+    private static final int MACRO_OUTPUT_CLICK_INSET = 3;
+
+    private static final String MACRO_BLOCK_CLASS = "xwiki-macro-block";
+
     @NonNull
     private WebElement container;
 
@@ -275,7 +282,8 @@ public class BlockNoteRichTextArea extends BaseElement
     public MacroDialogEditModal doubleClickMacro(int index)
     {
         WebElement macro = getMacro(index);
-        getDriver().createActions().doubleClick(macro).perform();
+        getDriver().createActions().moveToElement(macro, getOutputOffsetX(macro), getOutputOffsetY(macro))
+            .doubleClick().perform();
         return new MacroDialogEditModal().waitUntilReady();
     }
 
@@ -289,7 +297,9 @@ public class BlockNoteRichTextArea extends BaseElement
      */
     public BlockNoteRichTextArea selectMacro(int index)
     {
-        getMacro(index).click();
+        WebElement macro = getMacro(index);
+        getDriver().createActions().moveToElement(macro, getOutputOffsetX(macro), getOutputOffsetY(macro)).click()
+            .perform();
         return this;
     }
 
@@ -315,11 +325,31 @@ public class BlockNoteRichTextArea extends BaseElement
 
     private WebElement getMacro(int index)
     {
-        // The double click event listener is registered on the macro output wrapper which is the first child of the
-        // block content.
+        // The click event listeners are registered on the macro output wrapper: the frame of a block macro, which holds
+        // its editable areas, and the first child of the inline content section for an inline macro.
         return this.container.findElements(By.cssSelector("""
-            .bn-block-content[data-content-type="xwikiMacroBlock"] > :first-child,
-            .bn-inline-content-section[data-inline-content-type="xwikiInlineMacro"] > :first-child""")).get(index);
+            .%s,
+            .bn-inline-content-section[data-inline-content-type="xwikiInlineMacro"] > :first-child"""
+            .formatted(MACRO_BLOCK_CLASS))).get(index);
+    }
+
+    // The output of a block macro is clicked near its top left corner rather than at its center, which can be inside
+    // an editable area of the macro (e.g. the content of a box), where a click places the caret instead of selecting
+    // the macro. An inline macro has no editable areas so it is clicked at its center, which keeps the click away from
+    // the toolbar of a block macro selected below it. The offsets are relative to the center of the element.
+    private int getOutputOffsetX(WebElement macro)
+    {
+        return isBlockMacro(macro) ? -Math.max(0, macro.getSize().getWidth() / 2 - MACRO_OUTPUT_CLICK_INSET) : 0;
+    }
+
+    private int getOutputOffsetY(WebElement macro)
+    {
+        return isBlockMacro(macro) ? -Math.max(0, macro.getSize().getHeight() / 2 - MACRO_OUTPUT_CLICK_INSET) : 0;
+    }
+
+    private boolean isBlockMacro(WebElement macro)
+    {
+        return String.valueOf(macro.getDomAttribute("class")).contains(MACRO_BLOCK_CLASS);
     }
 
     /**
@@ -483,18 +513,25 @@ public class BlockNoteRichTextArea extends BaseElement
      */
     public SideMenu hoverBlock(int index)
     {
-        getDriver().createActions().moveToElement(getBlock(index)).perform();
+        // A macro block is hovered on its output, rather than on its editable areas, whose blocks have their own side
+        // menu.
+        WebElement block = getBlock(index);
+        WebElement target = block.findElements(By.className(MACRO_BLOCK_CLASS)).stream().findFirst().orElse(block);
+        getDriver().createActions().moveToElement(target, getOutputOffsetX(target), getOutputOffsetY(target)).perform();
         return new SideMenu();
     }
 
     /**
-     * @param index the index of the block, starting from 0
-     * @return the element holding the content of the specified block
+     * @param index the index of the block, starting from 0, in document order: the blocks in the editable areas of a
+     *            macro (its parameters and content edited in place) come after the macro
+     * @return the element holding the content of the specified block (the macro output for a macro)
      * @since 18.9.0RC1
      */
     public WebElement getBlock(int index)
     {
-        return this.container.findElements(By.className("bn-block-content")).get(index);
+        // A macro block draws its output, which holds its editable areas, in its own frame instead of the content of a
+        // block.
+        return this.container.findElements(By.cssSelector(".bn-block-content, .xwiki-macro-block-frame")).get(index);
     }
 
     /**

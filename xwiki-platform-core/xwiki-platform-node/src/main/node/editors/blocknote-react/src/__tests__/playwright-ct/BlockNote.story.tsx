@@ -47,6 +47,8 @@ export type BlockNoteForTestProps = {
   // Binds a macro editor returning the given macro call (or nothing, as when the user cancels). The calls it gets are
   // rendered, so that the tests can check them.
   macroEditor?: { result?: MacroBlockInvocation | InlineMacroInvocation };
+  // Renders the content of the editor (JSON), once it changes, so that the tests can check it.
+  showDocument?: boolean;
 };
 
 export const BlockNoteForTest: React.FC<BlockNoteForTestProps> = ({
@@ -54,8 +56,10 @@ export const BlockNoteForTest: React.FC<BlockNoteForTestProps> = ({
   options,
   bind,
   macroEditor,
+  showDocument,
 }) => {
   const [macroEditorCalls, setMacroEditorCalls] = useState<unknown[]>([]);
+  const [document, setDocument] = useState<unknown>();
 
   const serviceContainer = useMemo(() => {
     const container = serviceContainerMock([options.syntax]);
@@ -93,7 +97,13 @@ export const BlockNoteForTest: React.FC<BlockNoteForTestProps> = ({
           syntax: options.syntax.id,
         }}
         content={content}
+        onChange={
+          showDocument ? (editor) => setDocument(editor.document) : undefined
+        }
       />
+      {document !== undefined && (
+        <output data-test="document">{JSON.stringify(document)}</output>
+      )}
       {/* Rendered only once the macro editor is called, so that it doesn't change the text of the component checked
         by the other tests. */}
       {macroEditorCalls.length > 0 && (

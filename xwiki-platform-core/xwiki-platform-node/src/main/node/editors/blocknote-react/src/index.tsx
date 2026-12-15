@@ -193,6 +193,11 @@ export type { MacroCall } from "./misc/macroInvocation";
 
 export { getMacroCalls } from "./features/macros/macroOutputUpdate";
 
+export {
+  extractInPlaceEditables,
+  restoreInPlaceEditables,
+} from "./features/macros/macroEditables";
+
 export type { MacroCallEntry } from "./features/macros/macroOutputUpdate";
 
 export { blockNoteIteratorName } from "./services/blockNoteIterator";

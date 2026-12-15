@@ -251,9 +251,16 @@ const BlockNoteViewWrapper: React.FC<BlockNoteViewWrapperProps> = ({
         "Setting initial content for realtime collaboration session.",
         content,
       );
-      // Initialize the realtime collaboration session with the provided content.
+      // Initialize the realtime collaboration session with the provided content. The shared content must not be empty:
+      // the editor can't show an empty document, so it fills it with an empty block that it then writes back to the
+      // shared content as a change of the user, which would clear the redo history after an undo that brings the
+      // content back to its initial (empty) state.
       const fragment = collaboration.doc.getXmlFragment(name!);
-      blocksToYXmlFragment(editor, content, fragment);
+      blocksToYXmlFragment(
+        editor,
+        content.length ? content : [{ type: "paragraph" }],
+        fragment,
+      );
     }
   }
 

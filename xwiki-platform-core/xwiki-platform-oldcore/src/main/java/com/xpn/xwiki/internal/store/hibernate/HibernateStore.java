@@ -411,7 +411,8 @@ public class HibernateStore implements Disposable, Initializable
      * Set the strategy used to name the sequences of the identifier generators to {@link #DEFAULT_ID_NAMING_STRATEGY},
      * the handling of the wrapper arrays to {@link #DEFAULT_WRAPPER_ARRAY_HANDLING} and, on Oracle, the strategies used
      * to execute the statements targeting several tables to {@link #ORACLE_MUTATION_STRATEGY} and
-     * {@link #ORACLE_INSERT_STRATEGY}, unless the configuration already sets them.
+     * {@link #ORACLE_INSERT_STRATEGY}, unless the configuration already sets them. Also pass to
+     * {@link LongTextTypeContributor} whether the deprecated usages are logged.
      *
      * @param settings the Hibernate settings to complete
      */
@@ -419,6 +420,8 @@ public class HibernateStore implements Disposable, Initializable
     {
         setDefaultSetting(settings, MappingSettings.ID_DB_STRUCTURE_NAMING_STRATEGY, DEFAULT_ID_NAMING_STRATEGY);
         setDefaultSetting(settings, MappingSettings.WRAPPER_ARRAY_HANDLING, DEFAULT_WRAPPER_ARRAY_HANDLING);
+        settings.put(LongTextTypeContributor.DEPRECATED_LOG_ENABLED,
+            String.valueOf(this.loggerConfiguration.isDeprecatedLogEnabled()));
 
         String connectionURL = HibernateConnectionSetting.URL.getValue(settings);
         if (StringUtils.startsWith(connectionURL, "jdbc:")

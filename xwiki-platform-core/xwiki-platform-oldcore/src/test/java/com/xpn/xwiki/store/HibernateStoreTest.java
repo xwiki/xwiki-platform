@@ -34,6 +34,7 @@ import org.xwiki.component.util.ReflectionUtils;
 import org.xwiki.context.Execution;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.environment.Environment;
+import org.xwiki.logging.LoggerConfiguration;
 import org.xwiki.store.hibernate.HibernateAdapter;
 import org.xwiki.test.annotation.AfterComponent;
 import org.xwiki.test.junit5.mockito.ComponentTest;
@@ -42,6 +43,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 
 import com.xpn.xwiki.internal.store.hibernate.HibernateConfiguration;
 import com.xpn.xwiki.internal.store.hibernate.HibernateStore;
+import com.xpn.xwiki.internal.store.hibernate.LongTextTypeContributor;
 import com.xpn.xwiki.internal.store.hibernate.OracleTemporaryTableInsertStrategy;
 import com.xpn.xwiki.internal.store.hibernate.OracleTemporaryTableMutationStrategy;
 
@@ -67,6 +69,9 @@ class HibernateStoreTest
     @MockComponent
     private HibernateConfiguration configuration;
 
+    @MockComponent
+    private LoggerConfiguration loggerConfiguration;
+
     @Mock
     private Transaction transaction;
 
@@ -75,6 +80,7 @@ class HibernateStoreTest
     {
         when(this.configuration.getPath()).thenReturn("/WEB-INF/hibernate.cfg.xml");
         when(this.environment.getResource("/WEB-INF/hibernate.cfg.xml")).thenReturn(getClass().getResource("/hibernate.cfg.xml"));
+        when(this.loggerConfiguration.isDeprecatedLogEnabled()).thenReturn(true);
     }
 
     @BeforeEach
@@ -147,6 +153,13 @@ class HibernateStoreTest
         // Existing databases contain a single hibernate_sequence sequence, incremented by 1
         assertEquals("legacy",
             this.store.getConfiguration().getProperty("hibernate.id.db_structure_naming_strategy"));
+    }
+
+    @Test
+    void initializePassesTheDeprecatedLogConfigurationToLongTextTypeContributor()
+    {
+        assertEquals("true",
+            this.store.getConfiguration().getProperty(LongTextTypeContributor.DEPRECATED_LOG_ENABLED));
     }
 
     @Test

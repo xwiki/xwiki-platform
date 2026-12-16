@@ -51,13 +51,19 @@ import org.slf4j.LoggerFactory;
  * character type, and the existing databases contain this type.
  * <p>
  * The mappings using these lengths are deprecated (a warning is logged for each column when the session factory is
- * created): the properties which are not meant to be limited should use the length {@link #TEXT_LENGTH}, which gives
- * the large character types with both Hibernate 5 and Hibernate 7.
+ * created, unless the setting {@link #DEPRECATED_LOG_ENABLED} disables it): the properties which are not meant to be
+ * limited should use the length {@link #TEXT_LENGTH}, which gives the large character types with both Hibernate 5 and
+ * Hibernate 7.
+ * <p>
+ * All the XWiki mappings use {@link #TEXT_LENGTH}, so this class is only useful for the mappings which haven't been
+ * updated: the {@code hbm.xml} files of extensions and the custom mappings of XClasses. Without it, the columns of
+ * these mappings would get, on a new database, the type Hibernate derives from their length instead of the large
+ * character type they have in the existing databases. It can be removed once these mappings are not expected to be in
+ * use anymore (i.e. the warnings it logs are not reported anymore).
  *
  * @version $Id$
  * @since 19.0.0RC1
  */
-// TODO: decide on the forum whether this backward compatibility is kept, and until when
 public class LongTextTypeContributor implements TypeContributor, Integrator
 {
     /**
@@ -65,6 +71,14 @@ public class LongTextTypeContributor implements TypeContributor, Integrator
      * by Hibernate as giving the large character types of the databases).
      */
     public static final long TEXT_LENGTH = Length.LONG32;
+
+    /**
+     * The name of the Hibernate setting indicating whether the deprecated lengths are logged ({@code true} when the
+     * setting is missing). The component creating the session factory sets it according to
+     * {@link org.xwiki.logging.LoggerConfiguration#isDeprecatedLogEnabled()}, since this class is instantiated by
+     * Hibernate and can't get components injected.
+     */
+    public static final String DEPRECATED_LOG_ENABLED = "xwiki.store.hibernate.deprecatedLogEnabled";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LongTextTypeContributor.class);
 
@@ -84,8 +98,9 @@ public class LongTextTypeContributor implements TypeContributor, Integrator
     public void integrate(Metadata metadata, BootstrapContext bootstrapContext,
         SessionFactoryImplementor sessionFactory)
     {
-        if (metadata.getDatabase().getTypeConfiguration().getDdlTypeRegistry()
-            .getDescriptor(SqlTypes.LONGVARCHAR) instanceof LongTextDdlType) {
+        if (isDeprecatedLogEnabled(sessionFactory)
+            && metadata.getDatabase().getTypeConfiguration().getDdlTypeRegistry()
+                .getDescriptor(SqlTypes.LONGVARCHAR) instanceof LongTextDdlType) {
             for (Table table : metadata.collectTableMappings()) {
                 for (Column column : table.getColumns()) {
                     if (isDeprecatedTextColumn(column, metadata)) {
@@ -97,6 +112,13 @@ public class LongTextTypeContributor implements TypeContributor, Integrator
                 }
             }
         }
+    }
+
+    private static boolean isDeprecatedLogEnabled(SessionFactoryImplementor sessionFactory)
+    {
+        Object enabled = sessionFactory.getProperties().get(DEPRECATED_LOG_ENABLED);
+
+        return enabled == null || Boolean.parseBoolean(enabled.toString());
     }
 
     private static boolean isDeprecatedTextColumn(Column column, Metadata metadata)

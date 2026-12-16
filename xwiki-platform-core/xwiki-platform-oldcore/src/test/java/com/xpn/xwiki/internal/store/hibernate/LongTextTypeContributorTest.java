@@ -19,12 +19,14 @@
  */
 package com.xpn.xwiki.internal.store.hibernate;
 
+import java.util.Map;
 import java.util.function.Consumer;
 
 import org.hibernate.boot.Metadata;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
+import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.mapping.Column;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -34,6 +36,8 @@ import org.xwiki.test.LogLevel;
 import org.xwiki.test.junit5.LogCaptureExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Validate {@link LongTextTypeContributor} with the dialects of the databases where the length of the columns mapped
@@ -61,7 +65,7 @@ class LongTextTypeContributorTest
 
             // The XWiki mappings don't use deprecated lengths
             int start = this.logCapture.size();
-            new LongTextTypeContributor().integrate(metadata, null, null);
+            new LongTextTypeContributor().integrate(metadata, null, sessionFactory(Map.of()));
             assertEquals(start, this.logCapture.size());
         });
 
@@ -88,7 +92,7 @@ class LongTextTypeContributorTest
             // The deprecation warning of the hbm.xml mappings
             int start = this.logCapture.size();
 
-            new LongTextTypeContributor().integrate(metadata, null, null);
+            new LongTextTypeContributor().integrate(metadata, null, sessionFactory(Map.of()));
 
             assertEquals(start + 2, this.logCapture.size());
             assertEquals("Deprecated length [2000] for the column [LT_LIMITED] of the table [legacytext] mapped with"
@@ -102,6 +106,44 @@ class LongTextTypeContributorTest
         });
 
         this.logCapture.ignoreAllMessages();
+    }
+
+    @Test
+    void integrateLogsTheDeprecatedLengthsWhenTheDeprecatedLogIsEnabled()
+    {
+        withMetadata(MYSQL, "legacytext.hbm.xml", metadata -> {
+            int start = this.logCapture.size();
+
+            new LongTextTypeContributor().integrate(metadata, null,
+                sessionFactory(Map.of(LongTextTypeContributor.DEPRECATED_LOG_ENABLED, "true")));
+
+            assertEquals(start + 2, this.logCapture.size());
+        });
+
+        this.logCapture.ignoreAllMessages();
+    }
+
+    @Test
+    void integrateDoesNotLogTheDeprecatedLengthsWhenTheDeprecatedLogIsDisabled()
+    {
+        withMetadata(MYSQL, "legacytext.hbm.xml", metadata -> {
+            int start = this.logCapture.size();
+
+            new LongTextTypeContributor().integrate(metadata, null,
+                sessionFactory(Map.of(LongTextTypeContributor.DEPRECATED_LOG_ENABLED, "false")));
+
+            assertEquals(start, this.logCapture.size());
+        });
+
+        this.logCapture.ignoreAllMessages();
+    }
+
+    private SessionFactoryImplementor sessionFactory(Map<String, Object> properties)
+    {
+        SessionFactoryImplementor sessionFactory = mock(SessionFactoryImplementor.class);
+        when(sessionFactory.getProperties()).thenReturn(properties);
+
+        return sessionFactory;
     }
 
     private void withMetadata(String dialect, String resource, Consumer<Metadata> consumer)

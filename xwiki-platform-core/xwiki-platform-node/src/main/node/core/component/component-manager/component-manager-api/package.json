@@ -45,8 +45,7 @@
     "eslint": "catalog:",
     "rimraf": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:",
-    "vitest": "catalog:"
+    "vite": "catalog:"
   },
   "publishConfig": {
     "exports": {

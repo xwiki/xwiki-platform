@@ -118,7 +118,7 @@ catalog:
   "@types/lodash-es": 4.17.12
   "@types/mdast": 4.0.4
   "@types/node": 26.6.12
-  "@types/react": 19.3.3
+  "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
   "@types/requirejs": 2.1.37
   # TypeScript 7 ships only the native tsc binary, with no JavaScript API. It owns the tsc command, while the typescript

@@ -174,9 +174,9 @@ a[data-linktype="create"]::after {
 }
 
 [contenteditable="true"][data-xwiki-nested-editable-placeholder]::before {
-  /* Show the placeholder of the empty nested editable, focused or not, like the placeholder of an input. */
+  /* Show the placeholder of the empty nested editable, focused or not, like the placeholder of an input. It keeps
+     the text color of the macro, such as the accent color of a message box. */
   position: absolute;
-  color: var(--text-muted);
   font-style: italic;
   content: attr(data-xwiki-nested-editable-placeholder);
   pointer-events: none;

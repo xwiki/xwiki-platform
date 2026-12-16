@@ -21,8 +21,8 @@
 import DisplayerXObjectProperty from "./DisplayerXObjectProperty.vue";
 import { initWrapper } from "./displayerTestsHelper";
 import { edit, view } from "../displayerXObjectPropertyHelper.js";
+import { flushPromises } from "@vue/test-utils";
 import { mockRequireJS } from "@xwiki/platform-test-requirejs";
-import flushPromises from "flush-promises";
 import $ from "jquery";
 import { restore } from "sinon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

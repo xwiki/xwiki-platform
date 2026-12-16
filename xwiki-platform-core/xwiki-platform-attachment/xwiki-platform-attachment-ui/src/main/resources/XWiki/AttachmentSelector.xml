@@ -646,7 +646,7 @@ $xwiki.jsx.use($attachmentPickerDocName)
       event.stop();
       const deleteTool = event.target.closest('.btn');
       if (!deleteTool.disabled) {
-        new XWiki.widgets.ConfirmedAjaxRequest(
+        const confirmation = new XWiki.widgets.ConfirmedAjaxRequest(
           deleteTool.readAttribute('href'),
           {
             onCreate : function() { deleteTool.disabled = true },
@@ -681,6 +681,16 @@ $xwiki.jsx.use($attachmentPickerDocName)
             failureMessageText : "$services.localization.render('core.viewers.attachments.delete.failed')"
           }
         );
+        // The confirmation is displayed above the Bootstrap modal holding the gallery, which keeps the focus inside
+        // itself. Let the confirmation take the focus while it is open and give it back to the gallery afterwards.
+        const bootstrapModal = $(this.modal).data('bs.modal');
+        $(document).off('focusin.bs.modal');
+        confirmation.dialogBox.tabIndex = -1;
+        confirmation.dialogBox.focus();
+        confirmation.options.onClose = function() {
+          bootstrapModal.enforceFocus();
+          deleteTool.focus();
+        };
       }
     }
 
@@ -1097,6 +1107,10 @@ $xwiki.jsx.use($attachmentPickerDocName)
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* The delete confirmation is a ModalPopup, which must be displayed above the Bootstrap modal holding the gallery. */
+.modal-open &gt; .xdialog-modal-container {
+  z-index: 1060;
 }
 /* ------------------------------------ */
 /* Cancel button                        */

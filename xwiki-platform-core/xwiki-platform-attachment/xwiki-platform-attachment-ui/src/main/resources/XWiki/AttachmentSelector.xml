@@ -476,55 +476,54 @@ $xwiki.jsx.use($attachmentPickerDocName)
     </property>
     <property>
       <code>require(['jquery', 'bootstrap'], function($) {
+  'use strict';
+
   function uploadTemporaryAttachment() {
-    // Require jquery locally until we are able to fully migrate this code away from prototype.
-    const form = this.property.up('form');
+    const form = this.property.closest('form');
     const propertyReferenceInput = this.property.querySelector('input[type="hidden"].property-reference');
-    require(['jquery'], function ($) {
-      const data = new FormData();
-      const uploadedFile = $(this.gallery).find('#attachfile')[0].files[0];
-      const filenameCheckbox = $(this.gallery).find("#uploadAttachment input[name='filename']");
-  
-      // TODO: Fix replace currently selected checkbox (see XWIKI-20181).
-      data.append('upload', uploadedFile);
-      const notification = new XWiki.widgets.Notification(
-        "$services.localization.render('xe.attachmentSelector.upload.inProgress')", 'inprogress');
-      const params = {
-        'form_token': $(form).find('[name="form_token"]').val(),
-        'sheet': 'XWiki.WYSIWYG.FileUploader',
-        'outputSyntax': 'plain'
-      };
-  
-      // Update the name of the file with the name of the currently selected attachment if required.
-      if (filenameCheckbox.prop('checked')) {
-        params['filename'] = filenameCheckbox.val()
+    const data = new FormData();
+    const uploadedFile = $(this.gallery).find('#attachfile')[0].files[0];
+    const filenameCheckbox = $(this.gallery).find("#uploadAttachment input[name='filename']");
+
+    // TODO: Fix replace currently selected checkbox (see XWIKI-20181).
+    data.append('upload', uploadedFile);
+    const notification = new XWiki.widgets.Notification(
+      "$services.localization.render('xe.attachmentSelector.upload.inProgress')", 'inprogress');
+    const params = {
+      'form_token': $(form).find('[name="form_token"]').val(),
+      'sheet': 'XWiki.WYSIWYG.FileUploader',
+      'outputSyntax': 'plain'
+    };
+
+    // Update the name of the file with the name of the currently selected attachment if required.
+    if (filenameCheckbox.prop('checked')) {
+      params['filename'] = filenameCheckbox.val()
+    }
+
+    $.ajax({
+      'url': XWiki.currentDocument.getURL('get', new URLSearchParams(params).toString()),
+      method: 'POST',
+      data: data,
+      processData: false,
+      contentType: false, // Sets the 'multipart/form-data' automatically
+      headers: {
+        'X-XWiki-Temporary-Attachment-Support': true
       }
-  
-      $.ajax({
-        'url': XWiki.currentDocument.getURL('get', new URLSearchParams(params).toString()),
-        method: 'POST',
-        data: data,
-        processData: false,
-        contentType: false, // Sets the 'multipart/form-data' automatically
-        headers: {
-          'X-XWiki-Temporary-Attachment-Support': true
-        }
-      }).done(function (response) {
-        #set ($successMessage = $escapetool.javascript($services.localization.render('attachment.attachmentSelector.temporaryUpload.success')))
-        notification.replace(new XWiki.widgets.Notification("$successMessage", 'done'));
-        // Add a field with the name of the uploaded file so that it is moved from the temporary
-        // attachments to the persisded ones on save.
-        $(form).append($('&lt;input/&gt;')
-          .prop('type', 'hidden')
-          .prop('name', 'uploadedFiles')
-          .prop('value', response.fileName))
-        propertyReferenceInput.value = response.fileName;
-        this.updateAttachment(response.fileName, response.url);
-        $(this.modal).modal('hide');
-      }.bind(this)).fail(function  () {
-        #set ($errorMessage = $escapetool.javascript($services.localization.render('attachment.attachmentSelector.temporaryUpload.failure')))notification.replace(new XWiki.widgets.Notification("$errorMessage", 'error'));
-      });
-    }.bind(this));
+    }).done(function (response) {
+      #set ($successMessage = $escapetool.javascript($services.localization.render('attachment.attachmentSelector.temporaryUpload.success')))
+      notification.replace(new XWiki.widgets.Notification("$successMessage", 'done'));
+      // Add a field with the name of the uploaded file so that it is moved from the temporary
+      // attachments to the persisded ones on save.
+      $(form).append($('&lt;input/&gt;')
+        .prop('type', 'hidden')
+        .prop('name', 'uploadedFiles')
+        .prop('value', response.fileName))
+      propertyReferenceInput.value = response.fileName;
+      this.updateAttachment(response.fileName, response.url);
+      $(this.modal).modal('hide');
+    }.bind(this)).fail(function  () {
+      #set ($errorMessage = $escapetool.javascript($services.localization.render('attachment.attachmentSelector.temporaryUpload.failure')))notification.replace(new XWiki.widgets.Notification("$errorMessage", 'error'));
+    });
   }
   
   function directUploadAttachment(uploadForm) {
@@ -550,7 +549,7 @@ $xwiki.jsx.use($attachmentPickerDocName)
     constructor(property, modal) {
       this.property = property;
       this.modal = modal;
-      this.gallery = modal.down('.modal-body');
+      this.gallery = modal.querySelector('.modal-body');
       if (!this.property.down('input')) {
         this.directSave = true;
       }
@@ -787,9 +786,7 @@ $xwiki.jsx.use($attachmentPickerDocName)
         this.gallery.down('.current .tool.select').addClassName('hidden');
       }
     }
-
-
-  };
+  }
 
   // Keep exposing the class on the XWiki namespace, since extensions may reference XWiki.AttachmentPicker directly.
   // Only the name is kept: the constructor now expects the Bootstrap modal element instead of a ModalPopup, and the

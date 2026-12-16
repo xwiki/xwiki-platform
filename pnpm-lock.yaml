@@ -156,9 +156,6 @@ catalogs:
     eventemitter3:
       specifier: 5.0.4
       version: 5.0.4
-    flush-promises:
-      specifier: 1.0.2
-      version: 1.0.2
     globals:
       specifier: 17.15.0
       version: 17.15.0
@@ -2672,9 +2669,6 @@ importers:
       eslint:
         specifier: 'catalog:'
         version: 10.16.0(jiti@2.7.0)(supports-color@8.1.1)
-      flush-promises:
-        specifier: 'catalog:'
-        version: 1.0.2
       jquery:
         specifier: 'catalog:'
         version: 4.1.0
@@ -6700,9 +6694,6 @@ packages:
   flatted@3.4.4:
     resolution: {integrity: sha512-5+ybhBZANEJxaH3X5evAFatUxLfEHSr7n6kYJ+1Qd0mUqr4eu9gIf6GDbWHf8RJijHrjjO8G+la14SlL2SeS1Q==}
 
-  flush-promises@1.0.2:
-    resolution: {integrity: sha512-G0sYfLQERwKz4+4iOZYQEZVpOt9zQrlItIxQAAYAWpfby3gbHrx0osCHz5RLl/XoXevXk0xoN4hDFky/VV9TrA==}
-
   frimousse@0.4.0:
     resolution: {integrity: sha512-wA/1Xt9UTk51wYNpy+EvHKPUA4jdm4NuEFzSNNZxqT0Nxrj4RFwYByjRMuaq4qSLOco/ikDCpLKesB8W1w2q+Q==}
     peerDependencies:
@@ -10525,8 +10516,6 @@ snapshots:
       hookified: 1.15.1
 
   flatted@3.4.4: {}
-
-  flush-promises@1.0.2: {}
 
   frimousse@0.4.0(@typescript/typescript6@6.0.2)(react@19.3.1):
     dependencies:

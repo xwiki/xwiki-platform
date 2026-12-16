@@ -19,8 +19,7 @@
  */
 
 import LivedataEditButton from "./LivedataEditButton.vue";
-import { mount } from "@vue/test-utils";
-import flushPromises from "flush-promises";
+import { flushPromises, mount } from "@vue/test-utils";
 import { spy } from "sinon";
 import { describe, expect, it } from "vitest";
 import { ref } from "vue";

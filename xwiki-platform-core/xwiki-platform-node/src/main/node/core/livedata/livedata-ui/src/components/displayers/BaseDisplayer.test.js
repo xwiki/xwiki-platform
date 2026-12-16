@@ -19,7 +19,7 @@
  */
 import BaseDisplayer from "./BaseDisplayer.vue";
 import { initWrapper } from "./displayerTestsHelper";
-import flushPromises from "flush-promises";
+import { flushPromises } from "@vue/test-utils";
 import { fake, restore, stub } from "sinon";
 import { afterEach, describe, expect, it } from "vitest";
 import { nextTick, ref } from "vue";

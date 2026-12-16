@@ -19,8 +19,7 @@
  */
 import XWikiLivedata from "./XWikiLivedata.vue";
 import { LiveDataLogic } from "./services/LiveDataLogic";
-import { shallowMount } from "@vue/test-utils";
-import flushPromises from "flush-promises";
+import { flushPromises, shallowMount } from "@vue/test-utils";
 import jQuery from "jquery";
 import _ from "lodash-es";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

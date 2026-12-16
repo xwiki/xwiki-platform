@@ -355,6 +355,28 @@ class AttachmentSelectorPageTest extends PageTest
     }
 
     @Test
+    void modalMarkup() throws Exception
+    {
+        loadWikiMacro(this, this.componentManager, ATTACHMENT_SELECTOR_DOCUMENT_REFERENCE);
+
+        XWikiDocument xwikiDocument = commonFixup("test.png");
+
+        xwikiDocument.setContent("""
+            {{attachmentSelector classname="Space.Test" property="avatar" savemode="direct"/}}
+            """);
+
+        Document document = renderHTMLPage(xwikiDocument);
+        Element modal = document.selectFirst(".attachment-selector-modal");
+        assertNotNull(modal);
+        assertEquals("dialog", modal.attr("role"));
+        Element title = document.getElementById(modal.attr("aria-labelledby"));
+        assertNotNull(title);
+        assertTrue(title.hasClass("modal-title"));
+        assertEquals("attachment.attachmentSelector.gallery.close", modal.selectFirst("button.close").attr("aria-label"));
+        assertEquals("#" + modal.id(), document.selectFirst(".attachment-picker-start").attr("data-target"));
+    }
+
+    @Test
     void cssClassEscapingWithDisplayImageTrue() throws Exception
     {
         loadWikiMacro(this, this.componentManager, ATTACHMENT_SELECTOR_DOCUMENT_REFERENCE);

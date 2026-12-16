@@ -19,9 +19,11 @@
  */
 package org.xwiki.user.test.po;
 
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.xwiki.test.ui.po.BasePage;
+import org.xwiki.test.ui.po.ConfirmationBox;
 
 /**
  * User profile, change avatar action.
@@ -50,5 +52,35 @@ public class ChangeAvatarPage extends BasePage
     public void cancel()
     {
         this.cancelButton.click();
+    }
+
+    /**
+     * Deletes an attachment from the gallery, confirming the deletion, and waits until it is removed.
+     *
+     * @param attachmentName the name of the attachment to delete
+     * @since 19.0.0RC1
+     */
+    public void deleteAttachment(String attachmentName)
+    {
+        getDriver().findElement(By.xpath(getAttachmentBoxXPath(attachmentName)
+            + "//*[contains(@class, 'tool') and contains(@class, 'delete')]")).click();
+        new ConfirmationBox().clickYes();
+        getDriver().waitUntilCondition(driver -> !hasAttachment(attachmentName));
+    }
+
+    /**
+     * @param attachmentName the name of an attachment
+     * @return {@code true} if the gallery displays the attachment, {@code false} otherwise
+     * @since 19.0.0RC1
+     */
+    public boolean hasAttachment(String attachmentName)
+    {
+        return !getDriver().findElementsWithoutWaiting(By.xpath(getAttachmentBoxXPath(attachmentName))).isEmpty();
+    }
+
+    private String getAttachmentBoxXPath(String attachmentName)
+    {
+        return "//*[contains(@class, 'gallery_attachmentbox') and .//*[contains(@class, 'gallery_attachmenttitle')"
+            + " and @title = '" + attachmentName + "']]";
     }
 }

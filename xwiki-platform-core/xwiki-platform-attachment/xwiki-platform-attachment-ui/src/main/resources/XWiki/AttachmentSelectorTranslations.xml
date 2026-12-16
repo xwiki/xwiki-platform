@@ -44,7 +44,9 @@ rendering.macro.attachmentSelector.parameter.versionSummary.description=Whether 
   
 attachment.attachmentSelector.temporaryUpload.success=Attachment upload succeeded.
 attachment.attachmentSelector.temporaryUpload.failure=Attachment upload failed.
-attachment.attachmentSelector.attachmentBox.temporaryAttachmentTitle=Temporary attachment</content>
+attachment.attachmentSelector.attachmentBox.temporaryAttachmentTitle=Temporary attachment
+attachment.attachmentSelector.gallery.close=Close
+attachment.attachmentSelector.gallery.loadingFailed=Failed to load the attachments.</content>
   <object>
     <name>XWiki.AttachmentSelectorTranslations</name>
     <number>0</number>

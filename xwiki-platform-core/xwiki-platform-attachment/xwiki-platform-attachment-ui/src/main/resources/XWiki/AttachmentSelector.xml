@@ -791,40 +791,50 @@ $xwiki.jsx.use($attachmentPickerDocName)
 
   };
 
-  // Keep exposing the class on the XWiki namespace for backwards compatibility, since extensions may
-  // reference XWiki.AttachmentPicker directly.
+  // Keep exposing the class on the XWiki namespace, since extensions may reference XWiki.AttachmentPicker directly.
+  // Only the name is kept: the constructor now expects the Bootstrap modal element instead of a ModalPopup, and the
+  // class is only defined once this module is loaded.
   XWiki.AttachmentPicker = AttachmentPicker;
 
-  // Bootstrap modals are meant to be a direct child of &lt;body&gt;, both to avoid z-index/stacking
-  // context issues and so CSS scoped to the picker's surrounding container (e.g. an ID-scoped
-  // selector on the page embedding the picker) doesn't unintentionally bleed into the gallery
-  // dialog. Move any inline-rendered modal there once the DOM is ready.
-  $(function() {
-    $('.attachment-selector-modal').appendTo(document.body);
-  });
-
   // The modal is opened natively by Bootstrap, triggered by the data-toggle="modal"/data-target
-  // attributes set on the ".attachment-picker-start" buttons; load the gallery via AJAX once the
-  // modal is visible. Delegating the listener on the document also covers pickers added to the
+  // attributes set on the ".attachment-picker-start" buttons; load the gallery via AJAX as soon as the
+  // modal starts opening. Delegating the listener on the document also covers pickers added to the
   // page after this script runs.
-  $(document).on('shown.bs.modal', '.attachment-selector-modal', async function(event) {
+  $(document).on('show.bs.modal', '.attachment-selector-modal', async function(event) {
     const modal = this;
+    // Bootstrap modals are meant to be a direct child of &lt;body&gt;, both to avoid z-index/stacking
+    // context issues and so CSS scoped to the picker's surrounding container (e.g. an ID-scoped
+    // selector on the page embedding the picker) doesn't unintentionally bleed into the gallery
+    // dialog.
+    if (modal.parentElement !== document.body) {
+      document.body.append(modal);
+    }
     const targetElement = event.relatedTarget;
     const url = new URL(targetElement.dataset.modalUrl, window.location.href);
     url.searchParams.set('xpage', 'plain');
     const modalBody = modal.querySelector('.modal-body');
-    modalBody.replaceChildren();
+    modalBody.classList.add('loading');
+    modalBody.setAttribute('aria-busy', 'true');
     try {
       const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('Unexpected response status: ' + response.status);
+      }
       modalBody.innerHTML = await response.text();
     } catch (error) {
       console.error('Failed to load the attachment gallery.', error);
+      const errorMessage = document.createElement('div');
+      errorMessage.className = 'box errormessage';
+      errorMessage.textContent =
+        "$escapetool.javascript($services.localization.render('attachment.attachmentSelector.gallery.loadingFailed'))";
+      modalBody.replaceChildren(errorMessage);
       return;
+    } finally {
+      modalBody.classList.remove('loading');
+      modalBody.removeAttribute('aria-busy');
     }
-    // Play nice with the Lightbox widget
-    if (window.gallery_lb) {
-      window.gallery_lb.updateImageList();
-    }
+    // Let the standard behaviours (e.g. opening the links marked with rel="__blank" in a new tab) apply to the gallery.
+    $(document).trigger('xwiki:dom:updated', {elements: [modalBody]});
     new AttachmentPicker(targetElement.closest('.attachment-picker'), modal);
   });
 
@@ -1529,8 +1539,8 @@ $xwiki.ssx.use($xcontext.macro.doc.fullName)##
 #end
 
 ## Include the attachment modal
-#macro (attachmentPicker_displayModal)
-#if ($targetPermView)
+#macro (_attachmentPicker_displayModal)
+  #if ($targetPermView)
 
 {{html}}
 &lt;div class="modal fade attachment-selector-modal" id="$escapetool.xml($modalId)" tabindex="-1" role="dialog"
@@ -1539,7 +1549,7 @@ $xwiki.ssx.use($xcontext.macro.doc.fullName)##
     &lt;div class="modal-content"&gt;
       &lt;div class="modal-header"&gt;
         &lt;button type="button" class="close" data-dismiss="modal"
-          aria-label="$escapetool.xml($services.localization.render('xe.attachmentSelector.gallery.close'))"&gt;
+          aria-label="$escapetool.xml($services.localization.render('attachment.attachmentSelector.gallery.close'))"&gt;
           &lt;span aria-hidden="true"&gt;&amp;times;&lt;/span&gt;
         &lt;/button&gt;
         &lt;h4 class="modal-title" id="$escapetool.xml($modalId)-title"&gt;$escapetool.xml($services.localization.render('xe.attachmentSelector.gallery.title'))&lt;/h4&gt;
@@ -1550,18 +1560,18 @@ $xwiki.ssx.use($xcontext.macro.doc.fullName)##
 &lt;/div&gt;
 {{/html}}
 
-#end
+  #end
 #end
 {{/velocity}}
 
 {{velocity}}
 #if ("${savemode}" == 'direct')
   (% class="attachment-picker" %)(((#_attachmentPicker_displayAttachment($propValue $displayImage $link true)##
-  #attachmentPicker_displayModal() #_attachmentPicker_displayButton())))
+  #_attachmentPicker_displayModal() #_attachmentPicker_displayButton())))
 #elseif ($xcontext.action == 'inline' || $xcontext.action == 'edit')
   (% class="attachment-picker" %)(((##
     #_attachmentPicker_displayAttachment($propValue $displayImage false true) #_attachmentPicker_displayButton()##
-    #attachmentPicker_displayModal()##
+    #_attachmentPicker_displayModal()##
     {{html}}&lt;input type="hidden" name="$escapetool.xml("${classname}_${object}_${property}")" value="$escapetool.xml("${propValue}")" class="property-reference"/&gt;{{/html}}##
   )))
 #else

@@ -19,8 +19,7 @@
  */
 
 import XWikiIcon from "./XWikiIcon.vue";
-import { mount } from "@vue/test-utils";
-import flushPromises from "flush-promises";
+import { flushPromises, mount } from "@vue/test-utils";
 import _ from "lodash-es";
 import { fake } from "sinon";
 import { beforeEach, describe, expect, it } from "vitest";

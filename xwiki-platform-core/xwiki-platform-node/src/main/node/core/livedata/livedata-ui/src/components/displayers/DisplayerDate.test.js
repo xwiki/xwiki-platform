@@ -20,7 +20,7 @@
 
 import DisplayerDate from "./DisplayerDate.vue";
 import { initWrapper } from "./displayerTestsHelper";
-import flushPromises from "flush-promises";
+import { flushPromises } from "@vue/test-utils";
 import { restore } from "sinon";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

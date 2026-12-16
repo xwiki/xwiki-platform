@@ -126,9 +126,6 @@ catalogs:
     eventemitter3:
       specifier: 5.0.4
       version: 5.0.4
-    flush-promises:
-      specifier: 1.0.2
-      version: 1.0.2
     globals:
       specifier: 17.6.0
       version: 17.6.0
@@ -602,9 +599,6 @@ importers:
       eslint-plugin-vue:
         specifier: 'catalog:'
         version: 10.9.0(@typescript-eslint/parser@8.59.1(eslint@9.39.4(jiti@2.6.1))(typescript@5.9.3))(eslint@9.39.4(jiti@2.6.1))(vue-eslint-parser@10.4.0(eslint@9.39.4(jiti@2.6.1)))
-      flush-promises:
-        specifier: 'catalog:'
-        version: 1.0.2
       jiti:
         specifier: 'catalog:'
         version: 2.6.1
@@ -1660,9 +1654,6 @@ importers:
       eslint:
         specifier: 'catalog:'
         version: 9.39.4(jiti@2.6.1)
-      flush-promises:
-        specifier: 'catalog:'
-        version: 1.0.2
       jquery:
         specifier: 'catalog:'
         version: 4.1.0
@@ -5112,9 +5103,6 @@ packages:
 
   flatted@3.4.4:
     resolution: {integrity: sha512-5+ybhBZANEJxaH3X5evAFatUxLfEHSr7n6kYJ+1Qd0mUqr4eu9gIf6GDbWHf8RJijHrjjO8G+la14SlL2SeS1Q==}
-
-  flush-promises@1.0.2:
-    resolution: {integrity: sha512-G0sYfLQERwKz4+4iOZYQEZVpOt9zQrlItIxQAAYAWpfby3gbHrx0osCHz5RLl/XoXevXk0xoN4hDFky/VV9TrA==}
 
   for-each@0.3.5:
     resolution: {integrity: sha512-dKx12eRCVIzqCxFGplyFKJMPvLEWgmNtUrpTiJIR5u97zEhRG8ySrtboPHZXx7daLxQVrl643cTzbab2tkQjxg==}
@@ -9683,8 +9671,6 @@ snapshots:
       keyv: 4.5.4
 
   flatted@3.4.4: {}
-
-  flush-promises@1.0.2: {}
 
   for-each@0.3.5:
     dependencies:

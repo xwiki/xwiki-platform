@@ -18,10 +18,9 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { config, mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import _ from "lodash";
 import ActionFollowLink from "./ActionFollowLink.vue";
-import sinon from "sinon";
 
 config.global.mocks = {
   $t: tKey => tKey,
@@ -34,8 +33,7 @@ function initWrapper() {
   });
 
   // Mock fetch.
-  global.fetch = sinon.stub(global, "fetch");
-  global.fetch.resolves({
+  global.fetch = vi.spyOn(global, "fetch").mockResolvedValue({
     json: async () => {
       return { icons: [] };
     },

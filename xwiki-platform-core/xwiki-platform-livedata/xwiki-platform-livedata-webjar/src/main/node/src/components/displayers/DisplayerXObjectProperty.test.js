@@ -25,7 +25,6 @@ import { edit } from "../displayerXObjectPropertyHelper.js";
 import $ from "jquery";
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import sinon from "sinon";
 
 global.$ = global.jQuery = $;
 
@@ -73,8 +72,8 @@ describe("DisplayerXObjectProperty.vue", () => {
   });
 
   afterEach(function() {
-    // completely restore all fakes created through the sandbox
-    sinon.restore();
+    // completely restore all mocks and spies
+    vi.restoreAllMocks();
   });
 
   it("Renders an entry in view mode", () => {

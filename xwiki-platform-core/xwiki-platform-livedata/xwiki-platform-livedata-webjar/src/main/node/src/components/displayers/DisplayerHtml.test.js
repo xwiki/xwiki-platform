@@ -20,13 +20,12 @@
 
 import DisplayerHtml from "./DisplayerHtml.vue";
 import { initWrapper } from "./displayerTestsHelper";
-import { afterEach, describe, expect, it } from "vitest";
-import sinon from "sinon";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("DisplayerHtml.vue", () => {
   afterEach(function() {
-    // completely restore all fakes created through the sandbox
-    sinon.restore();
+    // completely restore all mocks and spies
+    vi.restoreAllMocks();
   });
 
   it("Renders an entry in view mode", () => {

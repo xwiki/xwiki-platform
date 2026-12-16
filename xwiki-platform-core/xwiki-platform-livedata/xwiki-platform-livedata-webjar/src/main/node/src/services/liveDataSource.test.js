@@ -21,10 +21,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { init } from "./liveDataSource.js";
 import $ from "jquery";
-import sinon from "sinon";
 
-const getJSONStub = sinon.stub($, "getJSON");
-getJSONStub.returns(Promise.resolve({ count: 0, entries: [] }));
+const getJSONStub = vi.spyOn($, "getJSON").mockReturnValue(Promise.resolve({ count: 0, entries: [] }));
 
 global.XWiki = { contextPath: "http://localhost/" };
 
@@ -84,7 +82,7 @@ describe("liveDataSource.js", () => {
         descending: [],
       });
 
-      expect(getJSONStub.lastCall.args[1]).toContain(
+      expect(getJSONStub.mock.lastCall[1]).toContain(
         "filters.doc.location=%3Ahelp",
       );
       // The constraint is part of the Live Data query, which is also encoded to persist the Live Data state, and that

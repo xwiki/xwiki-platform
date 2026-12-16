@@ -21,8 +21,7 @@
 import XWikiIcon from "./XWikiIcon.vue";
 import { mount, flushPromises } from "@vue/test-utils";
 import _ from "lodash";
-import { beforeEach, describe, expect, it } from "vitest";
-import sinon from "sinon";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 function initWrapper(params = {}) {
   return mount(XWikiIcon, _.merge({
@@ -52,8 +51,7 @@ function mockIconsFetch() {
     "add": "fa fa-plus",
     "remove": "fa fa-minus",
   };
-  // window.fetch = sinon.fake()
-  window.fetch = sinon.fake((async (query) => {
+  window.fetch = vi.fn((async (query) => {
     // Extract the name parameter from the query and return the corresponding css classes.
     const nameParameter = query.match(/.+name=(.+)$/)[1];
     const cssClasses = cssClassesMap[nameParameter];

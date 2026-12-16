@@ -20,8 +20,7 @@
 
 import displayerMixin from "./displayerMixin.js";
 import { initWrapper } from "./displayerTestsHelper";
-import { afterEach, describe, expect, it } from "vitest";
-import sinon from "sinon";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const TestComponent = {
   render() {
@@ -32,8 +31,8 @@ const TestComponent = {
 
 describe("displayerMixin.js", () => {
   afterEach(function() {
-    // completely restore all fakes created through the sandbox
-    sinon.restore();
+    // completely restore all mocks and spies
+    vi.restoreAllMocks();
   });
 
   describe("computed", function() {

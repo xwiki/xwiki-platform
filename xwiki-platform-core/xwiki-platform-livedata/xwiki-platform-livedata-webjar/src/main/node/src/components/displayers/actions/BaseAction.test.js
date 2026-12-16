@@ -18,9 +18,8 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { config, mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import BaseAction from "./BaseAction.vue";
-import sinon from "sinon";
 import _ from "lodash";
 
 config.global.mocks = {
@@ -76,7 +75,7 @@ describe("BaseAction.vue", () => {
   });
 
   it("Handler is called on click", async () => {
-    const mockFn = sinon.fake();
+    const mockFn = vi.fn();
 
     const wrapper = initWrapper({
       props: {
@@ -86,6 +85,6 @@ describe("BaseAction.vue", () => {
 
     await wrapper.trigger("click");
 
-    expect(mockFn.callCount).to.be.gte(1);
+    expect(mockFn).toHaveBeenCalled();
   });
 });

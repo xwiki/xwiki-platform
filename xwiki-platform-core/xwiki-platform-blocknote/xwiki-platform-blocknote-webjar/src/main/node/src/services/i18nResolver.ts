@@ -37,6 +37,7 @@ const TRANSLATION_KEYS = [
   "officeImport.inProgress",
   "officeImport.done",
   "officeImport.failed",
+  "officeImport.unsupportedContent",
 ];
 
 type Config = {

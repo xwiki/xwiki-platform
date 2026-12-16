@@ -17,87 +17,89 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-import { officeImporterName } from "./XWikiOfficeImporter";
+import {
+  UnsupportedContentError,
+  officeImporterName,
+} from "./XWikiOfficeImporter";
+import { translatorName } from "../translator";
+import type { Translator } from "../translator";
 import type { XWikiOfficeImporter } from "./XWikiOfficeImporter";
-import type { EditorFeature } from "@xwiki/platform-editors-blocknote-react";
+import type {
+  EditorFeature,
+  EditorInstance,
+} from "@xwiki/platform-editors-blocknote-react";
+
+declare module "@xwiki/platform-editors-blocknote-react" {
+  interface EditorFeatures {
+    /**
+     * The office import is enabled when this is missing. Set it to `false` when the office server is not connected.
+     */
+    officeImport?: false;
+  }
+}
 
 /**
- * The translated texts of the office import feature. They are needed synchronously, when the slash menu is built.
- */
-type OfficeImportLabels = {
-  // The title of the slash menu item.
-  title: string;
-  // The description of the slash menu item.
-  subtext: string;
-  // The notification shown while the office file is uploaded and converted.
-  inProgress: string;
-  // The notification shown once the content is imported.
-  done: string;
-  // The notification shown when the import fails.
-  failed: string;
-};
-
-/**
- * @param labels - the translated texts of the feature
- * @returns the editor feature adding the "Import Office File" item to the slash menu, which imports the content of an
- *   office file with the {@link XWikiOfficeImporter}; it contributes nothing when the user can't attach files, since
- *   the office file has to be attached to the source document to be converted
+ * Adds the "Import Office File" item to the slash menu, which imports the content of an office file with the
+ * {@link XWikiOfficeImporter}. It contributes nothing when the user can't attach files, since the office file has to be
+ * attached to the source document to be converted.
+ *
  * @since 19.0.0RC1
  * @since 18.10.2
  */
-function createOfficeImportFeature(labels: OfficeImportLabels): EditorFeature {
-  return {
-    id: "officeImport",
-    contribute({ options, serviceContainer, getInstance }) {
-      if (options.upload === false) {
-        return undefined;
-      }
-      return {
-        slashMenuItems: () => [
-          {
-            title: labels.title,
-            subtext: labels.subtext,
-            // BlockNote's "Others" group, named after the emoji item, the only default item in it, so it's translated.
-            group: getInstance().editor.dictionary.slash_menu.emoji.group,
-            aliases: ["office", "import", "word", "docx", "odt"],
-            onItemClick: () => {
-              void importOfficeFile(
-                serviceContainer.get<XWikiOfficeImporter>(officeImporterName),
-                getInstance(),
-                labels,
-              );
-            },
+const officeImportFeature: EditorFeature = {
+  id: "officeImport",
+  contribute({ options, serviceContainer, getInstance }) {
+    if (options.upload === false) {
+      return undefined;
+    }
+    const translator = serviceContainer.get<Translator>(translatorName);
+    const t = (key: string) => translator.translate(`officeImport.${key}`);
+    return {
+      slashMenuItems: () => [
+        {
+          title: t("title"),
+          subtext: t("subtext"),
+          // BlockNote's "Others" group, named after the emoji item, the only default item in it, so it's translated.
+          group: getInstance().editor.dictionary.slash_menu.emoji.group,
+          aliases: ["office", "import", "word", "docx", "odt"],
+          onItemClick: () => {
+            void importOfficeFile(
+              serviceContainer.get<XWikiOfficeImporter>(officeImporterName),
+              getInstance(),
+              t,
+            );
           },
-        ],
-      };
-    },
-  };
-}
+        },
+      ],
+    };
+  },
+};
 
 async function importOfficeFile(
   importer: XWikiOfficeImporter,
-  instance: Parameters<XWikiOfficeImporter["import"]>[0],
-  labels: OfficeImportLabels,
+  instance: EditorInstance,
+  t: (key: string) => string,
 ): Promise<void> {
   let progress: ReturnType<typeof XWiki.widgets.Notification.show> | undefined;
   try {
     const fileName = await importer.import(instance, () => {
-      progress = XWiki.widgets.Notification.show(
-        labels.inProgress,
-        "inprogress",
-      );
+      progress = XWiki.widgets.Notification.show(t("inProgress"), "inprogress");
     });
     if (fileName !== undefined) {
-      progress?.replace(new XWiki.widgets.Notification(labels.done, "done"));
+      const done = XWiki.widgets.Notification.show(t("done"), "done");
+      progress?.replace(done);
     }
   } catch (error) {
     // Nobody awaits this function, so the error is reported here.
     console.error("Failed to import the office file.", error);
-    // The new notification shows itself, so it's shown even when the import failed before it started.
-    const failure = new XWiki.widgets.Notification(labels.failed, "error");
+    const message =
+      error instanceof UnsupportedContentError
+        ? t("unsupportedContent")
+        : t("failed");
+    // Shown even when the import failed before it started, when there is no progress notification to replace.
+    const failure = XWiki.widgets.Notification.show(message, "error");
     progress?.replace(failure);
   }
 }
 
-export { createOfficeImportFeature };
-export type { OfficeImportLabels };
+export { officeImportFeature };

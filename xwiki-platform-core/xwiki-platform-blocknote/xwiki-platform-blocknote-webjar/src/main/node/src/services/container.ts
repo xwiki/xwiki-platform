@@ -29,6 +29,7 @@ import { DefaultMacroWizard } from "./macros/DefaultMacroWizard";
 import { XWikiMacroRenderer } from "./macros/XWikiMacroRenderer";
 import { DefaultMentionFactory } from "./mentions/DefaultMentionFactory";
 import { XWikiOfficeImporter } from "./office/XWikiOfficeImporter";
+import { officeImportFeature } from "./office/officeImportFeature";
 import { DefaultSkinManager } from "./skin/DefaultSkinManager";
 import { DefaultLogger } from "@xwiki/platform-api";
 import { ComponentInit as DefaultAttachmentsComponentInit } from "@xwiki/platform-attachments-default";
@@ -105,6 +106,9 @@ new BlockNoteReactComponentInit(container);
 container
   .bind<EditorFeature>(editorFeatureName)
   .toConstantValue(xwikiRenderingFeature);
+container
+  .bind<EditorFeature>(editorFeatureName)
+  .toConstantValue(officeImportFeature);
 XWIKI_METADATA_KEYS.forEach((key) =>
   container.bind<BlockMetadataKey>(blockMetadataKeyName).toConstantValue(key),
 );

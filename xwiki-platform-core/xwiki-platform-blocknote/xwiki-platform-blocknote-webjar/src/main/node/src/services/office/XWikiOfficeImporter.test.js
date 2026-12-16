@@ -17,7 +17,10 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-import { XWikiOfficeImporter } from "./XWikiOfficeImporter";
+import {
+  UnsupportedContentError,
+  XWikiOfficeImporter,
+} from "./XWikiOfficeImporter";
 import { toCristalEntityReference } from "@xwiki/platform-model-xwiki";
 import { EntityType, Model } from "@xwiki/platform-xwiki-model-api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -48,9 +51,18 @@ describe("XWikiOfficeImporter", () => {
   /**
    * @param blocks - the edited content, the caret being in the first block
    * @param sourceDocumentReference - the serialized reference of the source document, if any
+   * @param locale - the locale of the edited document translation, if any
    * @returns an editor instance editing the given content
    */
-  function editorInstance(blocks, sourceDocumentReference) {
+  function editorInstance(blocks, sourceDocumentReference, locale) {
+    const reference = sourceDocumentReference
+      ? toCristalEntityReference(
+          Model.resolve(sourceDocumentReference, EntityType.DOCUMENT),
+        )
+      : undefined;
+    if (reference && locale) {
+      reference.locale = locale;
+    }
     return {
       editor: {
         document: blocks,
@@ -65,13 +77,7 @@ describe("XWikiOfficeImporter", () => {
         focus: vi.fn(),
       },
       serviceContainer: { get: () => fileUploader },
-      options: {
-        sourceDocumentReference: sourceDocumentReference
-          ? toCristalEntityReference(
-              Model.resolve(sourceDocumentReference, EntityType.DOCUMENT),
-            )
-          : undefined,
-      },
+      options: { sourceDocumentReference: reference },
     };
   }
 
@@ -92,15 +98,6 @@ describe("XWikiOfficeImporter", () => {
     };
 
     global.XWiki = {
-      // A legacy document whose URLs point to the given document reference.
-      Document: class {
-        constructor(reference) {
-          this.reference = reference;
-        }
-        getURL(action, parameters) {
-          return `/xwiki/bin/${action}/${this.reference.name}?${parameters.toString()}`;
-        }
-      },
       currentDocument: {
         documentReference: Model.resolve(
           "wiki:Space.Page",
@@ -113,26 +110,38 @@ describe("XWikiOfficeImporter", () => {
     officeImporter = new XWikiOfficeImporter(processor);
   });
 
-  it("converts the uploaded file to BlockNote syntax, on the document it is attached to", async () => {
-    const instance = editorInstance([paragraph("p1")], "wiki:Space.Other");
+  it("converts the uploaded file to BlockNote syntax, on the document translation it is attached to", async () => {
+    const instance = editorInstance(
+      [paragraph("p1")],
+      "wiki:Space.Other",
+      "fr",
+    );
 
     const fileName = await officeImporter.import(instance);
 
     expect(fileName).toBe("report.docx");
-    const importerURL =
-      "/xwiki/bin/get/Other?sheet=XWiki.WYSIWYG.OfficeImporter&language=";
-    expect(selectFile).toHaveBeenCalledWith({ importerURL });
+    const documentReference = selectFile.mock.calls[0][0].documentReference;
+    expect(Model.serialize(documentReference)).toBe("wiki:Space.Other");
+    expect(documentReference.locale).toBe("fr");
     expect(fileUploader.upload).toHaveBeenCalledWith(
       instance,
       selection.files[0],
     );
     expect(importFile).toHaveBeenCalledWith({
-      importerURL,
+      documentReference,
       fileName: "report.docx",
       filterStyles: true,
       useOfficeViewer: false,
       outputSyntax: "blocknote",
       outputSyntaxVersion: "1.0",
+    });
+  });
+
+  it("imports into the current document when the editor has no source document", async () => {
+    await officeImporter.import(editorInstance([paragraph("p1")]));
+
+    expect(selectFile).toHaveBeenCalledWith({
+      documentReference: XWiki.currentDocument.documentReference,
     });
   });
 
@@ -144,78 +153,96 @@ describe("XWikiOfficeImporter", () => {
     expect(importFile.mock.calls[0][0].fileName).toBe("report-1.docx");
   });
 
-  it("replaces the empty paragraph holding the caret", async () => {
-    const target = paragraph("p1");
-    const instance = editorInstance([target, paragraph("p2", "next")]);
+  describe("insertion", () => {
+    it("replaces the empty paragraph holding the caret", async () => {
+      const target = paragraph("p1");
+      const instance = editorInstance([target, paragraph("p2", "next")]);
 
-    await officeImporter.import(instance);
+      await officeImporter.import(instance);
 
-    expect(instance.editor.replaceBlocks).toHaveBeenCalledWith(
-      [target],
-      IMPORTED_BLOCKS,
-    );
-    expect(instance.editor.insertBlocks).not.toHaveBeenCalled();
+      expect(instance.editor.replaceBlocks).toHaveBeenCalledWith(
+        [target],
+        IMPORTED_BLOCKS,
+      );
+      expect(instance.editor.insertBlocks).not.toHaveBeenCalled();
+    });
+
+    it("inserts after the block holding the caret when it has content", async () => {
+      const target = paragraph("p1", "text");
+      const instance = editorInstance([target]);
+
+      await officeImporter.import(instance);
+
+      expect(instance.editor.insertBlocks).toHaveBeenCalledWith(
+        IMPORTED_BLOCKS,
+        target,
+        "after",
+      );
+    });
+
+    it("puts the caret at the end of the imported content and focuses the editor", async () => {
+      importFile.mockResolvedValue(
+        JSON.stringify([
+          { id: "heading", type: "heading" },
+          {
+            id: "list",
+            type: "bulletListItem",
+            children: [
+              { id: "item1", type: "bulletListItem" },
+              { id: "item2", type: "bulletListItem" },
+            ],
+          },
+        ]),
+      );
+      const instance = editorInstance([paragraph("p1", "text")]);
+
+      await officeImporter.import(instance);
+
+      expect(instance.editor.setTextCursorPosition).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "item2" }),
+        "end",
+      );
+      expect(instance.editor.focus).toHaveBeenCalled();
+    });
   });
 
-  it("inserts after the block holding the caret when it has content", async () => {
-    const target = paragraph("p1", "text");
-    const instance = editorInstance([target]);
+  describe("failures", () => {
+    it("does nothing when the user cancels", async () => {
+      selectFile.mockRejectedValue(undefined);
+      const onImportStart = vi.fn();
+      const instance = editorInstance([paragraph("p1")]);
 
-    await officeImporter.import(instance);
+      const fileName = await officeImporter.import(instance, onImportStart);
 
-    expect(instance.editor.insertBlocks).toHaveBeenCalledWith(
-      IMPORTED_BLOCKS,
-      target,
-      "after",
-    );
-  });
+      expect(fileName).toBeUndefined();
+      expect(onImportStart).not.toHaveBeenCalled();
+      expect(fileUploader.upload).not.toHaveBeenCalled();
+      expect(instance.editor.replaceBlocks).not.toHaveBeenCalled();
+    });
 
-  it("puts the caret at the end of the imported content and focuses the editor", async () => {
-    importFile.mockResolvedValue(
-      JSON.stringify([
-        { id: "heading", type: "heading" },
-        {
-          id: "list",
-          type: "bulletListItem",
-          children: [
-            { id: "item1", type: "bulletListItem" },
-            { id: "item2", type: "bulletListItem" },
-          ],
-        },
-      ]),
-    );
-    const instance = editorInstance([paragraph("p1", "text")]);
+    it("fails with a dedicated error when the editor can't hold the converted content", async () => {
+      const instance = editorInstance([paragraph("p1")]);
+      const cause = new TypeError("e.text is undefined");
+      instance.editor.replaceBlocks.mockImplementation(() => {
+        throw cause;
+      });
 
-    await officeImporter.import(instance);
+      const result = officeImporter.import(instance);
 
-    expect(instance.editor.setTextCursorPosition).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "item2" }),
-      "end",
-    );
-    expect(instance.editor.focus).toHaveBeenCalled();
-  });
+      await expect(result).rejects.toThrow(UnsupportedContentError);
+      await expect(result).rejects.toMatchObject({ cause });
+      expect(instance.editor.setTextCursorPosition).not.toHaveBeenCalled();
+    });
 
-  it("does nothing when the user cancels", async () => {
-    selectFile.mockRejectedValue(undefined);
-    const onImportStart = vi.fn();
-    const instance = editorInstance([paragraph("p1")]);
+    it("fails without changing the content when the upload fails", async () => {
+      fileUploader.upload.mockRejectedValue(new Error("upload failed"));
+      const instance = editorInstance([paragraph("p1")]);
 
-    const fileName = await officeImporter.import(instance, onImportStart);
-
-    expect(fileName).toBeUndefined();
-    expect(onImportStart).not.toHaveBeenCalled();
-    expect(fileUploader.upload).not.toHaveBeenCalled();
-    expect(instance.editor.replaceBlocks).not.toHaveBeenCalled();
-  });
-
-  it("fails without changing the content when the upload fails", async () => {
-    fileUploader.upload.mockRejectedValue(new Error("upload failed"));
-    const instance = editorInstance([paragraph("p1")]);
-
-    await expect(officeImporter.import(instance)).rejects.toThrow(
-      "upload failed",
-    );
-    expect(importFile).not.toHaveBeenCalled();
-    expect(instance.editor.replaceBlocks).not.toHaveBeenCalled();
+      await expect(officeImporter.import(instance)).rejects.toThrow(
+        "upload failed",
+      );
+      expect(importFile).not.toHaveBeenCalled();
+      expect(instance.editor.replaceBlocks).not.toHaveBeenCalled();
+    });
   });
 });

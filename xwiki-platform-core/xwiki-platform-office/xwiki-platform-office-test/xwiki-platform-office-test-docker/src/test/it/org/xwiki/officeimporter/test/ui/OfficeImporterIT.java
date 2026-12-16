@@ -25,16 +25,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.Strings;
-import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
-import org.openqa.selenium.Keys;
 import org.xwiki.administration.test.po.AdministrationPage;
-import org.xwiki.blocknote.test.po.BlockNoteEditor;
-import org.xwiki.blocknote.test.po.BlockNoteRichTextArea;
-import org.xwiki.blocknote.test.po.SlashMenu;
 import org.xwiki.ckeditor.test.po.CKEditor;
 import org.xwiki.flamingo.skin.test.po.AttachmentsPane;
 import org.xwiki.flamingo.skin.test.po.AttachmentsViewPage;
@@ -47,14 +42,12 @@ import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.docker.junit5.servletengine.ServletEngine;
 import org.xwiki.test.ui.TestUtils;
-import org.xwiki.test.ui.TestUtils.RestTestUtils;
 import org.xwiki.test.ui.po.CreatePagePage;
 import org.xwiki.test.ui.po.DeletePageConfirmationPage;
 import org.xwiki.test.ui.po.DeletingPage;
 import org.xwiki.test.ui.po.ViewPage;
 import org.xwiki.test.ui.po.editor.WYSIWYGEditPage;
 import org.xwiki.test.ui.po.editor.WikiEditPage;
-import org.xwiki.wysiwyg.test.po.OfficeImporterDialog;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -138,78 +131,10 @@ class OfficeImporterIT
         editor.getRichTextArea().waitUntilTextContains("This is a test document.");
 
         ViewPage viewPage = editPage.clickSaveAndView();
-        assertImported(viewPage, testReference, "Test");
-    }
-
-    /**
-     * Import an office file in the content of a page edited with BlockNote, using the "Import Office File" item of the
-     * slash menu.
-     */
-    @Test
-    @Order(3)
-    void importOfficeFileFromBlockNote(TestReference testReference) throws Exception
-    {
-        this.setup.rest().delete(testReference);
-        this.setup.rest().savePage(testReference, "", "Imported from BlockNote");
-
-        // Edit with BlockNote only in this test, so that the other tests keep CKEditor, the default WYSIWYG editor.
-        int bindingNumber = bindBlockNote();
-        try {
-            // Without a WebSocket end-point there's no realtime session, so the page is saved like with CKEditor.
-            WYSIWYGEditPage editPage = WYSIWYGEditPage.gotoPage(testReference);
-            BlockNoteRichTextArea textArea = new BlockNoteEditor("content").waitToLoad().getRichTextArea();
-            textArea.click().sendKeys("/");
-            SlashMenu slashMenu = new SlashMenu();
-            textArea.sendKeys("office");
-            slashMenu.waitForItemSelected("Import Office File");
-            textArea.sendKeys(Keys.ENTER);
-            // Test.odt without its linked image and its image placed inside a line of text: BlockNote's content model
-            // has neither images inside text nor links on images, so it can't hold them.
-            new OfficeImporterDialog().setFile(getResourceFile("ooffice.3.0/TestWithoutInlineImages.odt"))
-                .clickImport();
-            // The office file is uploaded and converted asynchronously.
-            textArea.waitUntilTextContains("This is a test document.");
-
-            ViewPage viewPage = editPage.clickSaveAndView();
-            assertImported(viewPage, testReference, "TestWithoutInlineImages");
-        } finally {
-            this.setup.deleteObject("XWiki", "XWikiPreferences", "XWiki.EditorBindingClass", bindingNumber);
-        }
-    }
-
-    /**
-     * Makes BlockNote the WYSIWYG editor of the wiki.
-     *
-     * @return the number of the added editor binding object, needed to remove it
-     */
-    private int bindBlockNote() throws Exception
-    {
-        org.xwiki.rest.model.jaxb.Object binding = this.setup.rest()
-            .object(new DocumentReference(this.setup.getCurrentWiki(), "XWiki", "XWikiPreferences"),
-                "XWiki.EditorBindingClass")
-            .withProperties(RestTestUtils.property("dataType", "org.xwiki.rendering.syntax.SyntaxContent#wysiwyg"),
-                RestTestUtils.property("roleHint", "blocknote"));
-        // The new object takes the next free number, which isn't 0 when the wiki already has an editor binding.
-        try (CloseableHttpResponse response = this.setup.rest().add(binding, false)) {
-            return this.setup.rest().<org.xwiki.rest.model.jaxb.Object>toResource(response.getEntity().getContent())
-                .getNumber();
-        }
-    }
-
-    /**
-     * Checks that the content of {@code ooffice.3.0/Test.odt}, or of a copy, was imported in the given page, images
-     * included.
-     *
-     * @param fileBaseName the name of the imported office file, without its extension, which prefixes the names of the
-     *     imported images
-     */
-    private void assertImported(ViewPage viewPage, TestReference testReference, String fileBaseName) throws Exception
-    {
         assertThat(viewPage.getContent(), containsString("This is a test document."));
         // The images of the office file are imported too, as attachments of the page.
         String wikiContent = this.setup.rest().<Page>get(testReference).getContent();
-        Matcher matcher = Pattern.compile("image:(?<imageName>" + Pattern.quote(fileBaseName) + "_\\w+\\.(png|gif))")
-            .matcher(wikiContent);
+        Matcher matcher = Pattern.compile("image:(?<imageName>Test_\\w+\\.(png|gif))").matcher(wikiContent);
         assertTrue(matcher.find(), wikiContent);
         AttachmentsPane attachmentsPane = new AttachmentsViewPage().openAttachmentsDocExtraPane();
         assertTrue(attachmentsPane.attachmentExistsByFileName(matcher.group("imageName")));

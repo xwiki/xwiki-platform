@@ -23,6 +23,7 @@ import {
   fileUploaderName,
 } from "@xwiki/platform-editors-blocknote-react";
 import { toXWikiEntityReference } from "@xwiki/platform-model-xwiki";
+import { EntityReference } from "@xwiki/platform-xwiki-model-api";
 import { loadById } from "@xwiki/platform-xwiki-utils";
 import { Container, inject, injectable, named } from "inversify";
 import type {
@@ -46,10 +47,10 @@ type OfficeImportSelection = {
  */
 type XWikiWYSIWYGOfficeImporter = {
   selectFile(input: {
-    importerURL: string;
+    documentReference: EntityReference;
   }): PromiseLike<OfficeImportSelection>;
   importFile(input: {
-    importerURL: string;
+    documentReference: EntityReference;
     fileName: string;
     filterStyles: boolean;
     useOfficeViewer: boolean;
@@ -59,6 +60,19 @@ type XWikiWYSIWYGOfficeImporter = {
 };
 
 const officeImporterName = "OfficeImporter";
+
+/**
+ * Thrown when the editor can't hold the converted content of the office file, e.g. an image inside a link.
+ *
+ * @since 19.0.0RC1
+ * @since 18.10.2
+ */
+class UnsupportedContentError extends Error {
+  constructor(options?: ErrorOptions) {
+    super("The editor can't hold the content of the office file.", options);
+    this.name = "UnsupportedContentError";
+  }
+}
 
 /**
  * Imports the content of an office file into the edited content, using the office import modal and service shared by
@@ -90,6 +104,8 @@ class XWikiOfficeImporter {
    * @param instance - the editor instance where the content is imported
    * @param onImportStart - called once the user has chosen the file, before it is uploaded and converted
    * @returns the name of the imported file, or undefined if the user canceled
+   * @throws UnsupportedContentError when the editor can't hold the content of the office file, which is then not
+   *   imported
    */
   public async import(
     instance: EditorInstance,
@@ -100,8 +116,8 @@ class XWikiOfficeImporter {
     const officeImporter = await loadById<XWikiWYSIWYGOfficeImporter>(
       "xwiki-wysiwyg-office-importer",
     );
-    const importerURL = this.getImporterURL(instance);
-    const selection = await this.selectFile(officeImporter, importerURL);
+    const documentReference = this.getDocumentReference(instance);
+    const selection = await this.selectFile(officeImporter, documentReference);
     if (!selection) {
       return undefined;
     }
@@ -111,7 +127,7 @@ class XWikiOfficeImporter {
       instance,
       target,
       await this.convert(instance, officeImporter, {
-        importerURL,
+        documentReference,
         file,
         selection,
       }),
@@ -124,10 +140,10 @@ class XWikiOfficeImporter {
    */
   private async selectFile(
     officeImporter: XWikiWYSIWYGOfficeImporter,
-    importerURL: string,
+    documentReference: EntityReference,
   ): Promise<OfficeImportSelection | undefined> {
     try {
-      return await officeImporter.selectFile({ importerURL });
+      return await officeImporter.selectFile({ documentReference });
     } catch (error) {
       // The modal rejects without a reason when the user cancels.
       if (error) {
@@ -146,17 +162,21 @@ class XWikiOfficeImporter {
     instance: EditorInstance,
     officeImporter: XWikiWYSIWYGOfficeImporter,
     {
-      importerURL,
+      documentReference,
       file,
       selection,
-    }: { importerURL: string; file: File; selection: OfficeImportSelection },
+    }: {
+      documentReference: EntityReference;
+      file: File;
+      selection: OfficeImportSelection;
+    },
   ): Promise<string> {
     const uploadedFile = await instance.serviceContainer
       .get<FileUploader>(fileUploaderName)
       .upload(instance, file);
     const [outputSyntax, outputSyntaxVersion] = BLOCKNOTE_SYNTAX.split("/");
     return officeImporter.importFile({
-      importerURL,
+      documentReference,
       // The upload can rename the file, and the importer looks for the attachment by the name it was stored under.
       fileName: uploadedFile.name,
       filterStyles: selection.filterStyles,
@@ -168,21 +188,21 @@ class XWikiOfficeImporter {
 
   /**
    * @param instance - the editor instance where the content is imported
-   * @returns the URL of the office importer service for the source document of the edited content, which is also the
-   *   document the office file is attached to
+   * @returns the source document of the edited content, which the office file is attached to, with the locale of the
+   *   edited translation
    */
-  private getImporterURL({ options }: EditorInstance): string {
+  private getDocumentReference({ options }: EditorInstance): EntityReference {
     const { sourceDocumentReference } = options;
-    return new XWiki.Document(
-      sourceDocumentReference
-        ? toXWikiEntityReference(sourceDocumentReference)
-        : XWiki.currentDocument.documentReference,
-    ).getURL(
-      "get",
-      new URLSearchParams({
-        sheet: "XWiki.WYSIWYG.OfficeImporter",
-        language: sourceDocumentReference?.locale ?? "",
-      }),
+    if (!sourceDocumentReference) {
+      return XWiki.currentDocument.documentReference;
+    }
+    const reference = toXWikiEntityReference(sourceDocumentReference);
+    // The conversion drops the locale, which tells the importer the document translation the content goes into.
+    return new EntityReference(
+      reference.name,
+      reference.type,
+      reference.parent,
+      sourceDocumentReference.locale,
     );
   }
 
@@ -201,9 +221,7 @@ class XWikiOfficeImporter {
     // always holds at least one block.
     const block =
       editor.getBlock(target.id) ?? editor.document[editor.document.length - 1];
-    const inserted = this.isEmptyParagraph(block)
-      ? editor.replaceBlocks([block], blocks).insertedBlocks
-      : editor.insertBlocks(blocks, block, "after");
+    const inserted = this.insertAt(editor, block, blocks);
     // The end of the last top-level block would put the caret before its nested blocks.
     let last = inserted[inserted.length - 1];
     while (last.children.length > 0) {
@@ -212,6 +230,27 @@ class XWikiOfficeImporter {
     editor.setTextCursorPosition(last, "end");
     // The import modal took the focus away from the editor.
     editor.focus();
+  }
+
+  /**
+   * Inserts the given blocks after the given block, or in its place when it is an empty paragraph.
+   *
+   * @returns the inserted blocks
+   * @throws UnsupportedContentError when the editor can't hold the given blocks
+   */
+  private insertAt(
+    editor: EditorInstance["editor"],
+    block: BlockType,
+    blocks: BlockType[],
+  ) {
+    try {
+      return this.isEmptyParagraph(block)
+        ? editor.replaceBlocks([block], blocks).insertedBlocks
+        : editor.insertBlocks(blocks, block, "after");
+    } catch (error) {
+      // The editor rejects the blocks its schema can't hold, before changing the content.
+      throw new UnsupportedContentError({ cause: error });
+    }
   }
 
   private isEmptyParagraph(block: BlockType): boolean {
@@ -224,4 +263,4 @@ class XWikiOfficeImporter {
   }
 }
 
-export { XWikiOfficeImporter, officeImporterName };
+export { UnsupportedContentError, XWikiOfficeImporter, officeImporterName };

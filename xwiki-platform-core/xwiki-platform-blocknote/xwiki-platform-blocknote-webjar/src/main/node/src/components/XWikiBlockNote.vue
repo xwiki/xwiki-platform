@@ -89,14 +89,13 @@
 <script setup lang="ts">
 import { temporaryUploadsName } from "../services/attachments/temporaryUploads";
 import { BLOCKNOTE_SYNTAX } from "../services/blocknote/syntax";
-import { createOfficeImportFeature } from "../services/office/officeImportFeature";
+import { translatorName } from "../services/translator";
 import { collaborationManagerProviderName } from "@xwiki/platform-collaboration-api";
 import { joinFormCollaboration } from "@xwiki/platform-collaboration-xwiki";
 import { XWikiDocument } from "@xwiki/platform-document-xwiki";
 import { BlocknoteEditor } from "@xwiki/platform-editors-blocknote-headless";
 import {
   blockNoteProcessorName,
-  editorFeatureName,
   fileUploadListenerName,
 } from "@xwiki/platform-editors-blocknote-react";
 import { toCristalEntityReference } from "@xwiki/platform-model-xwiki";
@@ -111,8 +110,10 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
+import { useI18n } from "vue-i18n";
 import type { Logic } from "../services/Logic";
 import type { TemporaryUploads } from "../services/attachments/temporaryUploads";
+import type { Translator } from "../services/translator";
 import type { CristalApp } from "@xwiki/platform-api";
 import type {
   Collaboration,
@@ -124,7 +125,6 @@ import type {
   BlockNoteDocument,
   BlockNoteProcessor,
   BlockType,
-  EditorFeature,
   EditorLanguage,
   FileUploadListener,
 } from "@xwiki/platform-editors-blocknote-react";
@@ -255,6 +255,17 @@ editorContainer
     },
   });
 
+// The editor features translate their texts synchronously (e.g. the slash menu items), which works because the
+// translations are loaded before the editor is created.
+const { t } = useI18n();
+editorContainer.bind<Translator>(translatorName).toConstantValue({
+  translate: (key, ...params) =>
+    (t as (key: string, params: unknown[]) => string)(
+      `blocknote.${key}`,
+      params,
+    ),
+});
+
 // This is passed to the BlockNote editor component.
 // Shallow on purpose: a normal ref would hide the refs inside, leaving connectionStatus.value undefined.
 const collaboration = shallowRef<Collaboration | undefined>(undefined);
@@ -268,7 +279,6 @@ onBeforeMount(async () => {
   editorContent.value = blockNoteDocument.content;
 
   const label = await translate("editor.label", defaultLabel);
-  await bindOfficeImportFeature();
 
   if (collaborationURL && documentReference) {
     try {
@@ -286,30 +296,6 @@ onBeforeMount(async () => {
   editorOptions.value = createEditorOptions(label);
   isLoading.value = false;
 });
-
-/**
- * Adds the office import to the slash menu of this editor instance, when the office server is connected, once its texts
- * are translated, since the slash menu is built synchronously.
- */
-async function bindOfficeImportFeature(): Promise<void> {
-  if (officeImport !== true && officeImport !== "true") {
-    return;
-  }
-  const [title, subtext, inProgress, done, failed] = await Promise.all(
-    ["title", "subtext", "inProgress", "done", "failed"].map((key) =>
-      translate(`officeImport.${key}`),
-    ),
-  );
-  editorContainer.bind<EditorFeature>(editorFeatureName).toConstantValue(
-    createOfficeImportFeature({
-      title,
-      subtext,
-      inProgress,
-      done,
-      failed,
-    }),
-  );
-}
 
 /**
  * @param label - the accessible label of the editor
@@ -365,6 +351,10 @@ function createEditorOptions(label: string): HeadlessEditorOptions {
         // shared with the other users when editing in realtime) because it was rendered for the current user.
         outputs: blockNoteDocument!.macroOutputs,
       },
+      // The office import needs the office server.
+      ...(officeImport === true || officeImport === "true"
+        ? {}
+        : { officeImport: false }),
     },
   };
 }

@@ -17,27 +17,31 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-import { createOfficeImportFeature } from "./officeImportFeature";
+import {
+  UnsupportedContentError,
+  officeImporterName,
+} from "./XWikiOfficeImporter";
+import { officeImportFeature } from "./officeImportFeature";
+import { translatorName } from "../translator";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const LABELS = {
-  title: "Import Office File",
-  subtext: "Import the content of an office file",
-  inProgress: "Importing",
-  done: "Imported",
-  failed: "Failed",
-};
+// The translator echoes the keys, so the tests can tell which message is shown.
+const translator = { translate: (key) => key };
 
-let importer, instance, shown, created;
+let importer, instance, shown;
 
 /**
  * @param options - the options of the editor instance
  * @returns what the feature contributes to the editor instance
  */
 function contribute(options = {}) {
-  return createOfficeImportFeature(LABELS).contribute({
+  const services = {
+    [officeImporterName]: importer,
+    [translatorName]: translator,
+  };
+  return officeImportFeature.contribute({
     options,
-    serviceContainer: { get: () => importer },
+    serviceContainer: { get: (name) => services[name] },
     getInstance: () => instance,
   });
 }
@@ -57,27 +61,30 @@ async function clickItem() {
  */
 function mockNotifications() {
   shown = [];
-  created = [];
   global.XWiki = {
     widgets: {
-      Notification: class {
-        static show(text, type) {
+      Notification: {
+        show(text, type) {
           const notification = { text, type, replace: vi.fn() };
           shown.push(notification);
           return notification;
-        }
-
-        constructor(text, type) {
-          this.text = text;
-          this.type = type;
-          created.push(this);
-        }
+        },
       },
     },
   };
 }
 
-describe("createOfficeImportFeature", () => {
+/**
+ * Makes the import start, then fail with the given error.
+ */
+function failAfterStart(error) {
+  importer.import.mockImplementation(async (_instance, onImportStart) => {
+    onImportStart("report.docx");
+    throw error;
+  });
+}
+
+describe("officeImportFeature", () => {
   beforeEach(() => {
     instance = {
       editor: { dictionary: { slash_menu: { emoji: { group: "Others" } } } },
@@ -95,9 +102,13 @@ describe("createOfficeImportFeature", () => {
     expect(contribute({ upload: false })).toBeUndefined();
   });
 
-  it("adds an item to the Others group of the slash menu", () => {
+  it("adds a translated item to the Others group of the slash menu", () => {
     expect(contribute().slashMenuItems()).toMatchObject([
-      { title: LABELS.title, subtext: LABELS.subtext, group: "Others" },
+      {
+        title: "officeImport.title",
+        subtext: "officeImport.subtext",
+        group: "Others",
+      },
     ]);
   });
 
@@ -114,11 +125,10 @@ describe("createOfficeImportFeature", () => {
       expect.any(Function),
     );
     expect(shown).toMatchObject([
-      { text: LABELS.inProgress, type: "inprogress" },
+      { text: "officeImport.inProgress", type: "inprogress" },
+      { text: "officeImport.done", type: "done" },
     ]);
-    expect(shown[0].replace).toHaveBeenCalledWith(
-      expect.objectContaining({ text: LABELS.done, type: "done" }),
-    );
+    expect(shown[0].replace).toHaveBeenCalledWith(shown[1]);
   });
 
   it("shows nothing when the user cancels", async () => {
@@ -127,19 +137,30 @@ describe("createOfficeImportFeature", () => {
     await clickItem();
 
     expect(shown).toEqual([]);
-    expect(created).toEqual([]);
   });
 
   it("replaces the progress notification when the import fails", async () => {
-    importer.import.mockImplementation(async (_instance, onImportStart) => {
-      onImportStart("report.docx");
-      throw new Error("conversion failed");
-    });
+    failAfterStart(new Error("conversion failed"));
 
     await clickItem();
 
-    expect(created).toMatchObject([{ text: LABELS.failed, type: "error" }]);
-    expect(shown[0].replace).toHaveBeenCalledWith(created[0]);
+    expect(shown[1]).toMatchObject({
+      text: "officeImport.failed",
+      type: "error",
+    });
+    expect(shown[0].replace).toHaveBeenCalledWith(shown[1]);
+  });
+
+  it("tells the user when the editor can't hold the imported content", async () => {
+    failAfterStart(new UnsupportedContentError());
+
+    await clickItem();
+
+    expect(shown[1]).toMatchObject({
+      text: "officeImport.unsupportedContent",
+      type: "error",
+    });
+    expect(shown[0].replace).toHaveBeenCalledWith(shown[1]);
   });
 
   it("shows the failure when the import fails before it starts", async () => {
@@ -147,8 +168,8 @@ describe("createOfficeImportFeature", () => {
 
     await clickItem();
 
-    // The failure notification shows itself, since there is no progress notification to replace.
-    expect(shown).toEqual([]);
-    expect(created).toMatchObject([{ text: LABELS.failed, type: "error" }]);
+    expect(shown).toMatchObject([
+      { text: "officeImport.failed", type: "error" },
+    ]);
   });
 });

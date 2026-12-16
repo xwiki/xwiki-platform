@@ -21,8 +21,7 @@
 import DisplayerBoolean from "./DisplayerBoolean.vue";
 import { initWrapper } from "./displayerTestsHelper";
 import { config } from "@vue/test-utils";
-import { restore } from "sinon";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 config.global.mocks = {
   $t: (key) => {
@@ -50,7 +49,7 @@ function defaultTranslationsMock(key, translationMap = {}) {
 describe("DisplayerBoolean.vue", () => {
   afterEach(function () {
     // completely restore all fakes created through the sandbox
-    restore();
+    vi.restoreAllMocks();
   });
 
   it("Renders a true entry in view mode", () => {

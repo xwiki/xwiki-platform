@@ -20,13 +20,13 @@
 
 import { XWikiLiveDataSource } from "./XWikiLiveDataSource";
 import $ from "jquery";
-import { stub } from "sinon";
 import { describe, expect, it, vi } from "vitest";
 import type { QueryConstraint } from "@xwiki/platform-livedata-api";
 
-const getJSONStub = stub($, "getJSON");
-// @ts-expect-error leftover from inintial javascript implementation
-getJSONStub.returns(Promise.resolve({ count: 0, entries: [] }));
+const getJSONStub = vi
+  .spyOn($, "getJSON")
+  // @ts-expect-error leftover from inintial javascript implementation
+  .mockReturnValue(Promise.resolve({ count: 0, entries: [] }));
 
 global.XWiki = { contextPath: "http://localhost/" };
 global.$ = $;
@@ -85,7 +85,7 @@ describe("liveDataSource.js", () => {
         descending: [],
       });
 
-      expect(getJSONStub.lastCall.args[1]).toContain(
+      expect(getJSONStub.mock.lastCall![1]).toContain(
         "filters.doc.location=%3Ahelp",
       );
       // The constraint is part of the Live Data query, which is also encoded to persist the Live Data state, and that

@@ -20,7 +20,7 @@
 
 import { mount } from "@vue/test-utils";
 import $ from "jquery";
-import { stub } from "sinon";
+import { vi } from "vitest";
 
 /**
  * Generic Vue component initializer for the displayers tests. Calls `mount()` from
@@ -87,26 +87,22 @@ export function initWrapper(displayer, { props, logic, editBus, mocks }) {
   }
 
   // Mocks daterangepicker
-  global.$.fn.daterangepicker = stub();
-  global.$.fn.daterangepicker.resolves({
+  global.$.fn.daterangepicker = vi.fn().mockResolvedValue({
     show: () => {},
   });
 
   // Mocks $t
-  global.$.fn.$t = stub();
-  global.$.fn.$t.resolves({
+  global.$.fn.$t = vi.fn().mockResolvedValue({
     show: () => {},
   });
 
   // Mock $.data
-  global.$.fn.data = stub(global.$.fn, "data");
-  global.$.fn.data.resolves({
+  global.$.fn.data = vi.spyOn(global.$.fn, "data").mockResolvedValue({
     show: () => {},
   });
 
   // Mock fetch.
-  global.fetch = stub(global, "fetch");
-  global.fetch.resolves({
+  global.fetch = vi.spyOn(global, "fetch").mockResolvedValue({
     json: async () => {
       return { icons: [] };
     },

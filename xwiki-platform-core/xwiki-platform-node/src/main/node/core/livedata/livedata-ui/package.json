@@ -73,7 +73,6 @@
     "jquery": "catalog:",
     "jsdom": "catalog:",
     "lodash-es": "catalog:",
-    "sinon": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",

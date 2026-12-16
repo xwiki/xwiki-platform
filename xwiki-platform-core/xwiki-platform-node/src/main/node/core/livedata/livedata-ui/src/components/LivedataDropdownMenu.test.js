@@ -20,8 +20,7 @@
 
 import LivedataDropdownMenu from "./LivedataDropdownMenu.vue";
 import { mount } from "@vue/test-utils";
-import { spy } from "sinon";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 
 /**
@@ -36,7 +35,7 @@ function initWrapper() {
     contextPath: "",
   };
 
-  const changeLayout = spy();
+  const changeLayout = vi.fn();
   const wrapper = mount(LivedataDropdownMenu, {
     global: {
       provide: {
@@ -100,8 +99,8 @@ describe("LivedataDropdownMenu.vue", () => {
 
     tableLayout.find("a").trigger("click");
 
-    expect(changeLayout.callCount).toBe(1);
-    expect(changeLayout.calledWith("table")).toBe(true);
+    expect(changeLayout).toHaveBeenCalledTimes(1);
+    expect(changeLayout).toHaveBeenCalledWith("table");
   });
 
   it("Clicking on a disabled layout does nothing", () => {
@@ -112,7 +111,7 @@ describe("LivedataDropdownMenu.vue", () => {
 
     cardsLayout.find("a").trigger("click");
 
-    expect(changeLayout.callCount).toBe(0);
+    expect(changeLayout).toHaveBeenCalledTimes(0);
   });
 
   it("Is not expanded by default", () => {

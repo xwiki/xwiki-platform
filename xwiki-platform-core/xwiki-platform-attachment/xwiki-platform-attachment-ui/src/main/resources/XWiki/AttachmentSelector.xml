@@ -1533,7 +1533,8 @@ $xwiki.ssx.use($xcontext.macro.doc.fullName)##
 #if ($targetPermView)
 
 {{html}}
-&lt;div class="modal fade attachment-selector-modal" id="$escapetool.xml($modalId)" tabindex="-1" role="dialog"&gt;
+&lt;div class="modal fade attachment-selector-modal" id="$escapetool.xml($modalId)" tabindex="-1" role="dialog"
+  aria-labelledby="$escapetool.xml($modalId)-title"&gt;
   &lt;div class="modal-dialog modal-lg" role="document"&gt;
     &lt;div class="modal-content"&gt;
       &lt;div class="modal-header"&gt;
@@ -1541,7 +1542,7 @@ $xwiki.ssx.use($xcontext.macro.doc.fullName)##
           aria-label="$escapetool.xml($services.localization.render('xe.attachmentSelector.gallery.close'))"&gt;
           &lt;span aria-hidden="true"&gt;&amp;times;&lt;/span&gt;
         &lt;/button&gt;
-        &lt;h4 class="modal-title"&gt;$escapetool.xml($services.localization.render('xe.attachmentSelector.gallery.title'))&lt;/h4&gt;
+        &lt;h4 class="modal-title" id="$escapetool.xml($modalId)-title"&gt;$escapetool.xml($services.localization.render('xe.attachmentSelector.gallery.title'))&lt;/h4&gt;
       &lt;/div&gt;
       &lt;div class="modal-body"&gt;&lt;/div&gt;
     &lt;/div&gt;

@@ -43,7 +43,41 @@ type UploadWidget = {
 
 type PluginDefinition = {
   initOfficeImporter(editor: unknown): void;
+  importOfficeFile(editor: unknown, formData: unknown): void;
 };
+
+type Settled = {
+  done(callback: (value: unknown) => void): Settled;
+  fail(callback: () => void): Settled;
+  always(callback: () => void): Settled;
+};
+
+const DOCUMENT_REFERENCE = { name: "WebHome" };
+
+const IMPORT_TARGET = { documentReference: DOCUMENT_REFERENCE, locale: "fr" };
+
+// A synchronous stand-in for the jQuery promises returned by the shared office importer.
+function settled(resolved: boolean, value?: unknown): Settled {
+  const promise: Settled = {
+    done: (callback) => {
+      if (resolved) {
+        callback(value);
+      }
+      return promise;
+    },
+    fail: (callback) => {
+      if (!resolved) {
+        callback();
+      }
+      return promise;
+    },
+    always: (callback) => {
+      callback();
+      return promise;
+    },
+  };
+  return promise;
+}
 
 let requirejs: RequireJSMock;
 let restoreGlobals: () => void;
@@ -82,7 +116,11 @@ function createEditor() {
   const editor = {
     commands,
     notification,
-    config: { "xwiki-office": { enabled: true, importer: "/importer" } },
+    config: {
+      "xwiki-office": { enabled: true },
+      sourceDocument: { documentReference: DOCUMENT_REFERENCE },
+    },
+    getContentLocale: () => "fr",
     localization: { get: (key: string) => key },
     ui: { addButton: vi.fn() },
     addCommand: (name: string, command: Command) => {
@@ -98,13 +136,15 @@ function createEditor() {
 
 describe("xwiki-office", () => {
   beforeEach(() => {
-    // No module is registered, so requiring the shared office importer fails as when its bundle fails to load.
+    // No module is registered by default, so requiring the shared office importer fails as when its bundle fails
+    // to load.
     requirejs = mockRequireJS();
     restoreGlobals = installGlobals();
     (0, eval)(PLUGIN_SOURCE);
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     restoreGlobals();
     requirejs.restore();
   });
@@ -134,6 +174,88 @@ describe("xwiki-office", () => {
       file: { filterStyles: true, useOfficeViewer: false },
     });
 
+    expect(editor.notification.update).toHaveBeenCalledWith({
+      message: "xwiki-office.importer.fail",
+      type: "warning",
+    });
+    expect(editor.widgets.del).toHaveBeenCalledWith(widget);
+  });
+
+  it("imports the selected file into the edited document translation", () => {
+    const formData = { files: ["test.docx"] };
+    const selectFile = vi.fn(() => settled(true, formData));
+    requirejs.set("xwiki-wysiwyg-office-importer", { selectFile });
+    const importOfficeFile = vi
+      .spyOn(plugin, "importOfficeFile")
+      .mockImplementation(() => {});
+    const editor = createEditor();
+    const command = editor.commands.officeImporter;
+
+    command.exec(editor);
+
+    expect(selectFile).toHaveBeenCalledWith(IMPORT_TARGET);
+    expect(importOfficeFile).toHaveBeenCalledWith(editor, formData);
+    expect(editor.fire).toHaveBeenCalledWith("afterCommandExec", {
+      name: "officeImporter",
+      command,
+    });
+  });
+
+  it("finishes the toolbar command without importing when the user cancels", () => {
+    requirejs.set("xwiki-wysiwyg-office-importer", {
+      selectFile: () => settled(false),
+    });
+    const importOfficeFile = vi.spyOn(plugin, "importOfficeFile");
+    const editor = createEditor();
+    const command = editor.commands.officeImporter;
+
+    command.exec(editor);
+
+    expect(importOfficeFile).not.toHaveBeenCalled();
+    expect(editor.showNotification).not.toHaveBeenCalled();
+    expect(editor.fire).toHaveBeenCalledWith("afterCommandExec", {
+      name: "officeImporter",
+      command,
+    });
+  });
+
+  it("replaces the upload placeholder with the imported content", () => {
+    const importFile = vi.fn(() => settled(true, "<p>imported</p>"));
+    requirejs.set("xwiki-wysiwyg-office-importer", { importFile });
+    const editor = createEditor();
+    const widget = { replaceWith: vi.fn() };
+
+    uploadWidget.onUploaded.call(widget, {
+      fileName: "test.docx",
+      file: { filterStyles: true, useOfficeViewer: false },
+    });
+
+    expect(importFile).toHaveBeenCalledWith({
+      ...IMPORT_TARGET,
+      fileName: "test.docx",
+      filterStyles: true,
+      useOfficeViewer: false,
+    });
+    expect(widget.replaceWith).toHaveBeenCalledWith("<p>imported</p>");
+    expect(editor.notification.update).toHaveBeenCalledWith({
+      message: "xwiki-office.importer.done",
+      type: "success",
+    });
+  });
+
+  it("removes the upload placeholder when the import fails", () => {
+    requirejs.set("xwiki-wysiwyg-office-importer", {
+      importFile: () => settled(false),
+    });
+    const editor = createEditor();
+    const widget = { replaceWith: vi.fn() };
+
+    uploadWidget.onUploaded.call(widget, {
+      fileName: "test.docx",
+      file: { filterStyles: false, useOfficeViewer: true },
+    });
+
+    expect(widget.replaceWith).not.toHaveBeenCalled();
     expect(editor.notification.update).toHaveBeenCalledWith({
       message: "xwiki-office.importer.fail",
       type: "warning",

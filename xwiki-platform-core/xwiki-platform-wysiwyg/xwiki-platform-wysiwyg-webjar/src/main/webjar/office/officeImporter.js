@@ -33,6 +33,22 @@ define('xwiki-wysiwyg-office-importer', [
 ], function($, $modal, translations) {
   'use strict';
 
+  function getImporterURL(input) {
+    return new XWiki.Document(input.documentReference).getURL('get', $.param({
+      sheet: 'XWiki.WYSIWYG.OfficeImporter',
+      language: input.locale
+    }));
+  }
+
+  /**
+   * Shows a modal where the user picks an office file to import, and the import options.
+   *
+   * @param {Object} input - the import target
+   * @param {XWiki.DocumentReference} input.documentReference - the document the office file is imported into
+   * @param {string} [input.locale] - the locale of the document translation the office file is imported into
+   * @returns {Promise} resolved with the selected `files` and the `filterStyles` and
+   *   `useOfficeViewer` options, or rejected when the user cancels
+   */
   const selectFile = $modal.createModalStep({
     'class': 'office-importer-modal',
     title: translations.get('title'),
@@ -41,35 +57,48 @@ define('xwiki-wysiwyg-office-importer', [
       const modal = this;
       const modalBody = modal.find('.modal-body');
       const submitButton = modal.find('.modal-footer .btn-primary');
-      modal.on('show.bs.modal', function() {
+      modal.on('show.bs.modal', () => {
         if (modalBody.is(':empty') && !modalBody.hasClass('loading')) {
           modalBody.addClass('loading');
-          $.get(modal.data('input').importerURL).done(function(html) {
+          $.get(getImporterURL(modal.data('input'))).done(html => {
             modalBody.html(html);
-          }).fail(function() {
+          }).fail(() => {
             const errorMessage = $('<div class="box errormessage"></div>').text(translations.get('failedToLoadForm'));
             modalBody.empty().append(errorMessage);
-          }).always(function() {
+          }).always(() => {
             modalBody.removeClass('loading');
           });
         }
       });
-      modal.on('change', 'input[name="filePath"]', function(event) {
+      modal.on('change', 'input[name="filePath"]', event => {
         submitButton.prop('disabled', !$(event.target).val());
       });
-      submitButton.on('click', function() {
+      submitButton.on('click', () => {
         const output = {
           files: modalBody.find('input[name="filePath"]')[0].files,
           filterStyles: modalBody.find('input[name="filterStyles"]').prop('checked'),
           useOfficeViewer: modalBody.find('input[name="useOfficeViewer"]').prop('checked')
         };
-        if (output.files && output.files.length > 0) {
+        if (output.files?.length) {
           modal.data('output', output).modal('hide');
         }
       });
     }
   });
 
+  /**
+   * Converts an office file, already attached to the target document, to content the editor can insert.
+   *
+   * @param {Object} input - the file to convert and the conversion options
+   * @param {XWiki.DocumentReference} input.documentReference - the document the office file is attached to
+   * @param {string} [input.locale] - the locale of the document translation the office file is imported into
+   * @param {string} input.fileName - the name of the attached office file
+   * @param {boolean} input.filterStyles - whether to remove the text formatting from the converted content
+   * @param {boolean} input.useOfficeViewer - whether to insert an office viewer macro instead of the converted content
+   * @param {string} [input.outputSyntax] - the syntax to convert to, annotated XHTML when missing
+   * @param {string} [input.outputSyntaxVersion] - the version of the output syntax, ignored without the syntax
+   * @returns {Promise} resolved with the converted content
+   */
   function importFile(input) {
     const parameters = {
       fileName: input.fileName,
@@ -83,11 +112,11 @@ define('xwiki-wysiwyg-office-importer', [
         parameters.outputSyntaxVersion = input.outputSyntaxVersion;
       }
     }
-    return $.get(input.importerURL, parameters);
+    return $.get(getImporterURL(input), parameters);
   }
 
   return {
-    selectFile: selectFile,
-    importFile: importFile
+    selectFile,
+    importFile
   };
 });

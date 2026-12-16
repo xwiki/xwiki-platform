@@ -26,7 +26,7 @@ import org.openqa.selenium.WebElement;
 import org.xwiki.test.ui.po.BaseElement;
 
 /**
- * Models the modal used to import an office file in CKEditor (Insert &gt; Import Office File).
+ * Models the modal used by the WYSIWYG editors to import an office file.
  *
  * @version $Id$
  * @since 17.10.14

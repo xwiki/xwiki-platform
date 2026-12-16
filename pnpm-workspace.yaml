@@ -88,6 +88,7 @@ packages:
   - xwiki-platform-core/xwiki-platform-test/xwiki-platform-test-page/src/main/node
   - xwiki-platform-core/xwiki-platform-web/xwiki-platform-web-war/src/test/node
   - xwiki-platform-core/xwiki-platform-web/xwiki-platform-web-webjar/src/main/node
+  - xwiki-platform-core/xwiki-platform-wysiwyg/xwiki-platform-wysiwyg-webjar/src/test/node
 
 catalogMode: strict
 cleanupUnusedCatalogs: true

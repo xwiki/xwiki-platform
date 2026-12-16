@@ -32,11 +32,7 @@
     init : function(editor) {
       // Fill missing configuration with default values.
       editor.config['xwiki-office'] = $.extend({
-        enabled: false,
-        importer: editor.config.sourceDocument.getURL('get', $.param({
-          sheet: 'XWiki.WYSIWYG.OfficeImporter',
-          language: editor.getContentLocale()
-        }))
+        enabled: false
       }, editor.config['xwiki-office']);
 
       this.initOfficeImporter(editor);
@@ -111,13 +107,11 @@
         startDisabled: !officeConfig.enabled,
         exec: function(editor) {
           var command = this;
-          var afterExec = function() {
+          function afterExec() {
             editor.fire('afterCommandExec', {name: command.name, command: command});
-          };
+          }
           require(['xwiki-wysiwyg-office-importer'], function(officeImporter) {
-            officeImporter.selectFile({
-              importerURL: officeConfig.importer
-            }).done(function(formData) {
+            officeImporter.selectFile(thisPlugin.getImportTarget(editor)).done(function(formData) {
               thisPlugin.importOfficeFile(editor, formData);
             }).always(afterExec);
           }, function() {
@@ -132,17 +126,17 @@
           var notification = editor.showNotification(editor.localization.get('xwiki-office.importer.inProgress'),
             'progress');
           var widget = this;
-          var onFail = function() {
+          function onFail() {
             notification.update({
               message: editor.localization.get('xwiki-office.importer.fail'),
               type: 'warning'
             });
             editor.widgets.del(widget);
-          };
+          }
           require(['xwiki-wysiwyg-office-importer'], function(officeImporter) {
             // No output syntax: CKEditor edits the annotated XHTML the importer page returns by default.
             officeImporter.importFile({
-              importerURL: officeConfig.importer,
+              ...thisPlugin.getImportTarget(editor),
               fileName: upload.fileName,
               filterStyles: upload.file.filterStyles,
               useOfficeViewer: upload.file.useOfficeViewer
@@ -156,6 +150,13 @@
           }, onFail);
         }
       });
+    },
+
+    getImportTarget: function(editor) {
+      return {
+        documentReference: editor.config.sourceDocument.documentReference,
+        locale: editor.getContentLocale()
+      };
     },
 
     importOfficeFile: function(editor, formData) {

@@ -783,37 +783,37 @@ $xwiki.jsx.use($attachmentPickerDocName)
   // reference XWiki.AttachmentPicker directly.
   XWiki.AttachmentPicker = AttachmentPicker;
 
-  /* Bootstrap modals are meant to be a direct child of &lt;body&gt;, both to avoid z-index/stacking
-     context issues and so CSS scoped to the picker's surrounding container (e.g. an ID-scoped
-     selector on the page embedding the picker) doesn't unintentionally bleed into the gallery
-     dialog. Move any inline-rendered modal there once the DOM is ready. */
+  // Bootstrap modals are meant to be a direct child of &lt;body&gt;, both to avoid z-index/stacking
+  // context issues and so CSS scoped to the picker's surrounding container (e.g. an ID-scoped
+  // selector on the page embedding the picker) doesn't unintentionally bleed into the gallery
+  // dialog. Move any inline-rendered modal there once the DOM is ready.
   $(function() {
     $('.attachment-selector-modal').appendTo(document.body);
   });
 
-  /* The modal is opened natively by Bootstrap, triggered by the data-toggle="modal"/data-target
-     attributes set on the ".attachment-picker-start" buttons; load the gallery via AJAX once the
-     modal is visible. Delegating the listener on the document also covers pickers added to the
-     page after this script runs. */
-  $(document).on('shown.bs.modal', '.attachment-selector-modal', function(event) {
+  // The modal is opened natively by Bootstrap, triggered by the data-toggle="modal"/data-target
+  // attributes set on the ".attachment-picker-start" buttons; load the gallery via AJAX once the
+  // modal is visible. Delegating the listener on the document also covers pickers added to the
+  // page after this script runs.
+  $(document).on('shown.bs.modal', '.attachment-selector-modal', async function(event) {
     const modal = this;
     const targetElement = event.relatedTarget;
-    let url = targetElement.dataset.modalUrl;
-    if (url.indexOf('?') &lt; 0) {
-      url += '?';
+    const url = new URL(targetElement.dataset.modalUrl, window.location.href);
+    url.searchParams.set('xpage', 'plain');
+    const modalBody = modal.querySelector('.modal-body');
+    modalBody.replaceChildren();
+    try {
+      const response = await fetch(url);
+      modalBody.innerHTML = await response.text();
+    } catch (error) {
+      console.error('Failed to load the attachment gallery.', error);
+      return;
     }
-    url += "&amp;xpage=plain";
-    var modalBody = modal.down('.modal-body');
-    modalBody.update();
-    new Ajax.Updater(modalBody, url, {
-      onComplete : function() {
-        // Play nice with the Lightbox widget
-        if (window.gallery_lb) {
-          window.gallery_lb.updateImageList();
-        }
-        new AttachmentPicker(targetElement.up('.attachment-picker'), modal);
-      }
-    });
+    // Play nice with the Lightbox widget
+    if (window.gallery_lb) {
+      window.gallery_lb.updateImageList();
+    }
+    new AttachmentPicker(targetElement.closest('.attachment-picker'), modal);
   });
 });</code>
     </property>
@@ -1510,13 +1510,14 @@ $xwiki.ssx.use($xcontext.macro.doc.fullName)##
 
 {{html}}
 &lt;div class="modal fade attachment-selector-modal" tabindex="-1" role="dialog"&gt;
-  &lt;div class="modal-dialog" role="document"&gt;
+  &lt;div class="modal-dialog modal-lg" role="document"&gt;
     &lt;div class="modal-content"&gt;
       &lt;div class="modal-header"&gt;
-      &lt;button type="button" class="close" data-dismiss="modal"&gt;
-      &lt;span aria-hidden="true"&gt;&amp;times;&lt;/span&gt;
-      &lt;/button&gt;
-      &lt;h4 class="modal-title"&gt;$escapetool.xml($services.localization.render('xe.attachmentSelector.gallery.title'))&lt;/h4&gt;
+        &lt;button type="button" class="close" data-dismiss="modal"
+          aria-label="$escapetool.xml($services.localization.render('xe.attachmentSelector.gallery.close'))"&gt;
+          &lt;span aria-hidden="true"&gt;&amp;times;&lt;/span&gt;
+        &lt;/button&gt;
+        &lt;h4 class="modal-title"&gt;$escapetool.xml($services.localization.render('xe.attachmentSelector.gallery.title'))&lt;/h4&gt;
       &lt;/div&gt;
       &lt;div class="modal-body"&gt;&lt;/div&gt;
     &lt;/div&gt;

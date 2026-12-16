@@ -20,13 +20,12 @@
 
 import DisplayerLink from "./DisplayerLink.vue";
 import { initWrapper } from "./displayerTestsHelper";
-import { restore } from "sinon";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("DisplayerLink.vue", () => {
   afterEach(function () {
     // completely restore all fakes created through the sandbox
-    restore();
+    vi.restoreAllMocks();
   });
 
   it("Renders an entry in view mode", () => {
@@ -72,7 +71,7 @@ describe("DisplayerLink.vue", () => {
     expect(wrapperHttpLink.text()).toMatch("yellow");
     expect(wrapperHttpLink.find("a").element.href).toBe("http://test.com/");
 
-    restore();
+    vi.restoreAllMocks();
     const wrapperJavascriptLink = initWrapper(DisplayerLink, {
       props: {
         entry: {

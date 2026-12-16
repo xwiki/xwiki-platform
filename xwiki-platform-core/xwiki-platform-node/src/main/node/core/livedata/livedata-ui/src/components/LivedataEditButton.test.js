@@ -20,8 +20,7 @@
 
 import LivedataEditButton from "./LivedataEditButton.vue";
 import { flushPromises, mount } from "@vue/test-utils";
-import { spy } from "sinon";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 
 /**
@@ -39,13 +38,13 @@ function initWrapper({ editMode = false } = {}) {
   const isEditMode = ref(editMode);
   const logic = {
     isEditMode: () => isEditMode.value,
-    enableEditMode: spy(() => {
+    enableEditMode: vi.fn(() => {
       isEditMode.value = true;
     }),
-    disableEditMode: spy(() => {
+    disableEditMode: vi.fn(() => {
       isEditMode.value = false;
     }),
-    updateEntries: spy(() => Promise.resolve()),
+    updateEntries: vi.fn(() => Promise.resolve()),
   };
 
   const wrapper = mount(LivedataEditButton, {
@@ -89,9 +88,9 @@ describe("LivedataEditButton.vue", () => {
     await wrapper.find("button").trigger("click");
     await flushPromises();
 
-    expect(logic.enableEditMode.callCount).toBe(1);
-    expect(logic.disableEditMode.callCount).toBe(0);
-    expect(logic.updateEntries.callCount).toBe(1);
+    expect(logic.enableEditMode).toHaveBeenCalledTimes(1);
+    expect(logic.disableEditMode).toHaveBeenCalledTimes(0);
+    expect(logic.updateEntries).toHaveBeenCalledTimes(1);
 
     const button = wrapper.find("button");
     expect(button.attributes("aria-pressed")).toBe("true");
@@ -104,9 +103,9 @@ describe("LivedataEditButton.vue", () => {
     await wrapper.find("button").trigger("click");
     await flushPromises();
 
-    expect(logic.disableEditMode.callCount).toBe(1);
-    expect(logic.enableEditMode.callCount).toBe(0);
-    expect(logic.updateEntries.callCount).toBe(1);
+    expect(logic.disableEditMode).toHaveBeenCalledTimes(1);
+    expect(logic.enableEditMode).toHaveBeenCalledTimes(0);
+    expect(logic.updateEntries).toHaveBeenCalledTimes(1);
 
     const button = wrapper.find("button");
     expect(button.attributes("aria-pressed")).toBe("false");
@@ -119,7 +118,7 @@ describe("LivedataEditButton.vue", () => {
     wrapper.unmount();
     await flushPromises();
 
-    expect(logic.disableEditMode.callCount).toBe(1);
-    expect(logic.updateEntries.callCount).toBe(1);
+    expect(logic.disableEditMode).toHaveBeenCalledTimes(1);
+    expect(logic.updateEntries).toHaveBeenCalledTimes(1);
   });
 });

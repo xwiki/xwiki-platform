@@ -29,6 +29,7 @@ import "@blocknote/core/fonts/inter.css";
 import { EditorInstanceContext } from "../contexts";
 import { contributeFeatures } from "../features/editorFeature";
 import { getSyntaxConfig } from "../misc/syntax";
+import { UniqueID } from "@blocknote/core/extensions";
 import { blocksToYXmlFragment, withCollaboration } from "@blocknote/core/yjs";
 import { BlockNoteView } from "@blocknote/mantine";
 import "@blocknote/mantine/style.css";
@@ -258,7 +259,7 @@ const BlockNoteViewWrapper: React.FC<BlockNoteViewWrapperProps> = ({
       const fragment = collaboration.doc.getXmlFragment(name!);
       blocksToYXmlFragment(
         editor,
-        content.length ? content : [{ type: "paragraph" }],
+        content.length ? content : [createEmptyParagraph()],
         fragment,
       );
     }
@@ -316,6 +317,20 @@ const BlockNoteViewWrapper: React.FC<BlockNoteViewWrapperProps> = ({
     </EditorInstanceContext.Provider>
   );
 };
+
+function createEmptyParagraph(): BlockType {
+  return {
+    id: UniqueID.options.generateID(),
+    type: "paragraph",
+    props: {
+      backgroundColor: "default",
+      textAlignment: "left",
+      textColor: "default",
+    },
+    content: [],
+    children: [],
+  };
+}
 
 export type { BlockNoteViewWrapperProps, EditorSchema };
 

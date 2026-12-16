@@ -149,7 +149,7 @@ catalog:
   eslint-plugin-vue: 10.13.0
   eventemitter3: 5.0.4
   globals: 17.15.0
-  i18next: 27.2.10
+  i18next: 27.2.13
   inversify: 8.3.1
   jiti: 2.7.0
   jquery: 4.1.0

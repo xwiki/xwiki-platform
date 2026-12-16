@@ -222,9 +222,6 @@ catalogs:
     postcss-preset-mantine:
       specifier: 1.18.0
       version: 1.18.0
-    postcss-simple-vars:
-      specifier: 7.0.1
-      version: 7.0.1
     prosemirror-model:
       specifier: 1.25.13
       version: 1.25.13
@@ -4266,9 +4263,6 @@ importers:
       lib0:
         specifier: 'catalog:'
         version: 0.2.121
-      lodash-es:
-        specifier: 'catalog:'
-        version: 4.18.1
       prosemirror-model:
         specifier: 'catalog:'
         version: 1.25.13
@@ -4303,15 +4297,9 @@ importers:
       '@playwright/experimental-ct-react':
         specifier: 'catalog:'
         version: 1.62.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(yaml@2.9.0))(yaml@2.9.0)
-      '@types/lodash-es':
-        specifier: 'catalog:'
-        version: 4.17.12
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.3
-      '@vitejs/plugin-react':
-        specifier: 'catalog:'
-        version: 6.3.1(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(yaml@2.9.0))
       '@xwiki/platform-dev-config':
         specifier: workspace:*
         version: link:../../dev/config
@@ -4345,9 +4333,6 @@ importers:
       postcss-preset-mantine:
         specifier: 'catalog:'
         version: 1.18.0(postcss@8.5.35)
-      postcss-simple-vars:
-        specifier: 'catalog:'
-        version: 7.0.1(postcss@8.5.35)
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'

@@ -348,7 +348,10 @@ class AttachmentSelectorPageTest extends PageTest
         this.request.put("docname", "xwiki:Space.]] {{noscript/}}");
 
         Document document = renderHTMLPage(ATTACHMENT_SELECTOR_DOCUMENT_REFERENCE);
-        assertEquals("Space.]] {{noscript/}}", document.getElementById("attachment-picker-close").attr("href"));
+        Element cancelButton = document.getElementById("attachment-picker-close");
+        assertEquals("button", cancelButton.tagName());
+        assertEquals("button", cancelButton.attr("type"));
+        assertEquals("modal", cancelButton.attr("data-dismiss"));
     }
 
     @Test

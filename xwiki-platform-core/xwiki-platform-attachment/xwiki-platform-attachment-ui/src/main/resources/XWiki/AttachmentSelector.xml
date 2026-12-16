@@ -379,11 +379,13 @@ $xwiki.jsx.use($attachmentPickerDocName)
   $!targetDocument.use($targetDocument.getObject($options.classname, $options.object))##
   #_attachmentPicker_displayAttachmentGallery($targetDocument, $targetAttachDocument, $options)
 
-  #set ($cancelLinkName = $services.rendering.escape($services.rendering.escape($services.localization.render("${translationPrefix}.cancel"), 'xwiki/2.1'), 'xwiki/2.1'))
-  #set ($cancelLinkTarget = $services.rendering.escape($services.model.serialize($targetDocument), 'xwiki/2.1'))
-  (% class="gallery_buttons buttons" %)(((
-  (% class="buttonwrapper secondary" %)[[$cancelLinkName&gt;&gt;$cancelLinkTarget||class="button secondary" id="attachment-picker-close"]]
-  )))
+  {{html clean="false"}}
+  &lt;div class="gallery_buttons buttons"&gt;
+    &lt;span class="buttonwrapper secondary"&gt;
+      &lt;button type="button" class="button secondary" id="attachment-picker-close" data-dismiss="modal"&gt;$escapetool.xml($services.localization.render('cancel'))&lt;/button&gt;
+    &lt;/span&gt;
+  &lt;/div&gt;
+  {{/html}}
 #end
 {{/velocity}}</content>
   <object>

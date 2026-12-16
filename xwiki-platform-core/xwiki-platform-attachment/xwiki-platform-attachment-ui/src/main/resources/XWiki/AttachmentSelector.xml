@@ -482,8 +482,8 @@ $xwiki.jsx.use($attachmentPickerDocName)
     const propertyReferenceInput = this.property.querySelector('input[type="hidden"].property-reference');
     require(['jquery'], function ($) {
       const data = new FormData();
-      const uploadedFile = $('#attachfile')[0].files[0];
-      const filenameCheckbox = $("#uploadAttachment input[name='filename']");
+      const uploadedFile = $(this.gallery).find('#attachfile')[0].files[0];
+      const filenameCheckbox = $(this.gallery).find("#uploadAttachment input[name='filename']");
   
       // TODO: Fix replace currently selected checkbox (see XWIKI-20181).
       data.append('upload', uploadedFile);
@@ -816,6 +816,11 @@ $xwiki.jsx.use($attachmentPickerDocName)
       window.gallery_lb.updateImageList();
     }
     new AttachmentPicker(targetElement.closest('.attachment-picker'), modal);
+  });
+
+  // Empty the gallery once the modal is hidden, so that the page never holds the upload form of several pickers.
+  $(document).on('hidden.bs.modal', '.attachment-selector-modal', function() {
+    this.querySelector('.modal-body').replaceChildren();
   });
 });</code>
     </property>
@@ -1422,6 +1427,9 @@ $xwiki.ssx.use($xcontext.macro.doc.fullName)##
 #end
 
 #set ($propValue = "$!{targetdoc.getObject($classname, $object).getProperty($property).value}")
+## Each picker renders its own modal, so its id is derived from the edited property to keep it unique on the page.
+#set ($modalId = "attachment-selector-modal-${classname}_${object}_${property}")
+#set ($modalId = $modalId.replaceAll('[^a-zA-Z0-9_-]', '-'))
 ##
 
 #macro (_attachmentPicker_displayAttachment $name $displayImage $withLink $forceElement)
@@ -1499,7 +1507,7 @@ $xwiki.ssx.use($xcontext.macro.doc.fullName)##
           &lt;button type="button" class="attachment-picker-start button"
             title="$!{linkLabel}"
             data-modal-url="${modalUrl}"
-            data-toggle="modal" data-target=".attachment-selector-modal"&gt;$!linkLabel&lt;/button&gt;
+            data-toggle="modal" data-target="#$escapetool.xml($modalId)"&gt;$!linkLabel&lt;/button&gt;
         &lt;/span&gt;
       &lt;/p&gt;
     {{/html}}##
@@ -1511,7 +1519,7 @@ $xwiki.ssx.use($xcontext.macro.doc.fullName)##
 #if ($targetPermView)
 
 {{html}}
-&lt;div class="modal fade attachment-selector-modal" tabindex="-1" role="dialog"&gt;
+&lt;div class="modal fade attachment-selector-modal" id="$escapetool.xml($modalId)" tabindex="-1" role="dialog"&gt;
   &lt;div class="modal-dialog modal-lg" role="document"&gt;
     &lt;div class="modal-content"&gt;
       &lt;div class="modal-header"&gt;

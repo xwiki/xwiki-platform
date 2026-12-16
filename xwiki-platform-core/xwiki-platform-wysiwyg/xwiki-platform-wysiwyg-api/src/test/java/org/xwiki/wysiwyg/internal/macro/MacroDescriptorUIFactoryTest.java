@@ -25,8 +25,10 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.xwiki.component.util.DefaultParameterizedType;
+import org.xwiki.displayer.HTMLDisplayerManager;
 import org.xwiki.localization.ContextualLocalizationManager;
 import org.xwiki.model.EntityType;
+import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReferenceString;
 import org.xwiki.model.reference.PageReference;
 import org.xwiki.properties.PropertyGroupDescriptor;
@@ -44,7 +46,10 @@ import org.xwiki.wysiwyg.macro.MacroUINodeGroup;
 import org.xwiki.wysiwyg.macro.MacroUINodeParameter;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.endsWith;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -62,6 +67,9 @@ class MacroDescriptorUIFactoryTest
 
     @MockComponent
     private ContextualLocalizationManager localizationManager;
+
+    @MockComponent
+    private HTMLDisplayerManager htmlDisplayerManager;
 
     private enum MyEnum {
         FOO,
@@ -216,6 +224,8 @@ class MacroDescriptorUIFactoryTest
 
         when(this.localizationManager.getTranslationPlain(anyString()))
             .then(invocationOnMock -> invocationOnMock.getArgument(0) + "Translated");
+        // Placeholders are tested in buildMacroDescriptorUIWithPlaceholders.
+        when(this.localizationManager.getTranslationPlain(endsWith(".placeholder"))).thenReturn(null);
         MacroUINodeParameter nodeParam1 = new MacroUINodeParameter("param1");
         nodeParam1.setName("rendering.macro.myMacro.parameter.param1.nameTranslated");
         nodeParam1.setDescription("rendering.macro.myMacro.parameter.param1.descriptionTranslated");
@@ -465,6 +475,47 @@ class MacroDescriptorUIFactoryTest
         assertTrue(((MacroUINodeParameter) parametersMap.get("PARAMETER:list")).isCollection());
         assertTrue(((MacroUINodeParameter) parametersMap.get("PARAMETER:array")).isCollection());
         assertFalse(((MacroUINodeParameter) parametersMap.get("PARAMETER:string")).isCollection());
+    }
+
+    @Test
+    void buildMacroDescriptorUIWithPlaceholders() throws Exception
+    {
+        ParameterDescriptor textParameter = mock(ParameterDescriptor.class);
+        when(textParameter.getId()).thenReturn("text");
+        when(textParameter.getDisplayType()).thenReturn(String.class);
+
+        ParameterDescriptor pageParameter = mock(ParameterDescriptor.class);
+        when(pageParameter.getId()).thenReturn("page");
+        when(pageParameter.getDisplayType()).thenReturn(DocumentReference.class);
+
+        MacroDescriptor macroDescriptor = mock(MacroDescriptor.class);
+        when(macroDescriptor.getId()).thenReturn(new MacroId("myMacro"));
+        Map<String, ParameterDescriptor> descriptorMap = new LinkedHashMap<>();
+        descriptorMap.put("text", textParameter);
+        descriptorMap.put("page", pageParameter);
+        when(macroDescriptor.getParameterDescriptorMap()).thenReturn(descriptorMap);
+        ContentDescriptor contentDescriptor = mock(ContentDescriptor.class);
+        when(contentDescriptor.getType()).thenReturn(String.class);
+        when(macroDescriptor.getContentDescriptor()).thenReturn(contentDescriptor);
+
+        when(this.localizationManager.getTranslationPlain("rendering.macro.myMacro.parameter.text.placeholder"))
+            .thenReturn("A \"text\" & more");
+        when(this.localizationManager.getTranslationPlain("rendering.macro.myMacro.parameter.page.placeholder"))
+            .thenReturn("Select a page");
+        when(this.localizationManager.getTranslationPlain("rendering.macro.myMacro.content.placeholder"))
+            .thenReturn("Some content");
+        when(this.htmlDisplayerManager.display(eq(DocumentReference.class), any(), any(), eq("edit")))
+            .then(invocationOnMock -> "<picker " + invocationOnMock.getArgument(2) + "/>");
+
+        Map<String, AbstractMacroUINode> parametersMap =
+            this.helper.buildMacroDescriptorUI(macroDescriptor).getParametersMap();
+
+        assertEquals("<input type=\"text\" name=\"text\" placeholder=\"A &#34;text&#34; &#38; more\" />",
+            ((MacroUINodeParameter) parametersMap.get("PARAMETER:text")).getEditTemplate());
+        assertEquals("<picker {name=page, placeholder=Select a page}/>",
+            ((MacroUINodeParameter) parametersMap.get("PARAMETER:page")).getEditTemplate());
+        assertEquals("<textarea name=\"$content\" rows=\"7\" placeholder=\"Some content\"></textarea>",
+            ((MacroUINodeParameter) parametersMap.get("PARAMETER:$content")).getEditTemplate());
     }
 
     enum TestEnum

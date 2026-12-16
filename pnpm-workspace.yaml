@@ -194,7 +194,7 @@ catalog:
   vitest-mock-extended: 6.0.1
   vue: 3.5.47
   vue-eslint-parser: 10.5.1
-  vue-i18n: 11.4.26
+  vue-i18n: 11.5.1
   vue-router: 5.7.1
   vue-tippy: 6.8.0
   vue-tsc: 3.4.1

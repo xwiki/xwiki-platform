@@ -47,7 +47,6 @@
   "devDependencies": {
     "@microsoft/api-extractor": "catalog:",
     "@types/jquery": "catalog:",
-    "@types/sinon": "catalog:",
     "@xwiki/platform-dev-config": "workspace:*",
     "@xwiki/platform-tool-apiextractorconfig": "workspace:*",
     "@xwiki/platform-tool-tsconfig": "workspace:*",
@@ -56,7 +55,6 @@
     "@xwiki/platform-xwiki-utils": "workspace:*",
     "eslint": "catalog:",
     "jquery": "catalog:",
-    "sinon": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",

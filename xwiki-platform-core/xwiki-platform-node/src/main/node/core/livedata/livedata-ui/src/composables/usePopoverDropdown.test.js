@@ -20,8 +20,7 @@
 
 import { usePopoverDropdown } from "./usePopoverDropdown";
 import { mount } from "@vue/test-utils";
-import { spy } from "sinon";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { h, ref } from "vue";
 
 /**
@@ -48,8 +47,8 @@ function initWrapper(closeOnClick) {
     },
     { attachTo: document.body },
   );
-  const showPopover = spy();
-  const hidePopover = spy();
+  const showPopover = vi.fn();
+  const hidePopover = vi.fn();
   Object.assign(wrapper.element, { showPopover, hidePopover });
   return { wrapper, dropdown, showPopover, hidePopover };
 }
@@ -86,7 +85,7 @@ describe("usePopoverDropdown", () => {
 
     dropdown.onMenuClick();
 
-    expect(hidePopover.callCount).toBe(1);
+    expect(hidePopover).toHaveBeenCalledTimes(1);
     wrapper.unmount();
   });
 
@@ -95,11 +94,11 @@ describe("usePopoverDropdown", () => {
     const { wrapper, dropdown, hidePopover } = initWrapper(closeOnClick);
 
     dropdown.onMenuClick();
-    expect(hidePopover.callCount).toBe(0);
+    expect(hidePopover).toHaveBeenCalledTimes(0);
 
     closeOnClick.value = true;
     dropdown.onMenuClick();
-    expect(hidePopover.callCount).toBe(1);
+    expect(hidePopover).toHaveBeenCalledTimes(1);
     wrapper.unmount();
   });
 
@@ -108,7 +107,7 @@ describe("usePopoverDropdown", () => {
 
     dropdown.onToggleArrowKey();
 
-    expect(showPopover.callCount).toBe(1);
+    expect(showPopover).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toBe(wrapper.find(".first").element);
     wrapper.unmount();
   });
@@ -119,7 +118,7 @@ describe("usePopoverDropdown", () => {
 
     dropdown.onToggleArrowKey();
 
-    expect(showPopover.callCount).toBe(0);
+    expect(showPopover).toHaveBeenCalledTimes(0);
     expect(document.activeElement).toBe(wrapper.find(".first").element);
     wrapper.unmount();
   });
@@ -129,14 +128,14 @@ describe("usePopoverDropdown", () => {
     const closedEscape = new KeyboardEvent("keydown", { key: "Escape" });
     const openEscape = new KeyboardEvent("keydown", { key: "Escape" });
     const stopped = [closedEscape, openEscape].map((event) =>
-      spy(event, "stopPropagation"),
+      vi.spyOn(event, "stopPropagation"),
     );
 
     dropdown.onToggleEscape(closedEscape);
     dropdown.onMenuToggle({ newState: "open" });
     dropdown.onToggleEscape(openEscape);
 
-    expect(stopped.map((stop) => stop.callCount)).toEqual([0, 1]);
+    expect(stopped.map((stop) => stop.mock.calls.length)).toEqual([0, 1]);
     wrapper.unmount();
   });
 });

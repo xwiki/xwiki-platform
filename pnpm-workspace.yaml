@@ -121,7 +121,6 @@ catalog:
   "@types/react": 19.3.0
   "@types/react-dom": 19.3.0
   "@types/requirejs": 2.1.37
-  "@types/sinon": 22.0.2
   # TypeScript 7 ships only the native tsc binary, with no JavaScript API. It owns the tsc command, while the typescript
   # entry below provides the TypeScript 6 API that typescript-eslint, vue-tsc, Volar and the dts tooling require.
   "@typescript/native": npm:typescript@7.0.2
@@ -182,7 +181,6 @@ catalog:
   reflect-metadata: 0.2.2
   remark-parse: 11.0.0
   rimraf: 6.1.4
-  sinon: 22.1.0
   tippy.js: 6.3.7
   tom-select: 2.7.0
   typescript: npm:@typescript/typescript6@6.0.2

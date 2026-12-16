@@ -20,8 +20,7 @@
 import BaseDisplayer from "./BaseDisplayer.vue";
 import { initWrapper } from "./displayerTestsHelper";
 import { flushPromises } from "@vue/test-utils";
-import { fake, restore, stub } from "sinon";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 
 /**
@@ -93,7 +92,7 @@ function initRowCreatingItsEntry() {
 describe("BaseDisplayer.vue", () => {
   afterEach(function () {
     // completely restore all fakes created through the sandbox
-    restore();
+    vi.restoreAllMocks();
   });
 
   it("Renders an entry in view mode", () => {
@@ -253,26 +252,30 @@ describe("BaseDisplayer.vue", () => {
       const wrapper = initEditModeWrapper({
         logic: { isEditMode: () => isEditMode.value },
       });
-      const disable = stub(wrapper.vm.$refs.tippy.tippy, "disable");
-      const enable = stub(wrapper.vm.$refs.tippy.tippy, "enable");
+      const disable = vi
+        .spyOn(wrapper.vm.$refs.tippy.tippy, "disable")
+        .mockImplementation(() => {});
+      const enable = vi
+        .spyOn(wrapper.vm.$refs.tippy.tippy, "enable")
+        .mockImplementation(() => {});
 
       isEditMode.value = true;
       await nextTick();
-      expect(disable.calledOnce).toBe(true);
+      expect(disable).toHaveBeenCalledTimes(1);
 
       isEditMode.value = false;
       await nextTick();
-      expect(enable.calledOnce).toBe(true);
+      expect(enable).toHaveBeenCalledTimes(1);
     });
 
     it("Switches to edit when the cell is focused in edit mode", async () => {
-      const start = fake();
+      const start = vi.fn();
       const wrapper = initEditModeWrapper({ editBus: { start } });
 
       await cell(wrapper).trigger("focusin");
 
       expect(wrapper.emitted()["update:isView"]).toEqual([[false]]);
-      expect(start.calledOnce).toBe(true);
+      expect(start).toHaveBeenCalledTimes(1);
     });
 
     it("Does not switch to edit when the cell is focused outside of edit mode", async () => {
@@ -317,7 +320,7 @@ describe("BaseDisplayer.vue", () => {
 
   describe("Ending an edit", () => {
     it("Saves a new entry on enter", async () => {
-      const addEntry = fake.resolves(undefined);
+      const addEntry = vi.fn().mockResolvedValue(undefined);
       const wrapper = initEditModeWrapper({
         props: { isView: false, entry: { color: "red", _new: true } },
         logic: { addEntry },
@@ -331,12 +334,12 @@ describe("BaseDisplayer.vue", () => {
       expect(wrapper.emitted().saveEdit[0]).toEqual(["test-value"]);
       expect(wrapper.emitted()["update:isView"][0]).toEqual([true]);
       // A plain enter only saves the new entry, it does not start another one.
-      expect(addEntry.called).toBe(false);
+      expect(addEntry).not.toHaveBeenCalled();
     });
 
     it("Saves a new entry and starts another one on ctrl+enter", async () => {
       const { entry, createEntry } = initRowCreatingItsEntry();
-      const addEntry = fake.resolves(undefined);
+      const addEntry = vi.fn().mockResolvedValue(undefined);
       const wrapper = initEditModeWrapper({
         props: { isView: false, entry },
         logic: { addEntry },
@@ -349,12 +352,12 @@ describe("BaseDisplayer.vue", () => {
       await flushPromises();
 
       expect(wrapper.emitted().saveEdit).toHaveLength(1);
-      expect(addEntry.calledOnce).toBe(true);
+      expect(addEntry).toHaveBeenCalledTimes(1);
     });
 
     it("Waits for the entry to be created before starting another one", async () => {
       const { entry, whenSaved, completeCreation } = initRowCreatingItsEntry();
-      const addEntry = fake.resolves(undefined);
+      const addEntry = vi.fn().mockResolvedValue(undefined);
       const wrapper = initEditModeWrapper({
         props: { isView: false, entry },
         logic: { addEntry },
@@ -367,16 +370,16 @@ describe("BaseDisplayer.vue", () => {
       await flushPromises();
 
       // The creation of the entry is still running, so no other row is started yet.
-      expect(addEntry.called).toBe(false);
+      expect(addEntry).not.toHaveBeenCalled();
 
       completeCreation();
       await flushPromises();
 
-      expect(addEntry.calledOnce).toBe(true);
+      expect(addEntry).toHaveBeenCalledTimes(1);
     });
 
     it("Does not start another entry while the row waits for a mandatory value", async () => {
-      const addEntry = fake.resolves(undefined);
+      const addEntry = vi.fn().mockResolvedValue(undefined);
       const wrapper = initEditModeWrapper({
         // The row is still new after the save, so its entry has not been created.
         props: { isView: false, entry: { color: "red", _new: true } },
@@ -390,11 +393,11 @@ describe("BaseDisplayer.vue", () => {
 
       // The row waiting for its mandatory values stays the row to fill.
       expect(wrapper.emitted().saveEdit).toHaveLength(1);
-      expect(addEntry.called).toBe(false);
+      expect(addEntry).not.toHaveBeenCalled();
     });
 
     it("Does not start another entry on enter when the row is not new", async () => {
-      const addEntry = fake.resolves(undefined);
+      const addEntry = vi.fn().mockResolvedValue(undefined);
       const wrapper = initEditModeWrapper({
         props: { isView: false },
         logic: { addEntry },
@@ -406,7 +409,7 @@ describe("BaseDisplayer.vue", () => {
 
       // Existing entries are only saved once the whole entry is done editing.
       expect(wrapper.emitted().saveEdit[0]).toEqual(["test-value"]);
-      expect(addEntry.called).toBe(false);
+      expect(addEntry).not.toHaveBeenCalled();
     });
 
     it("Keeps editing when the focus moves inside the cell", async () => {

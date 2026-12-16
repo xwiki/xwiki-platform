@@ -156,7 +156,7 @@ catalog:
   jiti: 2.7.0
   jquery: 4.1.0
   jsdom: 30.1.3
-  lib0: 0.2.120
+  lib0: 0.2.121
   lodash-es: 4.18.1
   lz-string: 1.5.0
   mdast-util-gfm-strikethrough: 2.0.1

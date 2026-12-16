@@ -52,9 +52,23 @@ type Settled = {
   always(callback: () => void): Settled;
 };
 
-const DOCUMENT_REFERENCE = { name: "WebHome" };
+// Stands for the global XWiki.EntityReference, which the plugin uses to copy the source document reference.
+class EntityReference {
+  constructor(
+    public name: string,
+    public type: number,
+    public parent?: unknown,
+    public locale?: string,
+  ) {}
+}
 
-const IMPORT_TARGET = { documentReference: DOCUMENT_REFERENCE, locale: "fr" };
+const SPACE_REFERENCE = new EntityReference("Space", 1);
+
+const DOCUMENT_REFERENCE = new EntityReference("WebHome", 2, SPACE_REFERENCE);
+
+const IMPORT_TARGET = {
+  documentReference: new EntityReference("WebHome", 2, SPACE_REFERENCE, "fr"),
+};
 
 // A synchronous stand-in for the jQuery promises returned by the shared office importer.
 function settled(resolved: boolean, value?: unknown): Settled {
@@ -87,6 +101,7 @@ let uploadWidget: UploadWidget;
 function installGlobals(): () => void {
   const globals = globalThis as unknown as Record<string, unknown>;
   globals.jQuery = {};
+  globals.XWiki = { EntityReference };
   globals.CKEDITOR = {
     config: {},
     plugins: {
@@ -106,6 +121,7 @@ function installGlobals(): () => void {
   };
   return () => {
     delete globals.jQuery;
+    delete globals.XWiki;
     delete globals.CKEDITOR;
   };
 }
@@ -199,6 +215,17 @@ describe("xwiki-office", () => {
       name: "officeImporter",
       command,
     });
+  });
+
+  it("leaves the locale of the source document reference unset", () => {
+    requirejs.set("xwiki-wysiwyg-office-importer", {
+      selectFile: () => settled(false),
+    });
+    const editor = createEditor();
+
+    editor.commands.officeImporter.exec(editor);
+
+    expect(DOCUMENT_REFERENCE.locale).toBeUndefined();
   });
 
   it("finishes the toolbar command without importing when the user cancels", () => {

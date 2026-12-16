@@ -36,7 +36,7 @@ define('xwiki-wysiwyg-office-importer', [
   function getImporterURL(input) {
     return new XWiki.Document(input.documentReference).getURL('get', $.param({
       sheet: 'XWiki.WYSIWYG.OfficeImporter',
-      language: input.locale
+      language: input.documentReference.locale
     }));
   }
 
@@ -44,8 +44,8 @@ define('xwiki-wysiwyg-office-importer', [
    * Shows a modal where the user picks an office file to import, and the import options.
    *
    * @param {Object} input - the import target
-   * @param {XWiki.DocumentReference} input.documentReference - the document the office file is imported into
-   * @param {string} [input.locale] - the locale of the document translation the office file is imported into
+   * @param {XWiki.DocumentReference} input.documentReference - the document the office file is imported into, with
+   *   the locale of the target translation set on it
    * @returns {Promise} resolved with the selected `files` and the `filterStyles` and
    *   `useOfficeViewer` options, or rejected when the user cancels
    */
@@ -90,8 +90,8 @@ define('xwiki-wysiwyg-office-importer', [
    * Converts an office file, already attached to the target document, to content the editor can insert.
    *
    * @param {Object} input - the file to convert and the conversion options
-   * @param {XWiki.DocumentReference} input.documentReference - the document the office file is attached to
-   * @param {string} [input.locale] - the locale of the document translation the office file is imported into
+   * @param {XWiki.DocumentReference} input.documentReference - the document the office file is attached to, with the
+   *   locale of the target translation set on it
    * @param {string} input.fileName - the name of the attached office file
    * @param {boolean} input.filterStyles - whether to remove the text formatting from the converted content
    * @param {boolean} input.useOfficeViewer - whether to insert an office viewer macro instead of the converted content

@@ -42,8 +42,7 @@ const FORM_HTML = `
 `;
 
 const IMPORT_TARGET = {
-  documentReference: { name: "WebHome" },
-  locale: "fr",
+  documentReference: { name: "WebHome", locale: "fr" },
 };
 
 const IMPORTER_URL =

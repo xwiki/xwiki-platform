@@ -153,9 +153,11 @@
     },
 
     getImportTarget: function(editor) {
+      const documentReference = editor.config.sourceDocument.documentReference;
+      // A copy, because the source document reference is shared with the other plugins.
       return {
-        documentReference: editor.config.sourceDocument.documentReference,
-        locale: editor.getContentLocale()
+        documentReference: new XWiki.EntityReference(documentReference.name, documentReference.type,
+          documentReference.parent, editor.getContentLocale())
       };
     },
 

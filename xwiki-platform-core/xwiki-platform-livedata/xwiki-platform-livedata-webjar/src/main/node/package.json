@@ -39,7 +39,6 @@
     "@vue/tsconfig": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-vue": "catalog:",
-    "flush-promises": "catalog:",
     "jiti": "catalog:",
     "jquery": "catalog:",
     "jsdom": "catalog:",

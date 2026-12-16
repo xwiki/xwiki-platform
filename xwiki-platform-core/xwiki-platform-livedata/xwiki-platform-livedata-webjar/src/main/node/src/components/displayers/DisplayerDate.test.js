@@ -21,7 +21,7 @@
 import DisplayerDate from "./DisplayerDate.vue";
 import { initWrapper } from "./displayerTestsHelper";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import flushPromises from "flush-promises";
+import { flushPromises } from "@vue/test-utils";
 import sinon from "sinon";
 
 vi.mock("@/services/require.js", function() {

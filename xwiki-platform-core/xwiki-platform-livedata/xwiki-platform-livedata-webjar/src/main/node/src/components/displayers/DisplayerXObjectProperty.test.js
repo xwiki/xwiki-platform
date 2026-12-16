@@ -23,7 +23,7 @@ import { initWrapper } from "./displayerTestsHelper";
 import { loadById } from "../../services/require.js";
 import { edit } from "../displayerXObjectPropertyHelper.js";
 import $ from "jquery";
-import flushPromises from "flush-promises";
+import { flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sinon from "sinon";
 

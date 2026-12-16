@@ -35,6 +35,7 @@ import org.xwiki.xml.XMLUtils;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
+import com.xpn.xwiki.internal.objects.classes.ControlGroupDisplayer;
 import com.xpn.xwiki.internal.xml.XMLAttributeValueFilter;
 import com.xpn.xwiki.objects.BaseCollection;
 import com.xpn.xwiki.objects.BaseProperty;
@@ -331,7 +332,7 @@ public class BooleanClass extends PropertyClass
             groupContent.append(input.toString());
         }
 
-        buffer.append(displayControlGroup(groupContent.toString(), context));
+        buffer.append(ControlGroupDisplayer.display(groupContent.toString(), getTranslatedPrettyName(context)));
     }
 
     public void displayCheckboxEdit(StringBuffer buffer, String name, String prefix, BaseCollection object,

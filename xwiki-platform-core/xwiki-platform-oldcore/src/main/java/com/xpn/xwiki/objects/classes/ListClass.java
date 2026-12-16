@@ -42,6 +42,7 @@ import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.merge.MergeConfiguration;
 import com.xpn.xwiki.doc.merge.MergeResult;
+import com.xpn.xwiki.internal.objects.classes.ControlGroupDisplayer;
 import com.xpn.xwiki.internal.xml.XMLAttributeValueFilter;
 import com.xpn.xwiki.objects.BaseCollection;
 import com.xpn.xwiki.objects.BaseProperty;
@@ -880,7 +881,7 @@ public abstract class ListClass extends PropertyClass
         hidden.setDisabled(isDisabled());
         groupContent.append(hidden);
 
-        buffer.append(displayControlGroup(groupContent.toString(), context));
+        buffer.append(ControlGroupDisplayer.display(groupContent.toString(), getTranslatedPrettyName(context)));
     }
 
     protected class MapComparator implements Comparator<String>

@@ -78,8 +78,8 @@ public class UnsafeTagsSelector extends AbstractTagsSelector
             + "from XWikiDocument as doc, BaseObject as obj, DBStringListProperty as prop join prop.list item "
             + "where obj.name=doc.fullName "
             + "and obj.className='XWiki.TagClass' "
-            + "and obj.id=prop.id.id "
-            + "and prop.id.name='tags' "
+            + "and obj.id=prop.id "
+            + "and prop.name='tags' "
             + "order by lower(item), item";
         try {
             List<Object[]> results = this.contextProvider.get()
@@ -129,7 +129,7 @@ public class UnsafeTagsSelector extends AbstractTagsSelector
         String from = "select item, count(*) from XWikiDocument as doc, BaseObject as tagobject, "
             + "DBStringListProperty as prop join prop.list item";
         String where = " where tagobject.name=doc.fullName and tagobject.className='XWiki.TagClass' and "
-            + "tagobject.id=prop.id.id and prop.id.name='tags' and doc.translation=0";
+            + "tagobject.id=prop.id and prop.name='tags' and doc.translation=0";
 
         // If at least one of the fragments is passed, the query should be matching XWiki documents
         if (!StringUtils.isBlank(fromHql) || !StringUtils.isBlank(whereHql)) {

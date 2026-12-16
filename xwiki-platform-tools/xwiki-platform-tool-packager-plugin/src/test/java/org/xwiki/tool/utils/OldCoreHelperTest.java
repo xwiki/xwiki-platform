@@ -64,8 +64,7 @@ class OldCoreHelperTest
         WeakReference<XWiki> xwiki = createAndCloseOldCoreHelper();
 
         // The embedded Solr implementation isn't in the test classpath, so the components requiring it fail to load.
-        // Hibernate warns about each mapping still using the hbm.xml format, and XWiki about the deprecated Hibernate 5
-        // HQL syntax still used by some queries (TODO: stop ignoring them once these queries are migrated).
+        // Hibernate warns about each mapping still using the hbm.xml format.
         this.logCapture.ignoreAllMessages(
             List.of(OldCoreHelperTest::isCausedByMissingSolr, OldCoreHelperTest::isHibernateDeprecation));
 
@@ -96,8 +95,7 @@ class OldCoreHelperTest
 
     private static boolean isHibernateDeprecation(ILoggingEvent event)
     {
-        return StringUtils.startsWithAny(event.getFormattedMessage(), "HHH90000028:",
-            "Deprecated usage of the HQL paths [alias.id.property]");
+        return StringUtils.startsWith(event.getFormattedMessage(), "HHH90000028:");
     }
 
     /**

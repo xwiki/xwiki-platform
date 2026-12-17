@@ -43,7 +43,7 @@
 .xwiki-macro-inline:hover {
   outline: 1px dashed var(--bn-highlight-gray-text, #ccc);
   outline-offset: 2px;
-  border-radius: var(--bn-border-radius);
+  border-radius: var(--bn-radius-medium);
 }
 
 /*

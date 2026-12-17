@@ -228,20 +228,27 @@ public abstract class AbstractDocumentConfigurationSource extends AbstractSystem
 
     protected BaseObject getBaseObject() throws XWikiException
     {
-        DocumentReference documentReference = getFailsafeDocumentReference();
-        LocalDocumentReference classReference = getFailsafeClassReference();
+        XWikiDocument document = getConfigurationDocument();
 
-        if (documentReference != null && classReference != null) {
-            return getDocument().getXObject(classReference);
+        return document != null ? document.getXObject(getClassReference()) : null;
+    }
+
+    /**
+     * @return the document containing the configuration, or {@code null} if it can't be read (see
+     *         {@link #canReadDocuments(XWikiContext)}) or if there's no configuration document or class
+     * @throws XWikiException when failing to load the document
+     * @since 19.0.0RC1
+     */
+    protected XWikiDocument getConfigurationDocument() throws XWikiException
+    {
+        XWikiContext xcontext = this.xcontextProvider.get();
+
+        if (canReadDocuments(xcontext) && getFailsafeDocumentReference() != null
+            && getFailsafeClassReference() != null) {
+            return xcontext.getWiki().getDocument(getDocumentReference(), xcontext);
         }
 
         return null;
-    }
-
-    private XWikiDocument getDocument() throws XWikiException
-    {
-        XWikiContext xcontext = this.xcontextProvider.get();
-        return xcontext.getWiki().getDocument(getDocumentReference(), xcontext);
     }
 
     protected Object getBaseProperty(String propertyName, boolean text) throws XWikiException

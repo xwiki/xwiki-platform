@@ -23,7 +23,6 @@ import java.util.Locale;
 
 import org.xwiki.configuration.internal.AbstractDocumentConfigurationSource;
 import org.xwiki.model.reference.DocumentReference;
-import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.model.reference.SpaceReference;
 
 import com.xpn.xwiki.XWikiContext;
@@ -60,20 +59,9 @@ public abstract class AbstractXClassConfigurationSource extends AbstractDocument
 
     protected BaseObject getBaseObject(String language) throws XWikiException
     {
-        XWikiContext xcontext = this.xcontextProvider.get();
+        XWikiDocument document = getConfigurationDocument();
 
-        if (canReadDocuments(xcontext)) {
-            DocumentReference documentReference = getFailsafeDocumentReference();
-            LocalDocumentReference classReference = getFailsafeClassReference();
-
-            if (documentReference != null && classReference != null) {
-                XWikiDocument document = xcontext.getWiki().getDocument(getDocumentReference(), xcontext);
-
-                return getBaseObject(document, language);
-            }
-        }
-
-        return null;
+        return document != null ? getBaseObject(document, language) : null;
     }
 
     protected BaseObject getBaseObject(XWikiDocument document, String language)
@@ -88,24 +76,17 @@ public abstract class AbstractXClassConfigurationSource extends AbstractDocument
     @Override
     protected BaseObject getBaseObject() throws XWikiException
     {
-        XWikiContext xcontext = this.xcontextProvider.get();
+        XWikiDocument document = getConfigurationDocument();
 
-        if (canReadDocuments(xcontext)) {
-            DocumentReference documentReference = getFailsafeDocumentReference();
-            LocalDocumentReference classReference = getFailsafeClassReference();
+        if (document != null) {
+            // First we try to get a translated preference object
+            BaseObject object = getBaseObject(document, safeGetLanguage(this.xcontextProvider.get()));
 
-            if (documentReference != null && classReference != null) {
-                XWikiDocument document = xcontext.getWiki().getDocument(getDocumentReference(), xcontext);
-
-                // First we try to get a translated preference object
-                BaseObject object = getBaseObject(document, safeGetLanguage(xcontext));
-
-                if (object != null) {
-                    return object;
-                }
-
-                return document.getXObject(classReference);
+            if (object != null) {
+                return object;
             }
+
+            return document.getXObject(getClassReference());
         }
 
         return null;

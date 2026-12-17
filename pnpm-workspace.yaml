@@ -195,7 +195,7 @@ catalog:
   vitest-mock-extended: 6.0.1
   vue: 3.5.47
   vue-eslint-parser: 10.5.1
-  vue-i18n: 11.4.26
+  vue-i18n: 11.5.2
   vue-router: 5.7.1
   vue-tippy: 6.8.0
   vue-tsc: 3.4.1
@@ -224,8 +224,8 @@ overrides:
   eslint-plugin-tsdoc>@typescript-eslint/utils: 8.76.0
 minimumReleaseAgeExclude:
   - chainpad@5.3.2
-  - '@intlify/core-base@11.4.26'
-  - '@intlify/devtools-types@11.4.26'
-  - '@intlify/message-compiler@11.4.26'
-  - '@intlify/shared@11.4.26'
-  - vue-i18n@11.4.26
+  - '@intlify/core-base@11.5.2'
+  - '@intlify/devtools-types@11.5.2'
+  - '@intlify/message-compiler@11.5.2'
+  - '@intlify/shared@11.5.2'
+  - vue-i18n@11.5.2

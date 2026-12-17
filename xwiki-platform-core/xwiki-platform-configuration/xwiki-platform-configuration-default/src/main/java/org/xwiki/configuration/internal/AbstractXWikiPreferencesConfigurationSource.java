@@ -78,7 +78,7 @@ public abstract class AbstractXWikiPreferencesConfigurationSource extends Abstra
     {
         XWikiContext xcontext = this.xcontextProvider.get();
 
-        if (xcontext != null && xcontext.getWiki() != null) {
+        if (canReadDocuments(xcontext)) {
             DocumentReference documentReference = getFailsafeDocumentReference();
             LocalDocumentReference classReference = getFailsafeClassReference();
 
@@ -112,7 +112,7 @@ public abstract class AbstractXWikiPreferencesConfigurationSource extends Abstra
     {
         XWikiContext xcontext = this.xcontextProvider.get();
 
-        if (xcontext != null && xcontext.getWiki() != null) {
+        if (canReadDocuments(xcontext)) {
             DocumentReference documentReference = getFailsafeDocumentReference();
             LocalDocumentReference classReference = getFailsafeClassReference();
 

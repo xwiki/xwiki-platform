@@ -54,6 +54,7 @@ import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.internal.store.hibernate.HibernateStore;
 import com.xpn.xwiki.internal.event.XObjectAddedEvent;
 import com.xpn.xwiki.internal.event.XObjectDeletedEvent;
 import com.xpn.xwiki.internal.event.XObjectUpdatedEvent;
@@ -101,6 +102,9 @@ public abstract class AbstractDocumentConfigurationSource extends AbstractSystem
 
     @Inject
     protected Logger logger;
+
+    @Inject
+    private Provider<HibernateStore> hibernateStoreProvider;
 
     protected Cache<Object> cache;
 
@@ -195,12 +199,26 @@ public abstract class AbstractDocumentConfigurationSource extends AbstractSystem
         return new WikiReference(this.wikiManager.getCurrentWikiId());
     }
 
+    /**
+     * Indicate whether the configuration documents can be read. It's not the case when there is no wiki yet, or while
+     * the current thread is initializing the store (in which case reading a document would initialize it again): the
+     * configuration source then behaves as if the documents didn't exist, without caching it.
+     *
+     * @param xcontext the XWiki context, can be {@code null}
+     * @return {@code true} if the configuration documents can be read
+     * @since 19.0.0RC1
+     */
+    protected boolean canReadDocuments(XWikiContext xcontext)
+    {
+        return xcontext != null && xcontext.getWiki() != null && !this.hibernateStoreProvider.get().isBuilding();
+    }
+
     @Override
     protected boolean containsKeyInternal(String key)
     {
         XWikiContext xcontext = this.xcontextProvider.get();
 
-        if (xcontext != null && xcontext.getWiki() != null) {
+        if (canReadDocuments(xcontext)) {
             Object value = getPropertyValue(key, null);
             return value != null;
         }
@@ -278,7 +296,7 @@ public abstract class AbstractDocumentConfigurationSource extends AbstractSystem
 
         XWikiContext xcontext = this.xcontextProvider.get();
 
-        if (xcontext != null && xcontext.getWiki() != null) {
+        if (canReadDocuments(xcontext)) {
             BaseObject baseObject;
             try {
                 baseObject = getBaseObject();
@@ -360,7 +378,7 @@ public abstract class AbstractDocumentConfigurationSource extends AbstractSystem
         if (result == null) {
             XWikiContext xcontext = this.xcontextProvider.get();
 
-            if (xcontext != null && xcontext.getWiki() != null) {
+            if (canReadDocuments(xcontext)) {
                 try {
                     result = getBaseProperty(key, valueClass == String.class);
 

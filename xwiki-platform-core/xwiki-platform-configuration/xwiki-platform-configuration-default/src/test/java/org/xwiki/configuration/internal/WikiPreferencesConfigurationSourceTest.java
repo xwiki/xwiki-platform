@@ -42,6 +42,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.internal.store.hibernate.HibernateStore;
 import com.xpn.xwiki.objects.classes.BaseClass;
 import com.xpn.xwiki.test.junit5.mockito.OldcoreTest;
 
@@ -50,6 +51,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -123,6 +127,27 @@ class WikiPreferencesConfigurationSourceTest extends AbstractTestDocumentConfigu
         assertEquals("default", this.source.getProperty("key", "default"));
         assertNull(this.source.getProperty("key"));
         assertNull(this.source.getProperty("key", Integer.class));
+    }
+
+    @Test
+    void getPropertyWhileTheStoreIsBuilding() throws Exception
+    {
+        setStringProperty(new DocumentReference(CURRENT_WIKI, WikiPreferencesConfigurationSource.CLASS_SPACE_NAME,
+            WikiPreferencesConfigurationSource.CLASS_PAGE_NAME), "key", "value");
+
+        // Loading the preferences document from the thread building the store would build it again
+        HibernateStore hibernateStore = this.componentManager.getInstance(HibernateStore.class);
+        when(hibernateStore.isBuilding()).thenReturn(true);
+
+        assertEquals("default", this.source.getProperty("key", "default"));
+        assertNull(this.source.getProperty("key", String.class));
+        assertFalse(this.source.containsKey("key"));
+        assertTrue(this.source.getKeys().isEmpty());
+        verify(this.mockCache, never()).set(any(), any());
+
+        when(hibernateStore.isBuilding()).thenReturn(false);
+
+        assertEquals("value", this.source.getProperty("key", "default"));
     }
 
     @Test

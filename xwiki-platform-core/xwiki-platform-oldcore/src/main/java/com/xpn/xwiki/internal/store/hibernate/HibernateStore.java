@@ -413,6 +413,18 @@ public class HibernateStore implements Disposable, Initializable
         }
     }
 
+    /**
+     * Indicate whether the current thread is building the session factory (see {@link #build()}), in which case the
+     * store can't be used yet: loading a document from this thread would build the session factory again.
+     *
+     * @return {@code true} if the current thread is building the session factory
+     * @since 19.0.0RC1
+     */
+    public boolean isBuilding()
+    {
+        return this.lock.isWriteLockedByCurrentThread();
+    }
+
     @Override
     public void dispose() throws ComponentLifecycleException
     {

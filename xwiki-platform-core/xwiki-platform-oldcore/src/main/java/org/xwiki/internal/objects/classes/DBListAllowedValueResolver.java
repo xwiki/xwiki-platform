@@ -45,10 +45,9 @@ import com.xpn.xwiki.objects.classes.ListItem;
  *
  * @version $Id$
  * @since 19.0.0RC1
- * @since 18.10.1
- * @since 18.4.9
- * @since 17.10.16
- * @since 16.10.20
+ * @since 18.10.2
+ * @since 18.4.11
+ * @since 17.10.17
  */
 @Component(roles = DBListAllowedValueResolver.class)
 @Singleton

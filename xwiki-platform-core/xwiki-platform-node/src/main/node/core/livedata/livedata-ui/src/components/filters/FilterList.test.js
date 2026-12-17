@@ -18,9 +18,8 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import FilterList from "./FilterList.vue";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { mockRequireJS } from "@xwiki/platform-test-requirejs";
-import flushPromises from "flush-promises";
 import $ from "jquery";
 import _ from "lodash-es";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

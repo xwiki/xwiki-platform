@@ -21,10 +21,9 @@
 import DisplayerXObjectProperty from "./DisplayerXObjectProperty.vue";
 import { initWrapper } from "./displayerTestsHelper";
 import { edit, view } from "../displayerXObjectPropertyHelper.js";
+import { flushPromises } from "@vue/test-utils";
 import { mockRequireJS } from "@xwiki/platform-test-requirejs";
-import flushPromises from "flush-promises";
 import $ from "jquery";
-import { restore } from "sinon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 global.$ = global.jQuery = $;
@@ -70,7 +69,7 @@ describe("DisplayerXObjectProperty.vue", () => {
   afterEach(function () {
     requireJS.restore();
     // completely restore all fakes created through the sandbox
-    restore();
+    vi.restoreAllMocks();
   });
 
   it("Renders an entry in view mode", () => {

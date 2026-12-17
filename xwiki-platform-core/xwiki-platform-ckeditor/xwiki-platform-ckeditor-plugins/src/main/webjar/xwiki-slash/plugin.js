@@ -20,6 +20,25 @@
 (function() {
   'use strict';
 
+  /**
+   * Collects the badges of the given action and makes each of them an object. An action can also set numbered badge
+   * fields, from badge1 to badgeN where N is the maxBadges configuration, whose badges come after the ones of the list.
+   *
+   * @param {Object} action - the quick action whose badges to collect
+   * @param {number} maxBadges - the number of numbered badge fields to read
+   * @return {Object[]} the badges of the action, each with a text, and optionally a description and an icon class
+   */
+  const getBadges = function(action, maxBadges) {
+    const numberedBadges = [];
+    for (let i = 1; i <= maxBadges; i++) {
+      numberedBadges.push(action['badge' + i]);
+    }
+    // The badges field can also hold a single badge.
+    return [].concat(action.badges || [], numberedBadges)
+      .map(badge => typeof badge === 'string' ? {text: badge} : (badge || {}))
+      .filter(badge => badge.text);
+  };
+
   class QuickActions {
 
     /**
@@ -32,9 +51,14 @@
         // Default values for quick action / group fields.
         defaultAction: {group: '', id: '', name: '', description: '',
           iconClass: '', iconURL: '', shortcut: '',
+          // The badges shown under the action name, each either a string or an object with the text, an optional
+          // description for screen readers and an optional icon class.
+          badges: []
         },
         defaultGroup: {id: '', name: '', order: Infinity},
-        maxBadges: 3,
+        // The number of numbered badge fields (badge1, badge2 and so on) read from each action. Deprecated, list the
+        // badges of an action in its badges field instead, which has no limit.
+        maxBadges: 3
       }, config);
 
       // Configuration for the quick actions search.
@@ -55,16 +79,6 @@
           {name: 'group.nameTokens', weight: 1}
         ]
       }, this.config.search);
-
-      //Default value for badges
-      this.config.defaultAction = Object.assign(
-        Array(this.config.maxBadges)
-        .fill()
-        .map(function (_, i) {return i;})
-        .reduce(function (acc, element)
-            {return ({...acc, ['badge' + (element+1)]: ''});}, {}
-                ),
-        this.config.defaultAction);
 
       // Start with an empty list of quick actions and no groups;
       this.actions = [];
@@ -100,6 +114,7 @@
      */
     addAction(action) {
       action = Object.assign({}, this.config.defaultAction, action);
+      action.badges = getBadges(action, this.config.maxBadges);
       action.nameTokens = action.name.split(/\s+/);
       action.descriptionTokens = action.description.split(/\s+/);
       var group;
@@ -362,6 +377,43 @@
   });
 
   /**
+   * Adds the badges of the given item to its element, if the item has a list of badges and its element has a place
+   * for them. The badges are created as DOM nodes rather than through the item template because their number varies.
+   *
+   * @param {CKEDITOR.dom.element} element - the element created for the item
+   * @param {Object} item - the item whose badges to add
+   */
+  const addBadges = function(element, item) {
+    const container = Array.isArray(item.badges) && element.findOne('.ckeditor-autocomplete-item-badges');
+    if (!container) {
+      return;
+    }
+    const document = element.getDocument();
+    item.badges.forEach(badge => {
+      const badgeElement = document.createElement('span', {attributes: {
+        'class': 'badge ckeditor-autocomplete-item-badge'
+      }});
+      if (badge.iconClass) {
+        badgeElement.append(document.createElement('span', {attributes: {
+          'class': 'ckeditor-autocomplete-item-badge-icon ' + badge.iconClass,
+          'aria-hidden': 'true'
+        }}));
+      }
+      const text = document.createElement('span');
+      text.setText(badge.text);
+      badgeElement.append(text);
+      if (badge.description) {
+        // Screen readers read the description instead of the short text shown.
+        text.setAttribute('aria-hidden', 'true');
+        const description = document.createElement('span', {attributes: {'class': 'sr-only'}});
+        description.setText(badge.description);
+        badgeElement.append(description);
+      }
+      container.append(badgeElement);
+    });
+  };
+
+  /**
    * Make CKEDITOR.tools.htmlEncode temporarily behave as CKEDITOR.tools.htmlEncodeAttr while the given action is
    * executed. This is useful to enforce more strict HTML encoding, e.g. to encode quotes also.
    *
@@ -449,6 +501,18 @@
 
       this.appendItems(fragment);
       this.selectedItemId = null;
+    },
+
+    /**
+     * Creates the item element. Overwrites the inherited behaviour in order to add the badges of the item.
+     *
+     * @param {CKEDITOR.plugins.autocomplete.model.item} item - the item for which an element will be created
+     * @returns {CKEDITOR.dom.element}
+     */
+    createItem: function(item) {
+      const element = View.prototype.createItem.apply(this, arguments);
+      addBadges(element, item);
+      return element;
     },
 
     /**
@@ -1062,10 +1126,8 @@
               '<span class="ckeditor-autocomplete-item-label">{name}</span>',
               '<span class="ckeditor-autocomplete-item-shortcut">{shortcut}</span>',
             '</div>',
-            '<div class="ckeditor-autocomplete-item-badges">',
-            ...Array(editor.quickActions.config.maxBadges).fill().map(function (_, i)
-              {return '<span class="badge ckeditor-autocomplete-item-badge">{badge' + (i+1) + '}</span>';}),
-            '</div>',
+            // Filled with the badges of the action when the item is created.
+            '<div class="ckeditor-autocomplete-item-badges"></div>',
             '<div class="ckeditor-autocomplete-item-hint">{description}</div>',
           '</li>'].join(''),
 

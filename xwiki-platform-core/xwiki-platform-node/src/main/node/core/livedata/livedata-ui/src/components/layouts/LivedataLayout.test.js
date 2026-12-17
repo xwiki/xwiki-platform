@@ -18,9 +18,8 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import LivedataLayout from "./LivedataLayout.vue";
-import { shallowMount } from "@vue/test-utils";
+import { flushPromises, shallowMount } from "@vue/test-utils";
 import { componentStore } from "@xwiki/platform-livedata-componentstore";
-import flushPromises from "flush-promises";
 import _ from "lodash-es";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

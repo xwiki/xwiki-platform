@@ -28,7 +28,6 @@ import {
   FileCaptionButton,
   FileDeleteButton,
   FileDownloadButton,
-  FilePreviewButton,
   FileRenameButton,
   FileReplaceButton,
   NestBlockButton,
@@ -113,7 +112,6 @@ const getDefaultFormattingToolbarItems = (
     <FileRenameButton key={"fileRenameButton"} />,
     <FileDeleteButton key={"fileDeleteButton"} />,
     <FileDownloadButton key={"fileDownloadButton"} />,
-    <FilePreviewButton key={"filePreviewButton"} />,
     <BasicTextStyleButton basicTextStyle={"bold"} key={"boldStyleButton"} />,
     <BasicTextStyleButton
       basicTextStyle={"italic"}

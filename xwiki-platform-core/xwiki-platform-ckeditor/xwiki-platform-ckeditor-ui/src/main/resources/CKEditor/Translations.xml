@@ -74,12 +74,10 @@ ckeditor.plugin.macro.installSuccessful=Successfully installed {0} {1}.
 ckeditor.plugin.macro.installFailed=Failed to install {0} {1}.
 
 ckeditor.plugin.office.importer.title=Import Office File
-ckeditor.plugin.office.importer.import=Import
 ckeditor.plugin.office.importer.inProgress=Importing office file...
 ckeditor.plugin.office.importer.done=Office file successfully imported.
 ckeditor.plugin.office.importer.fail=Office import failed.
 ckeditor.plugin.office.importer.noUploadURL=File upload URL is not configured.
-ckeditor.plugin.office.importer.failedToLoadForm=Failed to load the form.
 
 ckeditor.plugin.resource.notSpecified=The {0} is not specified.
 ckeditor.plugin.resource.selectValue=Please select a value for the link location.
@@ -304,6 +302,10 @@ ckeditor.plugin.office.importer.useOfficeViewer.hint=Check this option if you do
 ckeditor.plugin.office.importer.required=Required
 
 ## Deprecated since 18.10.2, 19.0.0RC1
+#@deprecated wysiwyg.officeImporter.import
+ckeditor.plugin.office.importer.import=Import
+#@deprecated wysiwyg.officeImporter.failedToLoadForm
+ckeditor.plugin.office.importer.failedToLoadForm=Failed to load the form.
 CKEditor.ConfigClass_loadJavaScriptSkinExtensions=Load JavaScript Skin Extensions
 CKEditor.ConfigClass_loadJavaScriptSkinExtensions.hint=Some rendering macros are displayed using JavaScript code. Loading the JavaScript code improves the WYSIWYG aspect of the editor but it may cause problems if the JavaScript code interferes with the CKEditor code or if it changes content outside of the macro output boundaries.
 

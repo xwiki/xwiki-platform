@@ -20,8 +20,7 @@
 import BaseAction from "./BaseAction.vue";
 import { config, mount } from "@vue/test-utils";
 import _ from "lodash-es";
-import { fake } from "sinon";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 config.global.mocks = {
   $t: (tKey) => tKey,
@@ -81,7 +80,7 @@ describe("BaseAction.vue", () => {
   });
 
   it("Handler is called on click", async () => {
-    const mockFn = fake();
+    const mockFn = vi.fn();
 
     const wrapper = initWrapper({
       props: {
@@ -91,6 +90,6 @@ describe("BaseAction.vue", () => {
 
     await wrapper.trigger("click");
 
-    expect(mockFn.callCount).to.be.gte(1);
+    expect(mockFn).toHaveBeenCalled();
   });
 });

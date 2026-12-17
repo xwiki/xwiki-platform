@@ -29,6 +29,7 @@ import "@blocknote/core/fonts/inter.css";
 import { EditorInstanceContext } from "../contexts";
 import { contributeFeatures } from "../features/editorFeature";
 import { getSyntaxConfig } from "../misc/syntax";
+import { UniqueID } from "@blocknote/core/extensions";
 import { blocksToYXmlFragment, withCollaboration } from "@blocknote/core/yjs";
 import { BlockNoteView } from "@blocknote/mantine";
 import "@blocknote/mantine/style.css";
@@ -251,9 +252,16 @@ const BlockNoteViewWrapper: React.FC<BlockNoteViewWrapperProps> = ({
         "Setting initial content for realtime collaboration session.",
         content,
       );
-      // Initialize the realtime collaboration session with the provided content.
+      // Initialize the realtime collaboration session with the provided content. The shared content must not be empty:
+      // the editor can't show an empty document, so it fills it with an empty block that it then writes back to the
+      // shared content as a change of the user, which would clear the redo history after an undo that brings the
+      // content back to its initial (empty) state.
       const fragment = collaboration.doc.getXmlFragment(name!);
-      blocksToYXmlFragment(editor, content, fragment);
+      blocksToYXmlFragment(
+        editor,
+        content.length ? content : [createEmptyParagraph()],
+        fragment,
+      );
     }
   }
 
@@ -309,6 +317,20 @@ const BlockNoteViewWrapper: React.FC<BlockNoteViewWrapperProps> = ({
     </EditorInstanceContext.Provider>
   );
 };
+
+function createEmptyParagraph(): BlockType {
+  return {
+    id: UniqueID.options.generateID(),
+    type: "paragraph",
+    props: {
+      backgroundColor: "default",
+      textAlignment: "left",
+      textColor: "default",
+    },
+    content: [],
+    children: [],
+  };
+}
 
 export type { BlockNoteViewWrapperProps, EditorSchema };
 

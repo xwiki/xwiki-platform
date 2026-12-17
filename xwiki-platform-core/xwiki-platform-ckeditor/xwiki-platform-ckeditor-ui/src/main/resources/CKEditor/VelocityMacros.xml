@@ -171,7 +171,7 @@
     'sourceReference': $sourcePropertyReference,
     'syntax': $syntaxId,
     'content': $parameters.content,
-    'restricted': $parameters.attributes.data-restricted
+    'restricted': $parameters.attributes.get('data-restricted')
   })
   ## The source document reference is kept with its locale in $source because it's needed server-side to render
   ## the edited content in the right translation. The value written to the data-sourceDocumentReference HTML
@@ -190,11 +190,11 @@
   ## requires edit right. We check if the source is in restricted mode because in some cases (such as for Change Request
   ## Application) we want to allow file upload even if the current user doesn't have edit right on the source document.
   #if ($source.restricted == 'true' &amp;&amp; !$services.security.authorization.hasAccess('edit', $source.documentReferenceWithLocale))
-    #set ($parameters.attributes.data-upload-disabled = 'true')
+    #set ($discard = $parameters.attributes.put('data-upload-disabled', 'true'))
   #end
   ## We use the velocity template context to convey the startupFocus parameter to CKEditor.
   #if ($wysiwygEditorConfig.startupFocus)
-    #set ($parameters.attributes.data-startup-focus = 'true')
+    #set ($discard = $parameters.attributes.put('data-startup-focus', 'true'))
     ## We make sure to clear this context so that it doesn't interfere with CKEditors opened later.
     #set ($wysiwygEditorConfig.startupFocus = false)
   #end

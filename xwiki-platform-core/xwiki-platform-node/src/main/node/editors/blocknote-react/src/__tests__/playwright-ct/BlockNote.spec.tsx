@@ -580,18 +580,23 @@ test("The language selector keeps the focus when changing the language", async (
   );
 
   const codeBlock = component.locator(
-    '.bn-block-content[data-content-type="codeBlock"]',
-  );
-  // Changing the language renders the code block again, which replaces the language selector.
-  await codeBlock.locator("select").focus();
+      '.bn-block-content[data-content-type="codeBlock"]',
+    ),
+    select = codeBlock.locator("select");
+  // Changing the language renders the code block again, which replaces the language selector. The expected languages
+  // are read from the selector so that the test doesn't depend on the list of languages BlockNote supports.
+  await select.focus();
   await pressKeySettled(page, "s");
-  await expect(codeBlock).toHaveAttribute("data-language", "sass");
-  await expect(codeBlock.locator("select")).toBeFocused();
+  await expect(codeBlock).not.toHaveAttribute("data-language", "java");
+  await expect(select).toBeFocused();
 
   // The next keys are still handled by the language selector.
+  const nextLanguage = await select
+    .locator("option:checked + option")
+    .getAttribute("value");
   await pressKeySettled(page, "ArrowDown");
-  await expect(codeBlock).toHaveAttribute("data-language", "scss");
-  await expect(codeBlock.locator("select")).toBeFocused();
+  await expect(codeBlock).toHaveAttribute("data-language", nextLanguage!);
+  await expect(select).toBeFocused();
 });
 
 function buildParagraphs(blocks: string[]): BlockType[] {

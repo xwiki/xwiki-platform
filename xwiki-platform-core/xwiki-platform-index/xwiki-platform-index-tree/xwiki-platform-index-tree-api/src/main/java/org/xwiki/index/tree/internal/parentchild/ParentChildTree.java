@@ -44,18 +44,18 @@ public class ParentChildTree extends NestedPagesTree
 {
     @Inject
     @Named("wiki/parentChild")
-    private TreeNode wikiNode;
+    private TreeNode parentChildWikiNode;
 
     @Inject
     @Named("document/parentChild")
-    private TreeNode documentNode;
+    private TreeNode parentChildDocumentNode;
 
     @Override
     public void initialize() throws InitializationException
     {
-        super.initialize();
+        this.treeNodeByNodeType.put("wiki", this.parentChildWikiNode);
+        this.treeNodeByNodeType.put("document", this.parentChildDocumentNode);
 
-        this.treeNodeByNodeType.put("wiki", this.wikiNode);
-        this.treeNodeByNodeType.put("document", this.documentNode);
+        super.initialize();
     }
 }

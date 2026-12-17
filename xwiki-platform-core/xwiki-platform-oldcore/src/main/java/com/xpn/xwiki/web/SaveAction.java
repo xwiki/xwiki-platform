@@ -96,7 +96,7 @@ public class SaveAction extends EditAction
      * Logger.
      */
     @Inject
-    private Logger logger;
+    private Logger saveLogger;
 
     /**
      * The key used to store the JSON answer for the save action on the XWiki context.
@@ -138,7 +138,7 @@ public class SaveAction extends EditAction
     private static final String CONFLICT_VERSION_PARAMETER = "conflictVersion";
 
     @Inject
-    private DocumentRevisionProvider documentRevisionProvider;
+    private DocumentRevisionProvider revisionProvider;
 
     @Inject
     private MergeManager mergeManager;
@@ -419,7 +419,7 @@ public class SaveAction extends EditAction
                 try {
                     customValue = URLDecoder.decode(customValue, request.getCharacterEncoding());
                 } catch (UnsupportedEncodingException e) {
-                    this.logger.error("Error while decoding a custom value decision.", e);
+                    this.saveLogger.error("Error while decoding a custom value decision.", e);
                 }
                 customChoicesMap.put(conflictReference, customValue);
             }
@@ -487,7 +487,7 @@ public class SaveAction extends EditAction
         if (!latestVersion.equals(previousVersion) || latestVersionDate.after(editingVersionDate)) {
             try {
                 XWikiDocument previousDoc =
-                    this.documentRevisionProvider.getRevision(originalDoc, previousVersion.toString());
+                    this.revisionProvider.getRevision(originalDoc, previousVersion.toString());
 
                 // We also check that the previousDoc revision exists to avoid an exception if it has been deleted
                 // Note that if we're here and the request says that the document is new, it's not necessarily a

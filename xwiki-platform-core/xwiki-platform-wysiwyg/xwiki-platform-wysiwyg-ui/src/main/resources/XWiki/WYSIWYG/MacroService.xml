@@ -108,7 +108,7 @@
     #end
 
     ## Hide the macros that the current user doesn't have the rights to insert in the edited document.
-    #if (!$hidden &amp;&amp; $services.wysiwyg.canInsertMacro($macroDescriptor.id, $doc.documentReference))
+    #if (!$hidden &amp;&amp; $services.wysiwygInternal.canInsertMacro($macroDescriptor.id, $doc.documentReference))
       #set ($defaultCategoryTranslation = "rendering.macroCategory.${macroDescriptor.defaultCategory}")
       #set ($discard = $macroList.add({
         'id': $macroDescriptor.id,

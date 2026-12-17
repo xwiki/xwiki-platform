@@ -149,7 +149,7 @@ function insertImage(
   const editor = instance.editor;
   // Since BlockNote 0.58.0 (https://github.com/TypeCellOS/BlockNote/pull/3276), insertOrUpdateBlockForSlashMenu reads
   // editor.prosemirrorState, which throws inside a transaction. The proxy reads the selection from the transaction
-  // instead. TODO: pass the editor directly once BlockNote reads the selection through editor.transact.
+  // instead. TODO: pass the editor directly once https://github.com/TypeCellOS/BlockNote/issues/3536 is fixed.
   const transactionSafeEditor = new Proxy(editor, {
     get: (target, property) =>
       property === "prosemirrorState"

@@ -1,0 +1,80 @@
+// See the NOTICE file distributed with this work for additional
+// information regarding copyright ownership.
+//
+// This is free software; you can redistribute it and/or modify it
+// under the terms of the GNU Lesser General Public License as
+// published by the Free Software Foundation; either version 2.1 of
+// the License, or (at your option) any later version.
+//
+// This software is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+// Lesser General Public License for more details.
+//
+// You should have received a copy of the GNU Lesser General Public
+// License along with this software; if not, write to the Free
+// Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+// 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+
+//
+// Lists
+// --------------------------------------------------
+
+// Check lists ================================================================
+// The XWiki syntax doesn't have check lists, so they are bulleted lists marked with a data attribute. The checked state
+// is stored on the list because the XWiki syntax doesn't support list item parameters, so consecutive items with
+// different states are saved as consecutive lists, displayed here as a single list. The check boxes are drawn with CSS
+// and their state is announced to screen readers by uicomponents/checkList/checkList.js .
+
+@check-list-indent: 1.5em;
+@check-box-size: 1em;
+// Center the check box on the first line of text.
+@check-box-top: unit(((@line-height-base - 1) / 2), em);
+
+ul[data-xwiki-list-type="check"] {
+  list-style: none;
+  padding-left: @check-list-indent;
+
+  // Remove the space between consecutive check lists (the negative margin collapses with the bottom margin of the
+  // previous list).
+  & + ul[data-xwiki-list-type="check"] {
+    margin-top: -(@line-height-computed / 2);
+  }
+
+  > li {
+    position: relative;
+  }
+
+  // The check box.
+  > li::before {
+    content: "";
+    position: absolute;
+    left: -@check-list-indent;
+    top: @check-box-top;
+    width: @check-box-size;
+    height: @check-box-size;
+    box-sizing: border-box;
+    border: 1px solid ~"var(--input-border)";
+    border-radius: ~"var(--border-radius-small)";
+    background-color: ~"var(--input-bg)";
+  }
+
+  &[data-xwiki-checklist-checked="true"] > li::before {
+    border-color: ~"var(--brand-primary)";
+    background-color: ~"var(--brand-primary)";
+  }
+
+  // The check mark, drawn with borders rather than a background image so that it remains visible in forced colors mode
+  // (e.g. Windows High Contrast), which removes the background images and colors.
+  &[data-xwiki-checklist-checked="true"] > li::after {
+    content: "";
+    position: absolute;
+    left: -@check-list-indent + .35em;
+    top: @check-box-top + .15em;
+    width: .3em;
+    height: .55em;
+    border: solid ~"var(--component-active-color)";
+    border-width: 0 .15em .15em 0;
+    transform: rotate(45deg);
+  }
+}

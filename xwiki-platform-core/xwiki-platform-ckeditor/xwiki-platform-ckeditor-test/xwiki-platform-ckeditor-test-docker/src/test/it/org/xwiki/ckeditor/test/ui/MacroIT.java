@@ -315,8 +315,8 @@ class MacroIT extends AbstractCKEditorIT
 
     /**
      * Verify that a macro parameter whose type has a dedicated picker (e.g. a list of space references) is edited with
-     * that picker rather than with a plain text input, and that its value is properly loaded and saved. See
-     * XWIKI-23834: Add pickers for the notification macro.
+     * that picker rather than with a plain text input, and that its value is properly loaded and saved. Also verify that
+     * the default value of a mandatory parameter or feature is kept in the macro call.
      */
     @Test
     @Order(8)
@@ -350,6 +350,17 @@ class MacroIT extends AbstractCKEditorIT
                 "name", parameterType.getKey(),
                 "type", parameterType.getValue());
         }
+        // A mandatory parameter and the parameter of a mandatory feature, both with a default value and missing from
+        // the macro call we edit below.
+        setup.addObject(macroReference, "XWiki.WikiMacroParameterClass",
+            "name", "mode",
+            "mandatory", "1",
+            "defaultValue", "all");
+        setup.addObject(macroReference, "XWiki.WikiMacroParameterClass",
+            "name", "level",
+            "feature", "level",
+            "featureMandatory", "1",
+            "defaultValue", "1");
         // The space, page, tag and user we're going to select with the pickers.
         SpaceReference targetSpace = new SpaceReference("Target", testReference.getLastSpaceReference());
         String targetSpaceValue = setup.serializeLocalReference(targetSpace);
@@ -405,5 +416,65 @@ class MacroIT extends AbstractCKEditorIT
         assertSourceContains(String.format("pages=\"Main.WebHome,%s\"", targetPageValue));
         assertSourceContains(String.format("tags=\"%s\"", targetTag));
         assertSourceContains(String.format("users=\"XWiki.alice,XWiki.%s\"", targetUser));
+        // The pre-filled default values of the mandatory parameter and of the mandatory feature are written in the
+        // macro call.
+        assertSourceContains("mode=\"all\"");
+        assertSourceContains("level=\"1\"");
+    }
+
+    @Test
+    @Order(9)
+    void collectionParameterWithSeparators(TestUtils setup, TestReference testReference)
+    {
+        // A wiki macro listing the locations it gets from a parameter converted into a list.
+        setup.loginAsSuperAdmin();
+        LocalDocumentReference macroReference =
+            new LocalDocumentReference("LocationsMacro", testReference.getLastSpaceReference());
+        setup.deletePage(macroReference);
+        setup.createPage(macroReference, "");
+        setup.addObject(macroReference, "XWiki.WikiMacroClass",
+            "id", "locations",
+            "contentType", "No content",
+            "visibility", "Current Wiki",
+            "code", """
+                {{velocity}}
+                #foreach ($location in $wikimacro.parameters.locations)
+                * $services.rendering.escape($services.model.serialize($location, 'local'), 'xwiki/2.1')
+                #end
+                {{/velocity}}""");
+        setup.addObject(macroReference, "XWiki.WikiMacroParameterClass",
+            "name", "locations",
+            "type", "java.util.List<org.xwiki.model.reference.SpaceReference>");
+        loginStandardUser(setup);
+
+        // The test page isn't deleted because the macro page is one of its children.
+        WYSIWYGEditPage editPage = edit(setup, testReference, false);
+        setSource("before\n\n{{locations/}}\n\nafter");
+
+        // A single location wrapped in braces, which the macro removes from the whole value unless it is quoted.
+        this.textArea.sendKeys(Keys.HOME, Keys.LEFT);
+        MacroDialogEditModal macroEditModal = this.textArea.editSelectedMacro();
+        macroEditModal.getMacroParameterSuggestInput("locations").sendKeys("{Draft}").selectTypedText();
+        macroEditModal.clickSubmit();
+
+        // The double quotes are escaped with a tilde by the wiki syntax.
+        String draftMacroCall = "{{locations locations=\"~\"{Draft}~\"\"/}}";
+        assertSourceEquals("before\n\n" + draftMacroCall + "\n\nafter");
+
+        // Locations written by hand inside braces, which the macro removes: one in single quotes because it holds a
+        // comma, one holding a whitespace without quotes and one in double quotes, holding double quotes escaped with a
+        // backslash. The dialog reads them as the macro does, and puts them all in double quotes when submitted.
+        setSource("before\n\n" + draftMacroCall
+            + "\n\n{{locations locations=\"{'Space.My, Page',My Space,~\"Say \\~\"Hi\\~\"~\"}\"/}}\n\nafter");
+        this.textArea.sendKeys(Keys.HOME, Keys.LEFT);
+        macroEditModal = this.textArea.editSelectedMacro();
+        assertEquals(List.of("Space.My, Page", "My Space", "Say \"Hi\""),
+            macroEditModal.getMacroParameterSuggestInput("locations").getValues());
+        macroEditModal.clickSubmit();
+        assertSourceEquals("before\n\n" + draftMacroCall
+            + "\n\n{{locations locations=\"~\"Space.My, Page~\",~\"My Space~\",~\"Say \\~\"Hi\\~\"~\"\"/}}\n\nafter");
+
+        ViewPage viewPage = editPage.clickSaveAndView();
+        assertEquals("before\n{Draft}\nSpace.My, Page\nMy Space\nSay \"Hi\"\nafter", viewPage.getContent());
     }
 }

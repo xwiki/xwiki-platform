@@ -174,4 +174,33 @@ describe("xwiki-selectize", () => {
       expect(select.selectize.items).toEqual(["DRAFT", "DISCLOSED"]);
     });
   });
+
+  describe("enhanced input", () => {
+    it("is hidden from assistive technologies", () => {
+      const tomSelect = enhance("", { options: [] });
+
+      expect(tomSelect.input.getAttribute("aria-hidden")).toBe("true");
+    });
+
+    it("is exposed again to assistive technologies when the picker is destroyed", () => {
+      const tomSelect = enhance("", { options: [] });
+      const input = tomSelect.input;
+      tomSelect.destroy();
+
+      expect(input.hasAttribute("aria-hidden")).toBe(false);
+    });
+
+    it("gets back its own aria-hidden value when the picker is destroyed", () => {
+      document.body.innerHTML = `<input type="text" aria-hidden="false" />`;
+      const input = document.querySelector("input") as EnhancedInput;
+      (
+        jquery(input) as unknown as {
+          xwikiSelectize: (settings: Settings) => void;
+        }
+      ).xwikiSelectize({ options: [] });
+      input.selectize.destroy();
+
+      expect(input.getAttribute("aria-hidden")).toBe("false");
+    });
+  });
 });

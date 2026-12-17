@@ -22,6 +22,7 @@ package org.xwiki.yjs.websocket.internal;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -31,7 +32,6 @@ import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
-import org.xwiki.observation.ObservationManager;
 import org.xwiki.security.authorization.DocumentAuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.user.CurrentUserReference;
@@ -39,7 +39,6 @@ import org.xwiki.user.UserReference;
 import org.xwiki.user.UserReferenceResolver;
 import org.xwiki.user.UserReferenceSerializer;
 import org.xwiki.yjs.websocket.internal.ScriptAuthorChange.ScriptLevel;
-import org.xwiki.yjs.websocket.internal.event.RoomScriptAuthorChangeEvent;
 
 /**
  * Keeps track of the script author associated with each Yjs collaboration room. This is important because the users
@@ -67,42 +66,41 @@ public class RoomScriptAuthorTracker
     @Inject
     private UserReferenceResolver<CurrentUserReference> currentUserResolver;
 
-    @Inject
-    private ObservationManager observation;
-
     private final Map<DocumentReference, ScriptAuthorChange> scriptAuthors = new ConcurrentHashMap<>();
 
     /**
-     * @param roomReference the reference of the collaboration room for which to get the script author
-     * @return the script author associated with the specified collaboration room if any; empty optional if there is no
-     *         script author associated with the specified collaboration room or if the collaboration room script author
-     *         has more script rights than the current user (in this case we consider that the current user is the
-     *         effective script author of the collaboration room)
+     * @param roomReference the reference of a collaboration room
+     * @return the script author recorded for the specified collaboration room, whatever the rights of the current user
+     * @since 19.0.0RC1
+     * @since 18.10.1
      */
-    public Optional<ScriptAuthorChange> getScriptAuthor(DocumentReference roomReference)
+    public Optional<ScriptAuthorChange> getRecordedScriptAuthor(DocumentReference roomReference)
     {
-        Optional<ScriptAuthorChange> returnValue = Optional.empty();
-        ScriptAuthorChange scriptAuthorChange = this.scriptAuthors.get(roomReference);
-        if (scriptAuthorChange != null) {
-            UserReference currentUserReference = this.currentUserResolver.resolve(CurrentUserReference.INSTANCE);
-            ScriptLevel currentUserScriptLevel = getUserScriptLevel(currentUserReference, roomReference);
-            if (currentUserScriptLevel.compareTo(scriptAuthorChange.getScriptLevel()) > 0) {
-                // We take into account the script author from the collaboration room only if it has less script rights
-                // than the current user. Otherwise the current user will be used as script author.
-                this.logger.debug("The script author associated with the collaboration room [{}] is [{}].",
-                    roomReference, scriptAuthorChange);
-                returnValue = Optional.of(scriptAuthorChange);
-            }
-        }
+        return Optional.ofNullable(this.scriptAuthors.get(roomReference));
+    }
 
-        return returnValue;
+    /**
+     * @param documentReference the document whose content was contributed by the given script author
+     * @param scriptAuthorChange a script author, with its script level
+     * @return {@code true} if the given script author has strictly less script rights than the current user on the
+     *         specified document, {@code false} otherwise
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public boolean hasLessScriptRightsThanCurrentUser(DocumentReference documentReference,
+        ScriptAuthorChange scriptAuthorChange)
+    {
+        UserReference currentUserReference = this.currentUserResolver.resolve(CurrentUserReference.INSTANCE);
+        ScriptLevel currentUserScriptLevel = getUserScriptLevel(currentUserReference, documentReference);
+        return currentUserScriptLevel.compareTo(scriptAuthorChange.getScriptLevel()) > 0;
     }
 
     /**
      * Updates the script author associated with the specified collaboration room.
      * 
      * @param roomReference the reference of the collaboration room for which to update the script author
-     * @param scriptAuthorChange the new script author and script level for the collaboration room
+     * @param scriptAuthorChange the new script author and script level for the collaboration room, {@code null} to
+     *            forget the script author of the room
      */
     public void setScriptAuthor(DocumentReference roomReference, ScriptAuthorChange scriptAuthorChange)
     {
@@ -123,21 +121,64 @@ public class RoomScriptAuthorTracker
      * @param roomReference the reference of the collaboration room for which to update the script author
      * @param author the user that made a change in the collaboration room and that can be the new script author if it
      *            has less or equal script rights than the current script author
+     * @return the new script author of the room, if the room didn't have one or if its script level dropped; an empty
+     *         optional if the script level of the room didn't change (in which case the clients don't need a new
+     *         token)
      */
-    public void maybeSetScriptAuthor(DocumentReference roomReference, UserReference author)
+    public Optional<ScriptAuthorChange> maybeSetScriptAuthor(DocumentReference roomReference, UserReference author)
     {
-        ScriptAuthorChange scriptAuthorChange = this.scriptAuthors.get(roomReference);
         ScriptLevel authorScriptLevel = getUserScriptLevel(author, roomReference);
-        if (scriptAuthorChange == null || (authorScriptLevel.compareTo(scriptAuthorChange.getScriptLevel()) <= 0
-            && !author.equals(scriptAuthorChange.getAuthor()))) {
-            // The user making the change has a lower or equal script level than the room script level. We need to
-            // update the room script level in order to prevent privilege escalation.
-            scriptAuthorChange = new ScriptAuthorChange(author, authorScriptLevel);
+        AtomicReference<ScriptAuthorChange> lowered = new AtomicReference<>();
+        this.scriptAuthors.compute(roomReference, (key, scriptAuthorChange) -> {
+            if (scriptAuthorChange == null || authorScriptLevel.compareTo(scriptAuthorChange.getScriptLevel()) < 0) {
+                // The user making the change has a lower script level than the room script level. We need to update
+                // the room script level in order to prevent privilege escalation.
+                ScriptAuthorChange newScriptAuthorChange = new ScriptAuthorChange(author, authorScriptLevel);
+                lowered.set(newScriptAuthorChange);
+                return newScriptAuthorChange;
+            } else if (authorScriptLevel == scriptAuthorChange.getScriptLevel()
+                && !author.equals(scriptAuthorChange.getAuthor())) {
+                // Same script level: the most recent author is responsible for the content.
+                return new ScriptAuthorChange(author, authorScriptLevel);
+            }
+            return scriptAuthorChange;
+        });
+        logLowered(roomReference, lowered.get());
+        return Optional.ofNullable(lowered.get());
+    }
 
-            // Update the script author through an event listener to better cover clustering use case where we don't
-            // have access to the WebSocket session of remote clients (connected to other cluster nodes) so we can only
-            // initialize the XWiki context and assess the access rights for local clients.
-            this.observation.notify(new RoomScriptAuthorChangeEvent(roomReference), scriptAuthorChange);
+    /**
+     * Lowers the script level of the specified collaboration room to the script level of the given script author, if
+     * the room has no script author or a script author with more script rights. Used to apply the verified script
+     * author tokens sent by the clients or by the other cluster nodes.
+     *
+     * @param roomReference the reference of the collaboration room for which to update the script author
+     * @param scriptAuthorChange a script author that contributed to the content of the room, with its script level
+     * @return the new script author of the room, if it changed; an empty optional otherwise
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public Optional<ScriptAuthorChange> maybeLower(DocumentReference roomReference,
+        ScriptAuthorChange scriptAuthorChange)
+    {
+        AtomicReference<ScriptAuthorChange> lowered = new AtomicReference<>();
+        this.scriptAuthors.compute(roomReference, (key, currentScriptAuthorChange) -> {
+            if (currentScriptAuthorChange == null || scriptAuthorChange.getScriptLevel()
+                .compareTo(currentScriptAuthorChange.getScriptLevel()) < 0) {
+                lowered.set(scriptAuthorChange);
+                return scriptAuthorChange;
+            }
+            return currentScriptAuthorChange;
+        });
+        logLowered(roomReference, lowered.get());
+        return Optional.ofNullable(lowered.get());
+    }
+
+    private void logLowered(DocumentReference roomReference, ScriptAuthorChange scriptAuthorChange)
+    {
+        if (scriptAuthorChange != null) {
+            this.logger.debug("Lowered the script author associated with the collaboration room [{}] to [{}].",
+                roomReference, scriptAuthorChange);
         }
     }
 

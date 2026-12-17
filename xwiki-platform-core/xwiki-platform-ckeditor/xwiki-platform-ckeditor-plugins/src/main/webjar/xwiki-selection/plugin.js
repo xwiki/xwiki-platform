@@ -196,6 +196,17 @@
       }, 1000);
     },
 
+    /**
+     * Keeps the current selection while the editing area doesn't have the focus, and restores it when the editing area
+     * gets the focus back. This is needed before showing a modal when the editing area is in the same document as the
+     * modal (in-line editor), because the modal takes the document selection.
+     */
+    cacheSelection: function(editor) {
+      if (this.isEditingAreaFocused(editor)) {
+        editor._.cachedSelectionRanges = this.getSelection(editor);
+      }
+    },
+
     isEditingAreaFocused: function(editor) {
       // We check if the editing area contains the active element instead of relying on the focus state because the
       // focus is lost when the user switches to a different browser tab or a different window, but the JavaScript code

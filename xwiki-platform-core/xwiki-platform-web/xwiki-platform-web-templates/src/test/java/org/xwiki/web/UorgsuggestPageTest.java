@@ -43,6 +43,7 @@ import org.xwiki.template.TemplateManager;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.IconSetup;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.UserConfiguration;
 import org.xwiki.user.UserProperties;
 import org.xwiki.user.script.UserScriptService;
@@ -79,6 +80,7 @@ import static org.xmlunit.matchers.CompareMatcher.isIdenticalTo;
 @ComponentList({
     ModelScriptService.class,
 })
+@WCAG
 class UorgsuggestPageTest extends PageTest
 {
     private static final String UORGSUGGEST = "uorgsuggest.vm";

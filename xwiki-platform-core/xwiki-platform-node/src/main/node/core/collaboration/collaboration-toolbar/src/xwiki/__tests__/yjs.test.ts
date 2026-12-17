@@ -185,6 +185,25 @@ describe("createYjsToolbar", () => {
     ]);
   });
 
+  it("lists the collaborators again after reconnecting", async () => {
+    collaboration.connectionStatus.value = 2;
+    await createYjsToolbar(options);
+    const toolbar = getToolbarMock();
+
+    // The toolbar clears its user list while disconnected.
+    collaboration.connectionStatus.value = 0;
+    await nextTick();
+    toolbar.onUserListChange.mockClear();
+
+    // The user is alone in the collaboration session so the collaborators don't change when reconnecting.
+    collaboration.connectionStatus.value = 2;
+    await nextTick();
+    expect(toolbar.onConnectionStatusChange).toHaveBeenLastCalledWith(2, "11");
+    expect(toolbar.onUserListChange).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({ id: "11" }),
+    ]);
+  });
+
   it("follows the warnings", async () => {
     collaboration.warnings = ref([]);
     await createYjsToolbar(options);

@@ -63,11 +63,13 @@
       :form
       :disabled
     />
+    <!-- Tells the server who contributed to the content edited in realtime, so that it doesn't save it with the rights
+      of the current user if some of the collaborators have less rights. -->
     <input
-      v-if="collaboration?.id"
+      v-if="collaboration?.token?.value"
       type="hidden"
       name="collaboration"
-      :value="collaboration.id"
+      :value="collaboration.token.value"
       :form
       :disabled
     />
@@ -479,14 +481,14 @@ defineExpose({
 <style>
 .xwiki-blocknote {
   .bn-container {
-    --bn-font-family: unset;
+    --bn-font-family-default: unset;
     --mantine-font-size-md: inherit;
     --mantine-font-size-xs: 80%;
   }
 
   .bn-editor {
-    --bn-colors-editor-text: unset;
-    --bn-colors-editor-background: unset;
+    --bn-editor-color: unset;
+    --bn-editor-background: unset;
     /* Overwrite the inline padding coming from BlockNote. Note that we don't set it to 0 because it leads to a
       horizontal scrollbar in Firefox. */
     padding-inline: 0 1px;

@@ -56,9 +56,6 @@ public abstract class AbstractCurrentGetReferenceResolver
     private EntityReferenceResolver<EntityReference> currentResolver;
 
     @Inject
-    private PageReferenceResolver<EntityReference> defaultPageResolver;
-
-    @Inject
     private WikiDescriptorManager wikiDescriptorManager;
 
     protected EntityReference resolveInternal(EntityReference initialReference, Object... parameters)
@@ -85,8 +82,9 @@ public abstract class AbstractCurrentGetReferenceResolver
         if (initialReference.getType().ordinal() >= EntityType.PAGE.ordinal()) {
             // PAGE related reference
 
-            // Resolve missing lower part as default (to get space home page and wiki home page)
-            reference = this.defaultPageResolver.resolve(initialReference, parameters);
+            // Resolve the missing parent references (wiki, parent pages) from the current context, like for DOCUMENT
+            // related references
+            reference = this.currentPageResolver.resolve(initialReference, parameters);
         } else {
             // WIKI or DOCUMENT related references
             if (initialReference.getType().ordinal() <= EntityType.SPACE.ordinal()) {

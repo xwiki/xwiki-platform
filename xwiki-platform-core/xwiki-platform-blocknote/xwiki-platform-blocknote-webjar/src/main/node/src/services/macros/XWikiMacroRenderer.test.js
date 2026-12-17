@@ -161,7 +161,9 @@ describe("XWikiMacroRenderer", () => {
   it("renders the edited content for its source document, with the id of each macro call", async () => {
     instance.options.sourceDocumentReference.locale = "fr";
     instance.options.restricted = true;
-    instance.options.collaboration = { id: "wiki%3ASpace.Source/fr" };
+    instance.options.collaboration = {
+      token: { value: "script author token" },
+    };
 
     await createRenderer().render(instance);
 
@@ -176,7 +178,7 @@ describe("XWikiMacroRenderer", () => {
       restricted: "true",
       form_token: "token",
       // The content is rendered with the rights of the realtime collaboration session participants.
-      collaboration: "wiki%3ASpace.Source/fr",
+      collaboration: "script author token",
     });
     // The id of each macro call is sent as a macro parameter.
     const sent = JSON.parse(parameters.get("content"));
@@ -195,6 +197,16 @@ describe("XWikiMacroRenderer", () => {
     const parameters = Object.fromEntries(requests[0].parameters);
     expect(parameters.restricted).toBe("false");
     expect(parameters).not.toHaveProperty("collaboration");
+  });
+
+  it("renders the edited content without collaboration parameter until the server issues a token", async () => {
+    instance.options.collaboration = { token: { value: undefined } };
+
+    await createRenderer().render(instance);
+
+    expect(Object.fromEntries(requests[0].parameters)).not.toHaveProperty(
+      "collaboration",
+    );
   });
 
   it("returns the output of each rendered macro call, for the macro call it was rendered for", async () => {

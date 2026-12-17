@@ -38,6 +38,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.velocity.VelocityManager;
 
 import com.xpn.xwiki.objects.classes.DBListClass;
@@ -59,6 +60,7 @@ import static org.mockito.Mockito.when;
 @ComponentList({
     ModelScriptService.class
 })
+@WCAG
 class AdministrationPageTest extends PageTest
 {
     @Mock

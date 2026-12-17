@@ -1044,7 +1044,6 @@ $namespace##
         #else
           #set ($supporterElementName = 'span')
         #end
-        #set ($multi-first = false)
         #foreach ($extensionSupporter in $extensionSupporters)
           #set ($extensionSupporterPlans = $extensionSupportPlans.getSupportPlans($extensionSupporter))
           #if ($extensionSupporterPlans.size() == 1)

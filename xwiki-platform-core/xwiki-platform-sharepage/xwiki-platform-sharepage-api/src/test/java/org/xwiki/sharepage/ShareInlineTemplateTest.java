@@ -34,6 +34,7 @@ import org.xwiki.template.script.TemplateScriptService;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -48,6 +49,7 @@ import static org.mockito.Mockito.when;
 @ComponentList({
     TemplateScriptService.class
 })
+@WCAG
 class ShareInlineTemplateTest extends PageTest
 {
     private static final String VALID_TOKEN = "VALID";

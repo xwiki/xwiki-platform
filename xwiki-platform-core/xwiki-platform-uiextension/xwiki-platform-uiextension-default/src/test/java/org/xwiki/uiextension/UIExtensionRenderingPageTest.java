@@ -38,6 +38,7 @@ import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.uiextension.script.UIExtensionScriptServiceComponentList;
 
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -59,6 +60,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @RenderingScriptServiceComponentList
 @DefaultRenderingConfigurationComponentList
 @UIExtensionScriptServiceComponentList
+@WCAG
 class UIExtensionRenderingPageTest extends PageTest
 {
     private static final DocumentReference TEST_PAGE = new DocumentReference("xwiki", "Test", "WebHome");

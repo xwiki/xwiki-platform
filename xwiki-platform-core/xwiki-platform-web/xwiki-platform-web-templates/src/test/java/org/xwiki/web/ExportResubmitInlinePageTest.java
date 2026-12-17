@@ -32,6 +32,7 @@ import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.script.service.ScriptService;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 
@@ -46,6 +47,7 @@ import static org.mockito.Mockito.when;
  * @version $Id$
  * @since 18.8.0RC1
  */
+@WCAG
 class ExportResubmitInlinePageTest extends PageTest
 {
     private static final String TEMPLATE_NAME = "exportresubmitinline.vm";

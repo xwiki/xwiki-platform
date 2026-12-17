@@ -47,6 +47,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.DefaultUserComponentList;
 import org.xwiki.user.internal.DefaultUserPropertiesResolver;
 import org.xwiki.velocity.VelocityManager;
@@ -83,6 +84,7 @@ import static org.xwiki.test.page.WikiMacroSetup.loadWikiMacro;
 @XWikiSyntax21ComponentList
 @HTML50ComponentList
 @WikiMacroFactoryComponentClass
+@WCAG
 class TagCloudPageTest extends PageTest
 {
     @MockComponent

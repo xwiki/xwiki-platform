@@ -43,6 +43,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
@@ -53,6 +54,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.contains;
 import static org.mockito.Mockito.mock;
@@ -75,6 +77,7 @@ import static org.mockito.Mockito.when;
     PlainTextRenderer.class,
     PlainTextRendererFactory.class
 })
+@WCAG
 class HelpTest extends PageTest
 {
     private static final DocumentReference XWIKI_SYNTAX_REFERENCE =
@@ -98,6 +101,9 @@ class HelpTest extends PageTest
         this.syntaxSectionsQuery = mock(ScriptQuery.class);
         when(qss.xwql(contains("from doc.object(XWiki.XWikiSyntaxClass)"))).thenReturn(this.syntaxSectionsQuery);
         when(this.syntaxSectionsQuery.addFilter(anyString())).thenReturn(this.syntaxSectionsQuery);
+        // XWiki.XWikiSyntax reads the headings of the syntax sections through Document#getDocument, which requires
+        // programming rights, as its installed version has.
+        when(this.oldcore.getMockRightService().hasProgrammingRights(any())).thenReturn(true);
     }
 
     /**
@@ -116,9 +122,11 @@ class HelpTest extends PageTest
         request.put("xpage", "print");
 
         // Register the XWikiSyntaxLinks page with an XWikiSyntaxClass xobject in it so that it can be found later on
-        // by XWiki.XWikiSyntax
+        // by XWiki.XWikiSyntax, along with the first section of its category, which gives the category its name.
+        loadPage(new DocumentReference("xwiki", "XWiki", "XWikiSyntaxParagraphs"));
         loadPage(new DocumentReference("xwiki", "XWiki", "XWikiSyntaxLinks"));
-        when(this.syntaxSectionsQuery.execute()).thenReturn(Arrays.asList("XWiki.XWikiSyntaxLinks"));
+        when(this.syntaxSectionsQuery.execute())
+            .thenReturn(Arrays.asList("XWiki.XWikiSyntaxParagraphs", "XWiki.XWikiSyntaxLinks"));
 
         String result = renderPage(XWIKI_SYNTAX_REFERENCE);
         assertThat("$subHeading should have been evaluated and replaced by '==='", result,
@@ -133,8 +141,11 @@ class HelpTest extends PageTest
         setOutputSyntax(Syntax.HTML_5_0);
         this.request.put("syntax", "2.1");
         this.request.put("section", "GeneralRemarks");
+        // The first section of the category gives the category its name.
+        loadPage(new DocumentReference("xwiki", "XWiki", "XWikiSyntaxIntroduction"));
         loadPage(new DocumentReference("xwiki", "XWiki", "XWikiSyntaxGeneralRemarks"));
-        when(this.syntaxSectionsQuery.execute()).thenReturn(List.of("XWiki.XWikiSyntaxGeneralRemarks"));
+        when(this.syntaxSectionsQuery.execute())
+            .thenReturn(List.of("XWiki.XWikiSyntaxIntroduction", "XWiki.XWikiSyntaxGeneralRemarks"));
 
         Document document = renderHTMLPage(XWIKI_SYNTAX_REFERENCE);
 

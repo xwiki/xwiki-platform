@@ -20,8 +20,7 @@
 
 import LivedataDropdownMenu from "./LivedataDropdownMenu.vue";
 import { mount } from "@vue/test-utils";
-import { spy } from "sinon";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 
 /**
@@ -37,9 +36,9 @@ function initWrapper({ maximized = false } = {}) {
     contextPath: "",
   };
 
-  const changeLayout = spy();
+  const changeLayout = vi.fn();
   const isMaximized = ref(maximized);
-  const toggleMaximized = spy(() => {
+  const toggleMaximized = vi.fn(() => {
     isMaximized.value = !isMaximized.value;
   });
   const wrapper = mount(LivedataDropdownMenu, {
@@ -109,8 +108,8 @@ describe("LivedataDropdownMenu.vue", () => {
 
     tableLayout.find("a").trigger("click");
 
-    expect(changeLayout.callCount).toBe(1);
-    expect(changeLayout.calledWith("table")).toBe(true);
+    expect(changeLayout).toHaveBeenCalledTimes(1);
+    expect(changeLayout).toHaveBeenCalledWith("table");
   });
 
   it("Clicking on a disabled layout does nothing", () => {
@@ -121,7 +120,7 @@ describe("LivedataDropdownMenu.vue", () => {
 
     cardsLayout.find("a").trigger("click");
 
-    expect(changeLayout.callCount).toBe(0);
+    expect(changeLayout).toHaveBeenCalledTimes(0);
   });
 
   it("Is not expanded by default", () => {
@@ -158,7 +157,7 @@ describe("LivedataDropdownMenu.vue", () => {
 
     await wrapper.find(".livedata-action-maximize").trigger("click");
 
-    expect(toggleMaximized.callCount).toBe(1);
+    expect(toggleMaximized).toHaveBeenCalledTimes(1);
     expect(wrapper.find(".livedata-action-maximize").text()).toBe(
       "livedata.action.minimize",
     );

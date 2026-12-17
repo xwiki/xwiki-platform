@@ -356,6 +356,7 @@ public @interface UITest
      * @return the path to the directory holding the prepared XWiki instance, or an empty string (the default) to let
      *         the test framework build the instance
      * @since 19.0.0RC1
+     * @since 18.10.1
      */
     String instanceDirectory() default "";
 }

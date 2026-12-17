@@ -1603,4 +1603,24 @@ class XWikiTest
         assertEquals(new DocumentReference("otherwiki", "Space", "Page"),
             this.xwiki.getDocumentReference(pageReference, baseReference));
     }
+
+    @Test
+    void getDocumentReferenceWithRelativeReferenceInSubwiki() throws Exception
+    {
+        this.oldcore.getXWikiContext().setWikiId("subwiki");
+
+        assertEquals(new DocumentReference("subwiki", "Space", "Page"), this.xwiki.getDocumentReference(
+            new EntityReference("Page", EntityType.DOCUMENT, new EntityReference("Space", EntityType.SPACE))));
+
+        // A relative page reference is resolved in the current wiki too, not in the main wiki.
+        EntityReference pageReference =
+            new EntityReference("Page", EntityType.PAGE, new EntityReference("Space", EntityType.PAGE));
+        assertEquals(new DocumentReference("subwiki", List.of("Space", "Page"), "WebHome"),
+            this.xwiki.getDocumentReference(pageReference));
+
+        this.xwiki.saveDocument(new XWikiDocument(new DocumentReference("subwiki", "Space", "Page")),
+            this.oldcore.getXWikiContext());
+        assertEquals(new DocumentReference("subwiki", "Space", "Page"),
+            this.xwiki.getDocumentReference(pageReference));
+    }
 }

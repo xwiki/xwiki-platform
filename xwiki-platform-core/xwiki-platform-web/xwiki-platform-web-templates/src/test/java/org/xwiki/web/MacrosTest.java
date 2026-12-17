@@ -45,6 +45,7 @@ import org.xwiki.script.service.ScriptService;
 import org.xwiki.security.script.SecurityScriptService;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.url.script.URLSecurityScriptService;
 import org.xwiki.velocity.VelocityManager;
 import org.xwiki.velocity.XWikiVelocityException;
@@ -75,6 +76,7 @@ import static org.mockito.Mockito.when;
  * @version $Id$
  */
 @ComponentList({XWikiDateTool.class, ModelScriptService.class})
+@WCAG
 class MacrosTest extends PageTest
 {
     private static final Pattern TRANSLATION_MACRO_OUTPUT_REGEX =

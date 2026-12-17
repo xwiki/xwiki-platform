@@ -40,6 +40,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.UserReferenceComponentList;
 
 import com.xpn.xwiki.api.Object;
@@ -73,6 +74,7 @@ import static org.xwiki.rendering.syntax.Syntax.XWIKI_2_1;
     InfoMessageMacro.class,
     TestNoScriptMacro.class
 })
+@WCAG
 class InvitationCommonPageTest extends PageTest
 {
     public static final DocumentReference INVITATION_COMMON_REFERENCE =

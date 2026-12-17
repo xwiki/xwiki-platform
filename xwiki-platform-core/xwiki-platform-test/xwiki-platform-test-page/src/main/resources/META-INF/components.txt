@@ -1,2 +1,3 @@
 org.xwiki.test.page.StubRenderingConfiguration
 org.xwiki.test.page.TestNoScriptMacro
+org.xwiki.test.page.accessibility.CollectingTemplateManager

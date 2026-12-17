@@ -76,20 +76,9 @@ public abstract class AbstractXWikiPreferencesConfigurationSource extends Abstra
 
     protected BaseObject getBaseObject(String language) throws XWikiException
     {
-        XWikiContext xcontext = this.xcontextProvider.get();
+        XWikiDocument document = getConfigurationDocument();
 
-        if (xcontext != null && xcontext.getWiki() != null) {
-            DocumentReference documentReference = getFailsafeDocumentReference();
-            LocalDocumentReference classReference = getFailsafeClassReference();
-
-            if (documentReference != null && classReference != null) {
-                XWikiDocument document = xcontext.getWiki().getDocument(getDocumentReference(), xcontext);
-
-                return getBaseObject(document, language);
-            }
-        }
-
-        return null;
+        return document != null ? getBaseObject(document, language) : null;
     }
 
     protected BaseObject getBaseObject(XWikiDocument document, String language)
@@ -110,24 +99,17 @@ public abstract class AbstractXWikiPreferencesConfigurationSource extends Abstra
     @Override
     protected BaseObject getBaseObject() throws XWikiException
     {
-        XWikiContext xcontext = this.xcontextProvider.get();
+        XWikiDocument document = getConfigurationDocument();
 
-        if (xcontext != null && xcontext.getWiki() != null) {
-            DocumentReference documentReference = getFailsafeDocumentReference();
-            LocalDocumentReference classReference = getFailsafeClassReference();
+        if (document != null) {
+            // First we try to get a translated preference object
+            BaseObject object = getBaseObject(document, this.xcontextProvider.get().getLanguage());
 
-            if (documentReference != null && classReference != null) {
-                XWikiDocument document = xcontext.getWiki().getDocument(getDocumentReference(), xcontext);
-
-                // First we try to get a translated preference object
-                BaseObject object = getBaseObject(document, xcontext.getLanguage());
-
-                if (object != null) {
-                    return object;
-                }
-
-                return document.getXObject(classReference);
+            if (object != null) {
+                return object;
             }
+
+            return document.getXObject(getClassReference());
         }
 
         return null;

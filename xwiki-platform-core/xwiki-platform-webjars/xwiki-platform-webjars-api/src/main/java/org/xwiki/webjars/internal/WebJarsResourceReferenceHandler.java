@@ -32,6 +32,7 @@ import org.apache.tika.mime.MediaType;
 import org.xwiki.classloader.ClassLoaderManager;
 import org.xwiki.classloader.internal.ClassLoaderUtils;
 import org.xwiki.component.annotation.Component;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.resource.ResourceReferenceHandlerException;
 import org.xwiki.resource.ResourceType;
 import org.xwiki.resource.servlet.AbstractServletResourceReferenceHandler;
@@ -68,6 +69,9 @@ public class WebJarsResourceReferenceHandler extends AbstractServletResourceRefe
     @Named("velocity")
     private WebJarsResourceFilter velocityFilter;
 
+    @Inject
+    private CrossOriginFontManager crossOriginFontManager;
+
     @Override
     public List<ResourceType> getSupportedResourceReferences()
     {
@@ -98,6 +102,15 @@ public class WebJarsResourceReferenceHandler extends AbstractServletResourceRefe
     {
         // WebJar resources are static files packaged in extensions, available to all users.
         return true;
+    }
+
+    @Override
+    protected boolean isResourceCrossOrigin(WebJarsResourceReference resourceReference)
+    {
+        // A style sheet served by one wiki of a farm can reference the fonts of a WebJar through the domain of
+        // another wiki. Fonts are static files, but evaluated resources depend on the current request.
+        return isResourceCacheable(resourceReference)
+            && this.crossOriginFontManager.isFont(getResourceName(resourceReference));
     }
 
     @Override

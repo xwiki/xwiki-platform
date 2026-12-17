@@ -39,12 +39,16 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.xwiki.classloader.ClassLoaderManager;
 import org.xwiki.classloader.NamespaceURLClassLoader;
+import org.xwiki.configuration.ConfigurationSource;
 import org.xwiki.container.Container;
 import org.xwiki.container.servlet.ServletRequest;
 import org.xwiki.container.servlet.ServletResponse;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.resource.ResourceReferenceHandlerChain;
 import org.xwiki.resource.ResourceReferenceHandlerException;
 import org.xwiki.test.LogLevel;
+import org.xwiki.test.annotation.BeforeComponent;
+import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
@@ -58,6 +62,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -74,6 +79,7 @@ import static org.mockito.Mockito.when;
  * @since 6.1M2
  */
 @ComponentTest
+@ComponentList(CrossOriginFontManager.class)
 class WebJarsResourceReferenceHandlerTest
 {
     @InjectMockComponents
@@ -93,6 +99,10 @@ class WebJarsResourceReferenceHandlerTest
     @MockComponent
     private Container container;
 
+    @MockComponent
+    @Named("xwikiproperties")
+    private ConfigurationSource xwikiProperties;
+
     @Mock
     private ServletRequest request;
 
@@ -107,6 +117,14 @@ class WebJarsResourceReferenceHandlerTest
 
     @RegisterExtension
     private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.INFO);
+
+    @BeforeComponent
+    void configure()
+    {
+        // The default font extensions, as when xwiki.properties doesn't set them.
+        when(this.xwikiProperties.getProperty(eq(CrossOriginFontManager.CONFIGURATION_KEY), anyList()))
+            .thenAnswer(invocation -> invocation.getArgument(1));
+    }
 
     @BeforeEach
     void setUp() throws Exception
@@ -171,7 +189,46 @@ class WebJarsResourceReferenceHandlerTest
         // an If-Modified-Since header for the next request and we can tell it to use its cache.
         verify(this.response.getResponse()).setDateHeader(eq("Last-Modified"), anyLong());
 
+        // Only fonts can be read by pages of other origins.
+        verify(this.response, never()).setHeader(eq("Access-Control-Allow-Origin"), any());
+
         verify(this.chain).handleNext(reference);
+    }
+
+    @Test
+    void executeWhenResourceIsFont() throws Exception
+    {
+        WebJarsResourceReference reference = new WebJarsResourceReference("wiki:wiki",
+            asList("font-awesome", "7.2.0", "webfonts", "fa-solid-900.woff2"));
+
+        when(this.classLoader
+            .getResourceAsStream("META-INF/resources/webjars/font-awesome/7.2.0/webfonts/fa-solid-900.woff2"))
+            .thenReturn(new ByteArrayInputStream("font".getBytes()));
+
+        this.handler.handle(reference, this.chain);
+
+        assertEquals("font", this.response.getOutputStream().toString());
+        // Style sheets of other origins (for example of another wiki on another domain) can use the font.
+        verify(this.response).setHeader("Access-Control-Allow-Origin", "*");
+    }
+
+    @Test
+    void executeWhenEvaluatedResourceIsFont() throws Exception
+    {
+        WebJarsResourceReference reference =
+            new WebJarsResourceReference("wiki:wiki", asList("somefont", "1.0", "font.ttf"));
+        reference.addParameter("evaluate", "true");
+
+        when(this.classLoader.getResourceAsStream("META-INF/resources/webjars/somefont/1.0/font.ttf"))
+            .thenReturn(new ByteArrayInputStream("font".getBytes()));
+        when(this.velocityFilter.filter(any(), any()))
+            .thenAnswer(invocation -> new ByteArrayInputStream("evaluated font".getBytes()));
+
+        this.handler.handle(reference, this.chain);
+
+        assertEquals("evaluated font", this.response.getOutputStream().toString());
+        // The evaluated content depends on the current request, so pages of other origins can't read it.
+        verify(this.response, never()).setHeader(eq("Access-Control-Allow-Origin"), any());
     }
 
     @Test

@@ -73,6 +73,9 @@ public abstract class AbstractServletResourceReferenceHandler<R extends Resource
     @Inject
     private Container container;
 
+    @Inject
+    private CrossOriginFontManager crossOriginManager;
+
     @Override
     public void handle(ResourceReference resourceReference, ResourceReferenceHandlerChain chain)
         throws ResourceReferenceHandlerException
@@ -163,7 +166,6 @@ public abstract class AbstractServletResourceReferenceHandler<R extends Resource
      * @since 18.10.0RC1
      * @since 18.4.8
      * @since 17.10.15
-     * @since 16.10.20
      */
     @Unstable
     protected boolean isResourceCachePublic(R resourceReference)
@@ -180,10 +182,9 @@ public abstract class AbstractServletResourceReferenceHandler<R extends Resource
      * @return {@code true} if the response allows every origin to read the resource, {@code false} (the default)
      *         otherwise
      * @since 19.0.0RC1
-     * @since 18.10.1
-     * @since 18.4.10
-     * @since 17.10.16
-     * @since 16.10.20
+     * @since 18.10.2
+     * @since 18.4.11
+     * @since 17.10.17
      */
     @Unstable
     protected boolean isResourceCrossOrigin(R resourceReference)
@@ -290,7 +291,7 @@ public abstract class AbstractServletResourceReferenceHandler<R extends Resource
         }
 
         if (isResourceCrossOrigin(resourceReference)) {
-            allowCrossOriginAccess(httpResponse);
+            this.crossOriginManager.allowCrossOriginAccess(httpResponse);
         }
 
         // Use a different file name if specified.
@@ -304,14 +305,6 @@ public abstract class AbstractServletResourceReferenceHandler<R extends Resource
             }
             httpResponse.setHeader("Content-Disposition", ";filename*=utf-8''" + fileName);
         }
-    }
-
-    // Only called for the resources that isResourceCrossOrigin accepts, which subclasses limit to fonts that guests can
-    // access: style sheets of other domains, for example of another wiki of a farm, need to load them.
-    @SuppressWarnings("java:S5122")
-    private void allowCrossOriginAccess(HttpServletResponse httpResponse)
-    {
-        httpResponse.setHeader(CrossOriginFontManager.ALLOW_ORIGIN_HEADER, CrossOriginFontManager.ANY_ORIGIN);
     }
 
     /**

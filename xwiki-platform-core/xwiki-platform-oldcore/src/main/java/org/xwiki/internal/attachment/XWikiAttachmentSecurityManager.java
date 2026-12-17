@@ -188,10 +188,9 @@ public class XWikiAttachmentSecurityManager
      * @param attachment the attachment that is sent
      * @return {@code true} if the attachment is a font (according to its file name) and guests are allowed to view it
      * @since 19.0.0RC1
-     * @since 18.10.1
-     * @since 18.4.10
-     * @since 17.10.16
-     * @since 16.10.20
+     * @since 18.10.2
+     * @since 18.4.11
+     * @since 17.10.17
      */
     public boolean isCrossOriginAllowed(XWikiAttachment attachment)
     {

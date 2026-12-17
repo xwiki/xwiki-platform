@@ -27,44 +27,40 @@ import java.util.stream.Collectors;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.StringUtils;
 import org.xwiki.component.annotation.Component;
+import org.xwiki.component.phase.Initializable;
 import org.xwiki.configuration.ConfigurationSource;
 
 /**
- * Decides which responses may be read by pages of any origin. Browsers load a font referenced from a style sheet only
- * if its response allows the origin of the page, and a style sheet served by one wiki of a farm can reference fonts
- * served by another wiki on another domain. Only font files need this permission.
+ * Decides which responses may be read by pages of any origin, and allows it. Browsers load a font referenced from a
+ * style sheet only if its response allows the origin of the page, and a style sheet served by one wiki of a farm can
+ * reference fonts served by another wiki on another domain. Only font files need this permission.
  * <p>
- * The font file extensions are configured with the {@value #CONFIGURATION_KEY} property of {@code xwiki.properties};
- * an empty list disables the header for all fonts.
+ * The font file extensions are configured with the {@value #CONFIGURATION_KEY} property of {@code xwiki.properties},
+ * which is read when the component is initialized (the file is only loaded when XWiki starts); an empty list disables
+ * the header for all fonts.
  *
  * @version $Id$
  * @since 19.0.0RC1
- * @since 18.10.1
- * @since 18.4.10
- * @since 17.10.16
- * @since 16.10.20
+ * @since 18.10.2
+ * @since 18.4.11
+ * @since 17.10.17
  */
 @Component(roles = CrossOriginFontManager.class)
 @Singleton
-public class CrossOriginFontManager
+public class CrossOriginFontManager implements Initializable
 {
-    /**
-     * The name of the HTTP header that lists the origins allowed to read the response.
-     */
-    public static final String ALLOW_ORIGIN_HEADER = "Access-Control-Allow-Origin";
-
-    /**
-     * The value of {@link #ALLOW_ORIGIN_HEADER} that allows every origin.
-     */
-    public static final String ANY_ORIGIN = "*";
-
     /**
      * The configuration property listing the extensions of the font files that pages of any origin may load.
      */
     public static final String CONFIGURATION_KEY = "container.crossOriginFontExtensions";
+
+    private static final String ALLOW_ORIGIN_HEADER = "Access-Control-Allow-Origin";
+
+    private static final String ANY_ORIGIN = "*";
 
     private static final List<String> DEFAULT_FONT_EXTENSIONS = List.of("woff", "woff2", "ttf", "otf", "eot");
 
@@ -72,10 +68,17 @@ public class CrossOriginFontManager
     @Named("xwikiproperties")
     private ConfigurationSource configuration;
 
-    // The set is immutable and only ever replaced as a whole, so volatile is exactly what is needed to publish it
-    // safely to the other threads.
-    @SuppressWarnings("java:S3077")
-    private volatile Set<String> fontExtensions;
+    private Set<String> fontExtensions;
+
+    @Override
+    public void initialize()
+    {
+        // An empty value gives a list without any extension (and not the default list).
+        List<?> values = this.configuration.getProperty(CONFIGURATION_KEY, DEFAULT_FONT_EXTENSIONS);
+        this.fontExtensions = values.stream().map(String::valueOf).map(StringUtils::trim)
+            .filter(StringUtils::isNotEmpty).map(extension -> extension.toLowerCase(Locale.ROOT))
+            .collect(Collectors.toUnmodifiableSet());
+    }
 
     /**
      * Browsers don't use the content type to recognize a font (and several font formats are commonly served as
@@ -88,20 +91,20 @@ public class CrossOriginFontManager
     public boolean isFont(String fileName)
     {
         String extension = StringUtils.lowerCase(StringUtils.substringAfterLast(fileName, '.'), Locale.ROOT);
-        return StringUtils.isNotEmpty(extension) && getFontExtensions().contains(extension);
+        return StringUtils.isNotEmpty(extension) && this.fontExtensions.contains(extension);
     }
 
-    private Set<String> getFontExtensions()
+    /**
+     * Allows pages of any origin to read the response. Only call it for a font that every user is allowed to access
+     * (see {@link #isFont(String)}): the header lets any web site read the response.
+     *
+     * @param response the response that sends the font
+     */
+    @SuppressWarnings("java:S5122")
+    public void allowCrossOriginAccess(HttpServletResponse response)
     {
-        // The configuration is read once: xwiki.properties is only loaded when XWiki starts.
-        Set<String> extensions = this.fontExtensions;
-        if (extensions == null) {
-            // An empty value gives a list without any extension (and not the default list).
-            List<?> values = this.configuration.getProperty(CONFIGURATION_KEY, DEFAULT_FONT_EXTENSIONS);
-            extensions = values.stream().map(String::valueOf).map(StringUtils::trim).filter(StringUtils::isNotEmpty)
-                .map(extension -> extension.toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
-            this.fontExtensions = extensions;
-        }
-        return extensions;
+        // Allowing any origin is safe here: callers only use it for fonts that every user can access, which style
+        // sheets of other domains, for example of another wiki of a farm, need to load.
+        response.setHeader(ALLOW_ORIGIN_HEADER, ANY_ORIGIN);
     }
 }

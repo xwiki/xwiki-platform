@@ -44,10 +44,9 @@ import org.xwiki.container.servlet.internal.CrossOriginFontManager;
  *
  * @version $Id$
  * @since 19.0.0RC1
- * @since 18.10.1
- * @since 18.4.10
- * @since 17.10.16
- * @since 16.10.20
+ * @since 18.10.2
+ * @since 18.4.11
+ * @since 17.10.17
  */
 public class CrossOriginFontFilter implements Filter
 {
@@ -74,7 +73,7 @@ public class CrossOriginFontFilter implements Filter
         if (request instanceof HttpServletRequest httpRequest && response instanceof HttpServletResponse httpResponse
             && isFont(httpRequest))
         {
-            allowCrossOriginAccess(httpResponse);
+            this.crossOriginFontManager.allowCrossOriginAccess(httpResponse);
         }
 
         chain.doFilter(request, response);
@@ -85,13 +84,5 @@ public class CrossOriginFontFilter implements Filter
         // The path inside the web application, without the query string and the path parameters.
         String path = request.getServletPath() + StringUtils.defaultString(request.getPathInfo());
         return this.crossOriginFontManager.isFont(StringUtils.substringAfterLast(path, '/'));
-    }
-
-    // Only called for font files, which style sheets of other domains, for example of another wiki of a farm, need to
-    // load.
-    @SuppressWarnings("java:S5122")
-    private void allowCrossOriginAccess(HttpServletResponse response)
-    {
-        response.setHeader(CrossOriginFontManager.ALLOW_ORIGIN_HEADER, CrossOriginFontManager.ANY_ORIGIN);
     }
 }

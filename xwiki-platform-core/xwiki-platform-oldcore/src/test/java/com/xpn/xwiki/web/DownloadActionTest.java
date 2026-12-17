@@ -82,7 +82,7 @@ import static org.mockito.Mockito.when;
  * @version $Id$
  */
 @OldcoreTest
-@ComponentList({ XWikiAttachmentSecurityManager.class })
+@ComponentList({ XWikiAttachmentSecurityManager.class, CrossOriginFontManager.class })
 class DownloadActionTest
 {
     /**
@@ -143,9 +143,6 @@ class DownloadActionTest
 
     @MockComponent
     private Container container;
-
-    @MockComponent
-    private CrossOriginFontManager crossOriginFontManager;
 
     private DocumentReference documentReference;
 
@@ -253,7 +250,6 @@ class DownloadActionTest
     void downloadFontThatGuestsCanView() throws Exception
     {
         XWikiAttachment font = createAttachment(new Date(), "font.woff");
-        when(this.crossOriginFontManager.isFont("font.woff")).thenReturn(true);
         setRequestExpectations("/xwiki/bin/download/space/page/font.woff", null, null, null, -1l, "font.woff");
         when(this.oldcore.getMockAuthorizationManager().hasAccess(Right.VIEW, null, font.getReference()))
             .thenReturn(true);
@@ -269,7 +265,6 @@ class DownloadActionTest
     void downloadFontThatGuestsCannotView() throws Exception
     {
         createAttachment(new Date(), "font.woff");
-        when(this.crossOriginFontManager.isFont("font.woff")).thenReturn(true);
         setRequestExpectations("/xwiki/bin/download/space/page/font.woff", null, null, null, -1l, "font.woff");
 
         assertNull(this.action.render(this.oldcore.getXWikiContext()));

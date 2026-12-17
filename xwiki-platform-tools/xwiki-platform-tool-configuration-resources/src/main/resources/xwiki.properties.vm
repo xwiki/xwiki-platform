@@ -1892,10 +1892,9 @@ edit.defaultEditor.org.xwiki.rendering.block.XDOM#wysiwyg=$xwikiPropertiesDefaul
 # container.request.resolveRelativeRedirect=true
 
 #-# [Since 19.0.0RC1]
-#-# [Since 18.10.1]
-#-# [Since 18.4.10]
-#-# [Since 17.10.16]
-#-# [Since 16.10.20]
+#-# [Since 18.10.2]
+#-# [Since 18.4.11]
+#-# [Since 17.10.17]
 #-# The extensions (separated with a comma, compared ignoring case) of the font files that pages of any domain are
 #-# allowed to load: fonts of WebJars, of skins and of the static files of the web application, and font attachments
 #-# that guests can view. Browsers only load a font from another domain when the response allows it, which is needed

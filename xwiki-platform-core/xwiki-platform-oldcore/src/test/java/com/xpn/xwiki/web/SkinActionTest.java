@@ -35,6 +35,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
+import org.xwiki.configuration.ConfigurationSource;
 import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.environment.Environment;
 import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
@@ -48,6 +49,8 @@ import org.xwiki.security.authorization.AuthorExecutor;
 import org.xwiki.security.authorization.DocumentAuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.test.LogLevel;
+import org.xwiki.test.annotation.BeforeComponent;
+import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
@@ -68,6 +71,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -81,6 +85,7 @@ import static org.mockito.Mockito.when;
  * @version $Id$
  */
 @ComponentTest
+@ComponentList(CrossOriginFontManager.class)
 class SkinActionTest
 {
     @InjectMockComponents
@@ -119,7 +124,8 @@ class SkinActionTest
     private XWikiAttachmentSecurityManager attachmentSecurityManager;
 
     @MockComponent
-    private CrossOriginFontManager crossOriginFontManager;
+    @Named("xwikiproperties")
+    private ConfigurationSource xwikiProperties;
 
     @MockComponent
     private Environment environment;
@@ -138,6 +144,14 @@ class SkinActionTest
 
     @Mock
     private XWikiAttachment attachment;
+
+    @BeforeComponent
+    void configure()
+    {
+        // The default font extensions, as when xwiki.properties doesn't set them.
+        when(this.xwikiProperties.getProperty(eq(CrossOriginFontManager.CONFIGURATION_KEY), anyList()))
+            .thenAnswer(invocation -> invocation.getArgument(1));
+    }
 
     @BeforeEach
     void beforeEach() throws Exception
@@ -296,7 +310,6 @@ class SkinActionTest
         when(this.document.getName()).thenReturn("Page");
         when(this.environment.getResourceAsStream("/resources/", fileName))
             .thenReturn(new ByteArrayInputStream(new byte[3]));
-        when(this.crossOriginFontManager.isFont(fileName)).thenReturn(crossOrigin);
 
         assertNull(this.action.render("resources/" + fileName, this.context));
 

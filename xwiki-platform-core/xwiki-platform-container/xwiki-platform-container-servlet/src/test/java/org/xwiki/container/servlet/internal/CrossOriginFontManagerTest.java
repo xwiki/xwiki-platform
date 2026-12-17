@@ -22,12 +22,13 @@ package org.xwiki.container.servlet.internal;
 import java.util.List;
 
 import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletResponse;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.configuration.ConfigurationSource;
+import org.xwiki.test.annotation.BeforeComponent;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
@@ -36,6 +37,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -53,8 +56,8 @@ class CrossOriginFontManagerTest
     @Named("xwikiproperties")
     private ConfigurationSource configuration;
 
-    @BeforeEach
-    void beforeEach()
+    @BeforeComponent
+    void configure()
     {
         // Return the default value, as when xwiki.properties doesn't set the property.
         when(this.configuration.getProperty(eq(CrossOriginFontManager.CONFIGURATION_KEY), anyList()))
@@ -87,6 +90,7 @@ class CrossOriginFontManagerTest
     {
         when(this.configuration.getProperty(eq(CrossOriginFontManager.CONFIGURATION_KEY), anyList()))
             .thenReturn(List.of(" woff2 ", "TTC", ""));
+        this.manager.initialize();
 
         assertTrue(this.manager.isFont("font.woff2"));
         assertTrue(this.manager.isFont("collection.ttc"));
@@ -100,8 +104,19 @@ class CrossOriginFontManagerTest
         // An empty value of the property in xwiki.properties.
         when(this.configuration.getProperty(eq(CrossOriginFontManager.CONFIGURATION_KEY), anyList()))
             .thenReturn(List.of(""));
+        this.manager.initialize();
 
         assertFalse(this.manager.isFont("font.woff2"));
         assertFalse(this.manager.isFont("font."));
+    }
+
+    @Test
+    void allowCrossOriginAccess()
+    {
+        HttpServletResponse response = mock();
+
+        this.manager.allowCrossOriginAccess(response);
+
+        verify(response).setHeader("Access-Control-Allow-Origin", "*");
     }
 }

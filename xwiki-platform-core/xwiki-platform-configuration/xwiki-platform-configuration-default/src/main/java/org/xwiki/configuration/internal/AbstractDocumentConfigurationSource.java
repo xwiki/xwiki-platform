@@ -210,7 +210,7 @@ public abstract class AbstractDocumentConfigurationSource extends AbstractSystem
      */
     protected boolean canReadDocuments(XWikiContext xcontext)
     {
-        return xcontext != null && xcontext.getWiki() != null && !this.hibernateStoreProvider.get().isBuilding();
+        return xcontext != null && xcontext.getWiki() != null && !this.hibernateStoreProvider.get().isInitializing();
     }
 
     @Override

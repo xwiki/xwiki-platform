@@ -130,14 +130,14 @@ class WikiPreferencesConfigurationSourceTest extends AbstractTestDocumentConfigu
     }
 
     @Test
-    void getPropertyWhileTheStoreIsBuilding() throws Exception
+    void getPropertyWhileTheStoreIsInitializing() throws Exception
     {
         setStringProperty(new DocumentReference(CURRENT_WIKI, WikiPreferencesConfigurationSource.CLASS_SPACE_NAME,
             WikiPreferencesConfigurationSource.CLASS_PAGE_NAME), "key", "value");
 
-        // Loading the preferences document from the thread building the store would build it again
+        // Loading the preferences document from the thread initializing the store would initialize it again
         HibernateStore hibernateStore = this.componentManager.getInstance(HibernateStore.class);
-        when(hibernateStore.isBuilding()).thenReturn(true);
+        when(hibernateStore.isInitializing()).thenReturn(true);
 
         assertEquals("default", this.source.getProperty("key", "default"));
         assertNull(this.source.getProperty("key", String.class));
@@ -145,7 +145,7 @@ class WikiPreferencesConfigurationSourceTest extends AbstractTestDocumentConfigu
         assertTrue(this.source.getKeys().isEmpty());
         verify(this.mockCache, never()).set(any(), any());
 
-        when(hibernateStore.isBuilding()).thenReturn(false);
+        when(hibernateStore.isInitializing()).thenReturn(false);
 
         assertEquals("value", this.source.getProperty("key", "default"));
     }

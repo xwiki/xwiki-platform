@@ -414,13 +414,13 @@ public class HibernateStore implements Disposable, Initializable
     }
 
     /**
-     * Indicate whether the current thread is building the session factory (see {@link #build()}), in which case the
-     * store can't be used yet: loading a document from this thread would build the session factory again.
+     * Indicate whether the current thread is initializing (or reloading, see {@link #build()}) the store, in which case
+     * the store can't be used yet: loading a document from this thread would initialize it again.
      *
-     * @return {@code true} if the current thread is building the session factory
+     * @return {@code true} if the current thread is initializing the store
      * @since 19.0.0RC1
      */
-    public boolean isBuilding()
+    public boolean isInitializing()
     {
         return this.lock.isWriteLockedByCurrentThread();
     }

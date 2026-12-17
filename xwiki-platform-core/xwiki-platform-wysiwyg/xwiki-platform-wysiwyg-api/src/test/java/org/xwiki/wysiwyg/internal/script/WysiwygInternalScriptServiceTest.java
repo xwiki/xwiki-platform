@@ -109,11 +109,9 @@ class WysiwygInternalScriptServiceTest
         assertFalse(this.scriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
         when(this.authorizationManager.hasAccess(Right.SCRIPT, USER_REFERENCE, DOCUMENT_REFERENCE)).thenReturn(true);
         assertTrue(this.scriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
-    }
 
-    @Test
-    void canInsertMacroIgnoresManualReviewRights() throws Exception
-    {
+        // The rights that need a manual review are ignored, even when the user doesn't have them.
+        when(this.authorizationManager.hasAccess(Right.PROGRAM, USER_REFERENCE, null)).thenReturn(false);
         mockMacroAnalysis(RequiredRight.MAYBE_PROGRAM);
         assertTrue(this.scriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
     }

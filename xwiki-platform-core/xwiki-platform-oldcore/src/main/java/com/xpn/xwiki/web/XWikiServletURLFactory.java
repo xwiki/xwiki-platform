@@ -33,6 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
@@ -66,6 +67,10 @@ public class XWikiServletURLFactory extends XWikiDefaultURLFactory
     private static final String HTML_AMPERSAND = "&amp;";
 
     private static final String UTF8 = "UTF-8";
+
+    private static final String JSESSIONID = ";jsessionid=";
+
+    private static final Pattern JSESSIONID_PATTERN = Pattern.compile(JSESSIONID + "[^?#]*");
 
     private EntityReferenceResolver<String> relativeEntityReferenceResolver;
 
@@ -130,7 +135,7 @@ public class XWikiServletURLFactory extends XWikiDefaultURLFactory
 
         // Check if the request is a daemon thread request
         XWikiRequest request = context.getRequest();
-        this.daemon = request.getHttpServletRequest() instanceof XWikiServletRequestStub stub
+        this.daemon = request != null && request.getHttpServletRequest() instanceof XWikiServletRequestStub stub
             && stub.isDaemon();
 
         // Remember initial request base URL for path for last resort
@@ -1013,7 +1018,9 @@ public class XWikiServletURLFactory extends XWikiDefaultURLFactory
         String encodedURLAsString = context.getResponse().encodeURL(url);
 
         // Remove a potential jsessionid in the URL, keeping the query string and the fragment that may follow it
-        encodedURLAsString = encodedURLAsString.replaceAll(";jsessionid=[^?#]*", "");
+        if (encodedURLAsString.contains(JSESSIONID)) {
+            encodedURLAsString = JSESSIONID_PATTERN.matcher(encodedURLAsString).replaceAll("");
+        }
 
         return new URL(encodedURLAsString);
     }

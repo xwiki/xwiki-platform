@@ -681,7 +681,7 @@ public class WysiwygEditorScriptService implements ScriptService
      * @param documentReference the document where the macro is inserted
      * @return {@code false} if the current user lacks one of the rights the macro requires in the given document,
      *     {@code true} otherwise, including when the macro identifier or the document is {@code null}
-     * @since 18.10.1
+     * @since 18.10.2
      * @since 19.0.0RC1
      */
     @Unstable

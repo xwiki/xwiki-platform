@@ -34,6 +34,7 @@ import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.BreadcrumbElement;
 import org.xwiki.test.ui.po.DrawerMenu;
+import org.xwiki.test.ui.po.LiveTableElement;
 import org.xwiki.test.ui.po.ViewPage;
 
 /**
@@ -174,5 +175,27 @@ class SkinVisualIT
         // space.
         DocumentTreeElement tree = BreadcrumbTree.open(LONG_TITLE);
         screenshots.assertMatches("breadcrumbTree", tree.getElement());
+    }
+
+    /**
+     * Verify the layout of a live table: the striped rows, the cell padding and borders, and on a small screen, the
+     * cells displayed one per line next to their column name, with the column names and the filters displayed as two
+     * columns.
+     */
+    @Test
+    @Order(6)
+    void liveTable(TestUtils setup, ScreenshotComparator screenshots) throws IOException
+    {
+        ViewPage viewPage = setup.gotoPage(new LocalDocumentReference(SPACE, "LiveTable"));
+        LiveTableElement liveTable = new LiveTableElement("skinVisualLiveTable");
+        liveTable.waitUntilReady();
+        screenshots.assertMatches("liveTable", viewPage.getContentContainer());
+
+        setup.setBrowserWindowWidth(700);
+        try {
+            screenshots.assertMatches("liveTableSmallScreen", viewPage.getContentContainer());
+        } finally {
+            setup.maximizeBrowserWindow();
+        }
     }
 }

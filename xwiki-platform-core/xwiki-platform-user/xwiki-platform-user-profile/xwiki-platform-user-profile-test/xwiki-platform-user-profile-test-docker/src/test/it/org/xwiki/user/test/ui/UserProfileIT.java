@@ -236,7 +236,13 @@ class UserProfileIT
         changeAvatarImage.setAvatarImage(imageFile.getAbsolutePath());
         changeAvatarImage.submit();
         userProfilePage.waitUntilAvatarImageName(OTHER_IMAGE_NAME);
-        assertEquals(OTHER_IMAGE_NAME, ProfileUserProfilePage.gotoPage(this.userName).getAvatarImageName());
+        userProfilePage = ProfileUserProfilePage.gotoPage(this.userName);
+        assertEquals(OTHER_IMAGE_NAME, userProfilePage.getAvatarImageName());
+
+        // Delete the first image from the gallery: its confirmation is displayed above the gallery modal.
+        changeAvatarImage = userProfilePage.changeAvatarImage();
+        changeAvatarImage.deleteAttachment(IMAGE_NAME);
+        assertFalse(changeAvatarImage.hasAttachment(IMAGE_NAME));
     }
 
     /**

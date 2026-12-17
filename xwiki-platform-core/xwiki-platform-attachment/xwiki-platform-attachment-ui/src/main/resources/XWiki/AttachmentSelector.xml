@@ -379,11 +379,13 @@ $xwiki.jsx.use($attachmentPickerDocName)
   $!targetDocument.use($targetDocument.getObject($options.classname, $options.object))##
   #_attachmentPicker_displayAttachmentGallery($targetDocument, $targetAttachDocument, $options)
 
-  #set ($cancelLinkName = $services.rendering.escape($services.rendering.escape($services.localization.render("${translationPrefix}.cancel"), 'xwiki/2.1'), 'xwiki/2.1'))
-  #set ($cancelLinkTarget = $services.rendering.escape($services.model.serialize($targetDocument), 'xwiki/2.1'))
-  (% class="gallery_buttons buttons" %)(((
-  (% class="buttonwrapper secondary" %)[[$cancelLinkName&gt;&gt;$cancelLinkTarget||class="button secondary" id="attachment-picker-close"]]
-  )))
+  {{html clean="false"}}
+  &lt;div class="gallery_buttons buttons"&gt;
+    &lt;span class="buttonwrapper secondary"&gt;
+      &lt;button type="button" class="button secondary" id="attachment-picker-close" data-dismiss="modal"&gt;$escapetool.xml($services.localization.render('cancel'))&lt;/button&gt;
+    &lt;/span&gt;
+  &lt;/div&gt;
+  {{/html}}
 #end
 {{/velocity}}</content>
   <object>
@@ -473,56 +475,55 @@ $xwiki.jsx.use($attachmentPickerDocName)
       <cache>long</cache>
     </property>
     <property>
-      <code>var XWiki = (function(XWiki) {
+      <code>require(['jquery', 'bootstrap'], function($) {
+  'use strict';
+
   function uploadTemporaryAttachment() {
-    // Require jquery locally until we are able to fully migrate this code away from prototype.
-    const form = this.property.up('form');
+    const form = this.property.closest('form');
     const propertyReferenceInput = this.property.querySelector('input[type="hidden"].property-reference');
-    require(['jquery'], function ($) {
-      const data = new FormData();
-      const uploadedFile = $('#attachfile')[0].files[0];
-      const filenameCheckbox = $("#uploadAttachment input[name='filename']");
-  
-      // TODO: Fix replace currently selected checkbox (see XWIKI-20181).
-      data.append('upload', uploadedFile);
-      const notification = new XWiki.widgets.Notification(
-        "$services.localization.render('xe.attachmentSelector.upload.inProgress')", 'inprogress');
-      const params = {
-        'form_token': $(form).find('[name="form_token"]').val(),
-        'sheet': 'XWiki.WYSIWYG.FileUploader',
-        'outputSyntax': 'plain'
-      };
-  
-      // Update the name of the file with the name of the currently selected attachment if required.
-      if (filenameCheckbox.prop('checked')) {
-        params['filename'] = filenameCheckbox.val()
+    const data = new FormData();
+    const uploadedFile = $(this.gallery).find('#attachfile')[0].files[0];
+    const filenameCheckbox = $(this.gallery).find("#uploadAttachment input[name='filename']");
+
+    // TODO: Fix replace currently selected checkbox (see XWIKI-20181).
+    data.append('upload', uploadedFile);
+    const notification = new XWiki.widgets.Notification(
+      "$services.localization.render('xe.attachmentSelector.upload.inProgress')", 'inprogress');
+    const params = {
+      'form_token': $(form).find('[name="form_token"]').val(),
+      'sheet': 'XWiki.WYSIWYG.FileUploader',
+      'outputSyntax': 'plain'
+    };
+
+    // Update the name of the file with the name of the currently selected attachment if required.
+    if (filenameCheckbox.prop('checked')) {
+      params['filename'] = filenameCheckbox.val()
+    }
+
+    $.ajax({
+      'url': XWiki.currentDocument.getURL('get', new URLSearchParams(params).toString()),
+      method: 'POST',
+      data: data,
+      processData: false,
+      contentType: false, // Sets the 'multipart/form-data' automatically
+      headers: {
+        'X-XWiki-Temporary-Attachment-Support': true
       }
-  
-      $.ajax({
-        'url': XWiki.currentDocument.getURL('get', new URLSearchParams(params).toString()),
-        method: 'POST',
-        data: data,
-        processData: false,
-        contentType: false, // Sets the 'multipart/form-data' automatically
-        headers: {
-          'X-XWiki-Temporary-Attachment-Support': true
-        }
-      }).done(function (response) {
-        #set ($successMessage = $escapetool.javascript($services.localization.render('attachment.attachmentSelector.temporaryUpload.success')))
-        notification.replace(new XWiki.widgets.Notification("$successMessage", 'done'));
-        // Add a field with the name of the uploaded file so that it is moved from the temporary
-        // attachments to the persisded ones on save.
-        $(form).append($('&lt;input/&gt;')
-          .prop('type', 'hidden')
-          .prop('name', 'uploadedFiles')
-          .prop('value', response.fileName))
-        propertyReferenceInput.value = response.fileName;
-        this.updateAttachment(response.fileName, response.url);
-        this.dialog.closeDialog();
-      }.bind(this)).fail(function  () {
-        #set ($errorMessage = $escapetool.javascript($services.localization.render('attachment.attachmentSelector.temporaryUpload.failure')))notification.replace(new XWiki.widgets.Notification("$errorMessage", 'error'));
-      });
-    }.bind(this));
+    }).done(function (response) {
+      #set ($successMessage = $escapetool.javascript($services.localization.render('attachment.attachmentSelector.temporaryUpload.success')))
+      notification.replace(new XWiki.widgets.Notification("$successMessage", 'done'));
+      // Add a field with the name of the uploaded file so that it is moved from the temporary
+      // attachments to the persisded ones on save.
+      $(form).append($('&lt;input/&gt;')
+        .prop('type', 'hidden')
+        .prop('name', 'uploadedFiles')
+        .prop('value', response.fileName))
+      propertyReferenceInput.value = response.fileName;
+      this.updateAttachment(response.fileName, response.url);
+      $(this.modal).modal('hide');
+    }.bind(this)).fail(function  () {
+      #set ($errorMessage = $escapetool.javascript($services.localization.render('attachment.attachmentSelector.temporaryUpload.failure')))notification.replace(new XWiki.widgets.Notification("$errorMessage", 'error'));
+    });
   }
   
   function directUploadAttachment(uploadForm) {
@@ -538,17 +539,17 @@ $xwiki.jsx.use($attachmentPickerDocName)
   }
 
   /** Handles the gallery buttons directly in the current page without reloading the window. */
-  XWiki.AttachmentPicker = Class.create({
+  class AttachmentPicker {
     /**
      * Constructor.
      *
      * @param property the property being edited, as the containing div with class="attachment-picker"
-     * @param dialog the modal dialog where the gallery was loaded
+     * @param modal the modal dialog where the gallery was loaded
      */
-    initialize : function(property, dialog) {
+    constructor(property, modal) {
       this.property = property;
-      this.dialog = dialog;
-      this.gallery = dialog.dialogBox;
+      this.modal = modal;
+      this.gallery = modal.querySelector('.modal-body');
       if (!this.property.down('input')) {
         this.directSave = true;
       }
@@ -566,18 +567,17 @@ $xwiki.jsx.use($attachmentPickerDocName)
       this.addDeleteListeners();
       this.addSelectListeners();
       this.updateCurrentSelection();
-      this.addCloseListener();
       var img = this.property.down('img');
       if (img) {
         img.observe('load', function() {img.up('div').removeClassName('hidden');});
         img.observe('error', function() {img.up('div').addClassName('hidden');});
       }
-    },
+    }
     /**
      * Catches the upload form submission and stops it if the selected file is not of the accepted types (or not selected at all),
      * and saves the underlying form (if any) so that any unsaved changes won't be lost.
      */
-    filterFormUpload : function() {
+    filterFormUpload() {
       this.gallery.select('.uploadAttachment input[type="file"]').each(function(fileInput) {
         fileInput.__allowedExtensions = fileInput.title.toLowerCase().replace(/\s*[,|; ]\s*/g, " ").strip();
         if (fileInput.__allowedExtensions != '') {
@@ -618,8 +618,8 @@ $xwiki.jsx.use($attachmentPickerDocName)
           }
         }
       }.bindAsEventListener(this));
-    },
-    getFileExtension : function(filename) {
+    }
+    getFileExtension(filename) {
       var fpath = filename.replace('\\', '/');
       var pieces = fpath.split('/');
       if (pieces.length == 0) {
@@ -628,24 +628,24 @@ $xwiki.jsx.use($attachmentPickerDocName)
       var basename = pieces[pieces.length-1];
       pieces = basename.split('.');
       return pieces[pieces.length-1].toLowerCase();
-    },
+    }
 
     /** Catch attachment delete requests. */
-    addDeleteListeners : function() {
+    addDeleteListeners() {
       this.gallery.select('.gallery_actions .tool.delete').invoke('observe', 'click', this.onDelete.bindAsEventListener(this));
-    },
+    }
 
     /** Catch attachment selection requests. */
-    addSelectListeners : function() {
+    addSelectListeners() {
       this.gallery.select('.gallery_actions .tool.select').invoke('observe', 'click', this.onSelect.bindAsEventListener(this));
-    },
+    }
 
     /** AJAX deletion of attachments. */
-    onDelete : function(event) {
+    onDelete(event) {
       event.stop();
       const deleteTool = event.target.closest('.btn');
       if (!deleteTool.disabled) {
-        new XWiki.widgets.ConfirmedAjaxRequest(
+        const confirmation = new XWiki.widgets.ConfirmedAjaxRequest(
           deleteTool.readAttribute('href'),
           {
             onCreate : function() { deleteTool.disabled = true },
@@ -680,11 +680,21 @@ $xwiki.jsx.use($attachmentPickerDocName)
             failureMessageText : "$services.localization.render('core.viewers.attachments.delete.failed')"
           }
         );
+        // The confirmation is displayed above the Bootstrap modal holding the gallery, which keeps the focus inside
+        // itself. Let the confirmation take the focus while it is open and give it back to the gallery afterwards.
+        const bootstrapModal = $(this.modal).data('bs.modal');
+        $(document).off('focusin.bs.modal');
+        confirmation.dialogBox.tabIndex = -1;
+        confirmation.dialogBox.focus();
+        confirmation.options.onClose = function() {
+          bootstrapModal.enforceFocus();
+          deleteTool.focus();
+        };
       }
-    },
+    }
 
     /** Update the property with the selected value without reloading the page. */
-    onSelect : function(event) {
+    onSelect(event) {
       event.stop();
       const targetElement = event.target.closest('.btn');
       var attachmentName = targetElement.up('.gallery_attachmentbox').down('.gallery_attachmenttitle').title;
@@ -710,7 +720,7 @@ $xwiki.jsx.use($attachmentPickerDocName)
               targetElement._x_notif.hide();
               // on success, update image
               this.updateAttachment(attachmentName, imageSource);
-              this.dialog.closeDialog();
+              $(this.modal).modal('hide');
             }.bindAsEventListener(this),
             onFailure : function(response) {
               var failureReason = response.statusText || 'Server not responding';
@@ -731,12 +741,12 @@ $xwiki.jsx.use($attachmentPickerDocName)
       } else {
         this.updateAttachment(attachmentName, imageSource);
         this.property.down('input').value = attachmentName;
-        this.dialog.closeDialog();
+        $(this.modal).modal('hide');
       }
-    },
+    }
 
     /** Update the property display. */
-    updateAttachment : function(attachmentName, imageSource) {
+    updateAttachment(attachmentName, imageSource) {
       var img = this.property.down('img');
       if (img) {
         img.src = img.src.replace(/^[^\?]+($|\?)/, imageSource + "$1");
@@ -754,10 +764,10 @@ $xwiki.jsx.use($attachmentPickerDocName)
           }
         }
       }
-    },
+    }
 
     /** Update the gallery to reflect the currently selected value. */
-    updateCurrentSelection : function() {
+    updateCurrentSelection() {
       if (!this.directSave) {
         var selectedName =  this.property.down('input').value;
         var selectedElement = this.gallery.down('.gallery_attachmenttitle[title="' + selectedName.replace('"', '\\22 ') + '"]');
@@ -775,202 +785,67 @@ $xwiki.jsx.use($attachmentPickerDocName)
       } else {
         this.gallery.down('.current .tool.select').addClassName('hidden');
       }
-    },
-    addCloseListener : function () {
-      var closeButton = $('attachment-picker-close');
-      if (closeButton) {
-        closeButton.observe('click', function(event) {
-          event.stop();
-          this.dialog.closeDialog();
-        }.bindAsEventListener(this));
-      }
     }
-  });
+  }
 
-  var loading = new Element('div', {'class' : 'imgcenter'}).update("&lt;img src=\"$xwiki.getSkinFile('icons/xwiki/ajax-loader-large.gif')\"/&gt;");
-  var dialog;
+  // Keep exposing the class on the XWiki namespace, since extensions may reference XWiki.AttachmentPicker directly.
+  // Only the name is kept: the constructor now expects the Bootstrap modal element instead of a ModalPopup, and the
+  // class is only defined once this module is loaded.
+  XWiki.AttachmentPicker = AttachmentPicker;
 
-  /* Hook onto the picker buttons so that the gallery is loaded via AJAX in a modal dialog. */
-  document.observe('xwiki:dom:loaded', function() {
-    $$('.attachment-picker-start').invoke('observe', 'click', function(event) {
-      event.stop();
-      const targetElement = event.target.closest('.attachment-picker-start');
-      let url = targetElement.dataset.modalUrl;
-      if (url.indexOf('?') &lt; 0) {
-        url += '?';
+  // The modal is opened natively by Bootstrap, triggered by the data-toggle="modal"/data-target
+  // attributes set on the ".attachment-picker-start" buttons; load the gallery via AJAX as soon as the
+  // modal starts opening. Delegating the listener on the document also covers pickers added to the
+  // page after this script runs.
+  $(document).on('show.bs.modal', '.attachment-selector-modal', async function(event) {
+    const modal = this;
+    // Bootstrap modals are meant to be a direct child of &lt;body&gt;, both to avoid z-index/stacking
+    // context issues and so CSS scoped to the picker's surrounding container (e.g. an ID-scoped
+    // selector on the page embedding the picker) doesn't unintentionally bleed into the gallery
+    // dialog.
+    if (modal.parentElement !== document.body) {
+      document.body.append(modal);
+    }
+    const targetElement = event.relatedTarget;
+    const url = new URL(targetElement.dataset.modalUrl, window.location.href);
+    url.searchParams.set('xpage', 'plain');
+    const modalBody = modal.querySelector('.modal-body');
+    modalBody.classList.add('loading');
+    modalBody.setAttribute('aria-busy', 'true');
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('Unexpected response status: ' + response.status);
       }
-      url += "&amp;xpage=plain";
-      dialog = new XWiki.widgets.ModalPopup(
-        loading, {}, {
-          'verticalPosition' : 'top',
-          'removeOnClose' : true,
-          'title' : "$services.localization.render('xe.attachmentSelector.gallery.title')"
-        }
-      );
-      dialog.shortcuts.close.keys = [];
-      dialog.showDialog();
-      dialog.dialog.down().setStyle({position: "fixed"});
-      dialog.dialog.setStyle({top: document.viewport.getScrollOffsets().top + "px", position: "absolute"});
-      dialog.dialogBox.setStyle({overflow: "hidden", width: "80%", margin: "0 10%"});
-      new Ajax.Updater(loading.up(), url, {
-        onComplete : function() {
-          // Play nice with the Lightbox widget
-          if (window.gallery_lb) {
-            window.gallery_lb.updateImageList();
-          }
-          // Manually convert the special rel values into target attributes for the newly inserted content (rel="_something" =&gt; target="something")
-          if (typeof (XWiki.fixLinksTargetAttribute) == 'function') {
-            // Trick the function into updating link targets in edit mode; normally the conversion only takes place in view mode
-            var __tmp = XWiki.contextaction;
-            XWiki.contextaction = 'view';
-            XWiki.fixLinksTargetAttribute(dialog.dialog);
-            XWiki.contextaction = __tmp;
-          }
-          new XWiki.AttachmentPicker(targetElement.up('.attachment-picker'), dialog);
-        }
-      });
-    });
+      modalBody.innerHTML = await response.text();
+    } catch (error) {
+      console.error('Failed to load the attachment gallery.', error);
+      const errorMessage = document.createElement('div');
+      errorMessage.className = 'box errormessage';
+      errorMessage.textContent =
+        "$escapetool.javascript($services.localization.render('attachment.attachmentSelector.gallery.loadingFailed'))";
+      modalBody.replaceChildren(errorMessage);
+      return;
+    } finally {
+      modalBody.classList.remove('loading');
+      modalBody.removeAttribute('aria-busy');
+    }
+    // Let the standard behaviours (e.g. opening the links marked with rel="__blank" in a new tab) apply to the gallery.
+    $(document).trigger('xwiki:dom:updated', {elements: [modalBody]});
+    new AttachmentPicker(targetElement.closest('.attachment-picker'), modal);
   });
-  return XWiki;
-}(XWiki || {}));</code>
+
+  // Empty the gallery once the modal is hidden, so that the page never holds the upload form of several pickers.
+  $(document).on('hidden.bs.modal', '.attachment-selector-modal', function() {
+    this.querySelector('.modal-body').replaceChildren();
+  });
+});</code>
     </property>
     <property>
       <name>Loads the image picker in a modal dialog</name>
     </property>
     <property>
       <parse>1</parse>
-    </property>
-    <property>
-      <use>currentPage</use>
-    </property>
-  </object>
-  <object>
-    <name>XWiki.AttachmentSelector</name>
-    <number>1</number>
-    <className>XWiki.JavaScriptExtension</className>
-    <guid>2aa565e6-b9bd-4095-a7a9-bbf47d75d079</guid>
-    <class>
-      <name>XWiki.JavaScriptExtension</name>
-      <customClass/>
-      <customMapping/>
-      <defaultViewSheet/>
-      <defaultEditSheet/>
-      <defaultWeb/>
-      <nameField/>
-      <validationScript/>
-      <cache>
-        <cache>0</cache>
-        <defaultValue>long</defaultValue>
-        <disabled>0</disabled>
-        <displayType>select</displayType>
-        <freeText>forbidden</freeText>
-        <largeStorage>0</largeStorage>
-        <multiSelect>0</multiSelect>
-        <name>cache</name>
-        <number>5</number>
-        <prettyName>Caching policy</prettyName>
-        <relationalStorage>0</relationalStorage>
-        <separator> </separator>
-        <separators>|, </separators>
-        <size>1</size>
-        <unmodifiable>0</unmodifiable>
-        <values>long|short|default|forbid</values>
-        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
-      </cache>
-      <code>
-        <contenttype>PureText</contenttype>
-        <disabled>0</disabled>
-        <editor>PureText</editor>
-        <name>code</name>
-        <number>2</number>
-        <prettyName>Code</prettyName>
-        <rows>20</rows>
-        <size>50</size>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
-      </code>
-      <name>
-        <disabled>0</disabled>
-        <name>name</name>
-        <number>1</number>
-        <prettyName>Name</prettyName>
-        <size>30</size>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
-      </name>
-      <parse>
-        <disabled>0</disabled>
-        <displayFormType>select</displayFormType>
-        <displayType>yesno</displayType>
-        <name>parse</name>
-        <number>4</number>
-        <prettyName>Parse content</prettyName>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
-      </parse>
-      <use>
-        <cache>0</cache>
-        <disabled>0</disabled>
-        <displayType>select</displayType>
-        <freeText>forbidden</freeText>
-        <largeStorage>0</largeStorage>
-        <multiSelect>0</multiSelect>
-        <name>use</name>
-        <number>3</number>
-        <prettyName>Use this extension</prettyName>
-        <relationalStorage>0</relationalStorage>
-        <separator> </separator>
-        <separators>|, </separators>
-        <size>1</size>
-        <unmodifiable>0</unmodifiable>
-        <values>currentPage|onDemand|always</values>
-        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
-      </use>
-    </class>
-    <property>
-      <cache>long</cache>
-    </property>
-    <property>
-      <code>XWiki.widgets.ModalPopup.prototype.showDialog = function(event) {
-  if (event) {
-    Event.stop(event);
-  }
-  // Only do this if the dialog is not already active.
-  if (!this.active) {
-    this.active = true;
-    if (!this.dialog) {
-      // The dialog wasn't loaded, create it.
-      this.createDialog();
-    }
-    // Start listening to keyboard events
-    this.attachKeyListeners();
-    // Display the dialog
-    this.dialog.show();
-  }
-};
-XWiki.widgets.ModalPopup.prototype.closeDialog = function(event) {
-  if (event) {
-    Event.stop(event);
-  }
-  // Call optional callback
-  this.options.onClose.call(this);
-  // Hide the dialog, without removing it from the DOM.
-  this.dialog.hide();
-  if (this.options.removeOnClose) {
-    this.dialog.remove();
-  }
-  // Stop the UI shortcuts (except the initial Show Dialog one).
-  this.detachKeyListeners();
-  // Re-enable the 'show' behavior.
-  this.active = false;
-}
-</code>
-    </property>
-    <property>
-      <name>Patch for modalPopup.js, allowing to display several widgets on the same screen and removing position:fixed in IE</name>
-    </property>
-    <property>
-      <parse>0</parse>
     </property>
     <property>
       <use>currentPage</use>
@@ -1092,7 +967,6 @@ XWiki.widgets.ModalPopup.prototype.closeDialog = function(event) {
 #set ($uploadBoxSize = $mathtool.add(2, $mathtool.add($mathtool.mul($boxSize, 2), $mathtool.mul($boxMargin, 2))))
 #set ($imgSize = $mathtool.sub($boxSize, $mathtool.mul($boxPadding, 2)))
 #set ($actionsHeight = 20)
-#set ($actionsWidth = 16)
 /*--------------------------------------------------------*/
 /* Attachment picker layout fixes                              */
 .attachment-picker p {
@@ -1234,8 +1108,16 @@ XWiki.widgets.ModalPopup.prototype.closeDialog = function(event) {
   right: 3px;
 }
 .gallery_attachmenttitle p {
+  ## The actions (select/delete) live in their own grid column (see ".gallery_actions p" above),
+  ## not overlapping this one, so there's no need to reserve space for them here.
   text-align: left;
-  margin-right: ${mathtool.add($mathtool.mul(2, $actionsWidth), $boxPadding)}px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The delete confirmation is a ModalPopup, which must be displayed above the Bootstrap modal holding the gallery. */
+.modal-open &gt; .xdialog-modal-container {
+  z-index: 1060;
 }
 /* ------------------------------------ */
 /* Cancel button                        */
@@ -1566,6 +1448,9 @@ $xwiki.ssx.use($xcontext.macro.doc.fullName)##
 #end
 
 #set ($propValue = "$!{targetdoc.getObject($classname, $object).getProperty($property).value}")
+## Each picker renders its own modal, so its id is derived from the edited property to keep it unique on the page.
+#set ($modalId = "attachment-selector-modal-${classname}_${object}_${property}")
+#set ($modalId = $modalId.replaceAll('[^a-zA-Z0-9_-]', '-'))
 ##
 
 #macro (_attachmentPicker_displayAttachment $name $displayImage $withLink $forceElement)
@@ -1642,20 +1527,48 @@ $xwiki.ssx.use($xcontext.macro.doc.fullName)##
         &lt;span class="buttonwrapper"&gt;
           &lt;button type="button" class="attachment-picker-start button"
             title="$!{linkLabel}"
-            data-modal-url="${modalUrl}"&gt;$!linkLabel&lt;/button&gt;
+            data-modal-url="${modalUrl}"
+            data-toggle="modal" data-target="#$escapetool.xml($modalId)"&gt;$!linkLabel&lt;/button&gt;
         &lt;/span&gt;
       &lt;/p&gt;
     {{/html}}##
+  #end
+#end
+
+## Include the attachment modal
+#macro (_attachmentPicker_displayModal)
+  #if ($targetPermView)
+
+{{html}}
+&lt;div class="modal fade attachment-selector-modal" id="$escapetool.xml($modalId)" tabindex="-1" role="dialog"
+  aria-labelledby="$escapetool.xml($modalId)-title"&gt;
+  &lt;div class="modal-dialog modal-lg" role="document"&gt;
+    &lt;div class="modal-content"&gt;
+      &lt;div class="modal-header"&gt;
+        &lt;button type="button" class="close" data-dismiss="modal"
+          aria-label="$escapetool.xml($services.localization.render('attachment.attachmentSelector.gallery.close'))"&gt;
+          &lt;span aria-hidden="true"&gt;&amp;times;&lt;/span&gt;
+        &lt;/button&gt;
+        &lt;h4 class="modal-title" id="$escapetool.xml($modalId)-title"&gt;$escapetool.xml($services.localization.render('xe.attachmentSelector.gallery.title'))&lt;/h4&gt;
+      &lt;/div&gt;
+      &lt;div class="modal-body"&gt;&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+{{/html}}
+
   #end
 #end
 {{/velocity}}
 
 {{velocity}}
 #if ("${savemode}" == 'direct')
-  (% class="attachment-picker" %)(((#_attachmentPicker_displayAttachment($propValue $displayImage $link true) #_attachmentPicker_displayButton())))
+  (% class="attachment-picker" %)(((#_attachmentPicker_displayAttachment($propValue $displayImage $link true)##
+  #_attachmentPicker_displayModal() #_attachmentPicker_displayButton())))
 #elseif ($xcontext.action == 'inline' || $xcontext.action == 'edit')
   (% class="attachment-picker" %)(((##
     #_attachmentPicker_displayAttachment($propValue $displayImage false true) #_attachmentPicker_displayButton()##
+    #_attachmentPicker_displayModal()##
     {{html}}&lt;input type="hidden" name="$escapetool.xml("${classname}_${object}_${property}")" value="$escapetool.xml("${propValue}")" class="property-reference"/&gt;{{/html}}##
   )))
 #else

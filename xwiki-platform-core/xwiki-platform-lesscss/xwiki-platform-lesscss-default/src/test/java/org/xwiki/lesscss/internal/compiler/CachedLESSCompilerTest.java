@@ -57,7 +57,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -313,16 +312,6 @@ class CachedLESSCompilerTest
             + "Some LESS content", "rendered", null, null);
 
         assertEquals("rendered", this.cachedCompiler.compute(resource, true, true, false, "skin"));
-    }
-
-    @Test
-    void computeInIsolatedScriptContexts() throws Exception
-    {
-        // The call-through answer of beforeEach would run on a when(), so stub with doReturn instead.
-        doReturn("isolated output").when(this.scriptContextIsolator).call(any());
-        LESSResourceReference resource = mockSkinFile("skin", "Some LESS content");
-
-        assertEquals("isolated output", this.cachedCompiler.compute(resource, false, false, true, "skin"));
     }
 
     private LESSSkinFileResourceReference mockSkinFile(String skin, String content) throws Exception

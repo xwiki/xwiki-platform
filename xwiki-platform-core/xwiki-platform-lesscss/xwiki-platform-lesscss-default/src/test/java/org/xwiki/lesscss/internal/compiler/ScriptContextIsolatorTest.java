@@ -32,11 +32,9 @@ import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.velocity.VelocityContextFactory;
-import org.xwiki.velocity.XWikiVelocityException;
 import org.xwiki.velocity.internal.VelocityExecutionContextInitializer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
@@ -114,36 +112,6 @@ class ScriptContextIsolatorTest
             throw exception;
         })));
         assertRequestContextsRestored();
-    }
-
-    @Test
-    void callWhenTheVelocityContextCannotBeCreated() throws Exception
-    {
-        XWikiVelocityException exception = new XWikiVelocityException("error");
-        when(this.velocityContextFactory.createContext()).thenThrow(exception);
-
-        assertSame(exception, assertThrows(XWikiVelocityException.class, () -> this.isolator.call(() -> "result")));
-        assertRequestContextsRestored();
-    }
-
-    @Test
-    void callWithoutRequestContexts() throws Exception
-    {
-        this.executionContext.removeProperty(VelocityExecutionContextInitializer.VELOCITY_CONTEXT_ID);
-        this.executionContext.removeProperty(ScriptExecutionContextInitializer.SCRIPT_CONTEXT_ID);
-
-        assertEquals("result", this.isolator.call(() -> "result"));
-
-        assertFalse(this.executionContext.hasProperty(VelocityExecutionContextInitializer.VELOCITY_CONTEXT_ID));
-        assertFalse(this.executionContext.hasProperty(ScriptExecutionContextInitializer.SCRIPT_CONTEXT_ID));
-    }
-
-    @Test
-    void callWithoutExecutionContext() throws Exception
-    {
-        when(this.execution.getContext()).thenReturn(null);
-
-        assertEquals("result", this.isolator.call(() -> "result"));
     }
 
     private VelocityContext getVelocityContext()

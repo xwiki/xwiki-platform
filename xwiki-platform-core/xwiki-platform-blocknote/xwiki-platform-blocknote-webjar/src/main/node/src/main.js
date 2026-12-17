@@ -51,7 +51,9 @@ document.addEventListener("submit", (event) => {
 });
 
 // Pressing Enter in a text field of the edited content would also submit the form, by clicking its default button (e.g.
-// Save). The capture phase runs this before the editor handles the key.
+// Save). The input types on which browsers submit the form when Enter is pressed vary, so we block Enter on all input
+// types, buttons, check boxes and radio buttons included: users can still activate or toggle these with the Space key,
+// which doesn't submit the form. The capture phase runs this before the editor handles the key.
 document.addEventListener(
   "keydown",
   (event) => {

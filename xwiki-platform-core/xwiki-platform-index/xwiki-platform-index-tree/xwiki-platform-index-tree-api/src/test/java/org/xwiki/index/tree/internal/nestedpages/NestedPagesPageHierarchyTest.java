@@ -102,7 +102,8 @@ class NestedPagesPageHierarchyTest
         when(this.queryManager
             .createQuery(", XWikiSpace AS space WHERE doc.space = space.reference AND doc.translation = 0"
                 + " AND doc.name = 'WebHome' AND space.parent IS NULL"
-                + " AND LOWER(space.name) LIKE :text ORDER BY doc.fullName", Query.HQL)).thenReturn(this.query);
+                + " AND (LOWER(doc.title) LIKE :text OR LOWER(space.name) LIKE :text) ORDER BY doc.fullName",
+                Query.HQL)).thenReturn(this.query);
         when(this.query.bindValue("text")).thenReturn(this.queryParameter);
         when(this.queryParameter.anyChars()).thenReturn(this.queryParameter);
         when(this.queryParameter.literal("foo")).thenReturn(this.queryParameter);
@@ -147,7 +148,8 @@ class NestedPagesPageHierarchyTest
                     ", XWikiSpace AS space WHERE doc.space = space.reference AND doc.translation = 0"
                         + " AND ((doc.name <> 'WebHome' AND doc.space = :parent)"
                         + " OR (doc.name = 'WebHome' AND space.parent = :parent))"
-                        + " AND ((doc.name <> 'WebHome' AND LOWER(doc.name) LIKE :text)"
+                        + " AND (LOWER(doc.title) LIKE :text"
+                        + " OR (doc.name <> 'WebHome' AND LOWER(doc.name) LIKE :text)"
                         + " OR (doc.name = 'WebHome' AND LOWER(space.name) LIKE :text)) ORDER BY doc.fullName",
                     Query.HQL)).thenReturn(this.query);
         when(this.localEntityReferenceSerializer.serialize(parentReference.getLastSpaceReference()))

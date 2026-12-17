@@ -187,8 +187,6 @@ ckeditor.plugin.slash.action.table_delete.hint=Remove the current table from the
 
 ckeditor.plugin.slash.placeholder=Type / for quick actions...
 ckeditor.plugin.slash.dropdown.hint=Select the item to autocomplete.
-ckeditor.plugin.slash.badge.paragraph=Paragraph
-ckeditor.plugin.slash.badge.paragraph.description=Inserted as its own paragraph
 
 ckeditor.plugin.focusedplaceholder.placeholder.body=Body
 ckeditor.plugin.focusedplaceholder.placeholder.address=Address

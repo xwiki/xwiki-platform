@@ -397,12 +397,11 @@
       const badgeElement = document.createElement('span', {attributes: {
         'class': 'badge ckeditor-autocomplete-item-badge'
       }});
-      const icon = badge.iconClass && document.createElement('span', {attributes: {
-        'class': 'ckeditor-autocomplete-item-badge-icon ' + badge.iconClass,
-        'aria-hidden': 'true'
-      }});
-      if (icon) {
-        badgeElement.append(icon);
+      if (badge.iconClass) {
+        badgeElement.append(document.createElement('span', {attributes: {
+          'class': 'ckeditor-autocomplete-item-badge-icon ' + badge.iconClass,
+          'aria-hidden': 'true'
+        }}));
       }
       const text = document.createElement('span');
       text.setText(badge.text);
@@ -414,10 +413,9 @@
         description.setText(badge.description);
         badgeElement.append(description);
       }
-      if (badge.iconOnly && icon) {
+      if (badge.iconOnly) {
         badgeElement.addClass('ckeditor-autocomplete-item-badge-icon-only');
-        // The icon is hidden from screen readers, so its tooltip isn't read twice.
-        icon.setAttribute('title', badge.description || badge.text);
+        badgeElement.setAttribute('title', badge.description || badge.text);
         // Screen readers still read the text, unless it's hidden from them in favour of the description.
         text.addClass('sr-only');
       }
@@ -972,14 +970,6 @@
           name: editor.localization.get('xwiki-toolbar.toc'),
           iconClass: 'fa fa-list',
           description: editor.localization.get('xwiki-slash.action.toc.hint'),
-          // The macro is inserted without the inline flag, so as its own paragraph.
-          badges: [{
-            text: editor.localization.get('xwiki-slash.badge.paragraph'),
-            description: editor.localization.get('xwiki-slash.badge.paragraph.description'),
-            iconClass: 'fa fa-paragraph',
-            iconOnly: true,
-            onTitleRow: true
-          }],
           command: {
             name: 'xwiki-macro-insert',
             data: {

@@ -20,12 +20,12 @@
 package org.xwiki.rest.internal.resources.classes;
 
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.concurrent.Callable;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.xwiki.internal.objects.classes.DBListAllowedValueResolver;
 import org.xwiki.model.reference.ClassPropertyReference;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReferenceSerializer;
@@ -43,6 +43,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 
 import com.xpn.xwiki.objects.classes.DBListClass;
 import com.xpn.xwiki.objects.classes.DateClass;
+import com.xpn.xwiki.objects.classes.ListItem;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -77,6 +78,9 @@ public class DBListClassPropertyValuesProviderTest extends AbstractListClassProp
 
     @MockComponent
     protected QueryBuilder<DBListClass> allowedValuesQueryBuilder;
+
+    @MockComponent
+    private DBListAllowedValueResolver allowedValueResolver;
 
     @BeforeEach
     public void configure() throws Exception
@@ -182,25 +186,43 @@ public class DBListClassPropertyValuesProviderTest extends AbstractListClassProp
     public void getValue() throws Exception
     {
         ClassPropertyReference propertyReference = new ClassPropertyReference("category", this.classReference);
-        when(this.authorExecutor.call(any(), any(), any()))
-                .thenAnswer(answer -> ((Callable) answer.getArgument(0)).call());
-
-        PropertyValue red = new PropertyValue();
-        red.setValue("red");
-        red.setMetaData(new HashMap<>());
-        red.getMetaData().put("label", "Red");
-
-        Query query = mock(Query.class);
-        QueryParameter queryParameter = mock(QueryParameter.class);
-        when(this.allowedValuesQueryBuilder.build(dbListClass)).thenReturn(query);
-        when(query.bindValue("text")).thenReturn(queryParameter);
-        when(queryParameter.literal("red")).thenReturn(queryParameter);
-        when(query.execute()).thenReturn(Collections.singletonList(new Object[] { "red", "Red" }));
+        when(this.allowedValueResolver.resolveItem(this.dbListClass, "red")).thenReturn(new ListItem("red", "Red"));
 
         PropertyValue propertyValue = this.provider.getValue(propertyReference, "red");
-        assertEquals(red.getValue(), propertyValue.getValue());
-        assertEquals(red.getMetaData(), propertyValue.getMetaData());
+        assertEquals("red", propertyValue.getValue());
+        assertEquals(Map.of("label", "Red"), propertyValue.getMetaData());
+    }
 
-        verify(query).addFilter(this.componentManager.getInstance(QueryFilter.class, "text"));
+    @Test
+    void getValueWithoutLabel() throws Exception
+    {
+        ClassPropertyReference propertyReference = new ClassPropertyReference("category", this.classReference);
+        when(this.allowedValueResolver.resolveItem(this.dbListClass, "red")).thenReturn(new ListItem("red", ""));
+
+        PropertyValue propertyValue = this.provider.getValue(propertyReference, "red");
+        assertEquals("red", propertyValue.getValue());
+        assertEquals(Map.of(), propertyValue.getMetaData());
+    }
+
+    @Test
+    void getValueNotAllowed() throws Exception
+    {
+        ClassPropertyReference propertyReference = new ClassPropertyReference("category", this.classReference);
+
+        PropertyValue propertyValue = this.provider.getValue(propertyReference, "red");
+        assertEquals("red", propertyValue.getValue());
+        assertEquals(Map.of(), propertyValue.getMetaData());
+    }
+
+    @Test
+    void getValueFailure() throws Exception
+    {
+        ClassPropertyReference propertyReference = new ClassPropertyReference("category", this.classReference);
+        Exception exception = new Exception("Failed");
+        when(this.allowedValueResolver.resolveItem(this.dbListClass, "red")).thenThrow(exception);
+
+        XWikiRestException restException =
+            assertThrows(XWikiRestException.class, () -> this.provider.getValue(propertyReference, "red"));
+        assertSame(exception, restException.getCause());
     }
 }

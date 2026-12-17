@@ -19,12 +19,16 @@
  */
 package org.xwiki.flamingo.test.docker;
 
+import java.awt.Insets;
 import java.io.IOException;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.By;
+import org.openqa.selenium.Dimension;
+import org.openqa.selenium.WebElement;
 import org.xwiki.index.tree.test.po.BreadcrumbTree;
 import org.xwiki.index.tree.test.po.DocumentTreeElement;
 import org.xwiki.livedata.test.po.LiveDataElement;
@@ -32,9 +36,11 @@ import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.test.docker.junit5.ScreenshotComparator;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
+import org.xwiki.test.ui.XWikiWebDriver;
 import org.xwiki.test.ui.po.BreadcrumbElement;
 import org.xwiki.test.ui.po.DrawerMenu;
 import org.xwiki.test.ui.po.ViewPage;
+import org.xwiki.test.ui.po.editor.WikiEditPage;
 import org.xwiki.tree.test.po.TreeElement;
 
 /**
@@ -65,6 +71,8 @@ class SkinVisualIT
 
     private static final LocalDocumentReference LONG_TITLE_PAGE =
         new LocalDocumentReference(List.of(SPACE, "Breadcrumbs"), "LongTitle");
+
+    private static final LocalDocumentReference EDIT_PAGE = new LocalDocumentReference(SPACE, "Edit");
 
     private static final String LONG_TITLE = "Page with a title too long to fit on one line of the breadcrumb, even on "
         + "a line of its own and on a wide screen, so that its breadcrumb item has to wrap on more than one line, which "
@@ -209,5 +217,70 @@ class SkinVisualIT
         } finally {
             setup.maximizeBrowserWindow();
         }
+    }
+
+    /**
+     * Verify the save bar of the edit form: docked below the editor, then fixed at the bottom of the window when the
+     * editor doesn't fit in it, on a large screen and on a small screen where the fixed bar hides the comment and
+     * autosave fields.
+     */
+    @Test
+    @Order(7)
+    void saveBar(TestUtils setup, ScreenshotComparator screenshots) throws Exception
+    {
+        // A page created by the test, because editing a page provided by an extension needs a confirmation.
+        LocalDocumentReference saveBarPage = new LocalDocumentReference(SPACE, "SaveBar");
+        setup.rest().savePage(saveBarPage, "Content of the page.", "Save bar");
+        setup.gotoPage(saveBarPage, "edit", "editor=wiki");
+        new WikiEditPage();
+        XWikiWebDriver driver = setup.getDriver();
+        screenshots.assertMatches("saveBar", driver.findElement(By.cssSelector(".bottom-editor")));
+
+        Dimension windowSize = driver.manage().window().getSize();
+        try {
+            // A window too short for the editor, so that the save bar gets fixed at its bottom.
+            driver.manage().window().setSize(new Dimension(windowSize.getWidth(), 500));
+            screenshots.assertMatches("saveBarFixed", getFixedSaveBar(driver));
+
+            setup.setBrowserWindowWidth(700);
+            screenshots.assertMatches("saveBarFixedSmallScreen", getFixedSaveBar(driver));
+        } finally {
+            setup.maximizeBrowserWindow();
+        }
+    }
+
+    /**
+     * Verify the document title input displayed as an editable heading, filled and empty while mandatory, and the
+     * action buttons of the editable properties, at rest, disabled, being edited, and focused.
+     */
+    @Test
+    @Order(8)
+    void editableTitleAndProperties(TestUtils setup, ScreenshotComparator screenshots) throws IOException
+    {
+        ViewPage viewPage = setup.gotoPage(EDIT_PAGE);
+        WebElement content = viewPage.getContentContainer();
+        // The heading overflows its container on the left, to align the input text with the content, and the
+        // outline of the invalid input overflows it on the right.
+        screenshots.assertMatches("editableTitle", content.findElement(By.id("document-title")),
+            new Insets(5, 20, 5, 20));
+
+        WebElement properties = content.findElement(By.id("editableProperties"));
+        screenshots.assertMatches("editableProperties", properties);
+
+        // The focused buttons look the same as the hovered ones, without depending on the mouse position.
+        XWikiWebDriver driver = setup.getDriver();
+        driver.executeScript("arguments[0].focus()", properties.findElement(By.className("editableProperty-edit")));
+        screenshots.assertMatches("editablePropertyEditFocused", properties);
+        driver.executeScript("arguments[0].focus()", properties.findElement(By.className("editableProperty-save")));
+        screenshots.assertMatches("editablePropertySaveFocused", properties);
+    }
+
+    private WebElement getFixedSaveBar(XWikiWebDriver driver)
+    {
+        // The save bar is fixed or docked on scroll, depending on where its docked position is.
+        driver.executeScript("window.scrollTo(0, 0); window.dispatchEvent(new Event('scroll'));");
+        By fixedSaveBar = By.cssSelector(".sticky-buttons.sticky-buttons-fixed");
+        driver.waitUntilElementIsVisible(fixedSaveBar);
+        return driver.findElement(fixedSaveBar);
     }
 }

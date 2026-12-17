@@ -505,6 +505,19 @@ class XWikiServletURLFactoryTest
             this.urlFactory.getServerURL("xwiki", this.oldcore.getXWikiContext()).toString());
     }
 
+    @Test
+    void getServerURLWithoutRequestWithXWikiDotHomeEnabled() throws MalformedURLException
+    {
+        this.oldcore.getMockXWikiCfg().setProperty("xwiki.home", "http://mainwiki.mywiki.tld/");
+        this.oldcore.getMockXWikiCfg().setProperty("xwiki.webapppath", "xwiki");
+        this.oldcore.getXWikiContext().setRequest(null);
+
+        this.urlFactory.init(this.oldcore.getXWikiContext());
+
+        assertEquals("http://mainwiki.mywiki.tld/",
+            this.urlFactory.getServerURL("xwiki", this.oldcore.getXWikiContext()).toString());
+    }
+
     /**
      * Proves that from a virtual wiki, URLs generated to point to the main wiki will use xwiki.home. see: XWIKI-5981
      */

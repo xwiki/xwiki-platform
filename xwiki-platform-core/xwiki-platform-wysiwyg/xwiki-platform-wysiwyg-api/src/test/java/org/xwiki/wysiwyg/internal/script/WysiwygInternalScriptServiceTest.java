@@ -21,7 +21,6 @@ package org.xwiki.wysiwyg.internal.script;
 
 import java.util.List;
 
-import javax.inject.Named;
 import javax.inject.Provider;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -37,6 +36,7 @@ import org.xwiki.rendering.block.MacroBlock;
 import org.xwiki.rendering.macro.MacroId;
 import org.xwiki.security.authorization.AuthorizationManager;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.test.annotation.BeforeComponent;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
@@ -50,7 +50,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -74,10 +73,6 @@ class WysiwygInternalScriptServiceTest
     private MockitoComponentManager componentManager;
 
     @MockComponent
-    @Named("context")
-    private Provider<ComponentManager> contextComponentManagerProvider;
-
-    @MockComponent
     private Provider<XWikiContext> xcontextProvider;
 
     @MockComponent
@@ -86,21 +81,18 @@ class WysiwygInternalScriptServiceTest
     @MockComponent
     private RequiredRightAnalyzer<MacroBlock> macroBlockRequiredRightAnalyzer;
 
+    @BeforeComponent
+    void beforeComponent(MockitoComponentManager componentManager) throws Exception
+    {
+        componentManager.registerComponent(ComponentManager.class, "context", componentManager);
+    }
+
     @BeforeEach
     void beforeEach()
     {
-        when(this.contextComponentManagerProvider.get()).thenReturn(this.componentManager);
         XWikiContext xcontext = mock();
         when(xcontext.getUserReference()).thenReturn(USER_REFERENCE);
         when(this.xcontextProvider.get()).thenReturn(xcontext);
-    }
-
-    @Test
-    void canInsertMacroWithoutDocument()
-    {
-        assertTrue(this.scriptService.canInsertMacro(GROOVY_MACRO_ID, null));
-        assertTrue(this.scriptService.canInsertMacro(null, DOCUMENT_REFERENCE));
-        verifyNoInteractions(this.macroBlockRequiredRightAnalyzer);
     }
 
     @Test

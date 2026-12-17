@@ -59,7 +59,7 @@ public class WysiwygInternalScriptService implements ScriptService
 
     @Inject
     @Named("context")
-    private Provider<ComponentManager> contextComponentManagerProvider;
+    private ComponentManager contextComponentManager;
 
     @Inject
     private Provider<XWikiContext> xcontextProvider;
@@ -68,31 +68,22 @@ public class WysiwygInternalScriptService implements ScriptService
     private AuthorizationManager authorizationManager;
 
     /**
-     * Checks if the current user has the rights needed to insert the given macro in the given document, so that the
-     * WYSIWYG editor can hide the macros the current user can't use. The required rights are those that the required
-     * rights analyzer reports as certain for a call of the macro with its default parameter values and an empty
-     * content; the ones that need a manual review are ignored. Only the rights of the current user are checked, not the
-     * required rights enforced by the document, so that the user can insert the macro and then add the missing
-     * required right to the document. The macro is considered usable when these rights can't be computed, for example
-     * when the required rights analyzer isn't installed or when the analysis fails.
-     *
      * @param macroId the identifier of the macro to check
      * @param documentReference the document where the macro is inserted
-     * @return {@code false} if the current user lacks one of the rights the macro requires in the given document,
-     *     {@code true} otherwise, including when the macro identifier or the document is {@code null}
+     * @return {@code false} if the current user lacks a right that the macro certainly requires, with its default
+     *     parameters and an empty content, in the given document, {@code true} otherwise or when it can't be computed
      */
     public boolean canInsertMacro(MacroId macroId, DocumentReference documentReference)
     {
         // Only the API of the required rights analysis is a dependency, so the analyzer may be missing.
         Type analyzerType = new DefaultParameterizedType(null, RequiredRightAnalyzer.class, MacroBlock.class);
-        ComponentManager componentManager = this.contextComponentManagerProvider.get();
-        if (macroId == null || documentReference == null || !componentManager.hasComponent(analyzerType)) {
+        if (!this.contextComponentManager.hasComponent(analyzerType)) {
             return true;
         }
 
         DocumentReference user = this.xcontextProvider.get().getUserReference();
         try {
-            RequiredRightAnalyzer<MacroBlock> analyzer = componentManager.getInstance(analyzerType);
+            RequiredRightAnalyzer<MacroBlock> analyzer = this.contextComponentManager.getInstance(analyzerType);
             // The macro as inserted without any change in the macro dialog: default parameter values, empty content.
             return analyzer.analyze(new MacroBlock(macroId.getId(), Map.of(), "", false)).stream()
                 .flatMap(result -> result.getRequiredRights().stream())

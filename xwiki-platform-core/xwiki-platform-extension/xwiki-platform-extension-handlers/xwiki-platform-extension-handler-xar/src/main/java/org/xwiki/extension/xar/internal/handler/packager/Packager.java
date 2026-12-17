@@ -229,17 +229,31 @@ public class Packager
         }
 
         try {
-            this.importer.importDocument(comment, previousDocument, currentDocument, nextDocument, configuration);
-
-            if (configuration.isVerbose()) {
-                this.logger.info(LOG_INSTALLDOCUMENT_SUCCESS_END, "Done installing document [{}]",
-                    nextDocument.getDocumentReferenceWithLocale());
+            if (this.importer.importDocument(comment, previousDocument, currentDocument, nextDocument,
+                configuration)) {
+                if (configuration.isVerbose()) {
+                    this.logger.info(LOG_INSTALLDOCUMENT_SUCCESS_END, "Done installing document [{}]",
+                        nextDocument.getDocumentReferenceWithLocale());
+                }
+            } else {
+                logConcurrentSaveFailure(nextDocument.getDocumentReferenceWithLocale(), configuration);
             }
         } catch (Exception e) {
             if (configuration.isVerbose()) {
                 this.logger.error(LOG_INSTALLDOCUMENT_FAILURE_END, "Failed to install document [{}]",
                     nextDocument.getDocumentReferenceWithLocale(), e);
             }
+        }
+    }
+
+    private void logConcurrentSaveFailure(DocumentReference reference, PackageConfiguration configuration)
+    {
+        // Logged even when the import isn't verbose: the extension is installed without this version of the document.
+        String message = "Failed to install document [{}] because it kept being saved concurrently";
+        if (configuration.isVerbose()) {
+            this.logger.error(LOG_INSTALLDOCUMENT_FAILURE_END, message, reference);
+        } else {
+            this.logger.warn(message, reference);
         }
     }
 

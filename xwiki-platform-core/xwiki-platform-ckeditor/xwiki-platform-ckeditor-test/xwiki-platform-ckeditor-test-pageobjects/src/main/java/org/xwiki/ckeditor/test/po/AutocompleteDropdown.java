@@ -77,12 +77,12 @@ public class AutocompleteDropdown extends BaseElement
         }
 
         /**
-         * @return the list of badges of an item.
+         * @return the list of badges shown below the label of an item
          * @since 15.7RC1
          */
         public Iterable<String> getBadges() {
             Iterable<WebElement> badgeElements = getDriver().findElementsWithoutWaiting(this.container, 
-                    By.className("ckeditor-autocomplete-item-badge"));
+                    By.cssSelector(".ckeditor-autocomplete-item-badges .ckeditor-autocomplete-item-badge"));
             
             ArrayList<String> badges = new ArrayList<>();
             for (WebElement badge : badgeElements) {
@@ -93,15 +93,24 @@ public class AutocompleteDropdown extends BaseElement
         }
 
         /**
-         * @return the tooltip of the mark shown on items that insert content on its own line, as a separate paragraph,
-         *         or {@code null} if the item isn't marked
+         * @return the badges shown on the line of the label of an item, as read by screen readers, so with their
+         *         description instead of their text when they have one
          * @since 19.0.0RC1
          */
-        public String getBlockOnlyMark()
+        public List<String> getTitleRowBadges()
         {
-            List<WebElement> marks = getDriver().findElementsWithoutWaiting(this.container,
-                By.className("ckeditor-autocomplete-item-block-only"));
-            return marks.isEmpty() ? null : marks.get(0).getDomAttribute("title");
+            List<String> badges = new ArrayList<>();
+            for (WebElement badge : getDriver().findElementsWithoutWaiting(this.container,
+                By.cssSelector(".ckeditor-autocomplete-item-head .ckeditor-autocomplete-item-badge"))) {
+                // Some parts of the badge may be visually hidden, so we can't use getText().
+                StringBuilder text = new StringBuilder();
+                for (WebElement part : getDriver().findElementsWithoutWaiting(badge,
+                    By.cssSelector(":scope > :not([aria-hidden='true'])"))) {
+                    text.append(part.getDomProperty("textContent"));
+                }
+                badges.add(text.toString());
+            }
+            return badges;
         }
     }
 

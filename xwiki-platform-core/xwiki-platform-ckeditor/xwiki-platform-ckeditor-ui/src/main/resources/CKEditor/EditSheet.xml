@@ -893,10 +893,14 @@ ul.cke_autocomplete_panel {
 .ckeditor-autocomplete-item-badge-icon {
   margin-right: .25em;
 }
-.ckeditor-autocomplete-item-block-only {
-  color: @text-muted;
-  font-size: smaller;
+.ckeditor-autocomplete-item-head .ckeditor-autocomplete-item-badge {
   margin-left: .5em;
+}
+.ckeditor-autocomplete-item-badge-icon-only {
+  background-color: transparent;
+}
+.ckeditor-autocomplete-item-badge-icon-only .ckeditor-autocomplete-item-badge-icon {
+  margin-right: 0;
 }
 .ckeditor-autocomplete-item-hint {
   /* Limit to 3 lines of text (based on line height). */

@@ -74,6 +74,8 @@ ckeditor.plugin.macro.dedicatedInsertButtonHint=Insert {0} macro
 ckeditor.plugin.macro.installPending=Installing {0} {1}...
 ckeditor.plugin.macro.installSuccessful=Successfully installed {0} {1}.
 ckeditor.plugin.macro.installFailed=Failed to install {0} {1}.
+ckeditor.plugin.macro.badge.paragraph=Paragraph
+ckeditor.plugin.macro.badge.paragraph.description=Inserted as its own paragraph
 
 ckeditor.plugin.office.importer.title=Import Office File
 ckeditor.plugin.office.importer.inProgress=Importing office file...
@@ -163,7 +165,6 @@ ckeditor.plugin.slash.action.include.hint=Include content from other pages.
 ckeditor.plugin.slash.action.macros.name=Browse macros
 ckeditor.plugin.slash.action.macros.hint=Find the macro you need.
 ckeditor.plugin.slash.action.find.hint=Replace multiple occurrences of a given text.
-ckeditor.plugin.slash.blockOnly=Inserted as its own paragraph
 ckeditor.plugin.slash.action.table_row_before.hint=Insert a new table row before the current one.
 ckeditor.plugin.slash.action.table_row_after.hint=Insert a new table row after the current one.
 ckeditor.plugin.slash.action.table_row_delete.name=Delete Row
@@ -186,6 +187,8 @@ ckeditor.plugin.slash.action.table_delete.hint=Remove the current table from the
 
 ckeditor.plugin.slash.placeholder=Type / for quick actions...
 ckeditor.plugin.slash.dropdown.hint=Select the item to autocomplete.
+ckeditor.plugin.slash.badge.paragraph=Paragraph
+ckeditor.plugin.slash.badge.paragraph.description=Inserted as its own paragraph
 
 ckeditor.plugin.focusedplaceholder.placeholder.body=Body
 ckeditor.plugin.focusedplaceholder.placeholder.address=Address

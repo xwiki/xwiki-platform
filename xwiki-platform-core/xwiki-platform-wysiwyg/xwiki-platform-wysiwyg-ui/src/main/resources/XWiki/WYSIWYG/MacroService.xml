@@ -51,7 +51,8 @@
 ##       'id': (macro id),
 ##       'name': (translated macro name),
 ##       'description': (translated macro description),
-##       'defaultCategory': (translated macro category)
+##       'defaultCategory': (translated macro category),
+##       'supportsInlineMode': (whether the macro can be inserted inline)
 ##     },
 ##     ...
 ##   ],

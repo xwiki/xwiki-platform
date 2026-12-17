@@ -26,7 +26,8 @@
    *
    * @param {Object} action - the quick action whose badges to collect
    * @param {number} maxBadges - the number of numbered badge fields to read
-   * @return {Object[]} the badges of the action, each with a text, and optionally a description and an icon class
+   * @return {Object[]} the badges of the action, each with a text, and optionally a description, an icon class and the
+   *         iconOnly and onTitleRow options
    */
   const getBadges = function(action, maxBadges) {
     const numberedBadges = [];
@@ -52,7 +53,8 @@
         defaultAction: {group: '', id: '', name: '', description: '',
           iconClass: '', iconURL: '', shortcut: '',
           // The badges shown under the action name, each either a string or an object with the text, an optional
-          // description for screen readers and an optional icon class.
+          // description for screen readers and an optional icon class. An object can also set iconOnly, to show only
+          // its icon with the description or text as tooltip, and onTitleRow, to show it on the line of the name.
           badges: []
         },
         defaultGroup: {id: '', name: '', order: Infinity},
@@ -388,16 +390,19 @@
     if (!container) {
       return;
     }
+    // The badges shown on the title row go after the action name.
+    const shortcut = element.findOne('.ckeditor-autocomplete-item-shortcut');
     const document = element.getDocument();
     item.badges.forEach(badge => {
       const badgeElement = document.createElement('span', {attributes: {
         'class': 'badge ckeditor-autocomplete-item-badge'
       }});
-      if (badge.iconClass) {
-        badgeElement.append(document.createElement('span', {attributes: {
-          'class': 'ckeditor-autocomplete-item-badge-icon ' + badge.iconClass,
-          'aria-hidden': 'true'
-        }}));
+      const icon = badge.iconClass && document.createElement('span', {attributes: {
+        'class': 'ckeditor-autocomplete-item-badge-icon ' + badge.iconClass,
+        'aria-hidden': 'true'
+      }});
+      if (icon) {
+        badgeElement.append(icon);
       }
       const text = document.createElement('span');
       text.setText(badge.text);
@@ -409,35 +414,19 @@
         description.setText(badge.description);
         badgeElement.append(description);
       }
-      container.append(badgeElement);
+      if (badge.iconOnly && icon) {
+        badgeElement.addClass('ckeditor-autocomplete-item-badge-icon-only');
+        // The icon is hidden from screen readers, so its tooltip isn't read twice.
+        icon.setAttribute('title', badge.description || badge.text);
+        // Screen readers still read the text, unless it's hidden from them in favour of the description.
+        text.addClass('sr-only');
+      }
+      if (badge.onTitleRow && shortcut) {
+        badgeElement.insertBefore(shortcut);
+      } else {
+        container.append(badgeElement);
+      }
     });
-  };
-
-  /**
-   * Marks the element of the given item when the item inserts content that can only stand on its own line, as a
-   * separate paragraph, such as a macro that doesn't support inline mode. Content that can be inserted within the
-   * current line isn't marked, since this is what users expect.
-   *
-   * @param {CKEDITOR.dom.element} element - the element created for the item
-   * @param {Object} item - the item to mark
-   * @param {String} hint - the explanation of the mark, shown as tooltip and read by screen readers
-   */
-  const markBlockOnly = function(element, item, hint) {
-    const itemLabel = item.blockOnly && element.findOne('.ckeditor-autocomplete-item-label');
-    if (!itemLabel) {
-      return;
-    }
-    const document = element.getDocument();
-    const mark = document.createElement('span', {attributes: {
-      'class': 'ckeditor-autocomplete-item-block-only fa fa-paragraph',
-      'title': hint,
-      'aria-hidden': 'true'
-    }});
-    const hintText = document.createElement('span', {attributes: {'class': 'sr-only'}});
-    hintText.setText(hint);
-    // The item label takes the free space of the line, so the mark ends up on the right side of the item.
-    hintText.insertAfter(itemLabel);
-    mark.insertAfter(itemLabel);
   };
 
   /**
@@ -531,8 +520,7 @@
     },
 
     /**
-     * Creates the item element. Overwrites the inherited behaviour in order to add the badges of the item and to mark
-     * the items that insert content on its own line.
+     * Creates the item element. Overwrites the inherited behaviour in order to add the badges of the item.
      *
      * @param {CKEDITOR.plugins.autocomplete.model.item} item - the item for which an element will be created
      * @returns {CKEDITOR.dom.element}
@@ -540,7 +528,6 @@
     createItem: function(item) {
       const element = View.prototype.createItem.apply(this, arguments);
       addBadges(element, item);
-      markBlockOnly(element, item, this.editor.localization.get('xwiki-slash.blockOnly'));
       return element;
     },
 
@@ -985,8 +972,14 @@
           name: editor.localization.get('xwiki-toolbar.toc'),
           iconClass: 'fa fa-list',
           description: editor.localization.get('xwiki-slash.action.toc.hint'),
-          // The macro is inserted without the inline flag, so on its own line.
-          blockOnly: true,
+          // The macro is inserted without the inline flag, so as its own paragraph.
+          badges: [{
+            text: editor.localization.get('xwiki-slash.badge.paragraph'),
+            description: editor.localization.get('xwiki-slash.badge.paragraph.description'),
+            iconClass: 'fa fa-paragraph',
+            iconOnly: true,
+            onTitleRow: true
+          }],
           command: {
             name: 'xwiki-macro-insert',
             data: {

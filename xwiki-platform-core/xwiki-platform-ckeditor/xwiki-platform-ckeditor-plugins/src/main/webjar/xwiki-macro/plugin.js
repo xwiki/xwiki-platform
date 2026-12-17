@@ -710,6 +710,18 @@
               attributes.badges.push(translations.get('recommended'));
             }
 
+            // Mark the macros that don't support inline mode, since they are inserted as their own paragraph. This is
+            // unknown for macros that are not installed, so we don't mark them.
+            if (macro.supportsInlineMode === false) {
+              attributes.badges.push({
+                text: editor.localization.get('xwiki-macro.badge.paragraph'),
+                description: editor.localization.get('xwiki-macro.badge.paragraph.description'),
+                iconClass: 'fa fa-paragraph',
+                iconOnly: true,
+                onTitleRow: true
+              });
+            }
+
             return attributes;
           };
 
@@ -729,9 +741,6 @@
               name: macro.name,
               description: macro.description,
               ...getCategoryAttributes(macro),
-              // Macros that don't support inline mode are inserted on their own line. This is unknown for macros that
-              // are not installed, so we don't mark them.
-              blockOnly: macro.supportsInlineMode === false,
               command: {
                 name: 'xwiki-macro-maybe-install-insert',
                 data: {

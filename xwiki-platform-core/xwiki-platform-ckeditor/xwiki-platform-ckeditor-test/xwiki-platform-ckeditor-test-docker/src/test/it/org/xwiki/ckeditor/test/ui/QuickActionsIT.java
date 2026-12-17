@@ -39,7 +39,6 @@ import org.xwiki.wysiwyg.test.po.MacroDialogEditModal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * All functional tests for Quick Actions.
@@ -102,6 +101,7 @@ class QuickActionsIT extends AbstractCKEditorIT
         setup.gotoPage(List.of("XWiki", "Mentions"), "MentionsMacro", "save", "");
 
         // A macro in several categories, shown in the group of the first category and with a badge for each other one.
+        // It doesn't support inline mode, so it also has a badge saying it's inserted as its own paragraph.
         setup.deletePage("QuickActionsIT", "CategoriesMacro");
         setup.createPage("QuickActionsIT", "CategoriesMacro", "", "Categories Macro");
         setup.addObject("QuickActionsIT", "CategoriesMacro", "XWiki.WikiMacroClass",
@@ -109,6 +109,7 @@ class QuickActionsIT extends AbstractCKEditorIT
             "name", "Categories",
             "defaultCategories", List.of("Content", "Development", "Formatting", "Layout", "Navigation"),
             "contentType", "No content",
+            "supportsInlineMode", "0",
             "visibility", "Current Wiki",
             "code", "categories");
 
@@ -564,32 +565,34 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(28)
     void blockOnlyMacros()
     {
-        String blockOnlyMark = "Inserted as its own paragraph";
+        List<String> paragraphBadge = List.of("Inserted as its own paragraph");
 
         // A macro with a dedicated quick action, that doesn't support inline mode.
         textArea.sendKeys("/toc");
         AutocompleteDropdown qa = new AutocompleteDropdown().waitForItemSelected("/toc", "Table of contents");
-        assertEquals(blockOnlyMark, qa.getSelectedItem().getBlockOnlyMark());
+        assertEquals(paragraphBadge, qa.getSelectedItem().getTitleRowBadges());
 
         // A macro with a dedicated quick action, that supports inline mode.
         textArea.sendKeys(Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, "inf");
         qa.waitForItemSelected("/inf", "Info Message");
-        assertNull(qa.getSelectedItem().getBlockOnlyMark());
+        assertEquals(List.of(), qa.getSelectedItem().getTitleRowBadges());
 
-        // A macro whose quick action is generated from the list of macros, that doesn't support inline mode.
+        // A macro whose quick action is generated from the list of macros, that doesn't support inline mode. Its
+        // category badges stay below its label.
         textArea.sendKeys(Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, "categories");
         qa.waitForItemSelected("/categories", "Categories");
-        assertEquals(blockOnlyMark, qa.getSelectedItem().getBlockOnlyMark());
+        assertEquals(paragraphBadge, qa.getSelectedItem().getTitleRowBadges());
+        assertEquals(List.of("Development", "Formatting", "Layout", "Navigation"), qa.getSelectedItem().getBadges());
 
         // A macro whose quick action is generated from the list of macros, that supports inline mode.
         textArea.sendKeys(Keys.BACK_SPACE.toString().repeat("categories".length()), "velo");
         qa.waitForItemSelected("/velo", "Velocity");
-        assertNull(qa.getSelectedItem().getBlockOnlyMark());
+        assertEquals(List.of(), qa.getSelectedItem().getTitleRowBadges());
 
-        // Actions that don't insert a macro aren't marked.
+        // Actions that don't insert a macro have no such badge.
         textArea.sendKeys(Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, "hea");
         qa.waitForItemSelected("/hea", "Heading 1");
-        assertNull(qa.getSelectedItem().getBlockOnlyMark());
+        assertEquals(List.of(), qa.getSelectedItem().getTitleRowBadges());
 
         textArea.sendKeys(Keys.ESCAPE);
     }

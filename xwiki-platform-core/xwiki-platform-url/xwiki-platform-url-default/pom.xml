@@ -32,9 +32,8 @@
   <packaging>jar</packaging>
   <description>Default implementations of the API defined in xwiki-platform-url-api</description>
   <properties>
-    <!-- The reason for this low TPC value is because this module is tested using integration tests in the various
-    URL Scheme modules -->
-    <xwiki.jacoco.instructionRatio>0.33</xwiki.jacoco.instructionRatio>
+    <!-- Part of this module is only tested through the integration tests of the various URL Scheme modules -->
+    <xwiki.jacoco.instructionRatio>0.62</xwiki.jacoco.instructionRatio>
   </properties>
   <dependencies>
     <dependency>
@@ -71,6 +70,11 @@
       <groupId>org.xwiki.commons</groupId>
       <artifactId>xwiki-commons-tool-test-component</artifactId>
       <version>${commons.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.wiremock</groupId>
+      <artifactId>wiremock-standalone</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

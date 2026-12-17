@@ -29,9 +29,11 @@ import org.apache.hc.client5.http.impl.io.BasicHttpClientConnectionManager;
 import org.apache.hc.core5.util.Timeout;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.diff.xml.XMLDiffDataURIConverterConfiguration;
+import org.xwiki.url.TrustedHttpClientBuilderFactory;
 
 /**
  * Simple factory for HttpClientBuilder to help testing and set basic properties including user agent and timeouts.
+ * The created clients only send requests to trusted domains, including when following redirects.
  *
  * @since 14.10.15
  * @since 15.5.1
@@ -45,13 +47,15 @@ public class HttpClientBuilderFactory
     @Inject
     private XMLDiffDataURIConverterConfiguration configuration;
 
+    @Inject
+    private TrustedHttpClientBuilderFactory trustedHttpClientBuilderFactory;
+
     /**
      * @return a new HTTPClientBuilder
      */
     public HttpClientBuilder create()
     {
-        HttpClientBuilder result = HttpClientBuilder.create();
-        result.useSystemProperties();
+        HttpClientBuilder result = this.trustedHttpClientBuilderFactory.create();
         result.setUserAgent("XWikiHTMLDiff");
 
         // Set the connection timeout.

@@ -472,8 +472,13 @@ class XWikiFormSaveTarget extends SaveTarget<XWikiFormSaveContext> {
   private maybeSetAutoSaveVersionSummary(
     isAutoSave: boolean,
   ): (() => void) | undefined {
-    const commentInput = this.getForm().querySelector<HTMLInputElement>(
-      'input[name="comment"]',
+    // Skip the form fields inside an element with the xwiki-form-ignore class: they belong to the edited content (e.g.
+    // output by macros) and can have the same name as the version summary field.
+    const commentInput = [...this.getForm().elements].find(
+      (field): field is HTMLInputElement =>
+        field instanceof HTMLInputElement &&
+        field.name === "comment" &&
+        !field.closest(".xwiki-form-ignore"),
     );
     if (commentInput && isAutoSave && this.autoSaveVersionSummary) {
       // Backup the version summary before setting the auto-save value.

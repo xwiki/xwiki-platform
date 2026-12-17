@@ -19,6 +19,7 @@
  */
 package com.xpn.xwiki.web;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
@@ -30,7 +31,17 @@ import jakarta.inject.Named;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
+import org.xwiki.configuration.ConfigurationSource;
+import org.xwiki.container.Container;
+import org.xwiki.container.servlet.ServletResponse;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
+import org.xwiki.environment.Environment;
+import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
+import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.document.DocumentAuthors;
 import org.xwiki.model.reference.AttachmentReference;
@@ -41,6 +52,8 @@ import org.xwiki.security.authorization.AuthorExecutor;
 import org.xwiki.security.authorization.DocumentAuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.test.LogLevel;
+import org.xwiki.test.annotation.BeforeComponent;
+import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
@@ -57,12 +70,15 @@ import com.xpn.xwiki.objects.BaseObjectReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -72,6 +88,7 @@ import static org.mockito.Mockito.when;
  * @version $Id$
  */
 @ComponentTest
+@ComponentList(CrossOriginFontManager.class)
 class SkinActionTest
 {
     @InjectMockComponents
@@ -106,6 +123,19 @@ class SkinActionTest
     @Named("document")
     private UserReferenceSerializer<DocumentReference> documentUserSerializer;
 
+    @MockComponent
+    private XWikiAttachmentSecurityManager attachmentSecurityManager;
+
+    @MockComponent
+    @Named("xwikiproperties")
+    private ConfigurationSource xwikiProperties;
+
+    @MockComponent
+    private Environment environment;
+
+    @MockComponent
+    private Container container;
+
     @Mock
     private XWikiContext context;
 
@@ -121,6 +151,14 @@ class SkinActionTest
     @Mock
     private XWikiAttachment attachment;
 
+    @BeforeComponent
+    void configure()
+    {
+        // The default font extensions, as when xwiki.properties doesn't set them.
+        when(this.xwikiProperties.getProperty(eq(CrossOriginFontManager.CONFIGURATION_KEY), anyList()))
+            .thenAnswer(invocation -> invocation.getArgument(1));
+    }
+
     @BeforeEach
     void beforeEach() throws Exception
     {
@@ -131,6 +169,9 @@ class SkinActionTest
         when(xwiki.getEngineContext()).thenReturn(engineContext);
         when(engineContext.getMimeType(FILENAME)).thenReturn("text/css");
         when(this.response.getOutputStream()).thenReturn(this.outputStream);
+        // XWikiAction puts the response of the XWiki context in the Container component.
+        when(this.container.getResponse())
+            .thenReturn(new ServletResponse(JakartaServletBridge.toJakarta(this.response)));
 
         when(this.document.getDocumentReference()).thenReturn(DOCUMENT_REFERENCE);
         when(this.document.getDate()).thenReturn(new Date());
@@ -221,6 +262,41 @@ class SkinActionTest
         // The content is evaluated with the rights of the user who uploaded the attachment.
         verify(this.authorExecutor).call(any(), eq(ATTACHMENT_AUTHOR), eq(DOCUMENT_REFERENCE));
         assertWrittenContent(EVALUATED_CODE);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void renderFontFromAttachment(boolean crossOriginAllowed) throws Exception
+    {
+        String fontName = "font.woff2";
+        when(this.document.getAttachment(fontName)).thenReturn(this.attachment);
+        when(this.attachment.getFilename()).thenReturn(fontName);
+        when(this.attachment.getContentInputStream(this.context)).thenReturn(new ByteArrayInputStream(new byte[3]));
+        when(this.attachmentSecurityManager.isCrossOriginAllowed(this.attachment)).thenReturn(crossOriginAllowed);
+
+        assertTrue(this.action.renderFileFromAttachment(fontName, this.document, this.context));
+
+        // Style sheets of other origins (for example of another wiki on another domain) can use the font only if the
+        // attachment is allowed to be read from other origins.
+        verify(this.response, times(crossOriginAllowed ? 1 : 0)).setHeader("Access-Control-Allow-Origin", "*");
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "font.ttf, true", "image.png, false" })
+    void renderFileFromResource(String fileName, boolean crossOrigin) throws Exception
+    {
+        XWikiEngineContext engineContext = this.context.getWiki().getEngineContext();
+        when(this.context.getEngineContext()).thenReturn(engineContext);
+        when(this.context.getDoc()).thenReturn(this.document);
+        when(this.document.getName()).thenReturn("Page");
+        when(this.environment.getResourceAsStream("/resources/", fileName))
+            .thenReturn(new ByteArrayInputStream(new byte[3]));
+
+        assertNull(this.action.render("resources/" + fileName, this.context));
+
+        verify(this.outputStream).write(new byte[3]);
+        // Files of the file system are public, so fonts can be used by style sheets of other origins.
+        verify(this.response, times(crossOrigin ? 1 : 0)).setHeader("Access-Control-Allow-Origin", "*");
     }
 
     @Test

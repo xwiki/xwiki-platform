@@ -21,6 +21,7 @@ package org.xwiki.webjars.test.ui;
 
 import java.net.URI;
 
+import org.apache.commons.httpclient.Header;
 import org.apache.commons.httpclient.methods.GetMethod;
 import org.apache.commons.lang3.Strings;
 import org.junit.Rule;
@@ -31,7 +32,9 @@ import org.xwiki.test.ui.AbstractTest;
 import org.xwiki.test.ui.SuperAdminAuthenticationRule;
 import org.xwiki.test.ui.po.ViewPage;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -42,6 +45,8 @@ import static org.junit.Assert.assertTrue;
  */
 public class WebJarsTest extends AbstractTest
 {
+    private static final String ALLOW_ORIGIN_HEADER = "Access-Control-Allow-Origin";
+
     @Rule
     public SuperAdminAuthenticationRule superAdminAuthenticationRule = new SuperAdminAuthenticationRule(getUtil());
 
@@ -94,5 +99,30 @@ public class WebJarsTest extends AbstractTest
         assertNotEquals(200, response.getStatusCode());
 
         response.releaseConnection();
+    }
+
+    @Test
+    public void crossOriginAccess() throws Exception
+    {
+        String baseURL = Strings.CS.removeEnd(getUtil().rest().getBaseURL(), "rest");
+        String bootstrap = baseURL + "webjars/wiki%3Axwiki/xwiki-platform-bootstrap/" + getUtil().getMavenVersion();
+
+        // Fonts can be used by style sheets of other origins, for example of another wiki on its own domain.
+        assertEquals("*", getAllowOriginHeader(bootstrap + "/fonts/glyphicons-halflings-regular.woff2"));
+        // Other files can't be read by pages of other origins.
+        assertNull(getAllowOriginHeader(bootstrap + "/js/xwiki-bootstrap.min.js"));
+        assertNull(getAllowOriginHeader(baseURL + "resources/icons/xwiki/favicon16.png"));
+    }
+
+    private String getAllowOriginHeader(String url) throws Exception
+    {
+        GetMethod response = getUtil().rest().executeGet(new URI(url));
+        try {
+            assertEquals(url, 200, response.getStatusCode());
+            Header header = response.getResponseHeader(ALLOW_ORIGIN_HEADER);
+            return header != null ? header.getValue() : null;
+        } finally {
+            response.releaseConnection();
+        }
     }
 }

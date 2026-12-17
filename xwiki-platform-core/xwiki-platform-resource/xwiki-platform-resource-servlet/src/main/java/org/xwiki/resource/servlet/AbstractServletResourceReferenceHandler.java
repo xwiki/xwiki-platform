@@ -166,6 +166,7 @@ public abstract class AbstractServletResourceReferenceHandler<R extends Resource
      * @since 18.10.0RC1
      * @since 18.4.8
      * @since 17.10.15
+     * @since 16.10.20
      */
     @Unstable
     protected boolean isResourceCachePublic(R resourceReference)

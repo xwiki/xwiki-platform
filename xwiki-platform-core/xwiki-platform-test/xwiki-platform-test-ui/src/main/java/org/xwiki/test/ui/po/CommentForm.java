@@ -20,7 +20,6 @@
 package org.xwiki.test.ui.po;
 
 import java.util.List;
-import java.util.function.Consumer;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
@@ -54,19 +53,10 @@ public class CommentForm extends BaseElement
     }
 
     /**
-     * @return the field used to input the comment content
+     * @return the field used to input the comment content: the text area, or the content edited in-line by the rich
+     *     text editor that replaces it
      */
     public WebElement getContentField()
-    {
-        return getContainer().findElement(By.tagName("textarea"));
-    }
-
-    /**
-     * Find the content field and runs an action using the field.
-     *
-     * @param action The action.
-     */
-    private void runOnContentField(Consumer<WebElement> action)
     {
         List<WebElement> textareas = getContainer()
             .findElements(By.tagName("textarea"))
@@ -75,12 +65,9 @@ public class CommentForm extends BaseElement
             .toList();
 
         if (textareas.isEmpty() || !textareas.get(0).isDisplayed()) {
-            WebElement iframe = getContainer().findElement(By.tagName("iframe"));
-            getDriver().switchTo().frame(iframe);
-            action.accept(getDriver().findElement(By.tagName("body")));
-            getDriver().switchTo().parentFrame();
+            return getContainer().findElement(By.cssSelector("[contenteditable='true']"));
         } else {
-            action.accept(textareas.get(0));
+            return textareas.get(0);
         }
     }
 
@@ -90,10 +77,9 @@ public class CommentForm extends BaseElement
      */
     public void clearAndSetContentField(String content)
     {
-        this.runOnContentField(f -> {
-            f.clear();
-            f.sendKeys(content);
-        });
+        WebElement contentField = getContentField();
+        contentField.clear();
+        contentField.sendKeys(content);
     }
 
     /**
@@ -102,7 +88,7 @@ public class CommentForm extends BaseElement
      */
     public void addToContentField(String content)
     {
-        this.runOnContentField(f -> f.sendKeys(content));
+        getContentField().sendKeys(content);
     }
 
 

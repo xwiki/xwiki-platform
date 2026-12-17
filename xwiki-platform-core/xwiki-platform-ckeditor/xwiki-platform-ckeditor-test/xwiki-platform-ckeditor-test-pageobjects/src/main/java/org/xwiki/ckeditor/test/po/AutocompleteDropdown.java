@@ -91,6 +91,18 @@ public class AutocompleteDropdown extends BaseElement
             
             return badges;
         }
+
+        /**
+         * @return the tooltip of the mark shown on items that insert content on its own line, as a separate paragraph,
+         *         or {@code null} if the item isn't marked
+         * @since 19.0.0RC1
+         */
+        public String getBlockOnlyMark()
+        {
+            List<WebElement> marks = getDriver().findElementsWithoutWaiting(this.container,
+                By.className("ckeditor-autocomplete-item-block-only"));
+            return marks.isEmpty() ? null : marks.get(0).getDomAttribute("title");
+        }
     }
 
     /**

@@ -414,6 +414,33 @@
   };
 
   /**
+   * Marks the element of the given item when the item inserts content that can only stand on its own line, as a
+   * separate paragraph, such as a macro that doesn't support inline mode. Content that can be inserted within the
+   * current line isn't marked, since this is what users expect.
+   *
+   * @param {CKEDITOR.dom.element} element - the element created for the item
+   * @param {Object} item - the item to mark
+   * @param {String} hint - the explanation of the mark, shown as tooltip and read by screen readers
+   */
+  const markBlockOnly = function(element, item, hint) {
+    const itemLabel = item.blockOnly && element.findOne('.ckeditor-autocomplete-item-label');
+    if (!itemLabel) {
+      return;
+    }
+    const document = element.getDocument();
+    const mark = document.createElement('span', {attributes: {
+      'class': 'ckeditor-autocomplete-item-block-only fa fa-paragraph',
+      'title': hint,
+      'aria-hidden': 'true'
+    }});
+    const hintText = document.createElement('span', {attributes: {'class': 'sr-only'}});
+    hintText.setText(hint);
+    // The item label takes the free space of the line, so the mark ends up on the right side of the item.
+    hintText.insertAfter(itemLabel);
+    mark.insertAfter(itemLabel);
+  };
+
+  /**
    * Make CKEDITOR.tools.htmlEncode temporarily behave as CKEDITOR.tools.htmlEncodeAttr while the given action is
    * executed. This is useful to enforce more strict HTML encoding, e.g. to encode quotes also.
    *
@@ -504,7 +531,8 @@
     },
 
     /**
-     * Creates the item element. Overwrites the inherited behaviour in order to add the badges of the item.
+     * Creates the item element. Overwrites the inherited behaviour in order to add the badges of the item and to mark
+     * the items that insert content on its own line.
      *
      * @param {CKEDITOR.plugins.autocomplete.model.item} item - the item for which an element will be created
      * @returns {CKEDITOR.dom.element}
@@ -512,6 +540,7 @@
     createItem: function(item) {
       const element = View.prototype.createItem.apply(this, arguments);
       addBadges(element, item);
+      markBlockOnly(element, item, this.editor.localization.get('xwiki-slash.blockOnly'));
       return element;
     },
 
@@ -956,6 +985,8 @@
           name: editor.localization.get('xwiki-toolbar.toc'),
           iconClass: 'fa fa-list',
           description: editor.localization.get('xwiki-slash.action.toc.hint'),
+          // The macro is inserted without the inline flag, so on its own line.
+          blockOnly: true,
           command: {
             name: 'xwiki-macro-insert',
             data: {

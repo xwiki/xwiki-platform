@@ -113,7 +113,8 @@
         'name': "#maybeTranslate(""${macroTranslationKey}.name"" $macroDescriptor.name)",
         'description': "#maybeTranslate(""${macroTranslationKey}.description"" $macroDescriptor.description)",
         'defaultCategory': "#maybeTranslate($defaultCategoryTranslation $macroDescriptor.defaultCategory)",
-        'categories': $categories
+        'categories': $categories,
+        'supportsInlineMode': $macroDescriptor.supportsInlineMode()
       }))
     #end
   #end

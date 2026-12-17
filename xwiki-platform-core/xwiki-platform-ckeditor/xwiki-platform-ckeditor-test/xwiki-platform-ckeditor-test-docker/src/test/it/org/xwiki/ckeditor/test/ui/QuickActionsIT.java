@@ -39,6 +39,7 @@ import org.xwiki.wysiwyg.test.po.MacroDialogEditModal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * All functional tests for Quick Actions.
@@ -557,5 +558,39 @@ class QuickActionsIT extends AbstractCKEditorIT
         textArea.sendKeys(query);
         new AutocompleteDropdown().waitForItemSelected(query, label);
         textArea.sendKeys(Keys.BACK_SPACE.toString().repeat(query.length()));
+    }
+
+    @Test
+    @Order(28)
+    void blockOnlyMacros()
+    {
+        String blockOnlyMark = "Inserted as its own paragraph";
+
+        // A macro with a dedicated quick action, that doesn't support inline mode.
+        textArea.sendKeys("/toc");
+        AutocompleteDropdown qa = new AutocompleteDropdown().waitForItemSelected("/toc", "Table of contents");
+        assertEquals(blockOnlyMark, qa.getSelectedItem().getBlockOnlyMark());
+
+        // A macro with a dedicated quick action, that supports inline mode.
+        textArea.sendKeys(Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, "inf");
+        qa.waitForItemSelected("/inf", "Info Message");
+        assertNull(qa.getSelectedItem().getBlockOnlyMark());
+
+        // A macro whose quick action is generated from the list of macros, that doesn't support inline mode.
+        textArea.sendKeys(Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, "categories");
+        qa.waitForItemSelected("/categories", "Categories");
+        assertEquals(blockOnlyMark, qa.getSelectedItem().getBlockOnlyMark());
+
+        // A macro whose quick action is generated from the list of macros, that supports inline mode.
+        textArea.sendKeys(Keys.BACK_SPACE.toString().repeat("categories".length()), "velo");
+        qa.waitForItemSelected("/velo", "Velocity");
+        assertNull(qa.getSelectedItem().getBlockOnlyMark());
+
+        // Actions that don't insert a macro aren't marked.
+        textArea.sendKeys(Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, "hea");
+        qa.waitForItemSelected("/hea", "Heading 1");
+        assertNull(qa.getSelectedItem().getBlockOnlyMark());
+
+        textArea.sendKeys(Keys.ESCAPE);
     }
 }

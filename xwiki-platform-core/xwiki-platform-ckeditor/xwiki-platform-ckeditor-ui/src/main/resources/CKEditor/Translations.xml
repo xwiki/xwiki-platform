@@ -163,6 +163,7 @@ ckeditor.plugin.slash.action.include.hint=Include content from other pages.
 ckeditor.plugin.slash.action.macros.name=Browse macros
 ckeditor.plugin.slash.action.macros.hint=Find the macro you need.
 ckeditor.plugin.slash.action.find.hint=Replace multiple occurrences of a given text.
+ckeditor.plugin.slash.blockOnly=Inserted as its own paragraph
 ckeditor.plugin.slash.action.table_row_before.hint=Insert a new table row before the current one.
 ckeditor.plugin.slash.action.table_row_after.hint=Insert a new table row after the current one.
 ckeditor.plugin.slash.action.table_row_delete.name=Delete Row

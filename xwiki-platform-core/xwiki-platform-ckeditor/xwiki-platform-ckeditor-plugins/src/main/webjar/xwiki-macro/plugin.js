@@ -729,6 +729,9 @@
               name: macro.name,
               description: macro.description,
               ...getCategoryAttributes(macro),
+              // Macros that don't support inline mode are inserted on their own line. This is unknown for macros that
+              // are not installed, so we don't mark them.
+              blockOnly: macro.supportsInlineMode === false,
               command: {
                 name: 'xwiki-macro-maybe-install-insert',
                 data: {

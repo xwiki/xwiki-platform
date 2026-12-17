@@ -42,6 +42,23 @@ type RawNode = {
 };
 
 /**
+ * What the rendering of a macro output needs, besides the rendered nodes.
+ */
+type RenderContext = {
+  /**
+   * The rendered macro call, whose parameters and content replace the `xwikiEditable` markers.
+   */
+  readonly call: MacroCall;
+
+  /**
+   * What to draw instead of some of the output nodes (`null` to draw nothing), e.g. the blocks of the editable areas
+   * instead of the markers of the parameters edited in place. Only for the rendered macro call, not for the nested
+   * ones.
+   */
+  readonly replacements?: ReadonlyMap<OutputNode, ReactNode>;
+};
+
+/**
  * The output of the macro calls of the editor instance, from which the output of the macro calls nested in the
  * parameters or content of the rendered macro call is taken.
  */
@@ -67,19 +84,22 @@ const LIST_TAGS: Record<string, "ul" | "ol"> = {
  * both naturally. `xwikiEditable` markers are replaced with the matching value from the `call` (a parameter value or
  * the content); a nested `xwikiMacroBlock` / `xwikiInlineMacro` is rendered by this same component against its own
  * call/output, so nesting resolves to any depth. The output of a macro call nested in the parameters or content of the
- * rendered macro call is taken from the given output of the macro calls of the editor instance.
+ * rendered macro call is taken from the given output of the macro calls of the editor instance. Some output nodes can
+ * be replaced by something else (see `replacements`), e.g. to draw the editable areas of the macro block.
  */
 function MacroOutput({
   nodes,
   call,
   inline,
   outputs,
+  replacements,
   depth = 0,
 }: {
   readonly nodes: OutputNode[];
   readonly call: MacroCall;
   readonly inline: boolean;
   readonly outputs?: MacroOutputCache;
+  readonly replacements?: ReadonlyMap<OutputNode, ReactNode>;
   readonly depth?: number;
 }): ReactNode {
   if (depth > MAX_NESTING) {
@@ -87,7 +107,7 @@ function MacroOutput({
   }
   return (
     <MacroOutputCacheContext.Provider value={outputs}>
-      {renderSiblings(nodes, call, inline, depth, "")}
+      {renderSiblings(nodes, { call, replacements }, inline, depth, "")}
     </MacroOutputCacheContext.Provider>
   );
 }
@@ -99,35 +119,54 @@ function MacroOutput({
  */
 function renderSiblings(
   nodes: OutputNode[],
-  call: MacroCall,
+  context: RenderContext,
   inline: boolean,
   depth: number,
   keyPrefix: string,
 ): ReactNode[] {
-  return segmentSiblings(nodes).map((segment, i) => {
+  return segmentSiblings(nodes, context.replacements).map((segment, i) => {
     const key = `${keyPrefix}${i}`;
-    return segment.kind === "list" ? (
-      renderList(segment.type, segment.items, call, inline, depth, key)
-    ) : (
+    if (segment.kind === "list") {
+      return renderList(
+        segment.type,
+        segment.items,
+        context,
+        inline,
+        depth,
+        key,
+      );
+    }
+    return (
       <Fragment key={key}>
-        {renderNode(segment.node, call, inline, depth)}
+        {segment.kind === "replaced"
+          ? segment.replacement
+          : renderNode(segment.node, context, inline, depth)}
       </Fragment>
     );
   });
 }
 
-/** A run of same-type consecutive list items, or a single non-list node. */
+/** A run of same-type consecutive list items, a single non-list node, or a replaced node. */
 type Segment =
   | { kind: "list"; type: string; items: RawNode[] }
-  | { kind: "node"; node: OutputNode };
+  | { kind: "node"; node: OutputNode }
+  | { kind: "replaced"; replacement: ReactNode };
 
-/** Splits a sibling array into segments, merging consecutive same-type list items into a single list segment. */
-function segmentSiblings(nodes: OutputNode[]): Segment[] {
+/**
+ * Splits a sibling array into segments, merging consecutive same-type list items into a single list segment. A
+ * replaced node is a segment of its own, which ends the current list.
+ */
+function segmentSiblings(
+  nodes: OutputNode[],
+  replacements?: ReadonlyMap<OutputNode, ReactNode>,
+): Segment[] {
   const segments: Segment[] = [];
   for (const node of nodes) {
     const listType = getListType(node);
     const last = segments.at(-1);
-    if (listType && last?.kind === "list" && last.type === listType) {
+    if (replacements?.has(node)) {
+      segments.push({ kind: "replaced", replacement: replacements.get(node) });
+    } else if (listType && last?.kind === "list" && last.type === listType) {
       // Add to the current list segment.
       last.items.push(node as RawNode);
     } else if (listType) {
@@ -155,7 +194,7 @@ function getListType(node: OutputNode): string | undefined {
 function renderList(
   type: string,
   items: RawNode[],
-  call: MacroCall,
+  context: RenderContext,
   inline: boolean,
   depth: number,
   key: string,
@@ -164,7 +203,7 @@ function renderList(
     return (
       <dl key={key}>
         {items.map((item, i) =>
-          renderDefinitionItem(item, call, depth, `${key}.${i}`),
+          renderDefinitionItem(item, context, depth, `${key}.${i}`),
         )}
       </dl>
     );
@@ -182,11 +221,11 @@ function renderList(
             readOnly
           />
         )}
-        {renderContent(item.content, call, true, depth, `${key}.${i}`)}
+        {renderContent(item.content, context, true, depth, `${key}.${i}`)}
         {item.children?.length
           ? renderSiblings(
               item.children,
-              call,
+              context,
               inline,
               depth + 1,
               `${key}.${i}.`,
@@ -200,11 +239,11 @@ function renderList(
 /** Renders a definition-list item as a `dt` (term) or `dd` (definition), with nested items inside the `dd`. */
 function renderDefinitionItem(
   item: RawNode,
-  call: MacroCall,
+  context: RenderContext,
   depth: number,
   key: string,
 ): ReactNode {
-  const content = renderContent(item.content, call, true, depth, key);
+  const content = renderContent(item.content, context, true, depth, key);
   if (item.props?.term === true) {
     return <dt key={key}>{content}</dt>;
   }
@@ -212,7 +251,7 @@ function renderDefinitionItem(
     <dd key={key}>
       {content}
       {item.children?.length
-        ? renderSiblings(item.children, call, false, depth + 1, `${key}.`)
+        ? renderSiblings(item.children, context, false, depth + 1, `${key}.`)
         : null}
     </dd>
   );
@@ -221,7 +260,7 @@ function renderDefinitionItem(
 /** Renders a single (non-list) node to a React element. */
 function renderNode(
   node: OutputNode,
-  call: MacroCall,
+  context: RenderContext,
   inline: boolean,
   depth: number,
 ): ReactNode {
@@ -230,7 +269,7 @@ function renderNode(
   }
   switch (node.type) {
     case "xwikiEditable":
-      return renderEditable(node, call, inline, depth);
+      return renderEditable(node, context, inline, depth);
     case "xwikiMacroBlock":
       return <NestedMacro node={node} inline={false} depth={depth} />;
     case "xwikiInlineMacro":
@@ -238,7 +277,7 @@ function renderNode(
     case "xwikiGroup":
       return (
         <div ref={xwikiParamsRef(node.props?.xwikiParameters)}>
-          {renderSiblings(node.children ?? [], call, inline, depth + 1, "")}
+          {renderSiblings(node.children ?? [], context, inline, depth + 1, "")}
         </div>
       );
     case "xwikiRaw":
@@ -246,14 +285,14 @@ function renderNode(
     case "paragraph":
       return (
         <p style={blockStyle(node.props)}>
-          {renderContent(node.content, call, true, depth, "")}
+          {renderContent(node.content, context, true, depth, "")}
         </p>
       );
     case "heading":
       return createElement(
         `h${(node.props?.level as number) ?? 1}`,
         { style: blockStyle(node.props) },
-        renderContent(node.content, call, true, depth, ""),
+        renderContent(node.content, context, true, depth, ""),
       );
     case "codeBlock":
       return (
@@ -261,21 +300,21 @@ function renderNode(
           <code>
             {typeof node.content === "string"
               ? node.content
-              : renderContent(node.content, call, true, depth, "")}
+              : renderContent(node.content, context, true, depth, "")}
           </code>
         </pre>
       );
     case "quote":
       return (
         <blockquote style={blockStyle(node.props)}>
-          {renderContent(node.content, call, true, depth, "")}
+          {renderContent(node.content, context, true, depth, "")}
           {node.children?.length
-            ? renderSiblings(node.children, call, false, depth + 1, "")
+            ? renderSiblings(node.children, context, false, depth + 1, "")
             : null}
         </blockquote>
       );
     case "table":
-      return renderTable(node, call, depth);
+      return renderTable(node, context, depth);
     case "image":
       return (
         <img
@@ -288,7 +327,7 @@ function renderNode(
     case "link":
       return (
         <a href={node.href}>
-          {renderContent(node.content, call, true, depth, "") ||
+          {renderContent(node.content, context, true, depth, "") ||
             (node.props?.xwikiGeneratedLabel as string | undefined) ||
             node.href}
         </a>
@@ -298,18 +337,18 @@ function renderNode(
       if (node.children?.length) {
         return (
           <div>
-            {renderSiblings(node.children, call, inline, depth + 1, "")}
+            {renderSiblings(node.children, context, inline, depth + 1, "")}
           </div>
         );
       }
-      return renderContent(node.content, call, inline, depth, "");
+      return renderContent(node.content, context, inline, depth, "");
   }
 }
 
 /** Renders a node's `content` (a string, a single inline node, or an inline-content array). */
 function renderContent(
   content: unknown,
-  call: MacroCall,
+  context: RenderContext,
   inline: boolean,
   depth: number,
   keyPrefix: string,
@@ -323,7 +362,7 @@ function renderContent(
   const nodes = Array.isArray(content)
     ? (content as OutputNode[])
     : [content as OutputNode];
-  return renderSiblings(nodes, call, inline, depth, keyPrefix);
+  return renderSiblings(nodes, context, inline, depth, keyPrefix);
 }
 
 /**
@@ -333,16 +372,17 @@ function renderContent(
  */
 function renderEditable(
   node: RawNode,
-  call: MacroCall,
+  context: RenderContext,
   inline: boolean,
   depth: number,
 ): ReactNode {
+  const { call } = context;
   const value = node.name
     ? lookupParameter(call.parameters, node.name)
     : call.content;
   return renderContent(
     editableValue(value, inline),
-    call,
+    context,
     inline,
     depth + 1,
     "",
@@ -511,7 +551,11 @@ function isColor(value: unknown): boolean {
 }
 
 /** Renders a BlockNote table (its `tableContent`) as an HTML table, honoring header rows/columns and cell spans. */
-function renderTable(node: RawNode, call: MacroCall, depth: number): ReactNode {
+function renderTable(
+  node: RawNode,
+  context: RenderContext,
+  depth: number,
+): ReactNode {
   const table = node.content as
     | {
         columnWidths?: (number | null)[];
@@ -540,7 +584,7 @@ function renderTable(node: RawNode, call: MacroCall, depth: number): ReactNode {
               renderTableCell(
                 cell,
                 rowIndex < headerRows || colIndex < headerCols,
-                call,
+                context,
                 depth,
                 `${rowIndex}.${colIndex}`,
               ),
@@ -556,7 +600,7 @@ function renderTable(node: RawNode, call: MacroCall, depth: number): ReactNode {
 function renderTableCell(
   cell: unknown,
   header: boolean,
-  call: MacroCall,
+  context: RenderContext,
   depth: number,
   key: string,
 ): ReactNode {
@@ -575,13 +619,13 @@ function renderTableCell(
         colSpan: cellNode.props?.colspan as number | undefined,
         rowSpan: cellNode.props?.rowspan as number | undefined,
       },
-      renderContent(cellNode.content, call, true, depth, key),
+      renderContent(cellNode.content, context, true, depth, key),
     );
   }
   return createElement(
     tag,
     { key },
-    renderContent(cell, call, true, depth, key),
+    renderContent(cell, context, true, depth, key),
   );
 }
 

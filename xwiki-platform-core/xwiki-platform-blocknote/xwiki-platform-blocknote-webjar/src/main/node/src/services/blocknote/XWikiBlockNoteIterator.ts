@@ -36,7 +36,8 @@ import type { Container } from "inversify";
  * nodes of these fragments are visited after the macro node that holds them, which the visitor receives with them. A
  * macro call held as a JSON string (like the top-level macro calls of the edited content) is parsed to be entered, so
  * the changes the visitor makes to its nodes are not kept, unless the visitor replaces the JSON string with the macro
- * call object when visiting the macro node.
+ * call object when visiting the macro node. The child blocks of a macro block (its editable areas, holding the
+ * parameters and the content edited in place) are visited after the macro call, as part of the iterated content.
  *
  * @since 19.0.0RC1
  * @since 18.10.1
@@ -82,7 +83,11 @@ export class XWikiBlockNoteIterator
         }
         if (typeof node === "object" && isMacroNode(node)) {
           this.iterateNestedMacros(node, visitor);
-          // The macro nodes don't have children.
+          // The child blocks of a macro block (its editable areas) are part of the content holding the macro block.
+          const children = (node as { children?: unknown }).children;
+          if (Array.isArray(children)) {
+            this.iterateIn(children as BlockType[], visitor, macro);
+          }
           return true;
         }
         return false;

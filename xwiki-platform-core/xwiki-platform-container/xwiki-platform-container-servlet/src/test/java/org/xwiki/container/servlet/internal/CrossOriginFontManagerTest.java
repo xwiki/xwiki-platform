@@ -22,12 +22,12 @@ package org.xwiki.container.servlet.internal;
 import java.util.List;
 
 import jakarta.inject.Named;
-import jakarta.servlet.http.HttpServletResponse;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.configuration.ConfigurationSource;
+import org.xwiki.container.Response;
 import org.xwiki.test.annotation.BeforeComponent;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
@@ -113,7 +113,7 @@ class CrossOriginFontManagerTest
     @Test
     void allowCrossOriginAccess()
     {
-        HttpServletResponse response = mock();
+        Response response = mock();
 
         this.manager.allowCrossOriginAccess(response);
 

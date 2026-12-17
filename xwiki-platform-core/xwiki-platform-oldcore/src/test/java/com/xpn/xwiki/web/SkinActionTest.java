@@ -36,9 +36,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.xwiki.configuration.ConfigurationSource;
+import org.xwiki.container.Container;
+import org.xwiki.container.servlet.ServletResponse;
 import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.environment.Environment;
 import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
+import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.document.DocumentAuthors;
 import org.xwiki.model.reference.AttachmentReference;
@@ -130,6 +133,9 @@ class SkinActionTest
     @MockComponent
     private Environment environment;
 
+    @MockComponent
+    private Container container;
+
     @Mock
     private XWikiContext context;
 
@@ -163,6 +169,9 @@ class SkinActionTest
         when(xwiki.getEngineContext()).thenReturn(engineContext);
         when(engineContext.getMimeType(FILENAME)).thenReturn("text/css");
         when(this.response.getOutputStream()).thenReturn(this.outputStream);
+        // XWikiAction puts the response of the XWiki context in the Container component.
+        when(this.container.getResponse())
+            .thenReturn(new ServletResponse(JakartaServletBridge.toJakarta(this.response)));
 
         when(this.document.getDocumentReference()).thenReturn(DOCUMENT_REFERENCE);
         when(this.document.getDate()).thenReturn(new Date());

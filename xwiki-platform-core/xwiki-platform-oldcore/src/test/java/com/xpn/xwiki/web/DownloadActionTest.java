@@ -37,10 +37,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.xwiki.container.Container;
 import org.xwiki.container.servlet.ServletRequest;
+import org.xwiki.container.servlet.ServletResponse;
 import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.context.ExecutionContextManager;
 import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
+import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
 import org.xwiki.model.reference.AttachmentReference;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.resource.ResourceReference;
@@ -176,6 +178,9 @@ class DownloadActionTest
         when(this.oldcore.getMockRightService().hasAccessLevel(eq("programming"), any(), any(),
             any(XWikiContext.class))).thenReturn(false);
         when(this.container.getRequest()).thenReturn(new ServletRequest(this.request));
+        // XWikiAction puts the response of the XWiki context in the Container component.
+        when(this.container.getResponse())
+            .thenReturn(new ServletResponse(JakartaServletBridge.toJakarta(this.response)));
     }
 
     // Helpers for the tests

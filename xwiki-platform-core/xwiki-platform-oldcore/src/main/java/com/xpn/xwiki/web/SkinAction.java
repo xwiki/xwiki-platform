@@ -39,7 +39,6 @@ import org.xwiki.component.annotation.Component;
 import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.environment.Environment;
 import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
-import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
@@ -399,7 +398,7 @@ public class SkinAction extends XWikiAction
                     // Files of the file system are public, and fonts must be readable from other origins (for example
                     // by a wiki of a farm on another domain).
                     if (this.crossOriginFontManager.isFont(filename)) {
-                        this.crossOriginFontManager.allowCrossOriginAccess(JakartaServletBridge.toJakarta(response));
+                        this.crossOriginFontManager.allowCrossOriginAccess(this.container.getResponse());
                     }
                     try {
                         response.getOutputStream().write(data);
@@ -580,7 +579,7 @@ public class SkinAction extends XWikiAction
                 // Otherwise, return the raw content.
                 setupHeaders(response, mimetype, attachment.getDate(), attachment.getContentLongSize(context));
                 if (this.attachmentSecurityManager.isCrossOriginAllowed(attachment)) {
-                    this.crossOriginFontManager.allowCrossOriginAccess(JakartaServletBridge.toJakarta(response));
+                    this.crossOriginFontManager.allowCrossOriginAccess(this.container.getResponse());
                 }
                 boolean shouldBeDownloaded = attachmentSecurityManager.shouldBeDownloaded(attachment);
 

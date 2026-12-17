@@ -291,7 +291,7 @@ public abstract class AbstractServletResourceReferenceHandler<R extends Resource
         }
 
         if (isResourceCrossOrigin(resourceReference)) {
-            this.crossOriginManager.allowCrossOriginAccess(httpResponse);
+            this.crossOriginManager.allowCrossOriginAccess(response);
         }
 
         // Use a different file name if specified.

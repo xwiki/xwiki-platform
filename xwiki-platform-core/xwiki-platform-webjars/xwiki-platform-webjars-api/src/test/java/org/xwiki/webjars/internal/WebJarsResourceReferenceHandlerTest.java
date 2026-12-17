@@ -190,7 +190,7 @@ class WebJarsResourceReferenceHandlerTest
         verify(this.response.getResponse()).setDateHeader(eq("Last-Modified"), anyLong());
 
         // Only fonts can be read by pages of other origins.
-        verify(this.response.getResponse(), never()).setHeader(eq("Access-Control-Allow-Origin"), any());
+        verify(this.response, never()).setHeader(eq("Access-Control-Allow-Origin"), any());
 
         verify(this.chain).handleNext(reference);
     }
@@ -209,7 +209,7 @@ class WebJarsResourceReferenceHandlerTest
 
         assertEquals("font", this.response.getOutputStream().toString());
         // Style sheets of other origins (for example of another wiki on another domain) can use the font.
-        verify(this.response.getResponse()).setHeader("Access-Control-Allow-Origin", "*");
+        verify(this.response).setHeader("Access-Control-Allow-Origin", "*");
     }
 
     @Test
@@ -228,7 +228,7 @@ class WebJarsResourceReferenceHandlerTest
 
         assertEquals("evaluated font", this.response.getOutputStream().toString());
         // The evaluated content depends on the current request, so pages of other origins can't read it.
-        verify(this.response.getResponse(), never()).setHeader(eq("Access-Control-Allow-Origin"), any());
+        verify(this.response, never()).setHeader(eq("Access-Control-Allow-Origin"), any());
     }
 
     @Test

@@ -45,7 +45,6 @@ import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.context.Execution;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
-import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
@@ -509,7 +508,7 @@ public class DownloadAction extends XWikiAction
         // Allow fonts that are public anyway to be used by pages of other origins (for example by a wiki of a farm on
         // another domain).
         if (this.attachmentSecurityManager.isCrossOriginAllowed(attachment)) {
-            this.crossOriginFontManager.allowCrossOriginAccess(JakartaServletBridge.toJakarta(response));
+            this.crossOriginFontManager.allowCrossOriginAccess(this.container.getResponse());
         }
 
         response.setDateHeader("Last-Modified", attachment.getDate().getTime());

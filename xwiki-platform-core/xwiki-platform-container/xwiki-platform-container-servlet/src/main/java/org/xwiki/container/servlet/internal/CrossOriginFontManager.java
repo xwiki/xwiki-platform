@@ -27,12 +27,12 @@ import java.util.stream.Collectors;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
-import jakarta.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.StringUtils;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.component.phase.Initializable;
 import org.xwiki.configuration.ConfigurationSource;
+import org.xwiki.container.Response;
 
 /**
  * Decides which responses may be read by pages of any origin, and allows it. Browsers load a font referenced from a
@@ -101,7 +101,7 @@ public class CrossOriginFontManager implements Initializable
      * @param response the response that sends the font
      */
     @SuppressWarnings("java:S5122")
-    public void allowCrossOriginAccess(HttpServletResponse response)
+    public void allowCrossOriginAccess(Response response)
     {
         // Allowing any origin is safe here: callers only use it for fonts that every user can access, which style
         // sheets of other domains, for example of another wiki of a farm, need to load.

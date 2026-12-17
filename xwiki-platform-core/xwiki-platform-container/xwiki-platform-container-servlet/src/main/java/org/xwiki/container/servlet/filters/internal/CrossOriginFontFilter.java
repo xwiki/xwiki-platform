@@ -73,7 +73,10 @@ public class CrossOriginFontFilter implements Filter
         if (request instanceof HttpServletRequest httpRequest && response instanceof HttpServletResponse httpResponse
             && isFont(httpRequest))
         {
-            this.crossOriginFontManager.allowCrossOriginAccess(httpResponse);
+            // The static files that this filter is mapped to are served without initializing the Container
+            // component, so the response comes from the filter chain.
+            this.crossOriginFontManager
+                .allowCrossOriginAccess(new org.xwiki.container.servlet.ServletResponse(httpResponse));
         }
 
         chain.doFilter(request, response);

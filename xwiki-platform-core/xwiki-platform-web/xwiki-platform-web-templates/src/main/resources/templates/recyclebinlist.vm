@@ -76,7 +76,7 @@
          #end
          </td>
          #if ($canRestore)
-           <td data-title="$escapetool.xml($batchIdTitle)">#if("$!{dd.batchId}" != "")<a href="$xwiki.getURL($dd.fullName, 'undelete', "id=${dd.id}&amp;showBatch=true")">$!{dd.batchId}</a>#end</td>
+           <td data-title="$escapetool.xml($batchIdTitle)">#if ("$!{dd.batchId}" != "")<a class="batch-link" href="$escapetool.xml($xwiki.getURL($dd.fullName, 'undelete', "id=${dd.id}&showBatch=true"))">$escapetool.xml($dd.batchId)</a>#end</td>
          #end
          <td data-title="$escapetool.xml($actionsTitle)">
            #if($canRestore)

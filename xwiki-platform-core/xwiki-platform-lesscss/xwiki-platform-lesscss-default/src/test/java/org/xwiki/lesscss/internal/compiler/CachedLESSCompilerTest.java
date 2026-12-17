@@ -20,6 +20,7 @@
 package org.xwiki.lesscss.internal.compiler;
 
 import java.io.Writer;
+import java.util.concurrent.Callable;
 
 import javax.inject.Provider;
 
@@ -86,6 +87,9 @@ class CachedLESSCompilerTest
     @MockComponent
     private TemplateManager templateManager;
 
+    @MockComponent
+    private ScriptContextIsolator scriptContextIsolator;
+
     private XWikiContext xcontext;
 
     private XWiki xwiki;
@@ -102,7 +106,7 @@ class CachedLESSCompilerTest
     }
 
     @BeforeEach
-    void beforeEach()
+    void beforeEach() throws Exception
     {
         this.xcontext = mock(XWikiContext.class);
         when(this.xcontextProvider.get()).thenReturn(this.xcontext);
@@ -113,6 +117,10 @@ class CachedLESSCompilerTest
         when(this.xwiki.getSkin(this.xcontext)).thenReturn("skin");
 
         this.template = mock(Template.class);
+
+        // Run the compilation as it is, the isolation of the script contexts being tested on its own.
+        when(this.scriptContextIsolator.call(any()))
+            .thenAnswer(invocation -> invocation.<Callable<?>>getArgument(0).call());
     }
 
     void mockTemplateExecution(LESSResourceReference resource, String input, String result) throws Exception

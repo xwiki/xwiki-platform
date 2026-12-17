@@ -73,4 +73,45 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/attachment/validation/internal/AttachmentMimetypeRestrictionClassDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/AttachmentMimetypeRestrictionClassDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/AttachmentValidationExceptionMapper.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/AttachmentValidationExceptionMapper$*.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentMimetypeRestrictionSpaceConfigurationSource.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentMimetypeRestrictionSpaceConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentMimetypeRestrictionSpacesConfigurationSource.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentMimetypeRestrictionSpacesConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentMimetypeRestrictionWikiConfigurationSource.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentMimetypeRestrictionWikiConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentValidationConfiguration.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentValidationConfiguration$*.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentValidationConfigurationTest.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentValidationConfigurationTest$*.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentValidator.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentValidator$*.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentValidatorTest.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/DefaultAttachmentValidatorTest$*.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/step/FileSizeAttachmentValidationStep.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/step/FileSizeAttachmentValidationStep$*.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/step/FileSizeAttachmentValidationStepTest.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/step/FileSizeAttachmentValidationStepTest$*.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/step/MimetypeAttachmentValidationStep.class</exclude>
+                <exclude>org/xwiki/attachment/validation/internal/step/MimetypeAttachmentValidationStep$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

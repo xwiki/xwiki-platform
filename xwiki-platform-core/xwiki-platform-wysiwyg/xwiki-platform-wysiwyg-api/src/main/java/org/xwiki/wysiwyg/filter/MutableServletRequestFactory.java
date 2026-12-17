@@ -23,6 +23,7 @@ import jakarta.servlet.ServletRequest;
 
 import org.xwiki.component.annotation.Role;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
+import org.xwiki.stability.SuppressForbidden;
 import org.xwiki.wysiwyg.internal.filter.http.JakartaToJavaxMutableHttpServletRequest;
 import org.xwiki.wysiwyg.internal.filter.http.JavaxToJakartaMutableHttpServletRequest;
 
@@ -44,6 +45,8 @@ public interface MutableServletRequestFactory
      * @deprecated use {@link #newInstance(ServletRequest)} instead
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     default MutableServletRequest newInstance(javax.servlet.ServletRequest request)
     {
         return new JavaxToJakartaMutableHttpServletRequest(newInstance(JakartaServletBridge.toJakarta(request)));

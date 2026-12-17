@@ -66,4 +66,31 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/url/internal/AbstractExtendedURLResourceReferenceSerializer.class</exclude>
+                <exclude>org/xwiki/url/internal/AbstractExtendedURLResourceReferenceSerializer$*.class</exclude>
+                <exclude>org/xwiki/url/internal/AbstractExtendedURLResourceTypeResolver.class</exclude>
+                <exclude>org/xwiki/url/internal/AbstractExtendedURLResourceTypeResolver$*.class</exclude>
+                <exclude>org/xwiki/url/internal/AbstractParentResourceReferenceResolverTest.class</exclude>
+                <exclude>org/xwiki/url/internal/AbstractParentResourceReferenceResolverTest$*.class</exclude>
+                <exclude>org/xwiki/url/internal/AbstractResourceReferenceResolver.class</exclude>
+                <exclude>org/xwiki/url/internal/AbstractResourceReferenceResolver$*.class</exclude>
+                <exclude>org/xwiki/url/script/URLSecurityScriptService.class</exclude>
+                <exclude>org/xwiki/url/script/URLSecurityScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

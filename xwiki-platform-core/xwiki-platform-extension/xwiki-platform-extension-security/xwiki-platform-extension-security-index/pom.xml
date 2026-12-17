@@ -93,4 +93,39 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/extension/security/internal/DefaultReviewsFetcher.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/DefaultReviewsFetcher$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/ExtensionSecurityJob.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/ExtensionSecurityJob$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/ExtensionSecurityScheduler.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/ExtensionSecurityScheduler$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/ReviewMapFilter.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/ReviewMapFilter$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/analyzer/VulnerabilityIndexer.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/analyzer/VulnerabilityIndexer$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/analyzer/osv/OsvExtensionSecurityAnalyzer.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/analyzer/osv/OsvExtensionSecurityAnalyzer$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/analyzer/osv/OsvResponseAnalyzer.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/analyzer/osv/OsvResponseAnalyzer$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/listener/ExtensionSecurityConfigDelayXObjectPropertyListener.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/listener/ExtensionSecurityConfigDelayXObjectPropertyListener$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/listener/ExtensionSecurityInitializerListener.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/listener/ExtensionSecurityInitializerListener$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

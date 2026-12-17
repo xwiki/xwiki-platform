@@ -31,6 +31,7 @@ import jakarta.servlet.http.HttpSession;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
+import org.xwiki.stability.SuppressForbidden;
 import org.xwiki.stability.Unstable;
 
 /**
@@ -83,6 +84,8 @@ public final class SavedRequestManager
          * @deprecated use {@link #SavedRequest(HttpServletRequest)}) instead
          */
         @Deprecated(since = "17.0.0RC1")
+        // Deprecated backward compatible method that exposes javax.servlet types.
+        @SuppressForbidden
         public SavedRequest(javax.servlet.http.HttpServletRequest request)
         {
             this(JakartaServletBridge.toJakarta(request));
@@ -220,6 +223,8 @@ public final class SavedRequestManager
      * @deprecated use {@link #saveRequest(HttpServletRequest)} instead
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     public static String saveRequest(javax.servlet.http.HttpServletRequest request)
     {
         return saveRequest(JakartaServletBridge.toJakarta(request));
@@ -270,6 +275,8 @@ public final class SavedRequestManager
      * @deprecated use {@link #getOriginalUrl(HttpServletRequest)} instead
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     public static String getOriginalUrl(javax.servlet.http.HttpServletRequest request)
     {
         return getOriginalUrl(JakartaServletBridge.toJakarta(request));

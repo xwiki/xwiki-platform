@@ -34,6 +34,7 @@ import org.xwiki.captcha.CaptchaConfiguration;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.stability.SuppressForbidden;
 import org.xwiki.store.TemporaryAttachmentSessionsManager;
 import org.xwiki.user.CurrentUserReference;
 import org.xwiki.user.UserReferenceResolver;
@@ -193,6 +194,8 @@ public class CommentAddAction extends XWikiAction
     }
 
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     protected void handleTemporaryUploadedFiles(XWikiDocument document, XWikiRequest request) throws XWikiException
     {
         String[] uploadedFiles = request.getParameterValues("uploadedFiles");

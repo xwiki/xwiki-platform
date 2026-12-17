@@ -20,6 +20,7 @@
 package com.xpn.xwiki.render;
 
 import org.xwiki.jakartabridge.servlet.internal.JakartaToJavaxHttpServletResponse;
+import org.xwiki.stability.SuppressForbidden;
 
 import com.xpn.xwiki.web.WrappingXWikiResponse;
 import com.xpn.xwiki.web.XWikiResponse;
@@ -33,6 +34,8 @@ import com.xpn.xwiki.web.XWikiResponse;
  */
 // TODO: uncomment the annotation when XWiki Standard scripts are fully migrated to the new API
 // @Deprecated(since = "17.0.0RC1")
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public class ScriptXWikiServletResponse extends WrappingXWikiResponse
 {
     /**

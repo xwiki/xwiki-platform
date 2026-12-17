@@ -148,6 +148,56 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-annotation</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/like/internal/CacheHandlingLikeEventsListener.class</exclude>
+                <exclude>org/xwiki/like/internal/CacheHandlingLikeEventsListener$*.class</exclude>
+                <exclude>org/xwiki/like/internal/DeletedEntityLikeListener.class</exclude>
+                <exclude>org/xwiki/like/internal/DeletedEntityLikeListener$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/like/internal/CacheHandlingLikeEventsListener.class</exclude>
+                <exclude>org/xwiki/like/internal/CacheHandlingLikeEventsListener$*.class</exclude>
+                <exclude>org/xwiki/like/internal/DefaultLikeConfiguration.class</exclude>
+                <exclude>org/xwiki/like/internal/DefaultLikeConfiguration$*.class</exclude>
+                <exclude>org/xwiki/like/internal/DefaultLikeConfigurationTest.class</exclude>
+                <exclude>org/xwiki/like/internal/DefaultLikeConfigurationTest$*.class</exclude>
+                <exclude>org/xwiki/like/internal/DefaultLikeManager.class</exclude>
+                <exclude>org/xwiki/like/internal/DefaultLikeManager$*.class</exclude>
+                <exclude>org/xwiki/like/internal/DefaultLikeManagerTest.class</exclude>
+                <exclude>org/xwiki/like/internal/DefaultLikeManagerTest$*.class</exclude>
+                <exclude>org/xwiki/like/internal/DeletedEntityLikeListener.class</exclude>
+                <exclude>org/xwiki/like/internal/DeletedEntityLikeListener$*.class</exclude>
+                <exclude>org/xwiki/like/internal/DeletedEntityLikeListenerTest.class</exclude>
+                <exclude>org/xwiki/like/internal/DeletedEntityLikeListenerTest$*.class</exclude>
+                <exclude>org/xwiki/like/internal/LikeConfigurationSource.class</exclude>
+                <exclude>org/xwiki/like/internal/LikeConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/like/internal/LikeManagerCacheHelper.class</exclude>
+                <exclude>org/xwiki/like/internal/LikeManagerCacheHelper$*.class</exclude>
+                <exclude>org/xwiki/like/internal/LikeRatingsConfiguration.class</exclude>
+                <exclude>org/xwiki/like/internal/LikeRatingsConfiguration$*.class</exclude>
+                <exclude>org/xwiki/like/internal/LikeRatingsConfigurationTest.class</exclude>
+                <exclude>org/xwiki/like/internal/LikeRatingsConfigurationTest$*.class</exclude>
+                <exclude>org/xwiki/like/script/LikeScriptService.class</exclude>
+                <exclude>org/xwiki/like/script/LikeScriptService$*.class</exclude>
+                <exclude>org/xwiki/like/script/LikeScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/like/script/LikeScriptServiceTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

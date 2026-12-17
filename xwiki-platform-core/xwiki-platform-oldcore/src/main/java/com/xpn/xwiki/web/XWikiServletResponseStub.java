@@ -28,6 +28,7 @@ import org.xwiki.container.Container;
 import org.xwiki.container.servlet.HttpServletResponseStub;
 import org.xwiki.jakartabridge.JavaxToJakartaWrapper;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * This stub is intended to simulate a servlet request in a daemon context, in order to be able to create a custom XWiki
@@ -38,6 +39,8 @@ import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
  */
 // TODO: uncomment the annotation when XWiki Standard scripts are fully migrated to the new API
 // @Deprecated(since = "17.0.0RC1")
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public class XWikiServletResponseStub extends HttpServletResponseWrapper
     implements XWikiResponse, JavaxToJakartaWrapper<HttpServletResponseStub>
 {

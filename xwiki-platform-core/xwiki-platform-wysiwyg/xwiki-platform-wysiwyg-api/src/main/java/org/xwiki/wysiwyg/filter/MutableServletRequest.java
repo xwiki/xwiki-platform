@@ -24,6 +24,8 @@ import java.io.IOException;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
 
+import org.xwiki.stability.SuppressForbidden;
+
 /**
  * A servlet request that can be modified. It is very useful, for instance, when you need to change the values of some
  * request parameters, inside a filter.
@@ -32,6 +34,8 @@ import javax.servlet.ServletResponse;
  * @deprecated use {@link MutableJakartaServletRequest} instead
  */
 @Deprecated(since = "17.0.0RC1")
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public interface MutableServletRequest extends ServletRequest
 {
     /**

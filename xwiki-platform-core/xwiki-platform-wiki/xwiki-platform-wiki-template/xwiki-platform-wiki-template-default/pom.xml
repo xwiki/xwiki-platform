@@ -64,4 +64,33 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/wiki/template/internal/DefaultWikiTemplateManager.class</exclude>
+                <exclude>org/xwiki/wiki/template/internal/DefaultWikiTemplateManager$*.class</exclude>
+                <exclude>org/xwiki/wiki/template/internal/TemplateWikiProvisioningJob.class</exclude>
+                <exclude>org/xwiki/wiki/template/internal/TemplateWikiProvisioningJob$*.class</exclude>
+                <exclude>org/xwiki/wiki/template/internal/WikiTemplateClassDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/wiki/template/internal/WikiTemplateClassDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/wiki/template/internal/WikiTemplatePropertyGroupProvider.class</exclude>
+                <exclude>org/xwiki/wiki/template/internal/WikiTemplatePropertyGroupProvider$*.class</exclude>
+                <exclude>org/xwiki/wiki/template/internal/WikiTemplatePropertyGroupProviderTest.class</exclude>
+                <exclude>org/xwiki/wiki/template/internal/WikiTemplatePropertyGroupProviderTest$*.class</exclude>
+                <exclude>org/xwiki/wiki/template/internal/migration/WikiTemplateMigration.class</exclude>
+                <exclude>org/xwiki/wiki/template/internal/migration/WikiTemplateMigration$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

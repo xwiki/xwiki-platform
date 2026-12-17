@@ -65,4 +65,51 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/index/internal/DefaultLinksTaskConsumer.class</exclude>
+                <exclude>org/xwiki/index/internal/DefaultLinksTaskConsumer$*.class</exclude>
+                <exclude>org/xwiki/index/internal/DefaultLinksTaskConsumerTest.class</exclude>
+                <exclude>org/xwiki/index/internal/DefaultLinksTaskConsumerTest$*.class</exclude>
+                <exclude>org/xwiki/index/internal/DefaultTasksManager.class</exclude>
+                <exclude>org/xwiki/index/internal/DefaultTasksManager$*.class</exclude>
+                <exclude>org/xwiki/index/internal/DefaultTasksManagerTest.class</exclude>
+                <exclude>org/xwiki/index/internal/DefaultTasksManagerTest$*.class</exclude>
+                <exclude>org/xwiki/index/internal/TaskApplicationReadyListener.class</exclude>
+                <exclude>org/xwiki/index/internal/TaskApplicationReadyListener$*.class</exclude>
+                <exclude>org/xwiki/index/internal/TaskExecutor.class</exclude>
+                <exclude>org/xwiki/index/internal/TaskExecutor$*.class</exclude>
+                <exclude>org/xwiki/index/internal/TaskExecutorTest.class</exclude>
+                <exclude>org/xwiki/index/internal/TaskExecutorTest$*.class</exclude>
+                <exclude>org/xwiki/index/internal/TasksStore.class</exclude>
+                <exclude>org/xwiki/index/internal/TasksStore$*.class</exclude>
+                <exclude>org/xwiki/index/internal/TasksStoreTest.class</exclude>
+                <exclude>org/xwiki/index/internal/TasksStoreTest$*.class</exclude>
+                <exclude>org/xwiki/index/internal/listener/LinksUpdateListener.class</exclude>
+                <exclude>org/xwiki/index/internal/listener/LinksUpdateListener$*.class</exclude>
+                <exclude>org/xwiki/index/internal/listener/LinksUpdateListenerTest.class</exclude>
+                <exclude>org/xwiki/index/internal/listener/LinksUpdateListenerTest$*.class</exclude>
+                <exclude>org/xwiki/index/internal/migration/R140300000XWIKI19614DataMigration.class</exclude>
+                <exclude>org/xwiki/index/internal/migration/R140300000XWIKI19614DataMigration$*.class</exclude>
+                <exclude>org/xwiki/index/internal/migration/R140300000XWIKI19614DataMigrationTest.class</exclude>
+                <exclude>org/xwiki/index/internal/migration/R140300000XWIKI19614DataMigrationTest$*.class</exclude>
+                <exclude>org/xwiki/index/migration/R140300001XWIKI19571DataMigration.class</exclude>
+                <exclude>org/xwiki/index/migration/R140300001XWIKI19571DataMigration$*.class</exclude>
+                <exclude>org/xwiki/index/migration/R140300001XWIKI19571DataMigrationTest.class</exclude>
+                <exclude>org/xwiki/index/migration/R140300001XWIKI19571DataMigrationTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

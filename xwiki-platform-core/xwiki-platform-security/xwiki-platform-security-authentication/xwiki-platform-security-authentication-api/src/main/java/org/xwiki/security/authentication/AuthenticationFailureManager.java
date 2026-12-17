@@ -24,6 +24,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.xwiki.component.annotation.Role;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Manager of the authentication failures strategies.
@@ -44,6 +45,8 @@ public interface AuthenticationFailureManager
      * @deprecated use {@link #recordAuthenticationFailure(String, HttpServletRequest)}
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     default boolean recordAuthenticationFailure(String username, javax.servlet.http.HttpServletRequest request)
     {
         return recordAuthenticationFailure(username, JakartaServletBridge.toJakarta(request));
@@ -80,6 +83,8 @@ public interface AuthenticationFailureManager
      * @deprecated use {@link #getForm(String, HttpServletRequest)} instead
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     default String getForm(String username, javax.servlet.http.HttpServletRequest request)
     {
         return getForm(username, JakartaServletBridge.toJakarta(request));
@@ -111,6 +116,8 @@ public interface AuthenticationFailureManager
      * @deprecated use {@link #validateForm(String, HttpServletRequest)} instead
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     default boolean validateForm(String username, javax.servlet.http.HttpServletRequest request)
     {
         return validateForm(username, JakartaServletBridge.toJakarta(request));

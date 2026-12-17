@@ -65,4 +65,45 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/AbstractEntityCodeMacroSourceFactory.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/AbstractEntityCodeMacroSourceFactory$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DocumentAttachmentCodeMacroSourceFactory.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DocumentAttachmentCodeMacroSourceFactory$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DocumentAttachmentCodeMacroSourceLoader.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DocumentAttachmentCodeMacroSourceLoader$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DocumentCodeMacroSourceFactory.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DocumentCodeMacroSourceFactory$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DocumentCodeMacroSourceLoader.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DocumentCodeMacroSourceLoader$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DocumentObjectPropertyCodeMacroSourceFactory.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DocumentObjectPropertyCodeMacroSourceFactory$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DocumentObjectPropertyCodeMacroSourceLoader.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DocumentObjectPropertyCodeMacroSourceLoader$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/EntityCodeMacroSourceFactory.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/EntityCodeMacroSourceFactory$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/MacroCodeEntitySoureConfiguration.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/MacroCodeEntitySoureConfiguration$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/PageAttachmentCodeMacroSourceFactory.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/PageAttachmentCodeMacroSourceFactory$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/PageCodeMacroSourceFactory.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/PageCodeMacroSourceFactory$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/PageObjectPropertyCodeMacroSourceFactory.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/PageObjectPropertyCodeMacroSourceFactory$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

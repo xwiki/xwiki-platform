@@ -90,4 +90,45 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/messagestream/DirectMessageDescriptor.class</exclude>
+                <exclude>org/xwiki/messagestream/DirectMessageDescriptor$*.class</exclude>
+                <exclude>org/xwiki/messagestream/GroupMessageDescriptor.class</exclude>
+                <exclude>org/xwiki/messagestream/GroupMessageDescriptor$*.class</exclude>
+                <exclude>org/xwiki/messagestream/PersonalMessageDescriptor.class</exclude>
+                <exclude>org/xwiki/messagestream/PersonalMessageDescriptor$*.class</exclude>
+                <exclude>org/xwiki/messagestream/PublicMessageDescriptor.class</exclude>
+                <exclude>org/xwiki/messagestream/PublicMessageDescriptor$*.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/AbstractMessageDescriptor.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/AbstractMessageDescriptor$*.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/DefaultMessageStream.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/DefaultMessageStream$*.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/DefaultMessageStreamConfiguration.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/DefaultMessageStreamConfiguration$*.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/DirectMessageStreamNotificationFilter.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/DirectMessageStreamNotificationFilter$*.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/GroupMessageStreamNotificationFilter.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/GroupMessageStreamNotificationFilter$*.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/GroupMessageStreamNotificationFilterTest.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/GroupMessageStreamNotificationFilterTest$*.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/PersonalMessageStreamNotificationFilter.class</exclude>
+                <exclude>org/xwiki/messagestream/internal/PersonalMessageStreamNotificationFilter$*.class</exclude>
+                <exclude>org/xwiki/messagestream/script/MessageStreamScriptService.class</exclude>
+                <exclude>org/xwiki/messagestream/script/MessageStreamScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

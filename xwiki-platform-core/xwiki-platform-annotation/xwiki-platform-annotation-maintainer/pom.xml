@@ -131,6 +131,27 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/annotation/maintainer/AbstractAnnotationMaintainer.class</exclude>
+                <exclude>org/xwiki/annotation/maintainer/AbstractAnnotationMaintainer$*.class</exclude>
+                <exclude>org/xwiki/annotation/maintainer/internal/CharacterDiffService.class</exclude>
+                <exclude>org/xwiki/annotation/maintainer/internal/CharacterDiffService$*.class</exclude>
+                <exclude>org/xwiki/annotation/maintainer/internal/DefaultAnnotationMaintainer.class</exclude>
+                <exclude>org/xwiki/annotation/maintainer/internal/DefaultAnnotationMaintainer$*.class</exclude>
+                <exclude>org/xwiki/annotation/maintainer/internal/DocumentContentAnnotationUpdateListener.class</exclude>
+                <exclude>org/xwiki/annotation/maintainer/internal/DocumentContentAnnotationUpdateListener$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

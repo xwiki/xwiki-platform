@@ -73,4 +73,43 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/livedata/internal/DefaultLiveDataConfigurationResolver.class</exclude>
+                <exclude>org/xwiki/livedata/internal/DefaultLiveDataConfigurationResolver$*.class</exclude>
+                <exclude>org/xwiki/livedata/internal/DefaultLiveDataConfigurationResolverTest.class</exclude>
+                <exclude>org/xwiki/livedata/internal/DefaultLiveDataConfigurationResolverTest$*.class</exclude>
+                <exclude>org/xwiki/livedata/internal/DefaultLiveDataSourceManager.class</exclude>
+                <exclude>org/xwiki/livedata/internal/DefaultLiveDataSourceManager$*.class</exclude>
+                <exclude>org/xwiki/livedata/internal/DefaultLiveDataSourceManagerTest.class</exclude>
+                <exclude>org/xwiki/livedata/internal/DefaultLiveDataSourceManagerTest$*.class</exclude>
+                <exclude>org/xwiki/livedata/internal/LiveDataRenderer.class</exclude>
+                <exclude>org/xwiki/livedata/internal/LiveDataRenderer$*.class</exclude>
+                <exclude>org/xwiki/livedata/internal/LiveDataRendererConfiguration.class</exclude>
+                <exclude>org/xwiki/livedata/internal/LiveDataRendererConfiguration$*.class</exclude>
+                <exclude>org/xwiki/livedata/internal/LiveDataRendererTest.class</exclude>
+                <exclude>org/xwiki/livedata/internal/LiveDataRendererTest$*.class</exclude>
+                <exclude>org/xwiki/livedata/internal/MapLiveDataConfigurationResolver.class</exclude>
+                <exclude>org/xwiki/livedata/internal/MapLiveDataConfigurationResolver$*.class</exclude>
+                <exclude>org/xwiki/livedata/internal/StringLiveDataConfigurationResolver.class</exclude>
+                <exclude>org/xwiki/livedata/internal/StringLiveDataConfigurationResolver$*.class</exclude>
+                <exclude>org/xwiki/livedata/internal/script/LiveDataConfigHelper.class</exclude>
+                <exclude>org/xwiki/livedata/internal/script/LiveDataConfigHelper$*.class</exclude>
+                <exclude>org/xwiki/livedata/script/LiveDataScriptService.class</exclude>
+                <exclude>org/xwiki/livedata/script/LiveDataScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

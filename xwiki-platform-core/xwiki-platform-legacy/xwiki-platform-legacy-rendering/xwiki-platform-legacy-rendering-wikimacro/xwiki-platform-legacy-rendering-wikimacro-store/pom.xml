@@ -113,6 +113,41 @@
           </classpathDependencyExcludes>
         </configuration>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/rendering/wikimacro/internal/DefaultWikiMacro.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/DefaultWikiMacro$*.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/DefaultWikiMacroFactory.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/DefaultWikiMacroFactory$*.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/DefaultWikiMacroFactoryAspectTest.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/DefaultWikiMacroFactoryAspectTest$*.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/DefaultWikiMacroInitializer.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/DefaultWikiMacroInitializer$*.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/DefaultWikiMacroRenderer.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/DefaultWikiMacroRenderer$*.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/RegisterMacrosOnImportListener.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/RegisterMacrosOnImportListener$*.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/WikiMacroClassDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/WikiMacroClassDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/WikiMacroContentMacro.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/WikiMacroContentMacro$*.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/WikiMacroParameterClassDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/WikiMacroParameterClassDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/WikiMacroParameterMacro.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/WikiMacroParameterMacro$*.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/WikiMacroParameterObjectRequiredRightAnalyzer.class</exclude>
+                <exclude>org/xwiki/rendering/wikimacro/internal/WikiMacroParameterObjectRequiredRightAnalyzer$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

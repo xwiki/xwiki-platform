@@ -23,6 +23,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import org.xwiki.component.annotation.Role;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Describes a strategy to perform in case the limit of authentication failures is reached.
@@ -64,6 +65,8 @@ public interface AuthenticationFailureStrategy
     // Intentional bridge with #validateForm(String, HttpServletRequest): every implementation overrides at least
     // one of the two.
     @SuppressWarnings("javabugs:S2190")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     default boolean validateForm(String username, javax.servlet.http.HttpServletRequest request)
     {
         return validateForm(username, JakartaServletBridge.toJakarta(request));

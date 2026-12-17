@@ -27,6 +27,7 @@ import jakarta.servlet.ServletResponse;
 
 import org.xwiki.component.annotation.Role;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
+import org.xwiki.stability.SuppressForbidden;
 import org.xwiki.wysiwyg.internal.filter.http.JakartaToJavaxMutableHttpServletRequest;
 
 /**
@@ -52,6 +53,8 @@ public interface RequestParameterConverter
      * @deprecated use {@link #convert(ServletRequest, ServletResponse)} instead
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     default Optional<javax.servlet.ServletRequest> convert(javax.servlet.ServletRequest request,
         javax.servlet.ServletResponse response) throws IOException
     {
@@ -95,6 +98,8 @@ public interface RequestParameterConverter
      * @deprecated use {@link #convert(ServletRequest)} instead
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     default RequestParameterConversionResult convert(javax.servlet.ServletRequest request)
     {
         return new RequestParameterConversionResult(convert(JakartaServletBridge.toJakarta(request)));

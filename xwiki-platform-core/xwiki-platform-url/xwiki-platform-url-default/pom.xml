@@ -74,4 +74,53 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/url/internal/DefaultResourceReferenceResolver.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultResourceReferenceResolver$*.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultResourceReferenceSerializer.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultResourceReferenceSerializer$*.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultResourceTypeResolver.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultResourceTypeResolver$*.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultStringResourceTypeResolver.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultStringResourceTypeResolver$*.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultURLConfiguration.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultURLConfiguration$*.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultURLConfigurationTest.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultURLConfigurationTest$*.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultURLContextManager.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultURLContextManager$*.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultURLSecurityManager.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultURLSecurityManager$*.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultURLSecurityManagerTest.class</exclude>
+                <exclude>org/xwiki/url/internal/DefaultURLSecurityManagerTest$*.class</exclude>
+                <exclude>org/xwiki/url/internal/GenericResourceReferenceResolver.class</exclude>
+                <exclude>org/xwiki/url/internal/GenericResourceReferenceResolver$*.class</exclude>
+                <exclude>org/xwiki/url/internal/GenericStringResourceTypeResolver.class</exclude>
+                <exclude>org/xwiki/url/internal/GenericStringResourceTypeResolver$*.class</exclude>
+                <exclude>org/xwiki/url/internal/URLExecutionContextInitializer.class</exclude>
+                <exclude>org/xwiki/url/internal/URLExecutionContextInitializer$*.class</exclude>
+                <exclude>org/xwiki/url/internal/URLStringEntityReferenceResolver.class</exclude>
+                <exclude>org/xwiki/url/internal/URLStringEntityReferenceResolver$*.class</exclude>
+                <exclude>org/xwiki/url/internal/URLStringEntityReferenceSerializer.class</exclude>
+                <exclude>org/xwiki/url/internal/URLStringEntityReferenceSerializer$*.class</exclude>
+                <exclude>org/xwiki/url/internal/URLSymbolScheme.class</exclude>
+                <exclude>org/xwiki/url/internal/URLSymbolScheme$*.class</exclude>
+                <exclude>org/xwiki/url/internal/XWikiServerClassListener.class</exclude>
+                <exclude>org/xwiki/url/internal/XWikiServerClassListener$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

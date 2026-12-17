@@ -75,4 +75,45 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/annotation/internal/AnnotationClassDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/annotation/internal/AnnotationClassDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/annotation/internal/AnnotationEventGeneratorEventListener.class</exclude>
+                <exclude>org/xwiki/annotation/internal/AnnotationEventGeneratorEventListener$*.class</exclude>
+                <exclude>org/xwiki/annotation/internal/CheckAnnotationClassEventListener.class</exclude>
+                <exclude>org/xwiki/annotation/internal/CheckAnnotationClassEventListener$*.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/DefaultIOService.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/DefaultIOService$*.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/DefaultIOServiceTest.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/DefaultIOServiceTest$*.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/DefaultIOTargetService.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/DefaultIOTargetService$*.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/migration/hibernate/AnnotationInternalTargetFixTaskConsumer.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/migration/hibernate/AnnotationInternalTargetFixTaskConsumer$*.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/migration/hibernate/AnnotationInternalTargetFixTaskConsumerTest.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/migration/hibernate/AnnotationInternalTargetFixTaskConsumerTest$*.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/migration/hibernate/R180600000XWIKI20699DataMigration.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/migration/hibernate/R180600000XWIKI20699DataMigration$*.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/migration/hibernate/R180600000XWIKI20699DataMigrationTest.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/migration/hibernate/R180600000XWIKI20699DataMigrationTest$*.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/migration/hibernate/R40001XWIKI7540DataMigration.class</exclude>
+                <exclude>org/xwiki/annotation/io/internal/migration/hibernate/R40001XWIKI7540DataMigration$*.class</exclude>
+                <exclude>org/xwiki/annotation/rights/internal/XWikiAnnotationRightService.class</exclude>
+                <exclude>org/xwiki/annotation/rights/internal/XWikiAnnotationRightService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

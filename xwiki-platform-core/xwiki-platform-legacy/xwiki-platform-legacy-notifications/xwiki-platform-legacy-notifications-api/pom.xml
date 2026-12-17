@@ -101,6 +101,29 @@
           </classpathDependencyExcludes>
         </configuration>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/notifications/internal/ApplicationTypeGroupingStrategy.class</exclude>
+                <exclude>org/xwiki/notifications/internal/ApplicationTypeGroupingStrategy$*.class</exclude>
+                <exclude>org/xwiki/notifications/internal/DefaultCompositeEventStatusManager.class</exclude>
+                <exclude>org/xwiki/notifications/internal/DefaultCompositeEventStatusManager$*.class</exclude>
+                <exclude>org/xwiki/notifications/internal/DefaultGroupingEventStrategy.class</exclude>
+                <exclude>org/xwiki/notifications/internal/DefaultGroupingEventStrategy$*.class</exclude>
+                <exclude>org/xwiki/notifications/internal/DefaultNotificationConfiguration.class</exclude>
+                <exclude>org/xwiki/notifications/internal/DefaultNotificationConfiguration$*.class</exclude>
+                <exclude>org/xwiki/notifications/internal/SimilarityCalculator.class</exclude>
+                <exclude>org/xwiki/notifications/internal/SimilarityCalculator$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

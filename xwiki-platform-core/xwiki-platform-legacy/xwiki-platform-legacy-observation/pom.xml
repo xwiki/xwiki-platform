@@ -65,5 +65,26 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/observation/legacy/LegacyEventDispatcher.class</exclude>
+                <exclude>org/xwiki/observation/legacy/LegacyEventDispatcher$*.class</exclude>
+                <exclude>org/xwiki/observation/legacy/LegacyEventDispatcherTest.class</exclude>
+                <exclude>org/xwiki/observation/legacy/LegacyEventDispatcherTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>
 

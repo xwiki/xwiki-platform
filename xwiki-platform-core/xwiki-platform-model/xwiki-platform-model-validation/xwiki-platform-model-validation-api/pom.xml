@@ -60,4 +60,25 @@
       <version>${project.version}</version>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/model/validation/edit/EditConfirmationScriptService.class</exclude>
+                <exclude>org/xwiki/model/validation/edit/EditConfirmationScriptService$*.class</exclude>
+                <exclude>org/xwiki/model/validation/script/ModelValidationScriptService.class</exclude>
+                <exclude>org/xwiki/model/validation/script/ModelValidationScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

@@ -55,4 +55,51 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/chart/internal/ColorChartCustomizer.class</exclude>
+                <exclude>org/xwiki/chart/internal/ColorChartCustomizer$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/DefaultChartGenerator.class</exclude>
+                <exclude>org/xwiki/chart/internal/DefaultChartGenerator$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/VisibilityChartCustomizer.class</exclude>
+                <exclude>org/xwiki/chart/internal/VisibilityChartCustomizer$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/AreaPlotGenerator.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/AreaPlotGenerator$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/Bar3DPlotGenerator.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/Bar3DPlotGenerator$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/BarPlotGenerator.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/BarPlotGenerator$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/Line3DPlotGenerator.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/Line3DPlotGenerator$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/LinePlotGenerator.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/LinePlotGenerator$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/PiePlotGenerator.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/PiePlotGenerator$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/StackedBar3DPlotGenerator.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/StackedBar3DPlotGenerator$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/StackedBarPlotGenerator.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/StackedBarPlotGenerator$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/XYAreaPlotGenerator.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/XYAreaPlotGenerator$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/XYLine3DPlotGenerator.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/XYLine3DPlotGenerator$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/XYLineAndShapePlotGenerator.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/XYLineAndShapePlotGenerator$*.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/XYStepPlotGenerator.class</exclude>
+                <exclude>org/xwiki/chart/internal/plot/XYStepPlotGenerator$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

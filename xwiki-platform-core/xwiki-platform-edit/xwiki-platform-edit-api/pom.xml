@@ -79,4 +79,29 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/edit/script/DocumentEditScriptService.class</exclude>
+                <exclude>org/xwiki/edit/script/DocumentEditScriptService$*.class</exclude>
+                <exclude>org/xwiki/edit/script/EditScriptService.class</exclude>
+                <exclude>org/xwiki/edit/script/EditScriptService$*.class</exclude>
+                <exclude>org/xwiki/edit/script/SyntaxContentEditScriptService.class</exclude>
+                <exclude>org/xwiki/edit/script/SyntaxContentEditScriptService$*.class</exclude>
+                <exclude>org/xwiki/edit/script/XDOMEditScriptService.class</exclude>
+                <exclude>org/xwiki/edit/script/XDOMEditScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

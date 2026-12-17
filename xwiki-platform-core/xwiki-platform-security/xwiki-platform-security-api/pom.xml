@@ -47,4 +47,25 @@
       <version>${commons.version}</version>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/security/internal/DefaultSecurityConfiguration.class</exclude>
+                <exclude>org/xwiki/security/internal/DefaultSecurityConfiguration$*.class</exclude>
+                <exclude>org/xwiki/security/script/SecurityScriptService.class</exclude>
+                <exclude>org/xwiki/security/script/SecurityScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

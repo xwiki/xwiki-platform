@@ -32,6 +32,7 @@ import org.xwiki.jakartabridge.JavaxToJakartaWrapper;
 import org.xwiki.jakartabridge.servlet.internal.JakartaToJavaxHttpSession;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * A wrapper around {@link HttpSession} with security related checks.
@@ -43,6 +44,8 @@ import org.xwiki.security.authorization.Right;
  */
 // TODO: uncomment the annotation when XWiki Standard scripts are fully migrated to the new API
 // @Deprecated(since = "17.0.0RC1")
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public class ScriptHttpSession
     implements HttpSession, HttpSessionContext, JavaxToJakartaWrapper<jakarta.servlet.http.HttpSession>
 {

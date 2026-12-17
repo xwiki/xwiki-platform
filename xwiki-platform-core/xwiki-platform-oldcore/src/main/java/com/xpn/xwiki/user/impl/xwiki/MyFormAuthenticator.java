@@ -40,12 +40,15 @@ import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.DocumentReferenceResolver;
 import org.xwiki.security.authentication.AuthenticationFailureManager;
 import org.xwiki.security.authentication.UserAuthenticatedEventNotifier;
+import org.xwiki.stability.SuppressForbidden;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.api.User;
 import com.xpn.xwiki.web.Utils;
 
+// The securityfilter library requires javax.servlet types.
+@SuppressForbidden
 public class MyFormAuthenticator extends FormAuthenticator implements XWikiAuthenticator
 {
     private static final Logger LOGGER = LoggerFactory.getLogger(MyFormAuthenticator.class);

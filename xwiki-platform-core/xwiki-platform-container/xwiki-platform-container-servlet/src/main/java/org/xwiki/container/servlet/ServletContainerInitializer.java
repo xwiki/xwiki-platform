@@ -24,27 +24,38 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import org.xwiki.component.annotation.Role;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
+import org.xwiki.stability.SuppressForbidden;
 
 @Role
 public interface ServletContainerInitializer
 {
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     void initializeRequest(javax.servlet.http.HttpServletRequest request, Object xwikiContext)
         throws ServletContainerException;
 
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     void initializeRequest(javax.servlet.http.HttpServletRequest request) throws ServletContainerException;
 
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     void initializeResponse(javax.servlet.http.HttpServletResponse response);
 
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     void initializeSession(javax.servlet.http.HttpServletRequest request);
 
     /**
      * @deprecated use the notion of Environment instead
      */
     @Deprecated(since = "3.5M1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     void initializeApplicationContext(javax.servlet.ServletContext servletContext);
 
     /**

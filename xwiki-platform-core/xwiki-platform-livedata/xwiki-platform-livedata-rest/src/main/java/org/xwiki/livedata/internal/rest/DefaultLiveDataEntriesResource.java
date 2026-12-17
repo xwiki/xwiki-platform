@@ -90,7 +90,7 @@ public class DefaultLiveDataEntriesResource extends AbstractLiveDataResource imp
             LiveDataEntryStore entryStore = source.get().getEntries();
             Optional<Object> entryId = entryStore.save(entry.getValues());
             if (entryId.isPresent()) {
-                Optional<Map<String, Object>> values = entryStore.get(entryId.get());
+                Optional<Map<String, Object>> values = getSavedEntry(entryStore, entryId.get());
                 if (values.isPresent()) {
                     Entry addedEntry = createEntry(values.get(), entryId.get(), querySource, namespace);
                     URI location = Utils.createURI(this.uriInfo.getBaseUri(), LiveDataEntryResource.class, sourceId,
@@ -100,7 +100,8 @@ public class DefaultLiveDataEntriesResource extends AbstractLiveDataResource imp
                 }
             }
 
-            // The entry was not added.
+            // The entry was not added, or it can't be read back. This answers 204 (No Content), which clients handle
+            // as a success without an entry to show.
             return null;
         } else {
             throw new WebApplicationException(Response.Status.NOT_FOUND);

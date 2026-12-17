@@ -81,19 +81,14 @@ public class DefaultLiveDataEntryResource extends AbstractLiveDataResource imple
             LiveDataEntryStore entryStore = source.get().getEntries();
             Optional<Object> updatedEntryId = entryStore.save(entry.getValues());
             if (updatedEntryId.isPresent()) {
-                Optional<Map<String, Object>> values;
-                try {
-                    values = entryStore.get(updatedEntryId.get());
-                } catch (UnsupportedOperationException e) {
-                    // Returns a success response without an entity when the entry store does not implement the get
-                    // operation.
-                    return Response.status(Status.ACCEPTED).build();
-                }
+                Optional<Map<String, Object>> values = getSavedEntry(entryStore, updatedEntryId.get());
                 if (values.isPresent()) {
                     Entry updatedEntry =
                         createEntry(values.get(), updatedEntryId.get(), config.getQuery().getSource(), namespace);
                     return Response.status(Status.ACCEPTED).entity(updatedEntry).build();
                 }
+                // The entry is saved, even if it can't be read back.
+                return Response.status(Status.ACCEPTED).build();
             }
         }
 

@@ -91,7 +91,7 @@
       &lt;dl&gt;
         &lt;dt&gt;&lt;label #if($isEditing)for="TourCode.StepClass_0_${prop.name}"#end&gt;$escapetool.xml($services.localization.render("${class.name}_${prop.name}"))&lt;/label&gt;
           ## Add a hint for the field if there's one defined in the translations.
-          #set($translationKey = "${class.name}_${prop.name}.hint")##
+          #set ($translationKey = "${class.name}_${prop.name}.hint")##
           #if ($services.localization.get($translationKey))##
             &lt;span class='xHint'&gt;$!escapetool.xml($services.localization.render($translationKey))&lt;/span&gt;##
           #end##

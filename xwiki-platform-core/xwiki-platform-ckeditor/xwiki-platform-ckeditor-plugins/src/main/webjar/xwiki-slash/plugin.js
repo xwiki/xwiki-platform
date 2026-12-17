@@ -26,7 +26,8 @@
    *
    * @param {Object} action - the quick action whose badges to collect
    * @param {number} maxBadges - the number of numbered badge fields to read
-   * @return {Object[]} the badges of the action, each with a text, and optionally a description and an icon class
+   * @return {Object[]} the badges of the action, each with a text, and optionally a description, an icon class and the
+   *         iconOnly and onTitleRow options
    */
   const getBadges = function(action, maxBadges) {
     const numberedBadges = [];
@@ -52,7 +53,8 @@
         defaultAction: {group: '', id: '', name: '', description: '',
           iconClass: '', iconURL: '', shortcut: '',
           // The badges shown under the action name, each either a string or an object with the text, an optional
-          // description for screen readers and an optional icon class.
+          // description for screen readers and an optional icon class. An object can also set iconOnly, to show only
+          // its icon with the description or text as tooltip, and onTitleRow, to show it on the line of the name.
           badges: []
         },
         defaultGroup: {id: '', name: '', order: Infinity},
@@ -388,6 +390,8 @@
     if (!container) {
       return;
     }
+    // The badges shown on the title row go after the action name.
+    const shortcut = element.findOne('.ckeditor-autocomplete-item-shortcut');
     const document = element.getDocument();
     item.badges.forEach(badge => {
       const badgeElement = document.createElement('span', {attributes: {
@@ -409,7 +413,17 @@
         description.setText(badge.description);
         badgeElement.append(description);
       }
-      container.append(badgeElement);
+      if (badge.iconOnly) {
+        badgeElement.addClass('ckeditor-autocomplete-item-badge-icon-only');
+        badgeElement.setAttribute('title', badge.description || badge.text);
+        // Screen readers still read the text, unless it's hidden from them in favour of the description.
+        text.addClass('sr-only');
+      }
+      if (badge.onTitleRow && shortcut) {
+        badgeElement.insertBefore(shortcut);
+      } else {
+        container.append(badgeElement);
+      }
     });
   };
 

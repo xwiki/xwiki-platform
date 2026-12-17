@@ -141,6 +141,7 @@ wysiwyg.imageSelector.urlTab.title=网址
 wysiwyg.imageSelector.urlTab.url.title=网址
 wysiwyg.imageSelector.urlTab.url.hint=要显示的图像的网址。
 wysiwyg.imageSelector.urlTab.url.placeholder=https://...
+wysiwyg.officeImporter.failedToLoadForm=加载表单失败。
 wysiwyg.officeImporter.filePath.label=文件路径
 wysiwyg.officeImporter.filePath.hint=选择要导入的 office 文件。该文件将被上传并附加到本页，其内容将插入本页的内容中。
 wysiwyg.officeImporter.filterStyles.label=过滤器风格

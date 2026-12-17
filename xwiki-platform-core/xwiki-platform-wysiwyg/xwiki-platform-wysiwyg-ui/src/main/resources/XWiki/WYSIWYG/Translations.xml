@@ -152,6 +152,9 @@ wysiwyg.imageSelector.urlTab.url.title=Url
 wysiwyg.imageSelector.urlTab.url.hint=The url of the image to display.
 wysiwyg.imageSelector.urlTab.url.placeholder=https://...
 
+wysiwyg.officeImporter.title=Import Office File
+wysiwyg.officeImporter.import=Import
+wysiwyg.officeImporter.failedToLoadForm=Failed to load the form.
 wysiwyg.officeImporter.filePath.label=File Path
 wysiwyg.officeImporter.filePath.hint=Choose the office file to import. The file will be uploaded and attached to this page and its content inserted in the content of the page.
 wysiwyg.officeImporter.filterStyles.label=Filter Styles

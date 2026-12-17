@@ -17,49 +17,6 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
- define('officeImporterModal', ['jquery', 'xwiki-wysiwyg-modal'], function($, $modal) {
-  'use strict';
-  return $modal.createModalStep({
-    'class': 'office-importer-modal',
-    onLoad: function() {
-      var modal = this;
-      var modalBody = modal.find('.modal-body');
-      var submitButton = modal.find('.modal-footer .btn-primary');
-      modal.on('show.bs.modal', function(event) {
-        if (modalBody.is(':empty') && !modalBody.hasClass('loading')) {
-          modalBody.addClass('loading');
-          var l10n = modal.data('input').localization;
-          submitButton.text(l10n.get('xwiki-office.importer.import'));
-          modal.find('.modal-title').text(l10n.get('xwiki-office.importer.title'));
-          var formURL = modal.data('input').formURL;
-          $.get(formURL).done(function(html) {
-            modalBody.html(html);
-          }).fail(function() {
-            var errorMessage = $('<div class="box errormessage"></div>')
-              .text(l10n.get('xwiki-office.importer.failedToLoadForm'));
-            modalBody.empty().append(errorMessage);
-          }).always(function() {
-            modalBody.removeClass('loading');
-          });
-        }
-      });
-      modal.on('change', 'input[name="filePath"]', function(event) {
-        submitButton.prop('disabled', !$(event.target).val());
-      });
-      submitButton.on('click', function(event) {
-        var output = {
-          files: modalBody.find('input[name="filePath"]')[0].files,
-          filterStyles: modalBody.find('input[name="filterStyles"]').prop('checked'),
-          useOfficeViewer: modalBody.find('input[name="useOfficeViewer"]').prop('checked')
-        };
-        if (output.files && output.files.length > 0) {
-          modal.data('output', output).modal('hide');
-        }
-      });
-    }
-  });
-});
-
 (function() {
   'use strict';
   var $ = jQuery;
@@ -75,11 +32,7 @@
     init : function(editor) {
       // Fill missing configuration with default values.
       editor.config['xwiki-office'] = $.extend({
-        enabled: false,
-        importer: editor.config.sourceDocument.getURL('get', $.param({
-          sheet: 'XWiki.WYSIWYG.OfficeImporter',
-          language: editor.getContentLocale()
-        }))
+        enabled: false
       }, editor.config['xwiki-office']);
 
       this.initOfficeImporter(editor);
@@ -154,15 +107,16 @@
         startDisabled: !officeConfig.enabled,
         exec: function(editor) {
           var command = this;
-          require(['officeImporterModal'], function(officeImporterModal) {
-            officeImporterModal({
-              formURL: officeConfig.importer,
-              localization: editor.localization
-            }).done(function(formData) {
+          function afterExec() {
+            editor.fire('afterCommandExec', {name: command.name, command: command});
+          }
+          require(['xwiki-wysiwyg-office-importer'], function(officeImporter) {
+            officeImporter.selectFile(thisPlugin.getImportTarget(editor)).done(function(formData) {
               thisPlugin.importOfficeFile(editor, formData);
-            }).always(function() {
-              editor.fire('afterCommandExec', {name: command.name, command: command});
-            });
+            }).always(afterExec);
+          }, function() {
+            editor.showNotification(editor.localization.get('xwiki-office.importer.fail'), 'warning');
+            afterExec();
           });
         }
       });
@@ -172,27 +126,39 @@
           var notification = editor.showNotification(editor.localization.get('xwiki-office.importer.inProgress'),
             'progress');
           var widget = this;
-          // The importer page writes the response itself, so outputSyntax now selects the syntax the office content
-          // is converted to. Unset means annotated XHTML, which is what CKEditor edits.
-          $.get(officeConfig.importer, {
-            fileName: upload.fileName,
-            filterStyles: upload.file.filterStyles,
-            useOfficeViewer: upload.file.useOfficeViewer
-          }).done(function(html) {
-            widget.replaceWith(html);
-            notification.update({
-              message: editor.localization.get('xwiki-office.importer.done'),
-              type: 'success'
-            });
-          }).fail(function() {
+          function onFail() {
             notification.update({
               message: editor.localization.get('xwiki-office.importer.fail'),
               type: 'warning'
             });
             editor.widgets.del(widget);
-          });
+          }
+          require(['xwiki-wysiwyg-office-importer'], function(officeImporter) {
+            // No output syntax: CKEditor edits the annotated XHTML the importer page returns by default.
+            officeImporter.importFile({
+              ...thisPlugin.getImportTarget(editor),
+              fileName: upload.fileName,
+              filterStyles: upload.file.filterStyles,
+              useOfficeViewer: upload.file.useOfficeViewer
+            }).done(function(html) {
+              widget.replaceWith(html);
+              notification.update({
+                message: editor.localization.get('xwiki-office.importer.done'),
+                type: 'success'
+              });
+            }).fail(onFail);
+          }, onFail);
         }
       });
+    },
+
+    getImportTarget: function(editor) {
+      const documentReference = editor.config.sourceDocument.documentReference;
+      // A copy, because the source document reference is shared with the other plugins.
+      return {
+        documentReference: new XWiki.EntityReference(documentReference.name, documentReference.type,
+          documentReference.parent, editor.getContentLocale())
+      };
     },
 
     importOfficeFile: function(editor, formData) {

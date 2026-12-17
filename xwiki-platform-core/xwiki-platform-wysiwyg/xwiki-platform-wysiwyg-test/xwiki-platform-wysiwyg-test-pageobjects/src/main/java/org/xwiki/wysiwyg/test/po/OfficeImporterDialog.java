@@ -29,9 +29,8 @@ import org.xwiki.test.ui.po.BaseElement;
  * Models the modal used by the WYSIWYG editors to import an office file.
  *
  * @version $Id$
- * @since 17.10.14
- * @since 18.4.7
- * @since 18.9.0RC1
+ * @since 18.10.2
+ * @since 19.0.0RC1
  */
 public class OfficeImporterDialog extends BaseElement
 {

@@ -406,6 +406,9 @@ importers:
       '@xwiki/platform-link-type-ui':
         specifier: workspace:*
         version: link:../../../../../xwiki-platform-node/src/main/node/core/link-type/link-type-ui
+      '@xwiki/platform-localization-api':
+        specifier: workspace:*
+        version: link:../../../../../xwiki-platform-node/src/main/node/core/localization/localization-api
       '@xwiki/platform-markdown-syntax-config':
         specifier: workspace:*
         version: link:../../../../../xwiki-platform-node/src/main/node/core/syntaxes/markdown

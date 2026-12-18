@@ -13,4 +13,5 @@ org.xwiki.wysiwyg.internal.filter.http.MutableHttpServletRequestFactory
 org.xwiki.wysiwyg.internal.importer.OfficeAttachmentImporter
 org.xwiki.wysiwyg.internal.importer.OfficeMacroImporter
 org.xwiki.wysiwyg.internal.macro.MacroDescriptorUIFactory
+org.xwiki.wysiwyg.internal.script.WysiwygInternalScriptService
 org.xwiki.wysiwyg.script.WysiwygEditorScriptService

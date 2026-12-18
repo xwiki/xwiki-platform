@@ -363,6 +363,10 @@
       // the widget or the nested editable, otherwise the caret gets hidden and the user can't get it back without using
       // the mouse.
       editor.widgets?.on('checkWidgets', event => {
+        // Leave the focus where it is when the user works outside the editor, e.g. in a macro modal.
+        if (!editor.focusManager.hasFocus) {
+          return;
+        }
         const selection = editor.getSelection();
         if (selection?.isCollapsed()) {
           const container = selection.getStartElement();

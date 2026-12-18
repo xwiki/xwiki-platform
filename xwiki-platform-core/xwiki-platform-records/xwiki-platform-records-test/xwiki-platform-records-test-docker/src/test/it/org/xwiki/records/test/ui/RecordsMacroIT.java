@@ -319,6 +319,8 @@ class RecordsMacroIT extends AbstractCKEditorIT
         setup.deletePage(testReference, true);
         this.editPage = WYSIWYGEditPage.gotoPage(testReference);
         loadEditor();
+        // Focus the editing area to show its floating tool bar.
+        this.textArea.click();
         setSource("before\n\n%s\n\nafter".formatted(macroCall));
     }
 

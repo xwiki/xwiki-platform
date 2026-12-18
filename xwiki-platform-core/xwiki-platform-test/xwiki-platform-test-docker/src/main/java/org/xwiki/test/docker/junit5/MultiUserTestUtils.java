@@ -92,6 +92,7 @@ public class MultiUserTestUtils
      * @return the number of XWiki instances available to the test, at least {@code 1}
      * @see #openNewBrowserTabOnInstance(int)
      * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public int getInstanceCount()
     {
@@ -129,6 +130,7 @@ public class MultiUserTestUtils
      *     {@link #getInstanceCount()}
      * @return the handle of the new tab
      * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public String openNewBrowserTabOnInstance(int instanceIndex)
     {
@@ -182,6 +184,7 @@ public class MultiUserTestUtils
      *
      * @param tabHandle the tab to switch to after closing the current tab; it must not be the current tab
      * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public void closeCurrentBrowserTab(String tabHandle)
     {

@@ -167,7 +167,7 @@ catalog:
   npm-package-json-lint: 11.6.0
   npm-run-all2: 9.1.0
   nx: 24.1.1
-  pinia: 4.1.0
+  pinia: 4.1.1
   postcss: 8.5.35
   postcss-preset-mantine: 1.18.0
   prosemirror-model: 1.25.13

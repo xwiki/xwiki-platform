@@ -239,6 +239,9 @@ editorContainer.bind<TemporaryUploads>(temporaryUploadsName).toConstantValue({
   add: (fileName) => {
     temporaryAttachments.value.add(fileName);
   },
+  remove: (fileName) => {
+    temporaryAttachments.value.delete(fileName);
+  },
 });
 // Tell the user about the files that can't be uploaded (the editor logs the error itself).
 editorContainer

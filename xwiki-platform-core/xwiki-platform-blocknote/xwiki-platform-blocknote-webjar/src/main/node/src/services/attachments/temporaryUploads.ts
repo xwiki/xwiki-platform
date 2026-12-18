@@ -36,6 +36,13 @@ interface TemporaryUploads {
    * @param name - the name under which the save request has to ask for the uploaded file
    */
   add(name: string): void;
+
+  /**
+   * Forgets a file uploaded to the temporary store, so that the save request doesn't attach it.
+   *
+   * @param name - the name under which the file was recorded
+   */
+  remove(name: string): void;
 }
 
 /**

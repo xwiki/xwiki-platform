@@ -138,6 +138,7 @@ class OfficeImportIT
     @Test
     @Order(2)
     void importUnsupportedContent(TestUtils setup, TestReference testReference, TestConfiguration testConfiguration)
+        throws Exception
     {
         setup.deletePage(testReference);
         setup.createPage(testReference, "Before.", "");
@@ -150,8 +151,10 @@ class OfficeImportIT
         importFile(textArea, getResourceFile(testConfiguration, "Test.odt"));
 
         // The user is told why, and the edited content is left as it was.
-        page.waitForNotificationErrorMessage("Nothing was imported.");
+        page.waitForNotificationErrorMessage("Could not import office file");
         assertEquals("Before.", textArea.getText().trim());
+        // The office file and the images extracted from it are removed before the user is told.
+        assertTrue(setup.rest().get(AttachmentsResource.class, testReference).getAttachments().isEmpty());
     }
 
     private void importFile(BlockNoteRichTextArea textArea, File file)

@@ -21,6 +21,9 @@ import {
   UnsupportedContentError,
   XWikiOfficeImporter,
 } from "./XWikiOfficeImporter";
+import { temporaryUploadsName } from "../attachments/temporaryUploads";
+import { XWikiBlockNoteIterator } from "../blocknote/XWikiBlockNoteIterator";
+import { XWikiBlockNoteProcessor } from "../blocknote/XWikiBlockNoteProcessor";
 import { toCristalEntityReference } from "@xwiki/platform-model-xwiki";
 import { EntityType, Model } from "@xwiki/platform-xwiki-model-api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -45,8 +48,86 @@ function withChildren(blocks) {
   }));
 }
 
+function image(name) {
+  return {
+    type: "image",
+    props: { xwikiReference: { type: "attach", reference: name } },
+  };
+}
+
+function attachmentName(url) {
+  return decodeURIComponent(url.match(/attachments\/([^/]+)/)[1]);
+}
+
+/**
+ * @param attachmentVersions - the number of versions of each attachment of the source document, by name
+ * @returns a fetch stub answering the attachment history and delete requests of the REST API
+ */
+function attachmentsRestAPI(attachmentVersions) {
+  return vi.fn(async (url, options) => {
+    if (options?.method === "DELETE") {
+      return { ok: true, status: 204 };
+    }
+    const name = attachmentName(url);
+    const versions = attachmentVersions[name];
+    return versions
+      ? {
+          ok: true,
+          status: 200,
+          json: async () => ({ attachments: Array(versions).fill({ name }) }),
+        }
+      : { ok: false, status: 404 };
+  });
+}
+
+/**
+ * Delays each request of the given fetch stub, so that requests sent without waiting for the previous one overlap.
+ *
+ * @param fetchStub - the fetch stub to wrap
+ * @returns the highest number of requests in progress at the same time
+ */
+function trackConcurrency(fetchStub) {
+  const requests = { pending: 0, maxPending: 0 };
+  fetchStub.mockImplementation(
+    (
+      (implementation) =>
+      async (...args) => {
+        requests.maxPending = Math.max(requests.maxPending, ++requests.pending);
+        await new Promise((resolve) => setTimeout(resolve));
+        requests.pending--;
+        return implementation(...args);
+      }
+    )(fetchStub.getMockImplementation()),
+  );
+  return requests;
+}
+
+/**
+ * @returns the names of the attachments deleted through the REST API
+ */
+function deletedAttachments() {
+  return fetch.mock.calls
+    .filter(([, options]) => options?.method === "DELETE")
+    .map(([url]) => attachmentName(url));
+}
+
+/**
+ * Makes the editor reject the converted content, the way it rejects an image inside a link.
+ */
+function rejectContent(instance) {
+  instance.editor.replaceBlocks.mockImplementation(() => {
+    throw new TypeError("e.text is undefined");
+  });
+}
+
 describe("XWikiOfficeImporter", () => {
-  let selection, selectFile, importFile, fileUploader, officeImporter;
+  let selection,
+    selectFile,
+    importFile,
+    fileUploader,
+    temporaryUploads,
+    attachmentVersions,
+    officeImporter;
 
   /**
    * @param blocks - the edited content, the caret being in the first block
@@ -76,7 +157,11 @@ describe("XWikiOfficeImporter", () => {
         setTextCursorPosition: vi.fn(),
         focus: vi.fn(),
       },
-      serviceContainer: { get: () => fileUploader },
+      serviceContainer: {
+        get: (name) =>
+          name === temporaryUploadsName ? temporaryUploads : fileUploader,
+        isBound: (name) => name === temporaryUploadsName,
+      },
       options: { sourceDocumentReference: reference },
     };
   }
@@ -96,6 +181,7 @@ describe("XWikiOfficeImporter", () => {
     fileUploader = {
       upload: vi.fn(async (_instance, file) => ({ name: file.name })),
     };
+    temporaryUploads = { add: vi.fn(), remove: vi.fn() };
 
     global.XWiki = {
       currentDocument: {
@@ -104,10 +190,21 @@ describe("XWikiOfficeImporter", () => {
           EntityType.DOCUMENT,
         ),
       },
+      Document: class {
+        getRestURL(entity) {
+          return `/rest/page/${entity}`;
+        }
+      },
     };
 
-    const processor = { load: (json) => ({ content: JSON.parse(json) }) };
-    officeImporter = new XWikiOfficeImporter(processor);
+    attachmentVersions = { "report.docx": 1 };
+    global.fetch = attachmentsRestAPI(attachmentVersions);
+
+    // The real processor, which moves the XWiki properties of the loaded nodes to their metadata.
+    officeImporter = new XWikiOfficeImporter(
+      new XWikiBlockNoteProcessor(new XWikiBlockNoteIterator()),
+      new XWikiBlockNoteIterator(),
+    );
   });
 
   it("converts the uploaded file to BlockNote syntax, on the document translation it is attached to", async () => {
@@ -243,6 +340,118 @@ describe("XWikiOfficeImporter", () => {
       );
       expect(importFile).not.toHaveBeenCalled();
       expect(instance.editor.replaceBlocks).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("cleanup after a failure", () => {
+    it("removes the office file and the images that the import attached", async () => {
+      importFile.mockResolvedValue(
+        JSON.stringify([
+          image("report_1.png"),
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "link",
+                href: "https://www.xwiki.org",
+                content: [image("report_2.gif")],
+              },
+            ],
+          },
+          // Not attached by the import: it's on another document.
+          image("Space.Other@logo.png"),
+        ]),
+      );
+      attachmentVersions["report_1.png"] = 1;
+      attachmentVersions["report_2.gif"] = 1;
+      const instance = editorInstance([paragraph("p1")]);
+      rejectContent(instance);
+
+      await expect(officeImporter.import(instance)).rejects.toThrow(
+        UnsupportedContentError,
+      );
+      expect(deletedAttachments().sort()).toEqual([
+        "report.docx",
+        "report_1.png",
+        "report_2.gif",
+      ]);
+    });
+
+    it("removes the attachments one at a time", async () => {
+      importFile.mockResolvedValue(
+        JSON.stringify([image("report_1.png"), image("report_2.gif")]),
+      );
+      attachmentVersions["report_1.png"] = 1;
+      attachmentVersions["report_2.gif"] = 1;
+      const requests = trackConcurrency(fetch);
+      const instance = editorInstance([paragraph("p1")]);
+      rejectContent(instance);
+
+      await expect(officeImporter.import(instance)).rejects.toThrow(
+        UnsupportedContentError,
+      );
+      expect(deletedAttachments()).toHaveLength(3);
+      expect(requests.maxPending).toBe(1);
+    });
+
+    it("keeps the attachments that the import only overwrote", async () => {
+      importFile.mockResolvedValue(JSON.stringify([image("report_1.png")]));
+      attachmentVersions["report.docx"] = 2;
+      attachmentVersions["report_1.png"] = 3;
+      const instance = editorInstance([paragraph("p1")]);
+      rejectContent(instance);
+
+      await expect(officeImporter.import(instance)).rejects.toThrow(
+        UnsupportedContentError,
+      );
+      expect(deletedAttachments()).toEqual([]);
+    });
+
+    it("removes the office file when the conversion fails", async () => {
+      importFile.mockRejectedValue(new Error("conversion failed"));
+
+      await expect(
+        officeImporter.import(editorInstance([paragraph("p1")])),
+      ).rejects.toThrow("conversion failed");
+      expect(deletedAttachments()).toEqual(["report.docx"]);
+    });
+
+    it("forgets the office file uploaded to the temporary store", async () => {
+      // The temporary store keeps the file out of the document until the save.
+      delete attachmentVersions["report.docx"];
+      const instance = editorInstance([paragraph("p1")]);
+      rejectContent(instance);
+
+      await expect(officeImporter.import(instance)).rejects.toThrow(
+        UnsupportedContentError,
+      );
+      expect(temporaryUploads.remove).toHaveBeenCalledWith("report.docx");
+      expect(deletedAttachments()).toEqual([]);
+    });
+
+    it("still reports why the import failed when the cleanup fails", async () => {
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+      fetch.mockRejectedValue(new TypeError("NetworkError"));
+      const instance = editorInstance([paragraph("p1")]);
+      rejectContent(instance);
+
+      await expect(officeImporter.import(instance)).rejects.toThrow(
+        UnsupportedContentError,
+      );
+      expect(consoleError).toHaveBeenCalledWith(
+        "Failed to remove a file attached by the office import.",
+        expect.any(TypeError),
+      );
+      consoleError.mockRestore();
+    });
+
+    it("leaves the attachments alone when the import succeeds", async () => {
+      await officeImporter.import(editorInstance([paragraph("p1")]));
+
+      expect(fetch).not.toHaveBeenCalled();
+      expect(temporaryUploads.remove).not.toHaveBeenCalled();
     });
   });
 });

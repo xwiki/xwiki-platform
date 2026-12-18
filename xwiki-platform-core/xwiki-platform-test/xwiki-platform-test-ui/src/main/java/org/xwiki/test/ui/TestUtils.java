@@ -299,6 +299,17 @@ public class TestUtils
         this.executors = executors;
     }
 
+    /**
+     * @return the executors of all the XWiki instances available to the test (more than one when the test runs against
+     *     a cluster), in the order of their index
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public List<XWikiExecutor> getExecutors()
+    {
+        return this.executors != null ? Collections.unmodifiableList(this.executors) : List.of();
+    }
+
     /** Used so that AllTests can set the persistent test context. */
     public static void setContext(PersistentTestContext context)
     {

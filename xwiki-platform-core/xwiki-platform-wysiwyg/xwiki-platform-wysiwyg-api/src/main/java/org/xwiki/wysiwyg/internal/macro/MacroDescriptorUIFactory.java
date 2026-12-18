@@ -201,7 +201,8 @@ public class MacroDescriptorUIFactory
         node.setDisplayType(parameterType.getTypeName())
             .setCollection(isCollection(parameterType))
             .setDefaultValue(defaultValue)
-            .setEditTemplate(editTemplate);
+            .setEditTemplate(editTemplate)
+            .setPlaceholder(getPlaceholder(parameterTranslationKey).orElse(null));
     }
 
     private void handleFeaturesAndGroups(Map<String, List<MacroUINodeGroup>> featureMap,
@@ -255,6 +256,7 @@ public class MacroDescriptorUIFactory
                     .setDisplayType(contentDescriptor.getType().getTypeName())
                     .setEditTemplate(String.format(CONTENT_TEMPLATE,
                         getPlaceholderAttribute(macroTranslationKey + DOT_CONTENT)))
+                    .setPlaceholder(getPlaceholder(macroTranslationKey + DOT_CONTENT).orElse(null))
                     .setName(getParameterTranslation("rendering.macroContent", "Content"))
                     .setDescription(getParameterTranslation(macroTranslationKey + DOT_CONTENT + DOT_DESCRIPTION,
                         contentDescriptor.getDescription()))

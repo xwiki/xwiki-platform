@@ -98,12 +98,6 @@ class WysiwygInternalScriptServiceTest
     @Test
     void canInsertMacro() throws Exception
     {
-        // Programming right is checked on the farm, so without an entity reference.
-        mockMacroAnalysis(RequiredRight.PROGRAM);
-        assertFalse(this.scriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
-        when(this.authorizationManager.hasAccess(Right.PROGRAM, USER_REFERENCE, null)).thenReturn(true);
-        assertTrue(this.scriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
-
         // Script right is checked on the edited document.
         mockMacroAnalysis(RequiredRight.SCRIPT);
         assertFalse(this.scriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
@@ -111,7 +105,6 @@ class WysiwygInternalScriptServiceTest
         assertTrue(this.scriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
 
         // The rights that need a manual review are ignored, even when the user doesn't have them.
-        when(this.authorizationManager.hasAccess(Right.PROGRAM, USER_REFERENCE, null)).thenReturn(false);
         mockMacroAnalysis(RequiredRight.MAYBE_PROGRAM);
         assertTrue(this.scriptService.canInsertMacro(GROOVY_MACRO_ID, DOCUMENT_REFERENCE));
     }

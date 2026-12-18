@@ -31,6 +31,7 @@ import {
 import { filterSuggestionItems } from "@blocknote/core/extensions";
 import * as locales from "@blocknote/core/locales";
 import { getDefaultReactSlashMenuItems } from "@blocknote/react";
+import { omit } from "lodash-es";
 import type {
   SchemaContribution,
   SlashMenuItem,
@@ -44,6 +45,12 @@ import type {
 } from "@blocknote/core";
 import type { DefaultReactSuggestionItem } from "@blocknote/react";
 import type { SyntaxConfig } from "@xwiki/platform-syntaxes-config";
+
+// The BlockNote syntax can't load text colors back, and BlockNote shows its color button only for styles in the schema.
+const defaultStyleSpecsWithoutColors = omit(defaultStyleSpecs, [
+  "textColor",
+  "backgroundColor",
+]);
 
 /**
  * Create the BlockNote editor's schema
@@ -78,7 +85,7 @@ function createBlockNoteSchema(contributed?: SchemaContribution) {
     },
 
     styleSpecs: {
-      ...defaultStyleSpecs,
+      ...defaultStyleSpecsWithoutColors,
 
       // The text styles added by the editing features, whose types are erased under an index signature.
       ...Object.fromEntries(Object.entries(contributed?.styleSpecs ?? {})),

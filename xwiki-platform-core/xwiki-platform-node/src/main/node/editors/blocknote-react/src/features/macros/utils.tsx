@@ -158,7 +158,7 @@ function createCustomInlineContentSpec<
     slashMenuEntry: !slashMenu
       ? (false as const)
       : // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (editor: BlockNoteEditor<any>) => ({
+        (editor: BlockNoteEditor<any, any, any>) => ({
           title: slashMenu.title,
           aliases: slashMenu.aliases,
           group: slashMenu.group,

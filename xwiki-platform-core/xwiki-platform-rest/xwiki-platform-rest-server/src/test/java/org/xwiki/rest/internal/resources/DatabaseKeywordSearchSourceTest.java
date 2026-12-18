@@ -120,7 +120,7 @@ class DatabaseKeywordSearchSourceTest
 
     private static final String OBJECTS_STATEMENT = "select distinct doc.fullName, doc.space, doc.name, "
         + "obj.className, obj.number%s from XWikiDocument as doc, BaseObject as obj, StringProperty as sp, "
-        + "LargeStringProperty as lsp where obj.name=doc.fullName and sp.id.id = obj.id and lsp.id.id = obj.id "
+        + "LargeStringProperty as lsp where obj.name=doc.fullName and sp.id = obj.id and lsp.id = obj.id "
         + "and (upper(sp.value) like :keywords or upper(lsp.value) like :keywords)  and doc.space<>'XWiki' "
         + "and doc.space<>'Admin' and doc.space<>'Panels' and doc.name<>'WebPreferences' order by %s";
 

@@ -21,7 +21,10 @@ package org.xwiki.search.solr.internal;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -51,6 +54,7 @@ import org.xwiki.context.ExecutionContext;
 import org.xwiki.context.ExecutionContextManager;
 import org.xwiki.job.JobException;
 import org.xwiki.job.JobExecutor;
+import org.xwiki.job.event.status.JobStatus;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.internal.reference.EntityReferenceFactory;
 import org.xwiki.model.reference.EntityReference;
@@ -460,12 +464,17 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
     /**
      * The size of the not yet sent batch.
      */
-    private volatile int batchSize;
+    private final AtomicInteger batchSize = new AtomicInteger();
 
     /**
      * The length of the not yet sent batch in characters.
      */
     private int batchLength;
+
+    /**
+     * The last started index version update job of each wiki, with the empty string for all wikis.
+     */
+    private final Map<String, IndexVersionJob> indexVersionJobs = new HashMap<>();
 
     /**
      * The size of the batch that is currently being sent and committed.
@@ -594,19 +603,10 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
 
                 switch (batchEntry.operation) {
                     case INDEX:
-                        XWikiSolrInputDocument solrDocument = getSolrDocument(batchEntry.reference);
-                        if (solrDocument != null) {
-                            solrDocuments.add(solrDocument);
-                            this.batchLength += solrDocument.getLength();
-                            ++this.batchSize;
-                        }
+                        addDocument(getSolrDocument(batchEntry.reference), solrDocuments);
                         break;
                     case DELETE:
-                        // Ensure that all queued additions are processed before any deletions are processed.
-                        flushDocuments(solrDocuments);
-                        applyDeletion(batchEntry);
-
-                        ++this.batchSize;
+                        applyDeletion(batchEntry, solrDocuments);
                         break;
                     case REFRESH:
                         applyRefresh(batchEntry, solrDocuments);
@@ -629,13 +629,13 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
 
             // Commit the index changes so that they become available to queries. This is a costly operation and that is
             // the reason why we perform it at the end of the batch.
-            if (shouldCommit(this.batchLength, this.batchSize)) {
+            if (shouldCommit(this.batchLength, this.batchSize.get())) {
                 commit(solrDocuments);
             }
         }
 
         // Commit what's left
-        if (this.batchSize > 0) {
+        if (this.batchSize.get() > 0) {
             commit(solrDocuments);
         }
 
@@ -647,36 +647,41 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
     {
         XWikiSolrInputDocument solrDocument = getSolrDocument(queueEntry.reference);
 
-        if (solrDocument != null) {
-            solrDocuments.add(solrDocument);
-            this.batchLength += solrDocument.getLength();
-            ++this.batchSize;
-        }
+        addDocument(solrDocument, solrDocuments);
 
         // The extractors return no document when the entity doesn't exist (anymore). An entry indexed under another
         // identifier than its entity now has would never get the current index version.
         if (solrDocument == null || !queueEntry.id.equals(solrDocument.getFieldValue(FieldUtils.ID))) {
-            flushDocuments(solrDocuments);
-            deleteById(queueEntry.id, queueEntry);
-
-            ++this.batchSize;
+            delete(queueEntry.id, queueEntry, solrDocuments);
         }
     }
 
-    private void deleteById(String id, IndexQueueEntry queueEntry)
-    {
-        this.solrClientExecutor.execute(() -> {
-            try {
-                this.solrInstance.delete(id);
-            } catch (Exception e) {
-                this.logger.error("Failed to delete document [{}] from the Solr server", queueEntry, e);
-            }
-        });
-    }
-
-    private void applyDeletion(IndexQueueEntry queueEntry) throws SolrIndexerException
+    private void applyDeletion(IndexQueueEntry queueEntry, List<SolrInputDocument> solrDocuments)
+        throws SolrIndexerException
     {
         String id = queueEntry.reference == null ? null : this.solrRefereceResolver.getId(queueEntry.reference);
+
+        delete(id, queueEntry, solrDocuments);
+    }
+
+    private void addDocument(XWikiSolrInputDocument solrDocument, List<SolrInputDocument> solrDocuments)
+    {
+        if (solrDocument != null) {
+            solrDocuments.add(solrDocument);
+            this.batchLength += solrDocument.getLength();
+            this.batchSize.incrementAndGet();
+        }
+    }
+
+    /**
+     * Delete the entry with the given identifier or, without identifier, the entries matching the delete query of the
+     * queue entry.
+     */
+    private void delete(String id, IndexQueueEntry queueEntry, List<SolrInputDocument> solrDocuments)
+    {
+        // Ensure that all queued additions are processed before any deletions are processed.
+        flushDocuments(solrDocuments);
+
         this.solrClientExecutor.execute(() -> {
             try {
                 if (id == null) {
@@ -688,6 +693,8 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
                 this.logger.error("Failed to delete document [{}] from the Solr server", queueEntry, e);
             }
         });
+
+        this.batchSize.incrementAndGet();
     }
 
     private void flushDocuments(List<SolrInputDocument> documents)
@@ -732,7 +739,7 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
 
         // At this point, we can be sure that there is no more commit in the queue - so we can safely store the size
         // of the next commit.
-        this.committingBatchSize = this.batchSize;
+        this.committingBatchSize = this.batchSize.get();
         this.commitFuture = this.solrClientExecutor.submit(() -> {
             try {
                 this.solrInstance.commit();
@@ -751,7 +758,7 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
 
             return null;
         });
-        this.batchSize = 0;
+        this.batchSize.set(0);
         this.batchLength = 0;
     }
 
@@ -885,7 +892,8 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
     @Override
     public int getQueueSize()
     {
-        return this.indexQueue.size() + this.pendingResolveItems.get() + this.batchSize + this.committingBatchSize;
+        return this.indexQueue.size() + this.pendingResolveItems.get() + this.batchSize.get()
+            + this.committingBatchSize;
     }
 
     @Override
@@ -899,13 +907,33 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
     }
 
     @Override
-    public IndexVersionJob startIndexVersionUpdate(String wiki) throws SolrIndexerException
+    public synchronized IndexVersionJob startIndexVersionUpdate(String wiki) throws SolrIndexerException
     {
+        // A job reads the index versions once it runs, so a job that is still waiting covers the new request.
+        IndexVersionJob waitingJob = getWaitingIndexVersionJob(null);
+        if (waitingJob == null && wiki != null) {
+            waitingJob = getWaitingIndexVersionJob(wiki);
+        }
+        if (waitingJob != null) {
+            return waitingJob;
+        }
+
         try {
-            return (IndexVersionJob) this.jobs.execute(IndexVersionJob.JOBTYPE, new IndexVersionRequest(wiki));
+            IndexVersionJob job =
+                (IndexVersionJob) this.jobs.execute(IndexVersionJob.JOBTYPE, new IndexVersionRequest(wiki));
+            this.indexVersionJobs.put(Objects.toString(wiki, ""), job);
+
+            return job;
         } catch (JobException e) {
             throw new SolrIndexerException("Failed to start the index version update job", e);
         }
+    }
+
+    private IndexVersionJob getWaitingIndexVersionJob(String wiki)
+    {
+        IndexVersionJob job = this.indexVersionJobs.get(Objects.toString(wiki, ""));
+
+        return job != null && job.getStatus().getState() == JobStatus.State.NONE ? job : null;
     }
 
     @Override

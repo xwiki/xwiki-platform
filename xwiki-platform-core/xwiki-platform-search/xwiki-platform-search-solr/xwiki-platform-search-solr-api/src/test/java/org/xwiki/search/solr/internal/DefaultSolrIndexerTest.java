@@ -36,11 +36,16 @@ import org.xwiki.bridge.internal.DocumentContextExecutor;
 import org.xwiki.context.Execution;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.context.ExecutionContextManager;
+import org.xwiki.job.DefaultJobStatus;
+import org.xwiki.job.JobExecutor;
+import org.xwiki.job.event.status.JobStatus;
 import org.xwiki.model.internal.reference.EntityReferenceFactory;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.search.solr.internal.api.FieldUtils;
 import org.xwiki.search.solr.internal.api.SolrConfiguration;
 import org.xwiki.search.solr.internal.api.SolrInstance;
+import org.xwiki.search.solr.internal.job.IndexVersionJob;
+import org.xwiki.search.solr.internal.job.IndexVersionRequest;
 import org.xwiki.search.solr.internal.metadata.SolrMetadataExtractor;
 import org.xwiki.search.solr.internal.metadata.XWikiSolrInputDocument;
 import org.xwiki.search.solr.internal.version.SolrIndexVersionManager;
@@ -61,12 +66,15 @@ import com.xpn.xwiki.web.Utils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -111,6 +119,9 @@ class DefaultSolrIndexerTest
     @MockComponent
     private SolrInstance solrInstance;
 
+    @MockComponent
+    private JobExecutor jobs;
+
     @InjectMockComponents
     private DefaultSolrIndexer indexer;
 
@@ -139,7 +150,8 @@ class DefaultSolrIndexerTest
         when(this.configuration.getIndexerBatchMaxLengh()).thenReturn(10000);
 
         XWikiContext xcontext = mock();
-        when(xcontext.getWiki()).thenReturn(mock(XWiki.class));
+        XWiki xwiki = mock();
+        when(xcontext.getWiki()).thenReturn(xwiki);
         when(this.xcontextProvider.get()).thenReturn(xcontext);
         doAnswer(invocation -> {
             invocation.<ExecutionContext>getArgument(0).setProperty(XWikiContext.EXECUTIONCONTEXT_KEY, xcontext);
@@ -166,6 +178,46 @@ class DefaultSolrIndexerTest
         ArgumentCaptor<List<SolrInputDocument>> captor = ArgumentCaptor.captor();
         verify(this.solrInstance).add(captor.capture());
         return captor.getValue();
+    }
+
+    private IndexVersionJob indexVersionJob(JobStatus.State state)
+    {
+        DefaultJobStatus<IndexVersionRequest> status = mock();
+        when(status.getState()).thenReturn(state);
+        IndexVersionJob job = mock();
+        when(job.getStatus()).thenReturn(status);
+        return job;
+    }
+
+    @Test
+    void startIndexVersionUpdateReusesWaitingJob() throws Exception
+    {
+        IndexVersionJob waitingJob = indexVersionJob(JobStatus.State.NONE);
+        IndexVersionJob nextJob = indexVersionJob(JobStatus.State.NONE);
+        when(this.jobs.execute(eq(IndexVersionJob.JOBTYPE), any())).thenReturn(waitingJob, nextJob);
+
+        assertSame(waitingJob, this.indexer.startIndexVersionUpdate("wiki"));
+        assertSame(waitingJob, this.indexer.startIndexVersionUpdate("wiki"));
+        verify(this.jobs).execute(IndexVersionJob.JOBTYPE, new IndexVersionRequest("wiki"));
+
+        // A running job may have read the index version before the change.
+        when(waitingJob.getStatus().getState()).thenReturn(JobStatus.State.RUNNING);
+        assertSame(nextJob, this.indexer.startIndexVersionUpdate("wiki"));
+    }
+
+    @Test
+    void startIndexVersionUpdateWithWaitingJobForAllWikis() throws Exception
+    {
+        IndexVersionJob wikiJob = indexVersionJob(JobStatus.State.NONE);
+        IndexVersionJob allWikisJob = indexVersionJob(JobStatus.State.NONE);
+        when(this.jobs.execute(eq(IndexVersionJob.JOBTYPE), any())).thenReturn(wikiJob, allWikisJob);
+
+        assertSame(wikiJob, this.indexer.startIndexVersionUpdate("wiki"));
+        // A job for a single wiki doesn't cover all wikis.
+        assertSame(allWikisJob, this.indexer.startIndexVersionUpdate(null));
+        assertSame(allWikisJob, this.indexer.startIndexVersionUpdate("other"));
+        assertSame(allWikisJob, this.indexer.startIndexVersionUpdate(null));
+        verify(this.jobs, times(2)).execute(eq(IndexVersionJob.JOBTYPE), any());
     }
 
     @Test

@@ -19,8 +19,6 @@
  */
 package org.xwiki.search.solr.internal.version;
 
-import java.util.Collection;
-import java.util.List;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -39,12 +37,10 @@ import org.xwiki.search.solr.SolrIndexVersionChangedEvent;
 import org.xwiki.search.solr.SolrIndexVersionContributor;
 import org.xwiki.search.solr.internal.api.SolrIndexer;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
-import org.xwiki.wiki.descriptor.WikiDescriptorManager;
-import org.xwiki.wiki.manager.WikiManagerException;
 
 /**
  * Computes the index version again when it may have changed, and starts the update of the entries indexed with a
- * different index version when it did.
+ * different index version.
  * <p>
  * The entries are also updated at startup, after the synchronization of the index with the database (see
  * {@code SolrIndexInitializeListener}), so the changes before the application is ready are ignored.
@@ -72,9 +68,6 @@ public class SolrIndexVersionListener extends AbstractEventListener
     private Provider<SolrIndexer> solrIndexer;
 
     @Inject
-    private WikiDescriptorManager wikiDescriptorManager;
-
-    @Inject
     private Logger logger;
 
     private volatile boolean ready;
@@ -99,20 +92,20 @@ public class SolrIndexVersionListener extends AbstractEventListener
         } else if (this.ready) {
             String wiki = event instanceof SolrIndexVersionChangedEvent versionEvent ? versionEvent.getWiki() : null;
 
+            // Always look for outdated entries instead of comparing the index version with the cached one: another
+            // thread (e.g., the indexer) may have computed and cached the new index version between the change and this
+            // event. The job only queries the entries with another index version, so it's cheap when nothing changed.
+            if (wiki != null) {
+                this.versionManager.forget(wiki);
+            } else {
+                this.versionManager.forgetAll();
+            }
+
             try {
-                for (String changedWiki : wiki != null ? List.of(wiki) : getWikis()) {
-                    if (this.versionManager.refresh(changedWiki)) {
-                        this.solrIndexer.get().startIndexVersionUpdate(changedWiki);
-                    }
-                }
-            } catch (SolrIndexerException | WikiManagerException e) {
+                this.solrIndexer.get().startIndexVersionUpdate(wiki);
+            } catch (SolrIndexerException e) {
                 this.logger.error("Failed to update the Solr index after a change of the index version", e);
             }
         }
-    }
-
-    private Collection<String> getWikis() throws WikiManagerException
-    {
-        return this.wikiDescriptorManager.getAllIds();
     }
 }

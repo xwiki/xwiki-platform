@@ -19,13 +19,12 @@
  */
 package org.xwiki.search.solr.internal.version;
 
-import java.util.List;
-
 import jakarta.inject.Provider;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.mockito.InOrder;
 import org.xwiki.bridge.event.ApplicationReadyEvent;
 import org.xwiki.bridge.event.WikiDeletedEvent;
 import org.xwiki.component.event.ComponentDescriptorAddedEvent;
@@ -38,11 +37,10 @@ import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
-import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -63,9 +61,6 @@ class SolrIndexVersionListenerTest
 
     @MockComponent
     private SolrIndexer solrIndexer;
-
-    @MockComponent
-    private WikiDescriptorManager wikiDescriptorManager;
 
     @InjectMockComponents
     private SolrIndexVersionListener listener;
@@ -93,39 +88,36 @@ class SolrIndexVersionListenerTest
     void changedEventForWiki() throws Exception
     {
         this.listener.onEvent(new ApplicationReadyEvent(), null, null);
-        when(this.versionManager.refresh("changed")).thenReturn(true);
 
-        this.listener.onEvent(new SolrIndexVersionChangedEvent("changed"), null, null);
-        this.listener.onEvent(new SolrIndexVersionChangedEvent("unchanged"), null, null);
+        this.listener.onEvent(new SolrIndexVersionChangedEvent("wiki"), null, null);
 
-        verify(this.solrIndexer).startIndexVersionUpdate("changed");
-        verify(this.solrIndexer, never()).startIndexVersionUpdate("unchanged");
+        // The cached index version may already be the new one, so the entries are always checked.
+        InOrder inOrder = inOrder(this.versionManager, this.solrIndexer);
+        inOrder.verify(this.versionManager).forget("wiki");
+        inOrder.verify(this.solrIndexer).startIndexVersionUpdate("wiki");
     }
 
     @Test
     void changedEventForAllWikis() throws Exception
     {
         this.listener.onEvent(new ApplicationReadyEvent(), null, null);
-        when(this.wikiDescriptorManager.getAllIds()).thenReturn(List.of("wiki1", "wiki2"));
-        when(this.versionManager.refresh("wiki2")).thenReturn(true);
 
         this.listener.onEvent(new SolrIndexVersionChangedEvent(), null, null);
 
-        verify(this.versionManager).refresh("wiki1");
-        verify(this.solrIndexer).startIndexVersionUpdate("wiki2");
-        verify(this.solrIndexer, never()).startIndexVersionUpdate("wiki1");
+        InOrder inOrder = inOrder(this.versionManager, this.solrIndexer);
+        inOrder.verify(this.versionManager).forgetAll();
+        inOrder.verify(this.solrIndexer).startIndexVersionUpdate(null);
     }
 
     @Test
     void contributorAdded() throws Exception
     {
         this.listener.onEvent(new ApplicationReadyEvent(), null, null);
-        when(this.wikiDescriptorManager.getAllIds()).thenReturn(List.of("wiki"));
-        when(this.versionManager.refresh("wiki")).thenReturn(true);
 
         this.listener.onEvent(new ComponentDescriptorAddedEvent(SolrIndexVersionContributor.class), null, null);
 
-        verify(this.solrIndexer).startIndexVersionUpdate("wiki");
+        verify(this.versionManager).forgetAll();
+        verify(this.solrIndexer).startIndexVersionUpdate(null);
     }
 
     @Test
@@ -140,7 +132,6 @@ class SolrIndexVersionListenerTest
     void startFailure() throws Exception
     {
         this.listener.onEvent(new ApplicationReadyEvent(), null, null);
-        when(this.versionManager.refresh("wiki")).thenReturn(true);
         when(this.solrIndexer.startIndexVersionUpdate(any())).thenThrow(new SolrIndexerException("error"));
 
         this.listener.onEvent(new SolrIndexVersionChangedEvent("wiki"), null, null);

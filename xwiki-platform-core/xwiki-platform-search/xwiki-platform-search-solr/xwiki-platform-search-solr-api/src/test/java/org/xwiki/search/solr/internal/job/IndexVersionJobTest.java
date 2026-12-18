@@ -215,6 +215,27 @@ class IndexVersionJobTest
     }
 
     @Test
+    void stopWhenIndexVersionChanges() throws Exception
+    {
+        // The index version changes while the first page is indexed.
+        when(this.versionManager.getIndexVersion(WIKI)).thenReturn(VERSION, "core=2");
+        addPage(2, "a");
+        addPage(2, "b");
+
+        run(WIKI);
+
+        verify(this.indexer).refresh(reference("a"), "a");
+        verify(this.indexer, never()).refresh(reference("b"), "b");
+        assertEquals(1, this.queries.size());
+        assertEquals("Updating [2] Solr index entries of wiki [wiki] to the index version [core=1&locales=en].",
+            this.logCapture.getMessage(0));
+        assertEquals("The index version of wiki [wiki] changed, leaving the update of its Solr index entries to the "
+            + "next job.", this.logCapture.getMessage(1));
+        assertEquals("[1] Solr index entries of wiki [wiki] have been queued for update.",
+            this.logCapture.getMessage(2));
+    }
+
+    @Test
     void stopWhenIndexerStops() throws Exception
     {
         when(this.wikiDescriptorManager.getAllIds()).thenReturn(List.of(WIKI, "empty"));

@@ -20,7 +20,6 @@
 package org.xwiki.search.solr.internal.version;
 
 import java.util.Map;
-import java.util.Objects;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -42,7 +41,7 @@ import org.xwiki.search.solr.SolrIndexVersionContributor;
  * <p>
  * The index version is a canonical string of the values of all contributors, sorted by name, in the form
  * {@code name1=value1&name2=value2}. In a value, {@code %}, {@code &} and {@code =} are percent-encoded. The index
- * version of each wiki is cached until {@link #refresh(String)} or {@link #forget(String)} is called for it.
+ * version of each wiki is cached until {@link #forget(String)} or {@link #forgetAll()} is called.
  *
  * @version $Id$
  * @since 19.0.0RC1
@@ -69,31 +68,26 @@ public class SolrIndexVersionManager
     public String getIndexVersion(String wiki)
     {
         // Removing the entry of the wiki waits for a computation in progress, so a value computed before a change of a
-        // contributor can't be cached after refresh() cleared the cache because of that change.
+        // contributor can't be cached after forget() cleared the cache because of that change.
         return this.versions.computeIfAbsent(wiki, this::compute);
     }
 
     /**
-     * Compute the index version of the wiki again.
-     *
-     * @param wiki the identifier of the wiki
-     * @return {@code true} if the index version of the wiki changed or wasn't known before
-     */
-    public boolean refresh(String wiki)
-    {
-        String previousVersion = this.versions.remove(wiki);
-
-        return !Objects.equals(previousVersion, getIndexVersion(wiki));
-    }
-
-    /**
-     * Forget the cached index version of the wiki, e.g., because the wiki has been deleted.
+     * Forget the cached index version of the wiki, e.g., because it may have changed or the wiki has been deleted.
      *
      * @param wiki the identifier of the wiki
      */
     public void forget(String wiki)
     {
         this.versions.remove(wiki);
+    }
+
+    /**
+     * Forget the cached index versions of all wikis, e.g., because a part of the index version may have changed.
+     */
+    public void forgetAll()
+    {
+        this.versions.clear();
     }
 
     private String compute(String wiki)

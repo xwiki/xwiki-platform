@@ -25,11 +25,11 @@ import org.xwiki.observation.event.Event;
 import org.xwiki.stability.Unstable;
 
 /**
- * Asks the Solr search core to compute the index version of a wiki (or of all wikis) again and, if it changed, to index
- * again in the background the entries that were indexed with a different index version.
+ * Asks the Solr search core to compute the index version of a wiki (or of all wikis) again and to index again in the
+ * background the entries that were indexed with a different index version.
  * <p>
- * Send it when the value of a {@link SolrIndexVersionContributor} may have changed. Sending it when nothing changed only
- * costs the computation of the index version.
+ * Send it when the value of a {@link SolrIndexVersionContributor} may have changed. Sending it when nothing changed
+ * costs the computation of the index version and a query of the index per wiki.
  *
  * @version $Id$
  * @since 19.0.0RC1

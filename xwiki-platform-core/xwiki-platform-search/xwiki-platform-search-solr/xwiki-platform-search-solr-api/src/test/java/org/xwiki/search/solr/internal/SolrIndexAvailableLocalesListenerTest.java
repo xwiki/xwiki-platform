@@ -20,6 +20,8 @@
 package org.xwiki.search.solr.internal;
 
 import org.junit.jupiter.api.Test;
+import org.xwiki.bridge.event.DocumentCreatedEvent;
+import org.xwiki.bridge.event.DocumentDeletedEvent;
 import org.xwiki.bridge.event.DocumentUpdatedEvent;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.observation.ObservationManager;
@@ -29,8 +31,13 @@ import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 
 import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.internal.mandatory.XWikiPreferencesDocumentInitializer;
+import com.xpn.xwiki.objects.BaseObject;
 
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 /**
  * Unit tests for {@link SolrIndexAvailableLocalesListener}.
@@ -46,13 +53,77 @@ class SolrIndexAvailableLocalesListenerTest
     @InjectMockComponents
     private SolrIndexAvailableLocalesListener listener;
 
-    @Test
-    void onPreferencesUpdated()
-    {
-        XWikiDocument preferences = new XWikiDocument(new DocumentReference("wiki", "XWiki", "XWikiPreferences"));
+    private static final DocumentReference PREFERENCES_REFERENCE =
+        new DocumentReference("wiki", "XWiki", "XWikiPreferences");
 
-        this.listener.onEvent(new DocumentUpdatedEvent(), preferences, null);
+    @Test
+    void onLocalesUpdated()
+    {
+        XWikiDocument original = mockPreferences(null, "en", "en");
+        XWikiDocument document = mockPreferences(original, "en", "en,fr");
+
+        this.listener.onEvent(new DocumentUpdatedEvent(), document, null);
 
         verify(this.observationManager).notify(new SolrIndexVersionChangedEvent("wiki"), null);
+    }
+
+    @Test
+    void onDefaultLocaleUpdated()
+    {
+        XWikiDocument original = mockPreferences(null, "en", "en,fr");
+        XWikiDocument document = mockPreferences(original, "fr", "en,fr");
+
+        this.listener.onEvent(new DocumentUpdatedEvent(), document, null);
+
+        verify(this.observationManager).notify(new SolrIndexVersionChangedEvent("wiki"), null);
+    }
+
+    @Test
+    void onOtherPreferenceUpdated()
+    {
+        XWikiDocument original = mockPreferences(null, "en", "en,fr");
+        XWikiDocument document = mockPreferences(original, "en", "en,fr");
+
+        this.listener.onEvent(new DocumentUpdatedEvent(), document, null);
+
+        verifyNoInteractions(this.observationManager);
+    }
+
+    @Test
+    void onPreferencesCreated()
+    {
+        XWikiDocument original = mock();
+        XWikiDocument document = mockPreferences(original, "en", "en,fr");
+
+        this.listener.onEvent(new DocumentCreatedEvent(), document, null);
+
+        verify(this.observationManager).notify(new SolrIndexVersionChangedEvent("wiki"), null);
+    }
+
+    @Test
+    void onPreferencesDeleted()
+    {
+        XWikiDocument original = mockPreferences(null, "en", "en,fr");
+        XWikiDocument document = mock();
+        when(document.getDocumentReference()).thenReturn(PREFERENCES_REFERENCE);
+        when(document.getOriginalDocument()).thenReturn(original);
+
+        this.listener.onEvent(new DocumentDeletedEvent(), document, null);
+
+        verify(this.observationManager).notify(new SolrIndexVersionChangedEvent("wiki"), null);
+    }
+
+    private XWikiDocument mockPreferences(XWikiDocument original, String defaultLanguage, String languages)
+    {
+        BaseObject preferences = mock();
+        when(preferences.getStringValue("default_language")).thenReturn(defaultLanguage);
+        when(preferences.getStringValue("languages")).thenReturn(languages);
+
+        XWikiDocument document = mock();
+        when(document.getDocumentReference()).thenReturn(PREFERENCES_REFERENCE);
+        when(document.getXObject(XWikiPreferencesDocumentInitializer.LOCAL_REFERENCE)).thenReturn(preferences);
+        when(document.getOriginalDocument()).thenReturn(original);
+
+        return document;
     }
 }

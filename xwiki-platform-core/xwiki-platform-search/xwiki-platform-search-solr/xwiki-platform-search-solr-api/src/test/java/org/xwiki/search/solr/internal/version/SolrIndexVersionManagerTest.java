@@ -37,8 +37,6 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -91,25 +89,20 @@ class SolrIndexVersionManagerTest
     }
 
     @Test
-    void getIndexVersionIsCachedUntilRefresh() throws Exception
+    void getIndexVersionIsCachedUntilForgotten() throws Exception
     {
         SolrIndexVersionContributor contributor = register("core");
         when(contributor.getVersion(WIKI_REFERENCE)).thenReturn("1");
-
-        // Not known yet.
-        assertTrue(this.manager.refresh(WIKI));
         assertEquals("core=1", this.manager.getIndexVersion(WIKI));
 
         when(contributor.getVersion(WIKI_REFERENCE)).thenReturn("2");
         assertEquals("core=1", this.manager.getIndexVersion(WIKI));
 
-        assertTrue(this.manager.refresh(WIKI));
+        this.manager.forget(WIKI);
         assertEquals("core=2", this.manager.getIndexVersion(WIKI));
 
-        assertFalse(this.manager.refresh(WIKI));
-
         when(contributor.getVersion(WIKI_REFERENCE)).thenReturn("3");
-        this.manager.forget(WIKI);
+        this.manager.forgetAll();
         assertEquals("core=3", this.manager.getIndexVersion(WIKI));
     }
 

@@ -20,12 +20,14 @@
 package org.xwiki.search.solr.internal;
 
 import java.util.List;
+import java.util.Objects;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
 
 import org.xwiki.bridge.event.DocumentCreatedEvent;
+import org.xwiki.bridge.event.DocumentDeletedEvent;
 import org.xwiki.bridge.event.DocumentUpdatedEvent;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.model.reference.DocumentReference;
@@ -35,14 +37,17 @@ import org.xwiki.observation.event.Event;
 import org.xwiki.observation.event.filter.RegexEventFilter;
 import org.xwiki.search.solr.SolrIndexVersionChangedEvent;
 
+import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.internal.mandatory.XWikiPreferencesDocumentInitializer;
+import com.xpn.xwiki.objects.BaseObject;
 
 /**
  * Update the indexed entries when the locales of a wiki change.
  * <p>
  * The locales are part of the index version (see {@code LocalesSolrIndexVersionContributor}), so this listener only
- * asks to compute the index version of the wiki again when its preferences change: the entries are indexed again in
- * the background if the locales changed.
+ * notifies that the index version of the wiki changed when its locale preferences change: the entries are then indexed
+ * again in the background.
  * 
  * @version $Id$
  * @since 5.1RC1
@@ -62,8 +67,15 @@ public class SolrIndexAvailableLocalesListener implements EventListener
      */
     private static final List<Event> EVENTS = List.of(
         new DocumentUpdatedEvent(new RegexEventFilter(PREFERENCEDOCUMENT_REGEX)),
-        new DocumentCreatedEvent(new RegexEventFilter(PREFERENCEDOCUMENT_REGEX))
+        new DocumentCreatedEvent(new RegexEventFilter(PREFERENCEDOCUMENT_REGEX)),
+        new DocumentDeletedEvent(new RegexEventFilter(PREFERENCEDOCUMENT_REGEX))
     );
+
+    /**
+     * The preferences that {@link XWiki#getDefaultLocale(com.xpn.xwiki.XWikiContext)} and
+     * {@link XWiki#getAvailableLocales(com.xpn.xwiki.XWikiContext)} read.
+     */
+    private static final List<String> LOCALE_PROPERTIES = List.of("default_language", "languages");
 
     @Inject
     private ObservationManager observationManager;
@@ -83,9 +95,26 @@ public class SolrIndexAvailableLocalesListener implements EventListener
     @Override
     public void onEvent(Event event, Object source, Object data)
     {
-        DocumentReference documentReference = ((XWikiDocument) source).getDocumentReference();
+        XWikiDocument document = (XWikiDocument) source;
 
-        this.observationManager.notify(new SolrIndexVersionChangedEvent(documentReference.getWikiReference().getName()),
-            null);
+        if (localesChanged(document, document.getOriginalDocument())) {
+            DocumentReference documentReference = document.getDocumentReference();
+            this.observationManager.notify(
+                new SolrIndexVersionChangedEvent(documentReference.getWikiReference().getName()), null);
+        }
+    }
+
+    private boolean localesChanged(XWikiDocument document, XWikiDocument originalDocument)
+    {
+        return LOCALE_PROPERTIES.stream().anyMatch(
+            property -> !Objects.equals(getPreference(document, property), getPreference(originalDocument, property)));
+    }
+
+    private String getPreference(XWikiDocument document, String property)
+    {
+        BaseObject preferences =
+            document != null ? document.getXObject(XWikiPreferencesDocumentInitializer.LOCAL_REFERENCE) : null;
+
+        return preferences != null ? preferences.getStringValue(property) : null;
     }
 }

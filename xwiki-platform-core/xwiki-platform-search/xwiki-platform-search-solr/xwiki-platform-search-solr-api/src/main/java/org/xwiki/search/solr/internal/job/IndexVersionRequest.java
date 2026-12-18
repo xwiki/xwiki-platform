@@ -36,7 +36,7 @@ public class IndexVersionRequest extends AbstractRequest
 
     private static final List<String> ID_PREFIX = List.of("solr", "indexversion");
 
-    private String wiki;
+    private static final String PROPERTY_WIKI = "wiki";
 
     /**
      * The default constructor.
@@ -50,7 +50,7 @@ public class IndexVersionRequest extends AbstractRequest
      */
     public IndexVersionRequest(String wiki)
     {
-        this.wiki = wiki;
+        setWiki(wiki);
         setId(wiki != null ? List.of(ID_PREFIX.get(0), ID_PREFIX.get(1), wiki) : ID_PREFIX);
     }
 
@@ -67,7 +67,7 @@ public class IndexVersionRequest extends AbstractRequest
      */
     public String getWiki()
     {
-        return this.wiki;
+        return getProperty(PROPERTY_WIKI);
     }
 
     /**
@@ -75,6 +75,6 @@ public class IndexVersionRequest extends AbstractRequest
      */
     public void setWiki(String wiki)
     {
-        this.wiki = wiki;
+        setProperty(PROPERTY_WIKI, wiki);
     }
 }

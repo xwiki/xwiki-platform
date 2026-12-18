@@ -84,9 +84,12 @@ public interface SolrIndexer
 
     /**
      * Start the update of the entries whose index version differs from the current one of their wiki.
+     * <p>
+     * No job is created when a job that also covers the wiki is still waiting to run, since it reads the index versions
+     * only once it runs.
      *
      * @param wiki the identifier of the wiki whose entries to update, {@code null} for all wikis
-     * @return the created job to follow the progress
+     * @return the job to follow the progress, created or still waiting to run
      * @throws SolrIndexerException when failing to create the job
      * @since 19.0.0RC1
      */

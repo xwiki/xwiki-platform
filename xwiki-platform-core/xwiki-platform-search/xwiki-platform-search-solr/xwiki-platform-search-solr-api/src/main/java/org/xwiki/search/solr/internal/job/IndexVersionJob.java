@@ -19,6 +19,7 @@
  */
 package org.xwiki.search.solr.internal.job;
 
+import java.io.IOException;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -27,6 +28,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Named;
 
 import org.apache.solr.client.solrj.SolrQuery;
+import org.apache.solr.client.solrj.SolrServerException;
 import org.apache.solr.client.solrj.response.QueryResponse;
 import org.apache.solr.client.solrj.util.ClientUtils;
 import org.apache.solr.common.SolrDocument;
@@ -90,22 +92,22 @@ public class IndexVersionJob extends AbstractJob<IndexVersionRequest, DefaultJob
         FieldUtils.PROPERTY_NAME};
 
     @Inject
-    private transient SolrIndexer indexer;
+    private SolrIndexer indexer;
 
     @Inject
-    private transient SolrInstance solrInstance;
+    private SolrInstance solrInstance;
 
     @Inject
-    private transient SolrIndexVersionManager versionManager;
+    private SolrIndexVersionManager versionManager;
 
     @Inject
-    private transient EntityReferenceResolver<SolrDocument> solrEntityReferenceResolver;
+    private EntityReferenceResolver<SolrDocument> solrEntityReferenceResolver;
 
     @Inject
-    private transient EntityReferenceSerializer<String> entityReferenceSerializer;
+    private EntityReferenceSerializer<String> entityReferenceSerializer;
 
     @Inject
-    private transient WikiDescriptorManager wikiDescriptorManager;
+    private WikiDescriptorManager wikiDescriptorManager;
 
     @Override
     public String getType()
@@ -149,49 +151,61 @@ public class IndexVersionJob extends AbstractJob<IndexVersionRequest, DefaultJob
         }
     }
 
-    private boolean updateWiki(String wiki) throws Exception
+    private boolean updateWiki(String wiki)
+        throws SolrServerException, IOException, InterruptedException, ExecutionException
     {
         String indexVersion = this.versionManager.getIndexVersion(wiki);
         SolrQuery query = createQuery(wiki, indexVersion);
 
         String cursorMark = CursorMarkParams.CURSOR_MARK_START;
         long queued = 0;
-        boolean completed = true;
+        boolean hasMore = true;
+        boolean indexerStopped = false;
 
-        while (true) {
+        while (hasMore && !indexerStopped) {
             query.set(CursorMarkParams.CURSOR_MARK_PARAM, cursorMark);
             QueryResponse response = this.solrInstance.query(query);
             SolrDocumentList entries = response.getResults();
 
-            if (cursorMark.equals(CursorMarkParams.CURSOR_MARK_START)) {
-                if (entries.getNumFound() == 0) {
-                    break;
-                }
-
+            if (cursorMark.equals(CursorMarkParams.CURSOR_MARK_START) && entries.getNumFound() > 0) {
                 this.logger.info("Updating [{}] Solr index entries of wiki [{}] to the index version [{}].",
                     entries.getNumFound(), wiki, indexVersion);
             }
 
-            queued += queue(entries);
+            int pageQueued = queue(entries);
+            queued += pageQueued;
+
+            // Don't fill the memory with the queued entries of a large wiki, and don't let the next wiki or the end of
+            // the job overtake their indexing.
+            if (pageQueued > 0) {
+                indexerStopped = !waitForIndexing();
+            }
 
             String nextCursorMark = response.getNextCursorMark();
-            if (entries.isEmpty() || nextCursorMark.equals(cursorMark)) {
-                break;
-            }
+            hasMore = !entries.isEmpty() && !nextCursorMark.equals(cursorMark) && !indexerStopped
+                && !isIndexVersionChanged(wiki, indexVersion);
             cursorMark = nextCursorMark;
-
-            // Don't fill the memory with the queued entries of a large wiki.
-            if (!waitForIndexing()) {
-                completed = false;
-                break;
-            }
         }
 
         if (queued > 0) {
             this.logger.info("[{}] Solr index entries of wiki [{}] have been queued for update.", queued, wiki);
         }
 
-        return completed;
+        return !indexerStopped;
+    }
+
+    private boolean isIndexVersionChanged(String wiki, String indexVersion)
+    {
+        // The entries indexed in the meantime (e.g., by a full re-index) have the new index version, which the query
+        // would match. The change of the index version started another job, which updates them for the new one.
+        if (!indexVersion.equals(this.versionManager.getIndexVersion(wiki))) {
+            this.logger.info("The index version of wiki [{}] changed, leaving the update of its Solr index entries to "
+                + "the next job.", wiki);
+
+            return true;
+        }
+
+        return false;
     }
 
     private SolrQuery createQuery(String wiki, String indexVersion)

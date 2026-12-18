@@ -426,10 +426,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
 
         secondTextArea.waitUntilTextContains("one");
         secondTextArea.insertMacro("/info", "Info Message");
-
-        // Replace the default message text.
-        secondTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END));
-        secondTextArea.sendKeys(Keys.BACK_SPACE, "my info");
+        secondTextArea.waitForNestedEditablePlaceholders("Type your information message here.");
+        secondTextArea.sendKeys("my info");
 
         //
         // First Tab
@@ -440,6 +438,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // rendered server-side.
         firstTextArea.waitUntilTextContains("my");
         firstTextArea.waitForContentRefresh();
+        // The placeholder is removed even though the content was typed in the other tab.
+        firstTextArea.waitForNestedEditablePlaceholders();
         firstTextArea.sendKeys(" two");
 
         //
@@ -793,10 +793,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeRichTextAreaElement firstTextArea = firstEditor.getRichTextArea();
 
         firstTextArea.insertMacro("/info", "Info Message");
-
-        // Replace the default message text.
-        firstTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END));
-        firstTextArea.sendKeys(Keys.BACK_SPACE, "one");
+        firstTextArea.waitForNestedEditablePlaceholders("Type your information message here.");
+        firstTextArea.sendKeys("one");
 
         MacroDialogEditModal firstMacroEditModal = firstEditor.getBalloonToolBar().editMacro();
         firstMacroEditModal.setMacroParameter("title", "Some");
@@ -1062,18 +1060,13 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Type some text and insert an information box.
         firstTextArea.sendKeys("before", Keys.ENTER);
         firstTextArea.insertMacro("/info", "Info Message");
-
-        // Select the default information message and delete it.
-        firstTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END));
-        firstTextArea.sendKeys(Keys.BACK_SPACE);
+        firstTextArea.waitForNestedEditablePlaceholders("Type your information message here.");
 
         // Insert a nested error box.
         firstTextArea.sendKeys("inside", Keys.ENTER);
         firstTextArea.insertMacro("/err", "Error Message");
-
-        // Replace the default error message.
-        firstTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END));
-        firstTextArea.sendKeys(Keys.BACK_SPACE, "nested");
+        firstTextArea.waitForNestedEditablePlaceholders("Type your error message here.");
+        firstTextArea.sendKeys("nested");
 
         // Type some text after the information box.
         firstTextArea.sendKeys(Keys.ARROW_DOWN, "after");

@@ -830,7 +830,8 @@
             name: 'xwiki-macro-insert',
             data: {
               name: 'info',
-              content: editor.localization.get('xwiki-slash.action.info.defaultContent'),
+              // The empty content gets a placeholder.
+              content: '',
               // We know this macro can be called inline.
               inline: true
             }
@@ -845,7 +846,8 @@
             name: 'xwiki-macro-insert',
             data: {
               name: 'success',
-              content: editor.localization.get('xwiki-slash.action.success.defaultContent'),
+              // The empty content gets a placeholder.
+              content: '',
               // We know this macro can be called inline.
               inline: true
             }
@@ -860,7 +862,8 @@
             name: 'xwiki-macro-insert',
             data: {
               name: 'warning',
-              content: editor.localization.get('xwiki-slash.action.warning.defaultContent'),
+              // The empty content gets a placeholder.
+              content: '',
               // We know this macro can be called inline.
               inline: true
             }
@@ -875,7 +878,8 @@
             name: 'xwiki-macro-insert',
             data: {
               name: 'error',
-              content: editor.localization.get('xwiki-slash.action.error.defaultContent'),
+              // The empty content gets a placeholder.
+              content: '',
               // We know this macro can be called inline.
               inline: true
             }

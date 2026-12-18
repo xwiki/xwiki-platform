@@ -9,6 +9,7 @@
     "test:unit": "vitest --run"
   },
   "dependencies": {
+    "@blocknote/core": "catalog:",
     "@xwiki/platform-api": "workspace:*",
     "@xwiki/platform-attachments-default": "workspace:*",
     "@xwiki/platform-authentication-default": "workspace:*",

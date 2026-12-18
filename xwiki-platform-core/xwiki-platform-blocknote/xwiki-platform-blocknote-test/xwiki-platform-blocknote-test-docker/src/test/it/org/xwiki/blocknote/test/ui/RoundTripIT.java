@@ -393,6 +393,48 @@ class RoundTripIT extends AbstractBlockNoteIT
             Inline {{code language="java"}}int count = 0;{{/code}} code.""");
     }
 
+    @Test
+    @Order(18)
+    void colors(TestUtils setup, TestReference testReference)
+    {
+        roundTrip(setup, testReference, """
+            (% style="color:navy;background-color:yellow" %)
+            named colors
+
+            (% style="background-color:#f1e5df" %)
+            palette color
+
+            (% style="color:#fff;background-color:#000" %)
+            = Heading =
+
+            (% style="color:red;font-weight:bold" %)
+            mixed declarations
+
+            one (% style="color:#fff;background-color:#000" %)two(%%) three""",
+            // The content is modified on save:
+            // * the BlockNote renderer parses the style parameter with a CSS parser, which normalizes hexadecimal colors
+            // to rgb() and the other declarations to "name: value"
+            // * the colors named like the colors of the editor palette (yellow, red) are saved as rgb(), so that the
+            // editor doesn't display them as the palette colors
+            // * the colors are moved after the other style declarations
+            //
+            // The editor palette colors are saved as they are, because the editor saves them as hexadecimal colors.
+            """
+                (% style="color:navy;background-color:rgb(255, 255, 0)" %)
+                named colors
+
+                (% style="background-color:#f1e5df" %)
+                palette color
+
+                (% style="color:rgb(255, 255, 255);background-color:rgb(0, 0, 0)" %)
+                = Heading =
+
+                (% style="font-weight: bold;color:rgb(255, 0, 0)" %)
+                mixed declarations
+
+                one (% style="color:rgb(255, 255, 255);background-color:rgb(0, 0, 0)" %)two(%%) three""");
+    }
+
     /**
      * Insert the provided content in the provided page (testReference), edit the page with blocknote, save it back, and
      * verify that the content is not altered. If you expect the content to be modified, see

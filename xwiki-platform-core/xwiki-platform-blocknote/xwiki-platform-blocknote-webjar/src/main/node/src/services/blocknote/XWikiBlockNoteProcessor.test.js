@@ -19,7 +19,9 @@
  */
 import { XWikiBlockNoteIterator } from "./XWikiBlockNoteIterator";
 import { XWikiBlockNoteProcessor } from "./XWikiBlockNoteProcessor";
+import { COLORS_DEFAULT } from "@blocknote/core";
 import {
+  BlockNoteDocument,
   getLinkMetadata,
   parseMetadata,
   setLinkMetadata,
@@ -588,6 +590,113 @@ describe("XWikiBlockNoteProcessor", () => {
       );
       const saved = JSON.parse(processor.save(document));
       expect(saved[0].props).toEqual({});
+    });
+  });
+
+  describe("colors", () => {
+    const brown = COLORS_DEFAULT.brown;
+
+    // A paragraph with the given colors, both on the block and on its text.
+    function coloredParagraph(colors) {
+      return {
+        id: "p1",
+        type: "paragraph",
+        props: { ...colors },
+        content: [{ type: "text", text: "colored", styles: { ...colors } }],
+        children: [],
+      };
+    }
+
+    function loadColors(colors) {
+      const paragraph = processor.load(
+        JSON.stringify([coloredParagraph(colors)]),
+      ).content[0];
+      // The block and the text colors are processed the same way.
+      expect(paragraph.content[0].styles).toEqual(paragraph.props);
+      return paragraph.props;
+    }
+
+    function saveColors(colors) {
+      const paragraph = JSON.parse(
+        processor.save(new BlockNoteDocument([coloredParagraph(colors)])),
+      )[0];
+      expect(paragraph.content[0].styles).toEqual(paragraph.props);
+      return paragraph.props;
+    }
+
+    describe("load", () => {
+      it("loads the CSS colors of the palette as palette colors", () => {
+        expect(
+          loadColors({
+            textColor: brown.text,
+            backgroundColor: brown.background,
+          }),
+        ).toEqual({ textColor: "brown", backgroundColor: "brown" });
+      });
+
+      it("loads the palette colors normalized to rgb() by the server", () => {
+        const [red, green, blue] = brown.background
+          .match(/[\da-f]{2}/gi)
+          .map((digits) => parseInt(digits, 16));
+        expect(
+          loadColors({ backgroundColor: `rgb(${red}, ${green}, ${blue})` }),
+        ).toEqual({ backgroundColor: "brown" });
+      });
+
+      it("doesn't mix up the text and the background palettes", () => {
+        expect(
+          loadColors({
+            textColor: brown.background,
+            backgroundColor: brown.text,
+          }),
+        ).toEqual({ textColor: brown.background, backgroundColor: brown.text });
+      });
+
+      it("loads the CSS colors named like palette colors as rgb()", () => {
+        expect(
+          loadColors({ textColor: "red", backgroundColor: "brown" }),
+        ).toEqual({
+          textColor: "rgb(255, 0, 0)",
+          backgroundColor: "rgb(165, 42, 42)",
+        });
+      });
+
+      it("knows the CSS color of every palette color name", () => {
+        for (const name of Object.keys(COLORS_DEFAULT)) {
+          expect(loadColors({ textColor: name }).textColor).toMatch(/^rgb\(/);
+        }
+      });
+
+      it("leaves the other colors unchanged", () => {
+        expect(
+          loadColors({ textColor: "#fff", backgroundColor: "transparent" }),
+        ).toEqual({ textColor: "#fff", backgroundColor: "transparent" });
+      });
+    });
+
+    describe("save", () => {
+      it("saves the palette colors as the CSS colors displayed by the editor", () => {
+        expect(
+          saveColors({ textColor: "brown", backgroundColor: "brown" }),
+        ).toEqual({ textColor: brown.text, backgroundColor: brown.background });
+      });
+
+      it("leaves the other colors unchanged", () => {
+        expect(
+          saveColors({
+            textColor: "rgb(165, 42, 42)",
+            backgroundColor: "default",
+          }),
+        ).toEqual({ textColor: "rgb(165, 42, 42)" });
+      });
+
+      it("keeps a CSS color named like a palette color on load then save", () => {
+        const document = processor.load(
+          JSON.stringify([coloredParagraph({ backgroundColor: "brown" })]),
+        );
+        const saved = JSON.parse(processor.save(document))[0];
+        expect(saved.props.backgroundColor).toBe("rgb(165, 42, 42)");
+      });
     });
   });
 });

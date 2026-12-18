@@ -18,6 +18,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { MACRO_ID_PARAMETER, isMacroNode } from "./macroNodes";
+import { COLORS_DEFAULT } from "@blocknote/core";
 import {
   BlockNoteDocument,
   METADATA_PROP,
@@ -40,6 +41,67 @@ import type {
   NodeType,
   SaveOptions,
 } from "@xwiki/platform-editors-blocknote-react";
+
+/**
+ * The color properties and styles, mapped to the entry of the BlockNote palette that the editor displays for them.
+ */
+const COLOR_KEYS = {
+  textColor: "text",
+  backgroundColor: "background",
+} as const;
+
+/**
+ * The CSS colors named like the colors of the BlockNote palette, which the editor would otherwise display with the
+ * palette color instead of the CSS one.
+ */
+const CSS_COLORS_NAMED_LIKE_PALETTE: Record<string, string> = {
+  gray: "rgb(128, 128, 128)",
+  brown: "rgb(165, 42, 42)",
+  red: "rgb(255, 0, 0)",
+  orange: "rgb(255, 165, 0)",
+  yellow: "rgb(255, 255, 0)",
+  green: "rgb(0, 128, 0)",
+  blue: "rgb(0, 0, 255)",
+  purple: "rgb(128, 0, 128)",
+  pink: "rgb(255, 192, 203)",
+};
+
+/**
+ * @param color - a CSS color
+ * @returns the red, green and blue channels of the given color, comma separated, if it's a hexadecimal or rgb() color
+ */
+function getRGBChannels(color: string): string | undefined {
+  const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(color.trim())?.[1];
+  if (hex) {
+    const digits =
+      hex.length === 3
+        ? [...hex].map((digit) => digit + digit)
+        : hex.match(/../g)!;
+    return digits.map((digit) => parseInt(digit, 16)).join(",");
+  }
+  return /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i
+    .exec(color.trim())
+    ?.slice(1)
+    .map(Number)
+    .join(",");
+}
+
+/**
+ * @param color - a CSS color
+ * @param key - the entry of the BlockNote palette to look into
+ * @returns the name of the BlockNote palette color equal to the given color, if any
+ */
+function getPaletteColorName(
+  color: string,
+  key: "text" | "background",
+): string | undefined {
+  const channels = getRGBChannels(color);
+  return channels
+    ? Object.keys(COLORS_DEFAULT).find(
+        (name) => getRGBChannels(COLORS_DEFAULT[name][key]) === channels,
+      )
+    : undefined;
+}
 
 /**
  * XWik specific implementation of a BlockNoteProcessor.
@@ -124,6 +186,7 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
         typeof node.props === "object"
       ) {
         this.loadBlockMetadata(node);
+        this.loadColors(node.props as Record<string, unknown>);
       } else if (
         node.type === "text" &&
         "styles" in node &&
@@ -131,6 +194,7 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
         typeof node.styles === "object"
       ) {
         this.serializeXWikiParameters(node.styles as Record<string, unknown>);
+        this.loadColors(node.styles as Record<string, unknown>);
       }
     }
     return false;
@@ -337,6 +401,41 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
   }
 
   /**
+   * The editor displays only the BlockNote palette colors, stored by name, while the saved content holds CSS colors. A
+   * CSS color named like a palette color (e.g. `brown`) is converted to rgb(), else the editor would show and save it
+   * as the palette color.
+   *
+   * @param obj - the properties of a block or the styles of a text (mutable)
+   */
+  private loadColors(obj: Record<string, unknown>): void {
+    for (const [name, key] of Object.entries(COLOR_KEYS)) {
+      const color = obj[name];
+      if (typeof color !== "string") {
+        continue;
+      }
+      if (Object.hasOwn(COLORS_DEFAULT, color)) {
+        obj[name] = CSS_COLORS_NAMED_LIKE_PALETTE[color] ?? color;
+      } else {
+        obj[name] = getPaletteColorName(color, key) ?? color;
+      }
+    }
+  }
+
+  /**
+   * Reverses {@link loadColors}: saves the palette colors as the CSS colors that the editor displays for them.
+   *
+   * @param obj - the properties of a block or the styles of a text (mutable)
+   */
+  private saveColors(obj: Record<string, unknown>): void {
+    for (const [name, key] of Object.entries(COLOR_KEYS)) {
+      const color = obj[name];
+      if (typeof color === "string" && Object.hasOwn(COLORS_DEFAULT, color)) {
+        obj[name] = COLORS_DEFAULT[color][key];
+      }
+    }
+  }
+
+  /**
    * Converts the `xwikiParameters` value in a text style object from an object to a JSON string so that BlockNote
    * can store it as a primitive style value.
    *
@@ -386,6 +485,7 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
         typeof node.props === "object"
       ) {
         this.removeDefaults(node.props);
+        this.saveColors(node.props);
         this.saveBlockMetadata(node.props);
       } else if (
         node.type === "text" &&
@@ -394,6 +494,7 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
         typeof node.styles === "object"
       ) {
         this.removeDefaults(node.styles);
+        this.saveColors(node.styles);
         this.restoreXWikiParameters(node.styles as Record<string, unknown>);
       }
     }

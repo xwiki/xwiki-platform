@@ -311,7 +311,8 @@ define('xwiki-wysiwyg-macro-selector', [
         macroSelector.empty().addClass('loading')
           .attr('data-syntaxId', syntaxId)
           .prop('requestNumber', requestNumber);
-        macroService.getMacros(syntaxId, force).done(maybeDisplayMacros.bind(macroSelector, requestNumber))
+        macroService.getMacros(syntaxId, force, macroSelector.data('sourceDocumentReference'))
+          .done(maybeDisplayMacros.bind(macroSelector, requestNumber))
           .fail(maybeShowError.bind(macroSelector, requestNumber));
       }
     };
@@ -329,6 +330,7 @@ define('xwiki-wysiwyg-macro-selector', [
         var input = modal.data('input') || {};
         var macroSelector = modal.find('.macro-selector');
         var macroSelectorAPI = macroSelector.data('macroSelectorAPI');
+        macroSelector.data('sourceDocumentReference', input.sourceDocumentReference);
         if (!macroSelectorAPI) {
           // Create the macro selector.
           macroSelector.on('ready', function() {

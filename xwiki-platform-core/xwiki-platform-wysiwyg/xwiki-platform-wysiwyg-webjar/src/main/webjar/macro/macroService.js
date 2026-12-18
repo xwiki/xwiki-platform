@@ -108,19 +108,21 @@ define('xwiki-wysiwyg-macro-service', [
     }
   }
 
-  const macrosBySyntax = {};
+  const macrosBySyntaxAndDocument = {};
 
-  function getMacros(syntaxId, force) {
+  function getMacros(syntaxId, force, maybeSourceDocumentReference) {
     const deferred = $.Deferred();
-    const macros = macrosBySyntax[syntaxId || ''];
+    const sourceDocumentReference = maybeSourceDocumentReference || XWiki.currentDocument.documentReference;
+    // The macros that the current user doesn't have the rights to insert in the source document are not listed.
+    const cacheKey = (syntaxId || '') + ' ' + XWiki.Model.serialize(sourceDocumentReference);
+    const macros = macrosBySyntaxAndDocument[cacheKey];
     if (macros && !force) {
       deferred.resolve(macros);
     } else {
-      const macroServiceReference = XWiki.Model.resolve('XWiki.WYSIWYG.MacroService', XWiki.EntityType.DOCUMENT,
-        XWiki.currentDocument.documentReference);
-      const url = new XWiki.Document(macroServiceReference).getURL('get', $.param({
+      const url = new XWiki.Document(sourceDocumentReference).getURL('get', $.param({
         outputSyntax: 'plain',
-        language: $('html').attr('lang')
+        language: $('html').attr('lang'),
+        sheet: 'XWiki.WYSIWYG.MacroService'
       }));
       $.get(url, {
         data: 'list',
@@ -132,7 +134,7 @@ define('xwiki-wysiwyg-macro-service', [
           if (Array.isArray(macros.notinstalled)) {
             macroList = macroList.concat(macros.notinstalled);
           }
-          macrosBySyntax[syntaxId || ''] = macroList;
+          macrosBySyntaxAndDocument[cacheKey] = macroList;
           deferred.resolve(macroList);
         } else {
           deferred.reject(...arguments);

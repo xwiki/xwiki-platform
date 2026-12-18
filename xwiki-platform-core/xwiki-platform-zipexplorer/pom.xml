@@ -53,4 +53,32 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>com/xpn/xwiki/plugin/zipexplorer/ZipExplorerTest.class</exclude>
+                <exclude>com/xpn/xwiki/plugin/zipexplorer/ZipExplorerTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <execution>
+            <id>forbidden-javax-servlet</id>
+            <configuration>
+              <excludes>
+                <exclude>com/xpn/xwiki/plugin/zipexplorer/ZipExplorerTest.class</exclude>
+                <exclude>com/xpn/xwiki/plugin/zipexplorer/ZipExplorerTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

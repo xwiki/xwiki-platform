@@ -146,6 +146,68 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/store/filesystem/internal/DefaultFilesystemAttachmentsConfiguration.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/DefaultFilesystemAttachmentsConfiguration$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/DefaultFilesystemAttachmentsConfigurationTest.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/DefaultFilesystemAttachmentsConfigurationTest$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/DefaultTemporaryAttachmentSessionsManager.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/DefaultTemporaryAttachmentSessionsManager$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/DefaultTemporaryAttachmentSessionsManagerTest.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/DefaultTemporaryAttachmentSessionsManagerTest$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/FilesystemStoreTools.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/FilesystemStoreTools$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/WikiDeletedListener.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/WikiDeletedListener$*.class</exclude>
+                <exclude>org/xwiki/store/legacy/store/internal/DeletedDocumentContentBlobSerializer.class</exclude>
+                <exclude>org/xwiki/store/legacy/store/internal/DeletedDocumentContentBlobSerializer$*.class</exclude>
+                <exclude>org/xwiki/store/legacy/store/internal/FilesystemAttachmentRecycleBinContentStore.class</exclude>
+                <exclude>org/xwiki/store/legacy/store/internal/FilesystemAttachmentRecycleBinContentStore$*.class</exclude>
+                <exclude>org/xwiki/store/legacy/store/internal/FilesystemAttachmentRecycleBinStore.class</exclude>
+                <exclude>org/xwiki/store/legacy/store/internal/FilesystemAttachmentRecycleBinStore$*.class</exclude>
+                <exclude>org/xwiki/store/legacy/store/internal/FilesystemAttachmentStore.class</exclude>
+                <exclude>org/xwiki/store/legacy/store/internal/FilesystemAttachmentStore$*.class</exclude>
+                <exclude>org/xwiki/store/legacy/store/internal/FilesystemAttachmentVersioningStore.class</exclude>
+                <exclude>org/xwiki/store/legacy/store/internal/FilesystemAttachmentVersioningStore$*.class</exclude>
+                <exclude>org/xwiki/store/legacy/store/internal/FilesystemRecycleBinContentStore.class</exclude>
+                <exclude>org/xwiki/store/legacy/store/internal/FilesystemRecycleBinContentStore$*.class</exclude>
+                <exclude>org/xwiki/store/script/TemporaryAttachmentsScriptService.class</exclude>
+                <exclude>org/xwiki/store/script/TemporaryAttachmentsScriptService$*.class</exclude>
+                <exclude>org/xwiki/store/script/TemporaryAttachmentsScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/store/script/TemporaryAttachmentsScriptServiceTest$*.class</exclude>
+                <exclude>org/xwiki/store/serialization/xml/internal/AttachmentListMetadataSerializer.class</exclude>
+                <exclude>org/xwiki/store/serialization/xml/internal/AttachmentListMetadataSerializer$*.class</exclude>
+                <exclude>org/xwiki/store/serialization/xml/internal/AttachmentMetadataSerializer.class</exclude>
+                <exclude>org/xwiki/store/serialization/xml/internal/AttachmentMetadataSerializer$*.class</exclude>
+                <exclude>org/xwiki/store/serialization/xml/internal/DeletedAttachmentMetadataSerializer.class</exclude>
+                <exclude>org/xwiki/store/serialization/xml/internal/DeletedAttachmentMetadataSerializer$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <execution>
+            <id>forbidden-javax-servlet</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/store/filesystem/internal/DefaultTemporaryAttachmentSessionsManagerTest.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/DefaultTemporaryAttachmentSessionsManagerTest$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/TemporaryAttachmentSession.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/TemporaryAttachmentSession$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/TemporaryAttachmentSessionTest.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/TemporaryAttachmentSessionTest$*.class</exclude>
+                <exclude>org/xwiki/store/legacy/doc/internal/ListAttachmentArchiveTest.class</exclude>
+                <exclude>org/xwiki/store/legacy/doc/internal/ListAttachmentArchiveTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

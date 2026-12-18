@@ -30,6 +30,7 @@ import org.xwiki.component.annotation.Role;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
 import org.xwiki.model.reference.AttachmentReference;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.stability.SuppressForbidden;
 
 import com.xpn.xwiki.doc.XWikiAttachment;
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -61,6 +62,8 @@ public interface TemporaryAttachmentSessionsManager
      * @deprecated use {@link #uploadAttachment(DocumentReference, Part)} instead
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     default XWikiAttachment uploadAttachment(DocumentReference documentReference, javax.servlet.http.Part part)
         throws TemporaryAttachmentException, AttachmentValidationException
     {
@@ -104,6 +107,8 @@ public interface TemporaryAttachmentSessionsManager
     // BrowserTab implementations are support to implement
     // #uploadAttachment(DocumentReference documentReference, Part part, String filename)
     @SuppressWarnings("javabugs:S2190")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     default XWikiAttachment uploadAttachment(DocumentReference documentReference, javax.servlet.http.Part part,
         String filename) throws TemporaryAttachmentException, AttachmentValidationException
     {

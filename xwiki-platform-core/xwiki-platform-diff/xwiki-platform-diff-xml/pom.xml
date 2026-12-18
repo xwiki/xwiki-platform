@@ -77,4 +77,31 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/diff/xml/internal/DefaultDataURIConverter.class</exclude>
+                <exclude>org/xwiki/diff/xml/internal/DefaultDataURIConverter$*.class</exclude>
+                <exclude>org/xwiki/diff/xml/internal/DefaultDataURIConverterTest.class</exclude>
+                <exclude>org/xwiki/diff/xml/internal/DefaultDataURIConverterTest$*.class</exclude>
+                <exclude>org/xwiki/diff/xml/internal/DefaultXMLDiffDataURIConverterConfiguration.class</exclude>
+                <exclude>org/xwiki/diff/xml/internal/DefaultXMLDiffDataURIConverterConfiguration$*.class</exclude>
+                <exclude>org/xwiki/diff/xml/internal/HttpClientBuilderFactory.class</exclude>
+                <exclude>org/xwiki/diff/xml/internal/HttpClientBuilderFactory$*.class</exclude>
+                <exclude>org/xwiki/diff/xml/internal/ImageDownloader.class</exclude>
+                <exclude>org/xwiki/diff/xml/internal/ImageDownloader$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

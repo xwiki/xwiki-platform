@@ -109,6 +109,59 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/refactoring/internal/DefaultMacroRefactoring.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultMacroRefactoring$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultMacroRefactoringTest.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultMacroRefactoringTest$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultModelBridge.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultModelBridge$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultModelBridgeTest.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultModelBridgeTest$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultRefactoringConfiguration.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultRefactoringConfiguration$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultRefactoringConfigurationTest.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultRefactoringConfigurationTest$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultReferenceRenamer.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultReferenceRenamer$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultReferenceUpdater.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultReferenceUpdater$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultReferenceUpdaterTest.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/DefaultReferenceUpdaterTest$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/MainWikiRefactoringConfigurationSource.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/MainWikiRefactoringConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/RefactoringConfigurationSource.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/RefactoringConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/ResourceReferenceRenamer.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/ResourceReferenceRenamer$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/ResourceReferenceRenamerTest.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/ResourceReferenceRenamerTest$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/ReplaceUserJob.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/ReplaceUserJob$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/ReplaceUserJobTest.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/ReplaceUserJobTest$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/UpdateObjectsOnClassRenameListener.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/UpdateObjectsOnClassRenameListener$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/UpdateObjectsOnClassRenameListenerTest.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/UpdateObjectsOnClassRenameListenerTest$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/UpdateRightsOnDocumentRenameListener.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/UpdateRightsOnDocumentRenameListener$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/UpdateRightsOnDocumentRenameListenerTest.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/UpdateRightsOnDocumentRenameListenerTest$*.class</exclude>
+                <exclude>org/xwiki/refactoring/job/XClassDeletingListener.class</exclude>
+                <exclude>org/xwiki/refactoring/job/XClassDeletingListener$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

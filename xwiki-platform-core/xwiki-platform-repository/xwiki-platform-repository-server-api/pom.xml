@@ -136,6 +136,61 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/repository/internal/DefaultRepositoryConfiguration.class</exclude>
+                <exclude>org/xwiki/repository/internal/DefaultRepositoryConfiguration$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/ExtensionStore.class</exclude>
+                <exclude>org/xwiki/repository/internal/ExtensionStore$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/ExtensionStoreTest.class</exclude>
+                <exclude>org/xwiki/repository/internal/ExtensionStoreTest$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/ExtensionSupportProtectionListener.class</exclude>
+                <exclude>org/xwiki/repository/internal/ExtensionSupportProtectionListener$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/ExtensionSupporterProtectionListener.class</exclude>
+                <exclude>org/xwiki/repository/internal/ExtensionSupporterProtectionListener$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/ExtensionUpdaterListener.class</exclude>
+                <exclude>org/xwiki/repository/internal/ExtensionUpdaterListener$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/ProjectUpdaterListener.class</exclude>
+                <exclude>org/xwiki/repository/internal/ProjectUpdaterListener$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/RepositoryManager.class</exclude>
+                <exclude>org/xwiki/repository/internal/RepositoryManager$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/RepositoryManagerTest.class</exclude>
+                <exclude>org/xwiki/repository/internal/RepositoryManagerTest$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/reference/ExtensionResourceReferenceTypeParser.class</exclude>
+                <exclude>org/xwiki/repository/internal/reference/ExtensionResourceReferenceTypeParser$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/AbstractExtensionRESTResource.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/AbstractExtensionRESTResource$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/ExtensionRESTResource.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/ExtensionRESTResource$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/ExtensionVersionFileRESTResource.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/ExtensionVersionFileRESTResource$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/ExtensionVersionRESTResource.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/ExtensionVersionRESTResource$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/ExtensionVersionsRESTResource.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/ExtensionVersionsRESTResource$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/ExtensionsRESTResource.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/ExtensionsRESTResource$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/RepositoryRESTResource.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/RepositoryRESTResource$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/SearchRESTResource.class</exclude>
+                <exclude>org/xwiki/repository/internal/resources/SearchRESTResource$*.class</exclude>
+                <exclude>org/xwiki/repository/internal/xhtml/ExtensionXHTMLLinkTypeRenderer.class</exclude>
+                <exclude>org/xwiki/repository/internal/xhtml/ExtensionXHTMLLinkTypeRenderer$*.class</exclude>
+                <exclude>org/xwiki/repository/script/RepositoryScriptService.class</exclude>
+                <exclude>org/xwiki/repository/script/RepositoryScriptService$*.class</exclude>
+                <exclude>org/xwiki/repository/script/RepositoryScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/repository/script/RepositoryScriptServiceTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

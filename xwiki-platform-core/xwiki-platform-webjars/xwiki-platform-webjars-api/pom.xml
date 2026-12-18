@@ -130,4 +130,43 @@
       <version>${commons.version}</version>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/webjars/internal/DefaultWebJarsUrlFactory.class</exclude>
+                <exclude>org/xwiki/webjars/internal/DefaultWebJarsUrlFactory$*.class</exclude>
+                <exclude>org/xwiki/webjars/internal/FilesystemResourceReferenceSerializer.class</exclude>
+                <exclude>org/xwiki/webjars/internal/FilesystemResourceReferenceSerializer$*.class</exclude>
+                <exclude>org/xwiki/webjars/internal/FilesystemResourceReferenceSerializerTest.class</exclude>
+                <exclude>org/xwiki/webjars/internal/FilesystemResourceReferenceSerializerTest$*.class</exclude>
+                <exclude>org/xwiki/webjars/internal/WebJarsResourceReferenceHandler.class</exclude>
+                <exclude>org/xwiki/webjars/internal/WebJarsResourceReferenceHandler$*.class</exclude>
+                <exclude>org/xwiki/webjars/internal/WebJarsResourceReferenceHandlerTest.class</exclude>
+                <exclude>org/xwiki/webjars/internal/WebJarsResourceReferenceHandlerTest$*.class</exclude>
+                <exclude>org/xwiki/webjars/internal/WebJarsResourceReferenceResolver.class</exclude>
+                <exclude>org/xwiki/webjars/internal/WebJarsResourceReferenceResolver$*.class</exclude>
+                <exclude>org/xwiki/webjars/internal/WebJarsResourceReferenceSerializerTest.class</exclude>
+                <exclude>org/xwiki/webjars/internal/WebJarsResourceReferenceSerializerTest$*.class</exclude>
+                <exclude>org/xwiki/webjars/internal/WebjarsResourceReferenceSerializer.class</exclude>
+                <exclude>org/xwiki/webjars/internal/WebjarsResourceReferenceSerializer$*.class</exclude>
+                <exclude>org/xwiki/webjars/internal/filter/LessWebJarsResourceFilter.class</exclude>
+                <exclude>org/xwiki/webjars/internal/filter/LessWebJarsResourceFilter$*.class</exclude>
+                <exclude>org/xwiki/webjars/internal/filter/VelocityWebJarsResourceFilter.class</exclude>
+                <exclude>org/xwiki/webjars/internal/filter/VelocityWebJarsResourceFilter$*.class</exclude>
+                <exclude>org/xwiki/webjars/script/WebJarsScriptService.class</exclude>
+                <exclude>org/xwiki/webjars/script/WebJarsScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

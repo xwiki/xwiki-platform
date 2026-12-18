@@ -67,4 +67,51 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/extension/security/ExtensionSecurityConfigMandatoryDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/extension/security/ExtensionSecurityConfigMandatoryDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/extension/security/ExtensionSecurityScriptService.class</exclude>
+                <exclude>org/xwiki/extension/security/ExtensionSecurityScriptService$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/BackwardDependenciesResolver.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/BackwardDependenciesResolver$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/BackwardDependenciesResolverTest.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/BackwardDependenciesResolverTest$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/ExtensionSecuritySolrClient.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/ExtensionSecuritySolrClient$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/SolrToLiveDataEntryMapper.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/SolrToLiveDataEntryMapper$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/configuration/ConfigClassMandatoryInitializer.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/configuration/ConfigClassMandatoryInitializer$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/configuration/DefaultExtensionSecurityConfiguration.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/configuration/DefaultExtensionSecurityConfiguration$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/configuration/DefaultExtensionSecurityConfigurationTest.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/configuration/DefaultExtensionSecurityConfigurationTest$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/configuration/DocConfigurationSource.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/configuration/DocConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/livedata/ExtensionSecurityLiveDataConfigurationProvider.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/livedata/ExtensionSecurityLiveDataConfigurationProvider$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/livedata/ExtensionSecurityLiveDataConfigurationResolver.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/livedata/ExtensionSecurityLiveDataConfigurationResolver$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/livedata/ExtensionSecurityLiveDataEntryStore.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/livedata/ExtensionSecurityLiveDataEntryStore$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/livedata/ExtensionSecurityLiveDataPropertyDescriptorStore.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/livedata/ExtensionSecurityLiveDataPropertyDescriptorStore$*.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/livedata/ExtensionSecurityLiveDataSource.class</exclude>
+                <exclude>org/xwiki/extension/security/internal/livedata/ExtensionSecurityLiveDataSource$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

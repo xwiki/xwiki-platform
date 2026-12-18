@@ -133,6 +133,47 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/annotation/internal/AnnotationConfigurationSource.class</exclude>
+                <exclude>org/xwiki/annotation/internal/AnnotationConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/annotation/internal/DefaultAnnotationConfiguration.class</exclude>
+                <exclude>org/xwiki/annotation/internal/DefaultAnnotationConfiguration$*.class</exclude>
+                <exclude>org/xwiki/annotation/internal/DefaultAnnotationService.class</exclude>
+                <exclude>org/xwiki/annotation/internal/DefaultAnnotationService$*.class</exclude>
+                <exclude>org/xwiki/annotation/internal/content/DefaultTextExtractor.class</exclude>
+                <exclude>org/xwiki/annotation/internal/content/DefaultTextExtractor$*.class</exclude>
+                <exclude>org/xwiki/annotation/internal/content/HTMLTextExtractor.class</exclude>
+                <exclude>org/xwiki/annotation/internal/content/HTMLTextExtractor$*.class</exclude>
+                <exclude>org/xwiki/annotation/internal/content/SpaceNormalizerContentAlterer.class</exclude>
+                <exclude>org/xwiki/annotation/internal/content/SpaceNormalizerContentAlterer$*.class</exclude>
+                <exclude>org/xwiki/annotation/internal/content/WhiteSpaceContentAlterer.class</exclude>
+                <exclude>org/xwiki/annotation/internal/content/WhiteSpaceContentAlterer$*.class</exclude>
+                <exclude>org/xwiki/annotation/internal/content/filter/WhiteSpaceFilter.class</exclude>
+                <exclude>org/xwiki/annotation/internal/content/filter/WhiteSpaceFilter$*.class</exclude>
+                <exclude>org/xwiki/annotation/internal/renderer/AnnotationXHTMLRenderer.class</exclude>
+                <exclude>org/xwiki/annotation/internal/renderer/AnnotationXHTMLRenderer$*.class</exclude>
+                <exclude>org/xwiki/annotation/internal/renderer/PlainTextNormalizingRenderer.class</exclude>
+                <exclude>org/xwiki/annotation/internal/renderer/PlainTextNormalizingRenderer$*.class</exclude>
+                <exclude>org/xwiki/annotation/renderer/AbstractAnnotationRenderer.class</exclude>
+                <exclude>org/xwiki/annotation/renderer/AbstractAnnotationRenderer$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/TestEmptyXHTMLRawBlockMacro.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/TestEmptyXHTMLRawBlockMacro$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/TestGeneratedContentMacro.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/TestGeneratedContentMacro$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/TestSpacesXHTMLRawBlockMacro.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/TestSpacesXHTMLRawBlockMacro$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

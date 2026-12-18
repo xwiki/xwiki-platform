@@ -33,6 +33,7 @@ import org.apache.commons.fileupload.FileItemHeaders;
 import org.apache.commons.fileupload.ParameterParser;
 import org.apache.commons.fileupload.disk.DiskFileItem;
 import org.apache.commons.io.IOUtils;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Implement a {@link FileItem} based on a {@link Part}.
@@ -40,6 +41,8 @@ import org.apache.commons.io.IOUtils;
  * @version $Id$
  * @since 13.0
  */
+// Bridges the javax.servlet.http.Part API required by commons-fileupload.
+@SuppressForbidden
 public class PartFileItem implements FileItem
 {
     private final Part part;

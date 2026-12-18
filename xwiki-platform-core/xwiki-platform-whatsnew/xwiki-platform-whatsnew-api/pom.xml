@@ -102,4 +102,35 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/whatsnew/internal/CategoriesConverter.class</exclude>
+                <exclude>org/xwiki/whatsnew/internal/CategoriesConverter$*.class</exclude>
+                <exclude>org/xwiki/whatsnew/internal/DefaultNewsConfiguration.class</exclude>
+                <exclude>org/xwiki/whatsnew/internal/DefaultNewsConfiguration$*.class</exclude>
+                <exclude>org/xwiki/whatsnew/internal/DefaultNewsConfigurationTest.class</exclude>
+                <exclude>org/xwiki/whatsnew/internal/DefaultNewsConfigurationTest$*.class</exclude>
+                <exclude>org/xwiki/whatsnew/internal/configured/ConfiguredNewsSourceFactory.class</exclude>
+                <exclude>org/xwiki/whatsnew/internal/configured/ConfiguredNewsSourceFactory$*.class</exclude>
+                <exclude>org/xwiki/whatsnew/internal/xwikiblog/RSSContentCleaner.class</exclude>
+                <exclude>org/xwiki/whatsnew/internal/xwikiblog/RSSContentCleaner$*.class</exclude>
+                <exclude>org/xwiki/whatsnew/internal/xwikiblog/XWikiBlogNewsSourceFactory.class</exclude>
+                <exclude>org/xwiki/whatsnew/internal/xwikiblog/XWikiBlogNewsSourceFactory$*.class</exclude>
+                <exclude>org/xwiki/whatsnew/script/NewsScriptService.class</exclude>
+                <exclude>org/xwiki/whatsnew/script/NewsScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

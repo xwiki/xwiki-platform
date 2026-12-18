@@ -71,4 +71,55 @@
     </dependency>
 
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/component/internal/AbstractComponentManagerFactory.class</exclude>
+                <exclude>org/xwiki/component/internal/AbstractComponentManagerFactory$*.class</exclude>
+                <exclude>org/xwiki/component/internal/AbstractEnityComponentManagerFactory.class</exclude>
+                <exclude>org/xwiki/component/internal/AbstractEnityComponentManagerFactory$*.class</exclude>
+                <exclude>org/xwiki/component/internal/AbstractEntityComponentManager.class</exclude>
+                <exclude>org/xwiki/component/internal/AbstractEntityComponentManager$*.class</exclude>
+                <exclude>org/xwiki/component/internal/ComponentCreatedListener.class</exclude>
+                <exclude>org/xwiki/component/internal/ComponentCreatedListener$*.class</exclude>
+                <exclude>org/xwiki/component/internal/ContextComponentManager.class</exclude>
+                <exclude>org/xwiki/component/internal/ContextComponentManager$*.class</exclude>
+                <exclude>org/xwiki/component/internal/ContextComponentManagerTest.class</exclude>
+                <exclude>org/xwiki/component/internal/ContextComponentManagerTest$*.class</exclude>
+                <exclude>org/xwiki/component/internal/ContextRootComponentManager.class</exclude>
+                <exclude>org/xwiki/component/internal/ContextRootComponentManager$*.class</exclude>
+                <exclude>org/xwiki/component/internal/ContextRootComponentManagerTest.class</exclude>
+                <exclude>org/xwiki/component/internal/ContextRootComponentManagerTest$*.class</exclude>
+                <exclude>org/xwiki/component/internal/DocumentComponentManager.class</exclude>
+                <exclude>org/xwiki/component/internal/DocumentComponentManager$*.class</exclude>
+                <exclude>org/xwiki/component/internal/DocumentComponentManagerFactory.class</exclude>
+                <exclude>org/xwiki/component/internal/DocumentComponentManagerFactory$*.class</exclude>
+                <exclude>org/xwiki/component/internal/DocumentDeletedListener.class</exclude>
+                <exclude>org/xwiki/component/internal/DocumentDeletedListener$*.class</exclude>
+                <exclude>org/xwiki/component/internal/SpaceComponentManager.class</exclude>
+                <exclude>org/xwiki/component/internal/SpaceComponentManager$*.class</exclude>
+                <exclude>org/xwiki/component/internal/SpaceComponentManagerFactory.class</exclude>
+                <exclude>org/xwiki/component/internal/SpaceComponentManagerFactory$*.class</exclude>
+                <exclude>org/xwiki/component/internal/UserComponentManager.class</exclude>
+                <exclude>org/xwiki/component/internal/UserComponentManager$*.class</exclude>
+                <exclude>org/xwiki/component/internal/UserComponentManagerFactory.class</exclude>
+                <exclude>org/xwiki/component/internal/UserComponentManagerFactory$*.class</exclude>
+                <exclude>org/xwiki/component/internal/WikiComponentManager.class</exclude>
+                <exclude>org/xwiki/component/internal/WikiComponentManager$*.class</exclude>
+                <exclude>org/xwiki/component/internal/WikiDeletedListener.class</exclude>
+                <exclude>org/xwiki/component/internal/WikiDeletedListener$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

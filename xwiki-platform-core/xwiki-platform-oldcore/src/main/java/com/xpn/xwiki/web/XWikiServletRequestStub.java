@@ -31,6 +31,7 @@ import javax.servlet.http.HttpSession;
 import org.xwiki.container.servlet.HttpServletRequestStub;
 import org.xwiki.jakartabridge.JavaxToJakartaWrapper;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
+import org.xwiki.stability.SuppressForbidden;
 
 import com.xpn.xwiki.util.Util;
 
@@ -43,6 +44,8 @@ import com.xpn.xwiki.util.Util;
  */
 // TODO: uncomment the annotation when XWiki Standard scripts are fully migrated to the new API
 // @Deprecated(since = "17.0.0RC1")
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public class XWikiServletRequestStub extends HttpServletRequestWrapper
     implements XWikiRequest, JavaxToJakartaWrapper<HttpServletRequestStub>
 {
@@ -52,6 +55,8 @@ public class XWikiServletRequestStub extends HttpServletRequestWrapper
      * @version $Id$
      * @since 14.10
      */
+    // Deprecated backward compatible API that extends or exposes javax.servlet types.
+    @SuppressForbidden
     public static class Builder
     {
         private URL requestURL;

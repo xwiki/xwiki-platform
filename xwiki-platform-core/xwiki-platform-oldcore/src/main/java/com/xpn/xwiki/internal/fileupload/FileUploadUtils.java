@@ -41,6 +41,7 @@ import org.slf4j.LoggerFactory;
 import org.xwiki.attachment.validation.AttachmentValidationException;
 import org.xwiki.attachment.validation.AttachmentValidator;
 import org.xwiki.internal.attachment.PartAttachmentAccessWrapper;
+import org.xwiki.stability.SuppressForbidden;
 
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.plugin.fileupload.FileUploadPluginApi;
@@ -51,6 +52,8 @@ import com.xpn.xwiki.plugin.fileupload.FileUploadPluginApi;
  * @version $Id$
  * @since 13.0
  */
+// Bridges the javax.servlet.http.Part API required by commons-fileupload.
+@SuppressForbidden
 public final class FileUploadUtils
 {
     private static final Logger LOGGER = LoggerFactory.getLogger(FileUploadUtils.class);

@@ -31,6 +31,7 @@ import org.xwiki.component.manager.ComponentManager;
 import org.xwiki.component.phase.Initializable;
 import org.xwiki.component.phase.InitializationException;
 import org.xwiki.security.authentication.api.AuthenticationFailureStrategy;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Default implementation of {@link AuthenticationFailureStrategy} that relies on
@@ -44,6 +45,8 @@ import org.xwiki.security.authentication.api.AuthenticationFailureStrategy;
 @Deprecated(since = "13.1RC1")
 @Component(hints = {"captcha", "disableAccount"})
 @Singleton
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public class LegacyAuthenticationFailureStrategy implements AuthenticationFailureStrategy, Initializable
 {
     @Inject

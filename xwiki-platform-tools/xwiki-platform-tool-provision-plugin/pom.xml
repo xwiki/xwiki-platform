@@ -127,6 +127,21 @@
           <goalPrefix>provision</goalPrefix>
         </configuration>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/tool/provision/DefaultCacheManagerConfiguration.class</exclude>
+                <exclude>org/xwiki/tool/provision/DefaultCacheManagerConfiguration$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
   <profiles>

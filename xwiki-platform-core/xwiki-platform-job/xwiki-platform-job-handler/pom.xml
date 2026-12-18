@@ -80,4 +80,29 @@
       <artifactId>jakarta.servlet-api</artifactId>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/job/handler/internal/AbstractTemplateJobResourceReferenceHandler.class</exclude>
+                <exclude>org/xwiki/job/handler/internal/AbstractTemplateJobResourceReferenceHandler$*.class</exclude>
+                <exclude>org/xwiki/job/handler/internal/JobRootResourceReferenceHandler.class</exclude>
+                <exclude>org/xwiki/job/handler/internal/JobRootResourceReferenceHandler$*.class</exclude>
+                <exclude>org/xwiki/job/handler/internal/JobRootResourceReferenceResolver.class</exclude>
+                <exclude>org/xwiki/job/handler/internal/JobRootResourceReferenceResolver$*.class</exclude>
+                <exclude>org/xwiki/job/handler/internal/question/QuestionJobResourceReferenceHandler.class</exclude>
+                <exclude>org/xwiki/job/handler/internal/question/QuestionJobResourceReferenceHandler$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

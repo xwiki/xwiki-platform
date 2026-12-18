@@ -129,6 +129,53 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/extension/script/AbstractExtensionScriptService.class</exclude>
+                <exclude>org/xwiki/extension/script/AbstractExtensionScriptService$*.class</exclude>
+                <exclude>org/xwiki/extension/script/CoreExtensionScriptService.class</exclude>
+                <exclude>org/xwiki/extension/script/CoreExtensionScriptService$*.class</exclude>
+                <exclude>org/xwiki/extension/script/ExtensionHistoryScriptService.class</exclude>
+                <exclude>org/xwiki/extension/script/ExtensionHistoryScriptService$*.class</exclude>
+                <exclude>org/xwiki/extension/script/ExtensionHistoryScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/extension/script/ExtensionHistoryScriptServiceTest$*.class</exclude>
+                <exclude>org/xwiki/extension/script/ExtensionIndexScriptService.class</exclude>
+                <exclude>org/xwiki/extension/script/ExtensionIndexScriptService$*.class</exclude>
+                <exclude>org/xwiki/extension/script/ExtensionManagerScriptService.class</exclude>
+                <exclude>org/xwiki/extension/script/ExtensionManagerScriptService$*.class</exclude>
+                <exclude>org/xwiki/extension/script/ExtensionRatingScriptService.class</exclude>
+                <exclude>org/xwiki/extension/script/ExtensionRatingScriptService$*.class</exclude>
+                <exclude>org/xwiki/extension/script/InstalledExtensionScriptService.class</exclude>
+                <exclude>org/xwiki/extension/script/InstalledExtensionScriptService$*.class</exclude>
+                <exclude>org/xwiki/extension/script/LocalExtensionScriptService.class</exclude>
+                <exclude>org/xwiki/extension/script/LocalExtensionScriptService$*.class</exclude>
+                <exclude>org/xwiki/extension/script/RecommendedExtensionScriptService.class</exclude>
+                <exclude>org/xwiki/extension/script/RecommendedExtensionScriptService$*.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/AbstractNoExceptionSafeObject.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/AbstractNoExceptionSafeObject$*.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/AbstractScriptSafeProvider.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/AbstractScriptSafeProvider$*.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/ExtensionNodeScriptSafeProvider.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/ExtensionNodeScriptSafeProvider$*.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/ExtensionPlanScriptSafeProvider.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/ExtensionPlanScriptSafeProvider$*.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/ExtensionRepositoryScriptSafeProvider.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/ExtensionRepositoryScriptSafeProvider$*.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/ExtensionScriptSafeProvider.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/ExtensionScriptSafeProvider$*.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/IterableResultScriptSafeProvider.class</exclude>
+                <exclude>org/xwiki/extension/script/internal/safe/IterableResultScriptSafeProvider$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

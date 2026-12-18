@@ -75,6 +75,7 @@ import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.store.TemporaryAttachmentSessionsManager;
 import org.xwiki.test.annotation.BeforeComponent;
+import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.XWikiTempDir;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
@@ -82,6 +83,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
 import org.xwiki.url.ExtendedURL;
 import org.xwiki.url.URLSecurityManager;
+import org.xwiki.url.internal.DefaultTrustedHttpClientBuilderFactory;
 
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
@@ -95,8 +97,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -110,6 +114,7 @@ import static org.mockito.Mockito.when;
  */
 @WireMockTest
 @ComponentTest
+@ComponentList(DefaultTrustedHttpClientBuilderFactory.class)
 class DefaultOfficeResourceViewerTest
 {
     private static final String ATTACHEMENT_NAME = "Test file.doc";
@@ -562,8 +567,7 @@ class DefaultOfficeResourceViewerTest
         DocumentReference ownerDocRef = new DocumentReference("xwiki", "Owner", "Document");
         when(this.documentAccessBridge.getCurrentDocumentReference()).thenReturn(ownerDocRef);
 
-        URL resourceUrl = new URL(url);
-        when(this.urlSecurityManager.isDomainTrusted(resourceUrl)).thenReturn(false);
+        trustHost(null);
 
         Exception expectedException = new Exception(String.format("The requested resource [%s] does not "
             + "belong to the list of trusted domains. "
@@ -573,7 +577,7 @@ class DefaultOfficeResourceViewerTest
             assertThrows(Exception.class, () -> this.officeResourceViewer.createView(resourceReference, parameters));
         assertEquals(expectedException.getMessage(), exception.getMessage());
 
-        when(this.urlSecurityManager.isDomainTrusted(resourceUrl)).thenReturn(true);
+        trustHost("localhost");
 
         XDOMOfficeDocument xdomOfficeDocument = mock(XDOMOfficeDocument.class);
         when(this.officeDocumentBuilder.build(any(InputStream.class), eq("myfile"), eq(ownerDocRef), eq(false)))
@@ -585,6 +589,58 @@ class DefaultOfficeResourceViewerTest
         when(expectedXDOM.getBlocks(any(), any())).thenReturn(Collections.emptyList());
         XDOM xdom = this.officeResourceViewer.createView(resourceReference, parameters);
         assertSame(expectedXDOM, xdom);
+    }
+
+    /**
+     * A document is not downloaded when the trusted domain it is referenced from redirects to a domain that is not
+     * trusted.
+     */
+    @Test
+    void viewURLRedirectedToUntrustedDomain(WireMockRuntimeInfo wmRuntimeInfo) throws Exception
+    {
+        int httpPort = wmRuntimeInfo.getHttpPort();
+        String url = String.format("http://localhost:%s/redirect", httpPort);
+        String redirectedURL = String.format("http://127.0.0.1:%s/myfile", httpPort);
+        WireMock.stubFor(WireMock.get(WireMock.urlEqualTo("/redirect"))
+            .willReturn(WireMock.temporaryRedirect(redirectedURL)));
+        WireMock.stubFor(WireMock.get(WireMock.urlEqualTo("/myfile")).willReturn(WireMock.ok()));
+        ResourceReference resourceReference = new ResourceReference(url, ResourceType.URL);
+        when(this.resourceReferenceTypeSerializer.serialize(resourceReference)).thenReturn(
+            "url:" + resourceReference.getReference());
+        when(this.documentAccessBridge.getCurrentDocumentReference())
+            .thenReturn(new DocumentReference("xwiki", "Owner", "Document"));
+        trustHost("localhost");
+
+        Map<String, Object> parameters = Collections.emptyMap();
+        Exception exception =
+            assertThrows(Exception.class, () -> this.officeResourceViewer.createView(resourceReference, parameters));
+
+        WireMock.verify(1, WireMock.getRequestedFor(WireMock.urlEqualTo("/redirect")));
+        WireMock.verify(0, WireMock.getRequestedFor(WireMock.urlEqualTo("/myfile")));
+        assertEquals(String.format("The request to [%s] was not sent because its target [http://127.0.0.1:%s] is not "
+            + "trusted.", redirectedURL, httpPort), exception.getCause().getMessage());
+        verify(this.officeDocumentBuilder, never()).build(any(InputStream.class), any(), any(), anyBoolean());
+    }
+
+    @Test
+    void viewURLWithMissingDistantFile(WireMockRuntimeInfo wmRuntimeInfo) throws Exception
+    {
+        String url = String.format("http://localhost:%s/missing", wmRuntimeInfo.getHttpPort());
+        WireMock.stubFor(WireMock.get(WireMock.urlEqualTo("/missing")).willReturn(WireMock.notFound()));
+        ResourceReference resourceReference = new ResourceReference(url, ResourceType.URL);
+        when(this.resourceReferenceTypeSerializer.serialize(resourceReference)).thenReturn(
+            "url:" + resourceReference.getReference());
+        when(this.documentAccessBridge.getCurrentDocumentReference())
+            .thenReturn(new DocumentReference("xwiki", "Owner", "Document"));
+        trustHost("localhost");
+
+        Map<String, Object> parameters = Collections.emptyMap();
+        Exception exception =
+            assertThrows(Exception.class, () -> this.officeResourceViewer.createView(resourceReference, parameters));
+
+        assertEquals(String.format("Failed to retrieve the requested resource [%s]: status code [404].", url),
+            exception.getMessage());
+        verify(this.officeDocumentBuilder, never()).build(any(InputStream.class), any(), any(), anyBoolean());
     }
 
     /**
@@ -628,5 +684,11 @@ class DefaultOfficeResourceViewerTest
         assertSame(expectedException, exception);
         verify(this.attachmentCache, never()).get(any());
         verify(this.documentAccessBridge, never()).getAttachmentContent(any());
+    }
+
+    private void trustHost(String trustedHost)
+    {
+        doAnswer(invocation -> invocation.<URL>getArgument(0).getHost().equals(trustedHost))
+            .when(this.urlSecurityManager).isDomainTrusted(any());
     }
 }

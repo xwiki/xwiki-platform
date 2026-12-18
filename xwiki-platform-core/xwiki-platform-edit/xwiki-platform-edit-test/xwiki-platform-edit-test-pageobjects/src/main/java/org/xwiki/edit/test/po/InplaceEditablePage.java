@@ -224,6 +224,28 @@ public class InplaceEditablePage extends ViewPage
         return this;
     }
 
+    /**
+     * Takes the focus away from the page title input, e.g. to hide the text cursor before taking a screenshot.
+     *
+     * @return this page object
+     * @since 19.0.0RC1
+     */
+    public InplaceEditablePage blurDocumentTitle()
+    {
+        getDriver().executeScript("arguments[0].blur()", getDriver().findElement(TITLE_INPUT));
+        return this;
+    }
+
+    /**
+     * @return the element holding the page title, or the page title input while editing in-place, e.g. to take a
+     *         screenshot of it
+     * @since 19.0.0RC1
+     */
+    public WebElement getDocumentTitleContainer()
+    {
+        return getDriver().findElement(By.id("document-title"));
+    }
+
     @Override
     public String getDocumentTitle()
     {

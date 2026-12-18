@@ -58,6 +58,8 @@ public class EditPage extends BasePage
     private static final By DEFAULT_LANGUAGE_SELECT =
         By.cssSelector(".bootstrap-select > select#xwikidoclanguageinput2");
 
+    private static final By SAVE_BAR = By.cssSelector(".sticky-buttons");
+
     @FindBy(name = "action_saveandcontinue")
     protected WebElement saveandcontinue;
 
@@ -240,6 +242,39 @@ public class EditPage extends BasePage
     public WebElement getAutoSaveCheckbox()
     {
         return this.autoSaveCheckbox;
+    }
+
+    /**
+     * @return the bar holding the save buttons of the edit form, e.g. to take a screenshot of it
+     * @since 19.0.0RC1
+     */
+    public WebElement getSaveBarContainer()
+    {
+        return getDriver().findElement(SAVE_BAR);
+    }
+
+    /**
+     * Scrolls the page to its top, which fixes the save bar at the bottom of the window when the edit form doesn't fit
+     * in it.
+     *
+     * @return this edit page
+     * @since 19.0.0RC1
+     */
+    public EditPage scrollToTop()
+    {
+        // The save bar is fixed or docked by a scroll listener, which the dispatched event runs right away.
+        getDriver().executeScript("window.scrollTo(0, 0); window.dispatchEvent(new Event('scroll'));");
+        return this;
+    }
+
+    /**
+     * @return {@code true} if the save bar is fixed at the bottom of the window, {@code false} if it is docked below
+     *         the edit form
+     * @since 19.0.0RC1
+     */
+    public boolean isSaveBarFixed()
+    {
+        return getSaveBarContainer().getDomAttribute("class").contains("sticky-buttons-fixed");
     }
 
     public ViewPage clickCancel()

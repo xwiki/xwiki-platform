@@ -341,7 +341,26 @@ public class TestUtils
     }
 
     /**
-     * Restores the size of the browser window after a call to {@link #setBrowserWindowWidth(int)}.
+     * Resizes the browser window to the specified height, e.g. to display a page that doesn't fit in it, and waits for
+     * the page to be laid out at that height. Call {@link #maximizeBrowserWindow()} afterwards, since the browser is
+     * shared by the tests.
+     *
+     * @param height the height of the browser window, in pixels, which is a bit larger than the height available to
+     *            the page
+     * @since 19.0.0RC1
+     */
+    public void setBrowserWindowHeight(int height)
+    {
+        XWikiWebDriver driver = getDriver();
+        int width = driver.manage().window().getSize().getWidth();
+        driver.manage().window().setSize(new Dimension(width, height));
+        driver.waitUntilCondition(
+            d -> ((Number) driver.executeScript("return window.innerHeight")).intValue() <= height);
+    }
+
+    /**
+     * Restores the size of the browser window after a call to {@link #setBrowserWindowWidth(int)} or
+     * {@link #setBrowserWindowHeight(int)}.
      *
      * @since 18.10.0RC1
      */

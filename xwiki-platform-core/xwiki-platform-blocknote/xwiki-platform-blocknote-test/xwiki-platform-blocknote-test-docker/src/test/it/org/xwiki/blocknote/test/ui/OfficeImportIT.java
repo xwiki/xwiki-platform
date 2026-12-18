@@ -48,7 +48,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Verify the import of office files in the BlockNote editor. Not part of {@link AllIT}, because it needs LibreOffice,
- * which only a containerized servlet engine provides.
+ * which only a containerized servlet engine provides. For the same reason, its {@link UITest} configuration replaces
+ * the one of {@link AbstractBlockNoteIT}.
  *
  * @version $Id$
  * @since 19.0.0RC1
@@ -82,29 +83,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         "org.xwiki.platform:xwiki-platform-wiki-user-script"
     }
 )
-class OfficeImportIT
+class OfficeImportIT extends AbstractBlockNoteIT
 {
     private static final String IMPORTED_TEXT = "This is a test document.";
 
+    /**
+     * Named differently than {@link AbstractBlockNoteIT#beforeAll}, which it would hide otherwise, so that both run.
+     */
     @BeforeAll
-    static void beforeAll(TestUtils setup)
+    static void connectOfficeServer(TestUtils setup)
     {
+        // The import is offered only when the office server is connected, which only an administrator can do.
         setup.loginAsSuperAdmin();
-
-        // Make BlockNote the default WYSIWYG editor.
-        setup.addObject("XWiki", "XWikiPreferences", "XWiki.EditorBindingClass", "dataType",
-            "org.xwiki.rendering.syntax.SyntaxContent#wysiwyg", "roleHint", "blocknote");
-
-        // The import is offered only when the office server is connected.
         AdministrationPage.gotoPage().clickSection("Content", "Office Server");
         OfficeServerAdministrationSectionPage officeServerSection = new OfficeServerAdministrationSectionPage();
         if (!"Connected".equals(officeServerSection.getServerState())) {
             officeServerSection.startServer();
         }
-
-        // A user without administration and script rights, who edits with the WYSIWYG editor and is advanced in
-        // order to edit in-place.
-        setup.createUserAndLogin("John", "pass", "editor", "Wysiwyg", "usertype", "Advanced");
+        loginAsJohn(setup);
     }
 
     @Test
@@ -112,10 +108,7 @@ class OfficeImportIT
     void importOfficeFile(TestUtils setup, TestReference testReference, TestConfiguration testConfiguration)
         throws Exception
     {
-        setup.deletePage(testReference);
-        setup.createPage(testReference, "", "");
-
-        BlockNoteInplaceEditPage page = new BlockNoteInplaceEditPage().editInplace();
+        BlockNoteInplaceEditPage page = editFreshPageInplace(setup, testReference);
         BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea();
         textArea.click();
         // Without inline and linked images, which the editor can't hold yet. See XWIKI-23858 and XWIKI-25452.
@@ -140,13 +133,10 @@ class OfficeImportIT
     void importUnsupportedContent(TestUtils setup, TestReference testReference, TestConfiguration testConfiguration)
         throws Exception
     {
-        setup.deletePage(testReference);
-        setup.createPage(testReference, "Before.", "");
-
-        BlockNoteInplaceEditPage page = new BlockNoteInplaceEditPage().editInplace();
+        BlockNoteInplaceEditPage page = editFreshPageInplace(setup, testReference);
         BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea();
         // Import in a new empty paragraph, which a successful import would replace.
-        textArea.click().sendKeys(Keys.END, Keys.ENTER);
+        textArea.click().sendKeys("Before.", Keys.ENTER);
         // Test.odt has an image link and an image inside text, which BlockNote can't hold.
         importFile(textArea, getResourceFile(testConfiguration, "Test.odt"));
 
@@ -154,7 +144,8 @@ class OfficeImportIT
         page.waitForNotificationErrorMessage("Could not import office file");
         assertEquals("Before.", textArea.getText().trim());
         // The office file and the images extracted from it are removed before the user is told.
-        assertTrue(setup.rest().get(AttachmentsResource.class, testReference).getAttachments().isEmpty());
+        Attachments attachments = setup.rest().get(AttachmentsResource.class, testReference);
+        assertTrue(attachments.getAttachments().isEmpty());
     }
 
     private void importFile(BlockNoteRichTextArea textArea, File file)

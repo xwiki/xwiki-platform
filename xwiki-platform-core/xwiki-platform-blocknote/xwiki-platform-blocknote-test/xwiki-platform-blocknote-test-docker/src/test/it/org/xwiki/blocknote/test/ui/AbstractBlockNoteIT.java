@@ -114,7 +114,7 @@ abstract class AbstractBlockNoteIT
         multiUserSetup.closeTabs();
     }
 
-    protected void loginAsJohn(TestUtils setup)
+    protected static void loginAsJohn(TestUtils setup)
     {
         setup.login("John", "pass");
     }

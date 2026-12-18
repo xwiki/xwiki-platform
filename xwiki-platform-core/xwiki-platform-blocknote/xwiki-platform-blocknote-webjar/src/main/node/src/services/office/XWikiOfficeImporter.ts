@@ -118,7 +118,7 @@ class XWikiOfficeImporter {
    * @param onImportStart - called once the user has chosen the file, before it is uploaded and converted
    * @returns the name of the imported file, or undefined if the user canceled
    * @throws UnsupportedContentError when the editor can't hold the content of the office file, which is then not
-   *   imported; whatever the failure, the files that the import attached to the source document are removed
+   *   imported, and the files that the import attached to the source document are removed
    */
   public async import(
     instance: EditorInstance,
@@ -146,7 +146,8 @@ class XWikiOfficeImporter {
   }
 
   /**
-   * Uploads, converts and inserts the chosen office file, then removes what the import attached if any step fails.
+   * Uploads, converts and inserts the chosen office file, then removes what the import attached if the editor rejects
+   * the converted content.
    */
   private async importFile(
     instance: EditorInstance,
@@ -166,21 +167,23 @@ class XWikiOfficeImporter {
     const uploadedFile = await instance.serviceContainer
       .get<FileUploader>(fileUploaderName)
       .upload(instance, file);
-    let blocks: BlockType[] | undefined;
+    const blocks = this.processor.load(
+      await this.convert(officeImporter, {
+        documentReference,
+        fileName: uploadedFile.name,
+        selection,
+      }),
+    ).content;
     try {
-      blocks = this.processor.load(
-        await this.convert(officeImporter, {
-          documentReference,
-          fileName: uploadedFile.name,
-          selection,
-        }),
-      ).content;
       this.insert(instance, target, blocks);
     } catch (error) {
-      await this.removeImportedFiles(instance, documentReference, {
-        officeFileName: uploadedFile.name,
-        imageNames: this.getImageNames(blocks ?? [], documentReference),
-      });
+      // Unlike the other import failures, this one comes after the server attached the extracted images.
+      if (error instanceof UnsupportedContentError) {
+        await this.removeImportedFiles(instance, documentReference, {
+          officeFileName: uploadedFile.name,
+          imageNames: this.getImageNames(blocks, documentReference),
+        });
+      }
       throw error;
     }
   }

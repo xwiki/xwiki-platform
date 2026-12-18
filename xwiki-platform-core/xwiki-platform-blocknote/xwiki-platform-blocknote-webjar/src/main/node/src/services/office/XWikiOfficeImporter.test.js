@@ -407,13 +407,26 @@ describe("XWikiOfficeImporter", () => {
       expect(deletedAttachments()).toEqual([]);
     });
 
-    it("removes the office file when the conversion fails", async () => {
+    it("leaves the attachments alone when the conversion fails", async () => {
       importFile.mockRejectedValue(new Error("conversion failed"));
 
       await expect(
         officeImporter.import(editorInstance([paragraph("p1")])),
       ).rejects.toThrow("conversion failed");
-      expect(deletedAttachments()).toEqual(["report.docx"]);
+      expect(fetch).not.toHaveBeenCalled();
+      expect(temporaryUploads.remove).not.toHaveBeenCalled();
+    });
+
+    it("leaves the attachments alone when the content is inserted but a later step fails", async () => {
+      const instance = editorInstance([paragraph("p1")]);
+      instance.editor.focus.mockImplementation(() => {
+        throw new Error("focus failed");
+      });
+
+      await expect(officeImporter.import(instance)).rejects.toThrow(
+        "focus failed",
+      );
+      expect(fetch).not.toHaveBeenCalled();
     });
 
     it("forgets the office file uploaded to the temporary store", async () => {

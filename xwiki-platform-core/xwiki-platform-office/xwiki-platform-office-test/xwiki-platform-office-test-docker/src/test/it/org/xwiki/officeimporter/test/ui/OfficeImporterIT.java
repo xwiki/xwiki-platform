@@ -126,6 +126,8 @@ class OfficeImporterIT
 
         WYSIWYGEditPage editPage = WYSIWYGEditPage.gotoPage(testReference);
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
         editor.getToolBar().importOfficeFile().setFile(getResourceFile("ooffice.3.0/Test.odt")).clickImport();
         // The office file is uploaded and converted asynchronously.
         editor.getRichTextArea().waitUntilTextContains("This is a test document.");

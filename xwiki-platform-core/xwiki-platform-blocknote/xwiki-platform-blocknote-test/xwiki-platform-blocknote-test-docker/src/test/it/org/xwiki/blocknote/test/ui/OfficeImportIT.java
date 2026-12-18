@@ -88,7 +88,7 @@ class OfficeImportIT extends AbstractBlockNoteIT
     private static final String IMPORTED_TEXT = "This is a test document.";
 
     /**
-     * Named differently than {@link AbstractBlockNoteIT#beforeAll}, which it would hide otherwise, so that both run.
+     * Named differently than {@link AbstractBlockNoteIT#beforeAll}, which it would hide otherwise.
      */
     @BeforeAll
     static void connectOfficeServer(TestUtils setup)

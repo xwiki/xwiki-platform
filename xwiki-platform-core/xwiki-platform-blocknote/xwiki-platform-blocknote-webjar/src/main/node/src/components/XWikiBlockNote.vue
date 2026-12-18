@@ -23,7 +23,6 @@
       <BlocknoteEditor
         v-if="editorContent && editorOptions"
         ref="editor"
-        :options="editorOptions"
         :content="editorContent"
         @instant-change="dirty = true"
         @debounced-change="updateValue"
@@ -275,11 +274,12 @@ let formCollaboration: Promise<FormCollaboration> | undefined;
 // Set once the join completes, together with the collaboration passed to the BlockNote editor component.
 let joinedCollaboration: FormCollaboration | undefined;
 
+const hasOfficeServer = officeImport === true || officeImport === "true";
+
 onBeforeMount(async () => {
   blockNoteDocument = blockNoteProcessor.load(initialValue);
   editorContent.value = blockNoteDocument.content;
 
-  // The only wait for the translations: everything after it, the editor features included, translates synchronously.
   await logic.translationsLoaded;
   const label = te("blocknote.editor.label")
     ? localization.get("editor.label")
@@ -357,9 +357,7 @@ function createEditorOptions(label: string): HeadlessEditorOptions {
         outputs: blockNoteDocument!.macroOutputs,
       },
       // The office import needs the office server.
-      ...(officeImport === true || officeImport === "true"
-        ? {}
-        : { officeImport: false }),
+    ...(hasOfficeServer ? {} : { officeImport: false }),
     },
   };
 }

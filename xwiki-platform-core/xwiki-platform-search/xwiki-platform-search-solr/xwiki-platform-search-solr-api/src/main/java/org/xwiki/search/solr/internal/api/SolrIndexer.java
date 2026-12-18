@@ -21,6 +21,7 @@ package org.xwiki.search.solr.internal.api;
 
 import org.xwiki.component.annotation.Role;
 import org.xwiki.model.reference.EntityReference;
+import org.xwiki.search.solr.internal.job.IndexVersionJob;
 import org.xwiki.search.solr.internal.job.IndexerJob;
 import org.xwiki.search.solr.internal.job.IndexerRequest;
 import org.xwiki.store.ReadyIndicator;
@@ -57,6 +58,17 @@ public interface SolrIndexer
     void delete(EntityReference reference, boolean recurse);
 
     /**
+     * Add an index entry to the queue of entries to index again: its entity is indexed again (without its children) if
+     * it still exists, otherwise the entry is deleted.
+     *
+     * @param reference the reference of the entity of the entry
+     * @param id the identifier of the entry, deleted when the entity doesn't exist anymore or when it is now indexed
+     *            under another identifier
+     * @since 19.0.0RC1
+     */
+    void refresh(EntityReference reference, String id);
+
+    /**
      * @return the number of element in the index/delete queue
      */
     int getQueueSize();
@@ -69,6 +81,16 @@ public interface SolrIndexer
      * @throws SolrIndexerException when failing to create the job
      */
     IndexerJob startIndex(IndexerRequest request) throws SolrIndexerException;
+
+    /**
+     * Start the update of the entries whose index version differs from the current one of their wiki.
+     *
+     * @param wiki the identifier of the wiki whose entries to update, {@code null} for all wikis
+     * @return the created job to follow the progress
+     * @throws SolrIndexerException when failing to create the job
+     * @since 19.0.0RC1
+     */
+    IndexVersionJob startIndexVersionUpdate(String wiki) throws SolrIndexerException;
 
     /**
      * @return a ready indicator that indicates if all requests that have been submitted before it have been completed

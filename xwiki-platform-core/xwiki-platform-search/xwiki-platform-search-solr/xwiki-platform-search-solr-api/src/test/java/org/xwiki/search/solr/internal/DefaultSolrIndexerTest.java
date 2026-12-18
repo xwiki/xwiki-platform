@@ -19,27 +19,55 @@
  */
 package org.xwiki.search.solr.internal;
 
+import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
+import javax.inject.Provider;
+
+import org.apache.solr.common.SolrInputDocument;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.mockito.ArgumentCaptor;
+import org.xwiki.bridge.internal.DocumentContextExecutor;
 import org.xwiki.context.Execution;
+import org.xwiki.context.ExecutionContext;
 import org.xwiki.context.ExecutionContextManager;
+import org.xwiki.model.internal.reference.EntityReferenceFactory;
+import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.search.solr.internal.api.FieldUtils;
 import org.xwiki.search.solr.internal.api.SolrConfiguration;
+import org.xwiki.search.solr.internal.api.SolrInstance;
+import org.xwiki.search.solr.internal.metadata.SolrMetadataExtractor;
+import org.xwiki.search.solr.internal.metadata.XWikiSolrInputDocument;
+import org.xwiki.search.solr.internal.version.SolrIndexVersionManager;
 import org.xwiki.store.ReadyIndicator;
 import org.xwiki.store.StoreStoppedException;
+import org.xwiki.test.LogLevel;
 import org.xwiki.test.annotation.BeforeComponent;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
 
+import com.xpn.xwiki.XWiki;
+import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.web.Utils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -50,6 +78,11 @@ import static org.mockito.Mockito.when;
 @ComponentTest
 class DefaultSolrIndexerTest
 {
+    private static final DocumentReference DOCUMENT = new DocumentReference("wiki", "Space", "Page");
+
+    @RegisterExtension
+    private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN, DefaultSolrIndexer.class.getName());
+
     @InjectComponentManager
     private MockitoComponentManager componentManager;
 
@@ -63,8 +96,25 @@ class DefaultSolrIndexerTest
     @MockComponent
     private ExecutionContextManager executionContextManager;
 
+    @MockComponent
+    private EntityReferenceFactory entityReferenceFactory;
+
+    @MockComponent
+    private DocumentContextExecutor documentContextExecutor;
+
+    @MockComponent
+    private Provider<XWikiContext> xcontextProvider;
+
+    @MockComponent
+    private SolrIndexVersionManager indexVersionManager;
+
+    @MockComponent
+    private SolrInstance solrInstance;
+
     @InjectMockComponents
     private DefaultSolrIndexer indexer;
+
+    private SolrMetadataExtractor documentExtractor;
 
     @BeforeComponent
     void beforeComponent()
@@ -73,6 +123,124 @@ class DefaultSolrIndexerTest
 
         // The resolve and index threads get their execution context components through the static component manager.
         Utils.setComponentManager(this.componentManager);
+    }
+
+    @AfterEach
+    void tearDown() throws Exception
+    {
+        // Stop the resolve and index threads of this test's indexer.
+        this.indexer.dispose();
+    }
+
+    @BeforeEach
+    void setUp() throws Exception
+    {
+        when(this.configuration.getIndexerBatchSize()).thenReturn(100);
+        when(this.configuration.getIndexerBatchMaxLengh()).thenReturn(10000);
+
+        XWikiContext xcontext = mock();
+        when(xcontext.getWiki()).thenReturn(mock(XWiki.class));
+        when(this.xcontextProvider.get()).thenReturn(xcontext);
+        doAnswer(invocation -> {
+            invocation.<ExecutionContext>getArgument(0).setProperty(XWikiContext.EXECUTIONCONTEXT_KEY, xcontext);
+            return null;
+        }).when(this.executionContextManager).initialize(any());
+
+        when(this.entityReferenceFactory.getReference(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(this.documentContextExecutor.call(any(), any()))
+            .thenAnswer(invocation -> invocation.<Callable<?>>getArgument(0).call());
+        when(this.indexVersionManager.getIndexVersion("wiki")).thenReturn("core=1");
+
+        this.documentExtractor = this.componentManager.registerMockComponent(SolrMetadataExtractor.class, "document");
+    }
+
+    private XWikiSolrInputDocument extracted(String id)
+    {
+        XWikiSolrInputDocument solrDocument = new XWikiSolrInputDocument();
+        solrDocument.setField(FieldUtils.ID, id);
+        return solrDocument;
+    }
+
+    private List<SolrInputDocument> getAddedDocuments() throws Exception
+    {
+        ArgumentCaptor<List<SolrInputDocument>> captor = ArgumentCaptor.captor();
+        verify(this.solrInstance).add(captor.capture());
+        return captor.getValue();
+    }
+
+    @Test
+    void indexSetsIndexVersion() throws Exception
+    {
+        when(this.documentExtractor.getSolrDocument(DOCUMENT)).thenReturn(extracted("id"));
+
+        this.indexer.index(DOCUMENT, false);
+        this.indexer.waitReady().get(10, TimeUnit.SECONDS);
+
+        List<SolrInputDocument> added = getAddedDocuments();
+        assertEquals(1, added.size());
+        assertEquals("core=1", added.get(0).getFieldValue(FieldUtils.INDEX_VERSION));
+    }
+
+    @Test
+    void indexWithoutIndexVersion() throws Exception
+    {
+        when(this.indexVersionManager.getIndexVersion("wiki")).thenReturn("");
+        when(this.documentExtractor.getSolrDocument(DOCUMENT)).thenReturn(extracted("id"));
+
+        this.indexer.index(DOCUMENT, false);
+        this.indexer.waitReady().get(10, TimeUnit.SECONDS);
+
+        assertEquals(null, getAddedDocuments().get(0).getFieldValue(FieldUtils.INDEX_VERSION));
+    }
+
+    @Test
+    void refreshExistingEntity() throws Exception
+    {
+        when(this.documentExtractor.getSolrDocument(DOCUMENT)).thenReturn(extracted("id"));
+
+        this.indexer.refresh(DOCUMENT, "id");
+        this.indexer.waitReady().get(10, TimeUnit.SECONDS);
+
+        List<SolrInputDocument> added = getAddedDocuments();
+        assertEquals("id", added.get(0).getFieldValue(FieldUtils.ID));
+        assertEquals("core=1", added.get(0).getFieldValue(FieldUtils.INDEX_VERSION));
+        verify(this.solrInstance, never()).delete(anyString());
+    }
+
+    @Test
+    void refreshDeletedEntity() throws Exception
+    {
+        this.indexer.refresh(DOCUMENT, "id");
+        this.indexer.waitReady().get(10, TimeUnit.SECONDS);
+
+        verify(this.solrInstance).delete("id");
+        verify(this.solrInstance, never()).add(any(List.class));
+    }
+
+    @Test
+    void refreshEntityWithNewId() throws Exception
+    {
+        when(this.documentExtractor.getSolrDocument(DOCUMENT)).thenReturn(extracted("newid"));
+
+        this.indexer.refresh(DOCUMENT, "oldid");
+        this.indexer.waitReady().get(10, TimeUnit.SECONDS);
+
+        assertEquals("newid", getAddedDocuments().get(0).getFieldValue(FieldUtils.ID));
+        verify(this.solrInstance).delete("oldid");
+    }
+
+    @Test
+    void refreshWhenExtractionFails() throws Exception
+    {
+        when(this.documentExtractor.getSolrDocument(DOCUMENT)).thenThrow(new IllegalArgumentException("error"));
+
+        this.indexer.refresh(DOCUMENT, "id");
+        this.indexer.waitReady().get(10, TimeUnit.SECONDS);
+
+        assertEquals("Failed to process entry [REFRESH id wiki:Space.Page]", this.logCapture.getMessage(0));
+        // The entry is kept: it is found again by the next update of the index version.
+        verify(this.solrInstance, never()).delete(anyString());
+        verify(this.solrInstance, never()).add(any(List.class));
     }
 
     @Test

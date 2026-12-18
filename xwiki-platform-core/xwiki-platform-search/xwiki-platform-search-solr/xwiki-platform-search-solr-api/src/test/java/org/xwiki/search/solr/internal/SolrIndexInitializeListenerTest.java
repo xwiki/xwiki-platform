@@ -25,6 +25,8 @@ import javax.inject.Provider;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.mockito.InOrder;
 import org.xwiki.bridge.event.ApplicationReadyEvent;
 import org.xwiki.bridge.event.WikiReadyEvent;
 import org.xwiki.model.reference.EntityReferenceSerializer;
@@ -33,6 +35,8 @@ import org.xwiki.search.solr.internal.api.SolrConfiguration;
 import org.xwiki.search.solr.internal.api.SolrIndexer;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
 import org.xwiki.search.solr.internal.job.IndexerRequest;
+import org.xwiki.test.LogLevel;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
@@ -40,9 +44,12 @@ import org.xwiki.wiki.descriptor.WikiDescriptor;
 import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 import org.xwiki.wiki.manager.WikiManagerException;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -73,6 +80,10 @@ class SolrIndexInitializeListenerTest
     @MockComponent
     private WikiDescriptorManager wikiDescriptorManager;
 
+    @RegisterExtension
+    private LogCaptureExtension logCapture =
+        new LogCaptureExtension(LogLevel.WARN, SolrIndexInitializeListener.class.getName());
+
     @BeforeEach
     void setup()
     {
@@ -93,6 +104,9 @@ class SolrIndexInitializeListenerTest
         IndexerRequest indexerRequest = new IndexerRequest();
         indexerRequest.setId(List.of("solr", "indexer"));
         verify(this.solrIndexer).startIndex(indexerRequest);
+
+        // The index version update runs whether the synchronization is enabled or not.
+        verify(this.solrIndexer, times(2)).startIndexVersionUpdate(null);
     }
 
     @Test
@@ -110,7 +124,12 @@ class SolrIndexInitializeListenerTest
         IndexerRequest indexerRequest = new IndexerRequest();
         indexerRequest.setRootReference(new WikiReference("mywiki"));
         indexerRequest.setId(List.of("solr", "indexer", "wiki:mywiki"));
-        verify(this.solrIndexer).startIndex(indexerRequest);
+        // The index version update is started after the synchronization, so it runs after it in their job group.
+        InOrder inOrder = inOrder(this.solrIndexer);
+        inOrder.verify(this.solrIndexer).startIndex(indexerRequest);
+        inOrder.verify(this.solrIndexer).startIndexVersionUpdate("mywiki");
+
+        verify(this.solrIndexer, times(2)).startIndexVersionUpdate("mywiki");
     }
 
     @Test
@@ -125,6 +144,7 @@ class SolrIndexInitializeListenerTest
         when(this.configuration.synchronizeAtStartup()).thenReturn(true);
         this.solrIndexInitializeListener.onEvent(new WikiReadyEvent("foo"), null, null);
         verify(this.solrIndexer, never()).startIndex(any());
+        verify(this.solrIndexer, never()).startIndexVersionUpdate(any());
     }
 
     @Test
@@ -148,5 +168,17 @@ class SolrIndexInitializeListenerTest
         indexerRequest.setRootReference(wikiReference);
         indexerRequest.setId(List.of("solr", "indexer", "wiki:foo"));
         verify(this.solrIndexer).startIndex(indexerRequest);
+        verify(this.solrIndexer, times(2)).startIndexVersionUpdate("foo");
+    }
+
+    @Test
+    void onEventFailure() throws SolrIndexerException
+    {
+        when(this.configuration.synchronizeAtStartupMode()).thenReturn(SolrConfiguration.SynchronizeAtStartupMode.FARM);
+        when(this.solrIndexer.startIndexVersionUpdate(null)).thenThrow(new SolrIndexerException("error"));
+
+        this.solrIndexInitializeListener.onEvent(new ApplicationReadyEvent(), null, null);
+
+        assertEquals("Failed to start initial Solr index synchronization", this.logCapture.getMessage(0));
     }
 }

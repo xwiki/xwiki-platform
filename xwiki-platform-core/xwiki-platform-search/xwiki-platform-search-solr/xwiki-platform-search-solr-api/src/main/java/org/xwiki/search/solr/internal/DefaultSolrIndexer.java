@@ -54,16 +54,20 @@ import org.xwiki.job.JobExecutor;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.internal.reference.EntityReferenceFactory;
 import org.xwiki.model.reference.EntityReference;
+import org.xwiki.search.solr.internal.api.FieldUtils;
 import org.xwiki.search.solr.internal.api.IndexingUserConfig;
 import org.xwiki.search.solr.internal.api.SolrConfiguration;
 import org.xwiki.search.solr.internal.api.SolrIndexer;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
 import org.xwiki.search.solr.internal.api.SolrInstance;
+import org.xwiki.search.solr.internal.job.IndexVersionJob;
+import org.xwiki.search.solr.internal.job.IndexVersionRequest;
 import org.xwiki.search.solr.internal.job.IndexerJob;
 import org.xwiki.search.solr.internal.job.IndexerRequest;
 import org.xwiki.search.solr.internal.metadata.SolrMetadataExtractor;
 import org.xwiki.search.solr.internal.metadata.XWikiSolrInputDocument;
 import org.xwiki.search.solr.internal.reference.SolrReferenceResolver;
+import org.xwiki.search.solr.internal.version.SolrIndexVersionManager;
 import org.xwiki.store.ReadyIndicator;
 import org.xwiki.store.StoreStoppedException;
 
@@ -101,6 +105,11 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
          * The reference of the entity to index.
          */
         public EntityReference reference;
+
+        /**
+         * The identifier of the index entry to refresh.
+         */
+        public String id;
 
         /**
          * The query used to filter entries to delete.
@@ -154,6 +163,9 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
                 case DELETE:
                     str = "DELETE " + this.deleteQuery;
                     break;
+                case REFRESH:
+                    str = "REFRESH " + this.id + " " + this.reference;
+                    break;
                 case STOP:
                     str = "STOP";
                     break;
@@ -185,6 +197,11 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
          * Also apply operation to reference children.
          */
         public boolean recurse;
+
+        /**
+         * The identifier of the index entry to refresh.
+         */
+        public String id;
 
         /**
          * The indexing operation to perform.
@@ -270,6 +287,13 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
                             DefaultSolrIndexer.this.entityReferenceFactory.getReference(reference),
                             queueEntry.operation));
                     }
+                    break;
+                case REFRESH:
+                    IndexQueueEntry refreshEntry = new IndexQueueEntry(
+                        DefaultSolrIndexer.this.entityReferenceFactory.getReference(queueEntry.reference),
+                        queueEntry.operation);
+                    refreshEntry.id = queueEntry.id;
+                    indexQueue.put(refreshEntry);
                     break;
                 default:
                     if (queueEntry.recurse) {
@@ -373,6 +397,9 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
 
     @Inject
     private EntityReferenceFactory entityReferenceFactory;
+
+    @Inject
+    private SolrIndexVersionManager indexVersionManager;
 
     /**
      * The queue of index operation to perform.
@@ -581,6 +608,9 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
 
                         ++this.batchSize;
                         break;
+                    case REFRESH:
+                        applyRefresh(batchEntry, solrDocuments);
+                        break;
                     case READY_MARKER:
                         commit(solrDocuments);
                         // Add the completion of the ready indicator to the same queue to ensure that it is processed
@@ -610,6 +640,38 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
         }
 
         return true;
+    }
+
+    private void applyRefresh(IndexQueueEntry queueEntry, List<SolrInputDocument> solrDocuments)
+        throws SolrIndexerException
+    {
+        XWikiSolrInputDocument solrDocument = getSolrDocument(queueEntry.reference);
+
+        if (solrDocument != null) {
+            solrDocuments.add(solrDocument);
+            this.batchLength += solrDocument.getLength();
+            ++this.batchSize;
+        }
+
+        // The extractors return no document when the entity doesn't exist (anymore). An entry indexed under another
+        // identifier than its entity now has would never get the current index version.
+        if (solrDocument == null || !queueEntry.id.equals(solrDocument.getFieldValue(FieldUtils.ID))) {
+            flushDocuments(solrDocuments);
+            deleteById(queueEntry.id, queueEntry);
+
+            ++this.batchSize;
+        }
+    }
+
+    private void deleteById(String id, IndexQueueEntry queueEntry)
+    {
+        this.solrClientExecutor.execute(() -> {
+            try {
+                this.solrInstance.delete(id);
+            } catch (Exception e) {
+                this.logger.error("Failed to delete document [{}] from the Solr server", queueEntry, e);
+            }
+        });
     }
 
     private void applyDeletion(IndexQueueEntry queueEntry) throws SolrIndexerException
@@ -725,13 +787,24 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
 
         // If the entity type is supported, use the extractor to get the SolrInputDocuent.
         if (metadataExtractor != null) {
+            // Get the index version before extracting the data: if it changes in the meantime, the entry is only
+            // indexed once more.
+            String indexVersion =
+                this.indexVersionManager.getIndexVersion(reference.extractReference(EntityType.WIKI).getName());
+
             // Set the document that belongs to the entity reference as context document to ensure that the correct
             // settings are loaded for the current document/wiki.
             XWikiContext context = this.xWikiContextProvider.get();
             try {
                 XWikiDocument document = context.getWiki().getDocument(reference, context);
 
-                return this.documentContextExecutor.call(() -> metadataExtractor.getSolrDocument(reference), document);
+                XWikiSolrInputDocument solrDocument =
+                    this.documentContextExecutor.call(() -> metadataExtractor.getSolrDocument(reference), document);
+                if (solrDocument != null && !indexVersion.isEmpty()) {
+                    solrDocument.setField(FieldUtils.INDEX_VERSION, indexVersion);
+                }
+
+                return solrDocument;
             } catch (SolrIndexerException | IllegalArgumentException e) {
                 // Re-throw to avoid wrapping exceptions that are declared in the method signature.
                 throw e;
@@ -772,6 +845,14 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
         addToQueue(reference, recurse, IndexOperation.DELETE);
     }
 
+    @Override
+    public void refresh(EntityReference reference, String id)
+    {
+        ResolveQueueEntry entry = new ResolveQueueEntry(reference, false, IndexOperation.REFRESH);
+        entry.id = id;
+        addToQueue(entry);
+    }
+
     /**
      * Add a list of references to the index queue, all having the same operation.
      * 
@@ -781,17 +862,22 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
      */
     private void addToQueue(EntityReference reference, boolean recurse, IndexOperation operation)
     {
+        addToQueue(new ResolveQueueEntry(reference, recurse, operation));
+    }
+
+    private void addToQueue(ResolveQueueEntry entry)
+    {
         if (!this.disposed) {
+            entry.reference = this.entityReferenceFactory.getReference(entry.reference);
             // Increment before the put so that getQueueSize() never transiently returns zero while the resolver is
             // consuming this entry from resolveQueue but has not yet placed resolved references into indexQueue.
             this.pendingResolveItems.incrementAndGet();
             // Don't block because the capacity of the resolver queue is not limited.
             try {
-                this.resolveQueue.put(
-                    new ResolveQueueEntry(this.entityReferenceFactory.getReference(reference), recurse, operation));
+                this.resolveQueue.put(entry);
             } catch (InterruptedException e) {
                 this.pendingResolveItems.decrementAndGet();
-                this.logger.error("Failed to add reference [{}] to Solr indexing queue", reference, e);
+                this.logger.error("Failed to add reference [{}] to Solr indexing queue", entry.reference, e);
             }
         }
     }
@@ -809,6 +895,16 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
             return (IndexerJob) this.jobs.execute(IndexerJob.JOBTYPE, request);
         } catch (JobException e) {
             throw new SolrIndexerException("Failed to start index job", e);
+        }
+    }
+
+    @Override
+    public IndexVersionJob startIndexVersionUpdate(String wiki) throws SolrIndexerException
+    {
+        try {
+            return (IndexVersionJob) this.jobs.execute(IndexVersionJob.JOBTYPE, new IndexVersionRequest(wiki));
+        } catch (JobException e) {
+            throw new SolrIndexerException("Failed to start the index version update job", e);
         }
     }
 

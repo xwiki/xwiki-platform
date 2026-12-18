@@ -30,6 +30,7 @@ import org.xwiki.test.docker.junit5.XWikiInstances;
  *
  * @version $Id$
  * @since 19.0.0RC1
+ * @since 18.10.2
  */
 @UITest(xwikiInstances = @XWikiInstances(2))
 class ClusterAllIT

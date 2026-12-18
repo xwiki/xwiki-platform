@@ -38,6 +38,10 @@ import javax.inject.Singleton;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
+import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.core5.http.ClassicHttpResponse;
+import org.apache.hc.core5.http.HttpStatus;
 import org.slf4j.Logger;
 import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.cache.Cache;
@@ -81,6 +85,7 @@ import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.store.TemporaryAttachmentSessionsManager;
 import org.xwiki.url.ExtendedURL;
+import org.xwiki.url.TrustedHttpClientBuilderFactory;
 import org.xwiki.url.URLSecurityManager;
 
 import com.xpn.xwiki.XWikiContext;
@@ -109,9 +114,7 @@ public class DefaultOfficeResourceViewer implements OfficeResourceViewer, Initia
      */
     private static final List<String> ALLOWED_PROTOCOLS = Arrays.asList(
         "http",
-        "https",
-        "ftp",
-        "ftps"
+        "https"
     );
 
     /**
@@ -119,6 +122,13 @@ public class DefaultOfficeResourceViewer implements OfficeResourceViewer, Initia
      */
     @Inject
     private DocumentAccessBridge documentAccessBridge;
+
+    /**
+     * Used to download the documents referenced by URL: the clients it builds check that every request, including the
+     * ones sent to follow a redirect, targets a trusted domain.
+     */
+    @Inject
+    private TrustedHttpClientBuilderFactory httpClientBuilderFactory;
 
     @Inject
     private TemporaryResourceStore temporaryResourceStore;
@@ -323,9 +333,7 @@ public class DefaultOfficeResourceViewer implements OfficeResourceViewer, Initia
     private XDOMOfficeDocument createXDOM(DocumentReference ownerDocument, ResourceReference resourceReference,
         Map<String, ?> parameters) throws Exception
     {
-        InputStream officeFileStream;
-        String officeFileName;
-        XDOMOfficeDocument result = null;
+        XDOMOfficeDocument result;
 
         if (resourceReference.getType().equals(ResourceType.URL)) {
             URL url = new URL(resourceReference.getReference());
@@ -338,14 +346,26 @@ public class DefaultOfficeResourceViewer implements OfficeResourceViewer, Initia
                     String.format("The requested resource [%s] does not belong to the list of trusted domains. "
                         + "Please ask your administrator to add it to the list of trusted domains to access it.", url));
             } else {
-                officeFileStream = url.openStream();
-                officeFileName = StringUtils.substringAfterLast(url.getPath(), "/");
-                result = createXDOM(ownerDocument, officeFileStream, officeFileName, parameters);
+                result = createXDOM(ownerDocument, url, parameters);
             }
         } else {
             throw new Exception(String.format("Unsupported resource type [%s].", resourceReference.getType()));
         }
         return result;
+    }
+
+    private XDOMOfficeDocument createXDOM(DocumentReference ownerDocument, URL url, Map<String, ?> parameters)
+        throws Exception
+    {
+        try (CloseableHttpClient httpClient = this.httpClientBuilderFactory.create().build();
+            ClassicHttpResponse response = httpClient.executeOpen(null, new HttpGet(url.toURI()), null)) {
+            if (response.getCode() != HttpStatus.SC_OK) {
+                throw new Exception(String.format("Failed to retrieve the requested resource [%s]: status code [%s].",
+                    url, response.getCode()));
+            }
+            String officeFileName = StringUtils.substringAfterLast(url.getPath(), "/");
+            return createXDOM(ownerDocument, response.getEntity().getContent(), officeFileName, parameters);
+        }
     }
 
     private XDOMOfficeDocument createXDOM(DocumentReference ownerDocument, InputStream officeFileStream,

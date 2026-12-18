@@ -352,11 +352,14 @@ class XWikiOfficeImporter {
       imageNames,
     }: { officeFileName: string; imageNames: string[] },
   ): Promise<void> {
-    // A file uploaded to the temporary store is attached by the next save, unless it's forgotten.
-    getTemporaryUploads(instance)?.remove(officeFileName);
+    // A file uploaded to the temporary store is attached by the next save, unless it's forgotten. It keeps its name, so
+    // an attachment of the document with that name is not the import's to delete.
+    const temporary =
+      getTemporaryUploads(instance)?.remove(officeFileName) ?? false;
+    const fileNames = temporary ? imageNames : [officeFileName, ...imageNames];
     const document = new XWiki.Document(documentReference);
     // One at a time: each delete saves the document, and concurrent saves remove each other's attachment files.
-    for (const fileName of new Set([officeFileName, ...imageNames])) {
+    for (const fileName of new Set(fileNames)) {
       try {
         await this.removeNewAttachment(document, fileName);
       } catch (error) {
@@ -400,7 +403,7 @@ class XWikiOfficeImporter {
     const history = await fetch(`${url}/history`, {
       headers: { Accept: "application/json" },
     });
-    // Missing when the file was uploaded to the temporary store.
+    // Nothing to remove.
     if (history.status === 404) {
       return false;
     }

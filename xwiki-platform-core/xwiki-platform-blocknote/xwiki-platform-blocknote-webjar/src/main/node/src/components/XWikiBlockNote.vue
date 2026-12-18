@@ -239,9 +239,7 @@ editorContainer.bind<TemporaryUploads>(temporaryUploadsName).toConstantValue({
   add: (fileName) => {
     temporaryAttachments.value.add(fileName);
   },
-  remove: (fileName) => {
-    temporaryAttachments.value.delete(fileName);
-  },
+  remove: (fileName) => temporaryAttachments.value.delete(fileName),
 });
 // The texts are translated synchronously, here and by the editor features (e.g. the slash menu items), because the
 // translations are loaded before the editor is created (see onBeforeMount).

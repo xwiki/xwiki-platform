@@ -181,7 +181,7 @@ describe("XWikiOfficeImporter", () => {
     fileUploader = {
       upload: vi.fn(async (_instance, file) => ({ name: file.name })),
     };
-    temporaryUploads = { add: vi.fn(), remove: vi.fn() };
+    temporaryUploads = { add: vi.fn(), remove: vi.fn(() => false) };
 
     global.XWiki = {
       currentDocument: {
@@ -429,9 +429,11 @@ describe("XWikiOfficeImporter", () => {
       expect(fetch).not.toHaveBeenCalled();
     });
 
-    it("forgets the office file uploaded to the temporary store", async () => {
-      // The temporary store keeps the file out of the document until the save.
-      delete attachmentVersions["report.docx"];
+    it("forgets the office file uploaded to the temporary store, and keeps the attachment with the same name", async () => {
+      // The temporary upload keeps its name, so this single version attachment existed before the import.
+      temporaryUploads.remove.mockReturnValue(true);
+      importFile.mockResolvedValue(JSON.stringify([image("report_1.png")]));
+      attachmentVersions["report_1.png"] = 1;
       const instance = editorInstance([paragraph("p1")]);
       rejectContent(instance);
 
@@ -439,7 +441,8 @@ describe("XWikiOfficeImporter", () => {
         UnsupportedContentError,
       );
       expect(temporaryUploads.remove).toHaveBeenCalledWith("report.docx");
-      expect(deletedAttachments()).toEqual([]);
+      // The server attaches the extracted images directly, whatever the upload.
+      expect(deletedAttachments()).toEqual(["report_1.png"]);
     });
 
     it("still reports why the import failed when the cleanup fails", async () => {

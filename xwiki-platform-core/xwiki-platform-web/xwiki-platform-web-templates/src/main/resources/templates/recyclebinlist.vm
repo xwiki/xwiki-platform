@@ -47,22 +47,26 @@
     <hr />
     <div class="centered $!className">
       <p class="recyclebin-message">$escapetool.xml($services.localization.render($message))</p>
-      <table class="centered">
+      #set ($deleterTitle = $services.localization.render('core.recyclebin.deleter'))
+      #set ($deleteDateTitle = $services.localization.render('core.recyclebin.deleteDate'))
+      #set ($batchIdTitle = $services.localization.render('core.recyclebin.batchId'))
+      #set ($actionsTitle = $services.localization.render('core.recyclebin.actions'))
+      <table class="centered responsive-table">
        <thead>
         <tr>
-         <th>$escapetool.xml($services.localization.render('core.recyclebin.deleter'))</td>
-         <th>$escapetool.xml($services.localization.render('core.recyclebin.deleteDate'))</td>
+         <th>$escapetool.xml($deleterTitle)</th>
+         <th>$escapetool.xml($deleteDateTitle)</th>
          #if ($canRestore)
-           <th>$escapetool.xml($services.localization.render('core.recyclebin.batchId'))</td>
+           <th>$escapetool.xml($batchIdTitle)</th>
          #end
-         <th colspan="2">$escapetool.xml($services.localization.render('core.recyclebin.actions'))</th>
+         <th>$escapetool.xml($actionsTitle)</th>
         </tr>
        </thead>
        <tbody>
        #foreach($dd in $list)
         <tr>
-         <td>$xwiki.getUserName($dd.getDeleter())</td>
-         <td>
+         <td data-title="$escapetool.xml($deleterTitle)">$xwiki.getUserName($dd.getDeleter())</td>
+         <td data-title="$escapetool.xml($deleteDateTitle)">
          #if ($canView)
            <a class="link-view" href="$doc.getURL('view', $escapetool.url({'rev' : "deleted:${dd.getId()}"}))">
              $xwiki.formatDate($dd.getDate())
@@ -72,16 +76,14 @@
          #end
          </td>
          #if ($canRestore)
-           <td>#if("$!{dd.batchId}" != "")<a href="$xwiki.getURL($dd.fullName, 'undelete', "id=${dd.id}&amp;showBatch=true")">$!{dd.batchId}</a>#end</td>
+           <td data-title="$escapetool.xml($batchIdTitle)">#if("$!{dd.batchId}" != "")<a href="$xwiki.getURL($dd.fullName, 'undelete', "id=${dd.id}&amp;showBatch=true")">$!{dd.batchId}</a>#end</td>
          #end
-         <td>
+         <td data-title="$escapetool.xml($actionsTitle)">
            #if($canRestore)
              <a href="$xwiki.getURL($dd.getFullName(), 'undelete', "form_token=$!{services.csrf.getToken()}&amp;id=$dd.getId()")" class="action-restore">
                $escapetool.xml($services.localization.render('core.recyclebin.restore'))
              </a>
            #end
-         </td>
-         <td>
           #if($canDelete)
            <a href="$xwiki.getURL($dd.getFullName(), 'delete', "form_token=$!{services.csrf.getToken()}&amp;id=$dd.getId()")"
             onclick="if (confirm('$escapetool.javascript($services.localization.render('core.recyclebin.completelyDeleteConfirm'))')) {this.href += '&amp;confirm=1'; return true;} return false;" class="action-delete">

@@ -39,7 +39,7 @@ public class DeletePageOutcomePage extends ViewPage
     @FindBy(xpath = "//p[@class='xwikimessage']")
     private WebElement message;
 
-    @FindBy(xpath = "//table[@class='centered']/tbody/tr/td[3]/a")
+    @FindBy(xpath = "//table[contains(@class, 'responsive-table')]/tbody/tr/td[3]/a")
     private WebElement batchLink;
 
     /**

@@ -118,8 +118,7 @@ class OfficeImportIT
         BlockNoteInplaceEditPage page = new BlockNoteInplaceEditPage().editInplace();
         BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea();
         textArea.click();
-        // A copy of Test.odt without its image link and its image inside text, which BlockNote can't hold yet. See
-        // XWIKI-23858 (images inside text) and XWIKI-25452 (images inside links).
+        // Without inline and linked images, which the editor can't hold yet. See XWIKI-23858 and XWIKI-25452.
         importFile(textArea, getResourceFile(testConfiguration, "TestWithoutInlineImages.odt"));
         // The office file is uploaded and converted asynchronously.
         textArea.waitUntilTextContains(IMPORTED_TEXT);

@@ -115,6 +115,8 @@ class OfficeMacroIT
 
         WYSIWYGEditPage editPage = WYSIWYGEditPage.gotoPage(testReference);
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
         MacroDialogEditModal macroEditModal =
             editor.getToolBar().insertOtherMacro().filterByText("Office Document Viewer", 1).clickSelect();
 

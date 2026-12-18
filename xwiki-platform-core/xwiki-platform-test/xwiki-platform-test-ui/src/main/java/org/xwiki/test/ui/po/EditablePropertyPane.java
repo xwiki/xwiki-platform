@@ -120,6 +120,39 @@ public class EditablePropertyPane<T> extends BaseElement
         return this;
     }
 
+    /**
+     * @return the element holding the property label and its action buttons, e.g. to take a screenshot of it
+     * @since 19.0.0RC1
+     */
+    public WebElement getContainer()
+    {
+        return this.element;
+    }
+
+    /**
+     * Moves the focus to the edit button, which then looks like when it's hovered.
+     *
+     * @return this property pane
+     * @since 19.0.0RC1
+     */
+    public EditablePropertyPane<T> focusEditButton()
+    {
+        getDriver().executeScript("arguments[0].focus()", this.editButton);
+        return this;
+    }
+
+    /**
+     * Moves the focus to the save button, which then looks like when it's hovered.
+     *
+     * @return this property pane
+     * @since 19.0.0RC1
+     */
+    public EditablePropertyPane<T> focusSaveButton()
+    {
+        getDriver().executeScript("arguments[0].focus()", this.saveButton);
+        return this;
+    }
+
     public String getLabel()
     {
         return this.element.findElement(By.tagName("label")).getText();

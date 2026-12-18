@@ -1,0 +1,193 @@
+/*
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation; either version 2.1 of
+ * the License, or (at your option) any later version.
+ *
+ * This software is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this software; if not, write to the Free
+ * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+ * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+ */
+
+/* Edit */
+
+.sticky-buttons {
+  background-color: var(--xwiki-page-content-bg);
+
+  .buttons {
+    margin: 0;
+    padding: .5em;
+
+    #autosaveControl.autosaveDisabled > label.frequency {
+      color: var(--text-muted);
+    }
+  }
+
+  &.sticky-buttons-fixed {
+    z-index: 100;
+    position: fixed;
+    bottom: 0;
+    background-color: var(--breadcrumb-bg);
+    border: var(--border-width) solid var(--input-border);
+    border-radius: var(--border-radius-base);
+  }
+
+  input[type="checkbox"] {
+    margin-left: 1em;
+  }
+}
+
+/* 991px stands for @screen-sm-max. */
+@media (max-width: 991px) {
+  .sticky-buttons.sticky-buttons-fixed {
+    #commentinput, #autosaveControl, .metamodifs {
+      display: none;
+    }
+  }
+}
+
+.bottom-editor .sticky-buttons {
+  border: var(--border-width) solid var(--input-border);
+  border-top: 0;
+  border-radius: 0 0 var(--border-radius-base) var(--border-radius-base);
+  background-color: var(--xwiki-background-secondary-color);
+
+  &.sticky-buttons-fixed {
+    border-top: var(--border-width) solid var(--input-border);
+    border-radius: 0;
+  }
+}
+
+#editcolumn, #inline {
+  :not(.sticky-buttons).bottombuttons .buttons {
+    margin: 10px 0;
+  }
+
+  .edit-meta-tools {
+    float: right;
+    /* 8px and 15px stand for @breadcrumb-padding-vertical and @breadcrumb-padding-horizontal. */
+    margin: 8px 15px 0 0;
+
+    a {
+      display: block;
+      margin-left: 4px;
+    }
+  }
+}
+
+#mainEditArea #parentinput, #mainContentArea #parentinput {
+  display: none;
+}
+
+#mainEditArea #parentinput.active, #mainContentArea #parentinput.active {
+  display: block;
+}
+
+#editMeta input {
+  width: 100%;
+}
+
+/* Document title input displayed as an editable level 1 heading. */
+#document-title h1.editable {
+  /* Move the title heading a bit to the top and to the left, and reduce its bottom margin, in order to accommodate
+     the input padding. 5px is a quarter of the 20px base line height, the vertical padding of the input plus 1px. */
+  margin-top: -5px;
+  margin-left: calc(var(--grid-gutter-width) / -2);
+  margin-bottom: 5px;
+
+  > input[name="title"] {
+    /* Preserve the heading styles. */
+    color: inherit;
+    font-size: inherit;
+    background-color: transparent;
+    /* Remove the border, which also avoids text flickering due to border snapping. */
+    border: 0;
+    box-shadow: none;
+    outline: 0;
+    /* Setting the line height of the text input is not enough, its height is needed too: the heading line height
+       plus the vertical padding plus 1px, on each side. 1.1 stands for @headings-line-height. */
+    height: calc(var(--font-size-document-title) * 1.1 - -10px);
+    line-height: 1.1;
+    padding: 4px calc(var(--grid-gutter-width) / 2);
+    width: 100%;
+
+    /* The wiki can be configured to have mandatory titles. */
+    &:invalid {
+      /* Outline instead of border for validation, to avoid issues with border snapping and text flickering. */
+      outline: 1px solid var(--state-danger-text);
+    }
+  }
+}
+
+/* XWIKI-16344: Use .xform style standard in the wiki and wysiwyg edit modes.
+   Fix for the content's margin-bottom which creates a big vertical gap. */
+#contentMeta {
+  margin-bottom: 0;
+}
+
+/* Editable properties, for in-place editing */
+
+.editableProperty-edit,
+.editableProperty-save,
+.editableProperty-cancel {
+  border: var(--button-border-width) solid var(--btn-default-border);
+  /* @btn-border-radius-small is @border-radius-small in Bootstrap. */
+  border-radius: var(--border-radius-small);
+  color: inherit;
+  display: inline-block;
+  font-size: var(--font-size-base);
+  /* 1.5 stands for @line-height-small. */
+  line-height: 1.5;
+  margin-right: var(--button-spacing);
+  text-align: center;
+  width: calc(var(--font-size-base) * 1.5 - -2 * var(--button-border-width));
+}
+
+.editableProperty-edit.disabled,
+.editableProperty-save.disabled,
+.editableProperty-cancel.disabled {
+  opacity: .3;
+}
+
+.editableProperty-edit {
+  border-color: transparent;
+  opacity: .3;
+}
+
+.editableProperty-edit,
+.editableProperty-cancel {
+  margin-left: calc(2 * var(--button-spacing));
+}
+
+.editableProperty-edit:hover,
+.editableProperty-edit:focus {
+  border-color: var(--btn-default-border);
+  color: inherit;
+}
+
+.editableProperty-edit:not(.disabled):hover,
+.editableProperty-edit:not(.disabled):focus {
+  opacity: 1;
+}
+
+.editableProperty-save:not(.disabled):hover,
+.editableProperty-save:not(.disabled):focus,
+.editableProperty-cancel:not(.disabled):hover,
+.editableProperty-cancel:not(.disabled):focus {
+  /* Stands for darken(@btn-default-border, 20%). */
+  border-color: hsl(from var(--btn-default-border) h s calc(l - 20));
+  color: inherit;
+}
+
+.editableProperty-editor {
+  margin-top: var(--button-spacing);
+}

@@ -415,7 +415,7 @@ public class RichTextAreaElement extends BaseElement
         String placeholderAttribute = "data-xwiki-nested-editable-placeholder";
         List<String> expectedPlaceholders = List.of(placeholders);
         getDriver().waitUntilCondition(driver -> getFromEditedContent(() -> expectedPlaceholders.equals(
-            getRootEditableElement(false).findElements(By.cssSelector('[' + placeholderAttribute + ']')).stream()
+            getRootEditableElement().findElements(By.cssSelector('[' + placeholderAttribute + ']')).stream()
                 .map(element -> element.getDomAttribute(placeholderAttribute)).toList())));
         return this;
     }

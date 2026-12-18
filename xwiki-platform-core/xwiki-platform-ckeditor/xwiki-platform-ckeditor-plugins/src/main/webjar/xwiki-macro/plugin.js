@@ -662,6 +662,18 @@
           _fallback: 'fa fa-cubes'
         };
 
+        // Mark the macros that don't support inline mode, since they are inserted as their own paragraph. This is
+        // unknown for macros that are not installed, so we don't mark them.
+        const getModeBadges = function(macro) {
+          return macro.supportsInlineMode === false ? [{
+            text: editor.localization.get('xwiki-macro.badge.paragraph'),
+            description: editor.localization.get('xwiki-macro.badge.paragraph.description'),
+            iconClass: 'fa fa-paragraph',
+            iconOnly: true,
+            onTitleRow: true
+          }] : [];
+        };
+
         // Register macros in Quick Actions plugin
         macroService.getMacros(editor.config.sourceSyntax).done(function (macros) {
 
@@ -710,11 +722,15 @@
               attributes.badges.push(translations.get('recommended'));
             }
 
+            attributes.badges.push(...getModeBadges(macro));
+
             return attributes;
           };
 
 
           macros.forEach(function (macro) {
+            // Mark the macros that already have a quick action too.
+            editor.quickActions.getAction('macro-' + macro.id.id)?.badges.push(...getModeBadges(macro));
             // Do not add macros that are already registered.
             if (editor.quickActions.getAction('macro-' + macro.id.id) ||
               // Do not add macros that cannot be installed

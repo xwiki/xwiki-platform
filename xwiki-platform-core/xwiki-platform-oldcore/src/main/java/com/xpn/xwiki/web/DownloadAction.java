@@ -41,6 +41,7 @@ import org.apache.commons.lang3.math.NumberUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
 import org.xwiki.component.annotation.Component;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.context.Execution;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
@@ -126,6 +127,9 @@ public class DownloadAction extends XWikiAction
 
     @Inject
     private XWikiAttachmentSecurityManager attachmentSecurityManager;
+
+    @Inject
+    private CrossOriginFontManager crossOriginFontManager;
 
     @Override
     public String render(XWikiContext context) throws XWikiException
@@ -501,6 +505,11 @@ public class DownloadAction extends XWikiAction
         // Make sure browsers honor the declared content type, from which the content disposition is also computed.
         response.setHeader(XWikiAttachmentSecurityManager.CONTENT_TYPE_OPTIONS_HEADER,
             XWikiAttachmentSecurityManager.CONTENT_TYPE_OPTIONS_NOSNIFF);
+        // Allow fonts that are public anyway to be used by pages of other origins (for example by a wiki of a farm on
+        // another domain).
+        if (this.attachmentSecurityManager.isCrossOriginAllowed(attachment)) {
+            this.crossOriginFontManager.allowCrossOriginAccess(this.container.getResponse());
+        }
 
         response.setDateHeader("Last-Modified", attachment.getDate().getTime());
         // Advertise that downloads can be resumed

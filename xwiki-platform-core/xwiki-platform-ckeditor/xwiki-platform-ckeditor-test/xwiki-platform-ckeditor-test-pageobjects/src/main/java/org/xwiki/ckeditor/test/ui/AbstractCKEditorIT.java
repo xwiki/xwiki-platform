@@ -20,6 +20,7 @@
 package org.xwiki.ckeditor.test.ui;
 
 import org.apache.commons.lang3.Strings;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebElement;
 import org.xwiki.ckeditor.test.po.CKEditor;
 import org.xwiki.ckeditor.test.po.RichTextAreaElement;
@@ -60,6 +61,9 @@ public abstract class AbstractCKEditorIT
         WYSIWYGEditPage editPage = WYSIWYGEditPage.gotoPage(pageReference);
         this.editor = new CKEditor("content").waitToLoad();
         this.textArea = this.editor.getRichTextArea();
+        // Focus the editing area to get the floating toolbar, with the caret on the first line.
+        this.textArea.click();
+        this.textArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.HOME));
         return editPage;
     }
 

@@ -198,6 +198,21 @@ public class BlockNoteRichTextArea extends BaseElement
     }
 
     /**
+     * Types in a form field from the edited content, e.g. a text input output by a macro.
+     *
+     * @param fieldName the name of the form field
+     * @param keysToSend the keys to type in the form field
+     * @return this rich text area instance
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public BlockNoteRichTextArea sendKeysToFormField(String fieldName, CharSequence... keysToSend)
+    {
+        this.container.findElement(By.name(fieldName)).sendKeys(keysToSend);
+        return this;
+    }
+
+    /**
      * Clicks on the image with the specified index in the rich text area.
      *
      * @param index the index of the image to click, starting from 0
@@ -300,7 +315,8 @@ public class BlockNoteRichTextArea extends BaseElement
      *
      * @return this rich text area instance
      * @since 19.0.0RC1
-     * @since 18.10.1
+     * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public BlockNoteRichTextArea waitUntilMacrosAreRendered()
     {

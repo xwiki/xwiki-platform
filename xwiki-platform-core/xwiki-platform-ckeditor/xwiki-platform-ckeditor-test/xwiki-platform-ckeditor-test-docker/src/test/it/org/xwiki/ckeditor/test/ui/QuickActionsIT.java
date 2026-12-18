@@ -101,6 +101,7 @@ class QuickActionsIT extends AbstractCKEditorIT
         setup.gotoPage(List.of("XWiki", "Mentions"), "MentionsMacro", "save", "");
 
         // A macro in several categories, shown in the group of the first category and with a badge for each other one.
+        // It doesn't support inline mode, so it also has a badge saying it's inserted as its own paragraph.
         setup.deletePage("QuickActionsIT", "CategoriesMacro");
         setup.createPage("QuickActionsIT", "CategoriesMacro", "", "Categories Macro");
         setup.addObject("QuickActionsIT", "CategoriesMacro", "XWiki.WikiMacroClass",
@@ -108,6 +109,7 @@ class QuickActionsIT extends AbstractCKEditorIT
             "name", "Categories",
             "defaultCategories", List.of("Content", "Development", "Formatting", "Layout", "Navigation"),
             "contentType", "No content",
+            "supportsInlineMode", "0",
             "visibility", "Current Wiki",
             "code", "categories");
 
@@ -557,5 +559,41 @@ class QuickActionsIT extends AbstractCKEditorIT
         textArea.sendKeys(query);
         new AutocompleteDropdown().waitForItemSelected(query, label);
         textArea.sendKeys(Keys.BACK_SPACE.toString().repeat(query.length()));
+    }
+
+    @Test
+    @Order(28)
+    void blockOnlyMacros()
+    {
+        List<String> paragraphBadge = List.of("Inserted as its own paragraph");
+
+        // A macro whose quick action is generated from the list of macros, that doesn't support inline mode. Its
+        // category badges stay below its label. Once it's listed, the list of macros is loaded.
+        textArea.sendKeys("/categories");
+        AutocompleteDropdown qa = new AutocompleteDropdown().waitForItemSelected("/categories", "Categories");
+        assertEquals(paragraphBadge, qa.getSelectedItem().getTitleRowBadges());
+        assertEquals(List.of("Development", "Formatting", "Layout", "Navigation"), qa.getSelectedItem().getBadges());
+
+        // A macro whose quick action is generated from the list of macros, that supports inline mode.
+        textArea.sendKeys(Keys.BACK_SPACE.toString().repeat("categories".length()), "velo");
+        qa.waitForItemSelected("/velo", "Velocity");
+        assertEquals(List.of(), qa.getSelectedItem().getTitleRowBadges());
+
+        // A macro with a dedicated quick action, that doesn't support inline mode.
+        textArea.sendKeys(Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, "toc");
+        qa.waitForItemSelected("/toc", "Table of contents");
+        assertEquals(paragraphBadge, qa.getSelectedItem().getTitleRowBadges());
+
+        // A macro with a dedicated quick action, that supports inline mode.
+        textArea.sendKeys(Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, "inf");
+        qa.waitForItemSelected("/inf", "Info Message");
+        assertEquals(List.of(), qa.getSelectedItem().getTitleRowBadges());
+
+        // Actions that don't insert a macro have no such badge.
+        textArea.sendKeys(Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, "hea");
+        qa.waitForItemSelected("/hea", "Heading 1");
+        assertEquals(List.of(), qa.getSelectedItem().getTitleRowBadges());
+
+        textArea.sendKeys(Keys.ESCAPE);
     }
 }

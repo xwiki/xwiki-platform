@@ -114,6 +114,11 @@
                  By default criticality is set to "error" if not specified.
                  See https://revapi.org/revapi/configuration.html#_criticality for more.
 
+                 Each difference must indicate the releases that will first contain it, as a comma-separated list in an
+                 observedInVersions attachment of the difference or of its <revapi.differences> group (the difference's
+                 own value takes precedence), so that the release removes only the differences of the version it
+                 releases. List one version per branch when the difference is backported (see examples below).
+
                  Note: you can use regexes by using the syntax: <regex>true</regex>
                  Don't forget to '\'-escape dots and other special characters in this case ;)
 
@@ -122,6 +127,9 @@
             <revapi.differences>
               <justification>This change is necessary to fix bug #1234</justification>
               <criticality>highlight</criticality>
+              <attachments>
+                <observedInVersions>18.10.0-rc-1,18.4.7</observedInVersions>
+              </attachments>
               <differences>
                 <item>
                   <code>java.method.addToInterface</code>
@@ -149,6 +157,9 @@
                   <old>method void org.xwiki.diff.xml.XMLDiff::xxx()</old>
                   <justification>Unstable API added by mistake.</justification>
                   <criticality>highlight</criticality>
+                  <attachments>
+                    <observedInVersions>18.10.0-rc-1</observedInVersions>
+                  </attachments>
                 </item>
               </differences>
             </revapi.differences>
@@ -161,6 +172,9 @@
                 getRealPath on it has to use ServletContext#getRealPath instead.
               </justification>
               <criticality>highlight</criticality>
+              <attachments>
+                <observedInVersions>19.0.0-rc-1</observedInVersions>
+              </attachments>
               <differences>
                 <item>
                   <ignore>true</ignore>

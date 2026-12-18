@@ -47,7 +47,6 @@ import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.docker.junit5.WikisSource;
 import org.xwiki.test.ui.TestUtils;
-import org.xwiki.test.ui.browser.IgnoreBrowser;
 import org.xwiki.test.ui.po.ViewPage;
 import org.xwiki.test.ui.po.editor.WYSIWYGEditPage;
 import org.xwiki.test.ui.po.editor.WikiEditPage;
@@ -137,6 +136,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a first image.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -178,6 +179,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a first image.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -202,7 +205,7 @@ class ImageIT extends AbstractCKEditorIT
         editor = new CKEditor("content").waitToLoad();
 
         // Focus on the image to edit.
-        editor.executeOnEditedContent(() -> setup.getDriver().findElement(By.id("Iimage.gif")).click());
+        editor.getRichTextArea().clickImage(0);
 
         imageDialogEditModal = editor.getToolBar().editImage();
         imageDialogStandardEditForm = imageDialogEditModal.switchToStandardTab();
@@ -225,6 +228,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a first image.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -249,6 +254,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a first image.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -282,6 +289,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a first image.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -305,8 +314,9 @@ class ImageIT extends AbstractCKEditorIT
         newPage = wikiEditPage.clickSaveAndView();
         wysiwygEditPage = newPage.editWYSIWYG();
         editor = new CKEditor("content").waitToLoad();
-        for (String id : List.of("Iimage.gif", "customID")) {
-            editor.executeOnEditedContent(() -> setup.getDriver().findElement(By.id(id)).click());
+        // The first image has a generated id and the second a custom one.
+        for (int imageIndex = 0; imageIndex < 2; imageIndex++) {
+            editor.getRichTextArea().clickImage(imageIndex);
             imageDialogEditModal = editor.getToolBar().editImage();
             imageDialogEditModal.switchToStandardTab().clickCaptionCheckbox();
             imageDialogEditModal.clickInsert();
@@ -331,6 +341,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a with caption and alignment to center.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -350,7 +362,7 @@ class ImageIT extends AbstractCKEditorIT
         editor = new CKEditor("content").waitToLoad();
 
         // Focus on the image to edit.
-        editor.executeOnEditedContent(() -> setup.getDriver().findElement(By.cssSelector("img")).click());
+        editor.getRichTextArea().clickImage(0);
 
         imageDialogEditModal = editor.getToolBar().editImage();
         imageDialogEditModal.switchToStandardTab().clickCaptionCheckbox();
@@ -366,7 +378,7 @@ class ImageIT extends AbstractCKEditorIT
         editor = new CKEditor("content").waitToLoad();
 
         // Focus on the image to edit.
-        editor.executeOnEditedContent(() -> setup.getDriver().findElement(By.cssSelector("img")).click());
+        editor.getRichTextArea().clickImage(0);
 
         imageDialogEditModal = editor.getToolBar().editImage();
         imageDialogEditModal.switchToStandardTab().clickCaptionCheckbox();
@@ -436,13 +448,15 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a with caption and alignment to center.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
         imageDialogSelectModal.switchToTreeTab().selectAttachment(attachmentReference);
         imageDialogSelectModal.clickSelect().clickInsert();
 
-        editor.executeOnEditedContent(() -> setup.getDriver().findElement(By.cssSelector("img")).click());
+        editor.getRichTextArea().clickImage(0);
 
         LinkDialog linkDialog = editor.getToolBar().insertOrEditLink();
         // The reference (suggest) input is focused when the link dialog is opened so the dropdown is opened. We
@@ -471,6 +485,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a with caption and alignment to center.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -480,7 +496,7 @@ class ImageIT extends AbstractCKEditorIT
         imageDialogEditModal.switchToAdvancedTab().selectCenterAlignment();
         imageDialogEditModal.clickInsert();
 
-        editor.executeOnEditedContent(() -> setup.getDriver().findElement(By.cssSelector("img")).click());
+        editor.getRichTextArea().clickImage(0);
 
         editor.getToolBar().insertOrEditLink().setResourceReference("Main.WebHome").createLinkOfNewPage(true).submit();
 
@@ -494,7 +510,7 @@ class ImageIT extends AbstractCKEditorIT
         wysiwygEditPage = savedPage.editWYSIWYG();
         editor = new CKEditor("content").waitToLoad();
 
-        editor.executeOnEditedContent(() -> setup.getDriver().findElement(By.cssSelector("img")).click());
+        editor.getRichTextArea().clickImage(0);
 
         imageDialogEditModal = editor.getToolBar().editImage();
         // Verify that the caption and alignment are still set.
@@ -505,17 +521,16 @@ class ImageIT extends AbstractCKEditorIT
         imageDialogEditModal.close();
 
         // Verify that the link is still set.
-        editor.executeOnEditedContent(() -> setup.getDriver().findElement(By.cssSelector("img")).click());
+        editor.getRichTextArea().clickImage(0);
         LinkDialog linkDialog = editor.getToolBar().insertOrEditLink();
         assertEquals(List.of("xwiki:Main.WebHome"),
             linkDialog.getResourceSuggestInput().waitForSuggestions().hideSuggestions().getValues());
         linkDialog.cancel();
 
         // Change the caption to ensure that saving again works.
-        editor.executeOnEditedContent(
-            () -> setup.getDriver().findElement(By.cssSelector("figcaption"))
-                // Go to the start of the caption and insert "New ".
-                .sendKeys(Keys.HOME, "New "));
+        editor.getRichTextArea().clickImageCaption(0);
+        // Go to the start of the caption and insert "New ".
+        editor.getRichTextArea().sendKeys(Keys.HOME, "New ");
         savedPage = wysiwygEditPage.clickSaveAndView();
 
         assertEquals("""
@@ -562,6 +577,8 @@ class ImageIT extends AbstractCKEditorIT
 
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a with caption and alignment to center.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -577,7 +594,7 @@ class ImageIT extends AbstractCKEditorIT
         wysiwygEditPage = savedPage.editWYSIWYG();
         editor = new CKEditor("content").waitToLoad();
 
-        editor.executeOnEditedContent(() -> setup.getDriver().findElement(By.cssSelector("img")).click());
+        editor.getRichTextArea().clickImage(0);
 
         imageDialogEditModal = editor.getToolBar().editImage();
         imageDialogEditModal.switchToAdvancedTab().setWidth(50);
@@ -602,6 +619,8 @@ class ImageIT extends AbstractCKEditorIT
 
         WYSIWYGEditPage wysiwygEditPage = setup.gotoPage(testReference).editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         // Insert a with caption and alignment to center.
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
@@ -619,7 +638,7 @@ class ImageIT extends AbstractCKEditorIT
         wysiwygEditPage = savedPage.editWYSIWYG();
         editor = new CKEditor("content").waitToLoad();
 
-        editor.executeOnEditedContent(() -> setup.getDriver().findElement(By.cssSelector("img")).click());
+        editor.getRichTextArea().clickImage(0);
 
         imageDialogEditModal = editor.getToolBar().editImage();
         imageDialogEditModal.switchToAdvancedTab().setWidth(50);
@@ -758,6 +777,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
         imageDialogSelectModal.switchToTreeTab().selectAttachment(attachmentReference);
@@ -792,6 +813,8 @@ class ImageIT extends AbstractCKEditorIT
         // Move to the WYSIWYG edition page.
         WYSIWYGEditPage wysiwygEditPage = newPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
+        // Focus the editing area to show its floating tool bar.
+        editor.getRichTextArea().click();
 
         ImageDialogSelectModal imageDialogSelectModal = editor.getToolBar().insertImage();
         imageDialogSelectModal.switchToTreeTab().selectAttachment(attachmentReference);
@@ -809,14 +832,14 @@ class ImageIT extends AbstractCKEditorIT
         wysiwygEditPage = savedPage.editWYSIWYG();
         editor = new CKEditor("content").waitToLoad();
 
-        editor.executeOnEditedContent(() -> setup.getDriver().findElement(By.cssSelector("img")).click());
+        editor.getRichTextArea().clickImage(0);
 
         imageDialogEditModal = editor.getToolBar().editImage();
 
         imageDialogEditModal.switchToStandardTab().setImageStyle("---");
         imageDialogEditModal.clickInsert();
 
-        editor.executeOnEditedContent(() -> setup.getDriver().findElement(By.cssSelector("img")).click());
+        editor.getRichTextArea().clickImage(0);
 
         imageDialogEditModal = editor.getToolBar().editImage();
         imageDialogEditModal.switchToStandardTab().setImageStyle("Bordered");
@@ -888,7 +911,7 @@ class ImageIT extends AbstractCKEditorIT
         WYSIWYGEditPage wysiwygEditPage = wikiEditPage.editWYSIWYG();
         CKEditor editor = new CKEditor("content").waitToLoad();
 
-        editor.executeOnEditedContent(() -> setup.getDriver().findElement(By.cssSelector("img")).click());
+        editor.getRichTextArea().clickImage(0);
 
         editor.getToolBar().clickNumberedList();
 
@@ -1144,8 +1167,6 @@ class ImageIT extends AbstractCKEditorIT
     }
 
     @Test
-    @IgnoreBrowser(value = "firefox", reason = "We couldn't make the drag & drop work in Firefox inside an iframe "
-        + "(the rich text area is implemented using an iframe for the standalone edit mode).")
     @Order(25)
     void moveImageWithinEditedContentWithDragAndDrop(TestUtils setup, TestReference testReference) throws Exception
     {

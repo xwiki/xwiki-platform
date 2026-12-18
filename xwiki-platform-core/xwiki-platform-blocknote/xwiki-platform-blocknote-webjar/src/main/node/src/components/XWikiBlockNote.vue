@@ -19,16 +19,21 @@
 -->
 <template>
   <div class="xwiki-blocknote" v-if="!isLoading">
-    <suspense>
-      <BlocknoteEditor
-        v-if="editorContent && editorOptions"
-        ref="editor"
-        :content="editorContent"
-        @instant-change="dirty = true"
-        @debounced-change="updateValue"
-        @local-instant-change="onLocalInstantChange"
-      ></BlocknoteEditor>
-    </suspense>
+    <!-- Wraps the form fields that macros output in the edited content, so that they are disabled when the form is
+      submitted and skipped when looking for the fields of the edit form. -->
+    <fieldset class="xwiki-blocknote-content xwiki-form-ignore">
+      <suspense>
+        <BlocknoteEditor
+          v-if="editorContent && editorOptions"
+          ref="editor"
+          :options="editorOptions"
+          :content="editorContent"
+          @instant-change="dirty = true"
+          @debounced-change="updateValue"
+          @local-instant-change="onLocalInstantChange"
+        ></BlocknoteEditor>
+      </suspense>
+    </fieldset>
     <input
       v-if="name"
       ref="valueInput"
@@ -487,16 +492,21 @@ defineExpose({
 </script>
 
 <style>
+/* The field set around the editor has no layout. */
+.xwiki-blocknote-content {
+  display: contents;
+}
+
 .xwiki-blocknote {
   .bn-container {
-    --bn-font-family: unset;
+    --bn-font-family-default: unset;
     --mantine-font-size-md: inherit;
     --mantine-font-size-xs: 80%;
   }
 
   .bn-editor {
-    --bn-colors-editor-text: unset;
-    --bn-colors-editor-background: unset;
+    --bn-editor-color: unset;
+    --bn-editor-background: unset;
     /* Overwrite the inline padding coming from BlockNote. Note that we don't set it to 0 because it leads to a
       horizontal scrollbar in Firefox. */
     padding-inline: 0 1px;

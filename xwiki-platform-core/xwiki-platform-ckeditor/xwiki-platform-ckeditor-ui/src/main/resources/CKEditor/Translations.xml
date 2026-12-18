@@ -76,10 +76,11 @@ ckeditor.plugin.macro.badge.paragraph=Paragraph
 ckeditor.plugin.macro.badge.paragraph.description=Inserted as its own paragraph
 
 ckeditor.plugin.macro.nestedEditablePlaceholder.$content=Type the content here.
-ckeditor.plugin.macro.nestedEditablePlaceholder.info.$content=Type your information message here.
-ckeditor.plugin.macro.nestedEditablePlaceholder.success.$content=Type your success message here.
-ckeditor.plugin.macro.nestedEditablePlaceholder.warning.$content=Type your warning message here.
-ckeditor.plugin.macro.nestedEditablePlaceholder.error.$content=Type your error message here.
+
+rendering.macro.info.content.placeholder=Type your information message here.
+rendering.macro.success.content.placeholder=Type your success message here.
+rendering.macro.warning.content.placeholder=Type your warning message here.
+rendering.macro.error.content.placeholder=Type your error message here.
 
 ckeditor.plugin.office.importer.title=Import Office File
 ckeditor.plugin.office.importer.inProgress=Importing office file...
@@ -306,13 +307,13 @@ ckeditor.plugin.office.importer.useOfficeViewer.hint=Check this option if you do
 ckeditor.plugin.office.importer.required=Required
 
 ## Deprecated since 18.10.2, 19.0.0RC1
-#@deprecated ckeditor.plugin.macro.nestedEditablePlaceholder.info.$content
+#@deprecated rendering.macro.info.content.placeholder
 ckeditor.plugin.slash.action.info.defaultContent=Type your information message here.
-#@deprecated ckeditor.plugin.macro.nestedEditablePlaceholder.success.$content
+#@deprecated rendering.macro.success.content.placeholder
 ckeditor.plugin.slash.action.success.defaultContent=Type your success message here.
-#@deprecated ckeditor.plugin.macro.nestedEditablePlaceholder.warning.$content
+#@deprecated rendering.macro.warning.content.placeholder
 ckeditor.plugin.slash.action.warning.defaultContent=Type your warning message here.
-#@deprecated ckeditor.plugin.macro.nestedEditablePlaceholder.error.$content
+#@deprecated rendering.macro.error.content.placeholder
 ckeditor.plugin.slash.action.error.defaultContent=Type your error message here.
 
 ## Deprecated since 18.10.2, 19.0.0RC1

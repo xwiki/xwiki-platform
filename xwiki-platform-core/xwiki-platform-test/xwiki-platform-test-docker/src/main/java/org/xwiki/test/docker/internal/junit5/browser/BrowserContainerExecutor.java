@@ -22,6 +22,8 @@ package org.xwiki.test.docker.internal.junit5.browser;
 import java.io.IOException;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
@@ -32,6 +34,7 @@ import org.testcontainers.containers.output.Slf4jLogConsumer;
 import org.xwiki.test.docker.internal.junit5.AbstractContainerExecutor;
 import org.xwiki.test.docker.internal.junit5.BrowserTestUtils;
 import org.xwiki.test.docker.internal.junit5.DockerTestUtils;
+import org.xwiki.test.docker.internal.junit5.servletengine.ServletContainerExecutor;
 import org.xwiki.test.docker.junit5.TestConfiguration;
 import org.xwiki.test.docker.junit5.browser.Browser;
 
@@ -94,14 +97,18 @@ public class BrowserContainerExecutor extends AbstractContainerExecutor
 
         if (testConfiguration.getServletEngine().isOutsideDocker()) {
             // The servlet engine is running on the host so we need to map the servlet engine aliases to the host in
-            // order for the browser to be able to access XWiki using the configured aliases.
+            // order for the browser to be able to access XWiki using the configured aliases. The same goes for the
+            // host names through which the browser reaches the XWiki instances other than the first one, when there
+            // are several (see JettyStandaloneExecutor).
+            List<String> aliases = new ArrayList<>(testConfiguration.getServletEngineNetworkAliases());
+            for (int index = 1; index < testConfiguration.getXWikiInstances().value(); index++) {
+                aliases.add(ServletContainerExecutor.getNetworkAlias(index));
+            }
             String host = DockerTestUtils.isInAContainer() ? getXWikiBuildContainerIPAddress() : "host-gateway";
             if (this.testConfiguration.isVerbose()) {
-                LOGGER.info("Mapping servlet engine network aliases [{}] to [{}].",
-                    testConfiguration.getServletEngineNetworkAliases(), host);
+                LOGGER.info("Mapping servlet engine network aliases [{}] to [{}].", aliases, host);
             }
-            testConfiguration.getServletEngineNetworkAliases()
-                .forEach(alias -> webDriverContainer.withExtraHost(alias, host));
+            aliases.forEach(alias -> webDriverContainer.withExtraHost(alias, host));
         }
 
         // In case some test-resources are provided, they need to be available from the browser

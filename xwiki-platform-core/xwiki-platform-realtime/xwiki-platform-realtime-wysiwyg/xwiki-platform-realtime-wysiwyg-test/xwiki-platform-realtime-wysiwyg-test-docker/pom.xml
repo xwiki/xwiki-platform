@@ -149,6 +149,14 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <!-- ClusterAllIT runs the same tests as AllIT but against a cluster of XWiki instances, which needs its own
+               XWiki instances. -->
+          <includes>
+            <include>**/AllIT.java</include>
+            <include>**/ClusterAllIT.java</include>
+          </includes>
+        </configuration>
       </plugin>
     </plugins>
   </build>

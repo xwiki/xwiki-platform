@@ -286,7 +286,8 @@ public @interface UITest
      *         to access the same XWiki instance using different domains, e.g. because you need to login with different
      *         XWiki users in the same browser instance (but different tabs). The aliases listed in the
      *         {@code xwiki.test.ui.servletEngineNetworkAliases} System property (comma-separated) are added to these
-     *         ones (rather than replacing them).
+     *         ones (rather than replacing them). When several XWiki instances are started (see
+     *         {@link #xwikiInstances()}), these aliases target only the first one.
      * @since 15.10.12
      * @since 16.4.1
      * @since 16.6.0RC1

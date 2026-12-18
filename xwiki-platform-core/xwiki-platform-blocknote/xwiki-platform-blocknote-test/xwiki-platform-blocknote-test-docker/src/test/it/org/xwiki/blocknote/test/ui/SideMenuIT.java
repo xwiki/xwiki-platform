@@ -23,6 +23,7 @@ import java.awt.Insets;
 import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.Keys;
 import org.xwiki.blocknote.test.po.BlockNoteEditor;
 import org.xwiki.blocknote.test.po.BlockNoteRichTextArea;
 import org.xwiki.edit.test.po.InplaceEditablePage;
@@ -107,6 +108,18 @@ class SideMenuIT extends AbstractBlockNoteIT
         [[image:%s]]<br/>Some text after an image.
         {{/html}}""".formatted(IMAGE_NAME);
 
+    // Headings, because their top margin moves the block's box away from its first line.
+
+    private static final String HEADING_STARTING_WITH_INLINE_MACRO_CONTENT =
+        "== {{mention reference=\"XWiki.John\" style=\"LOGIN\" anchor=\"XWiki-John-1\"/}} mentioned at the start ==";
+
+    private static final String HEADING_TEXT = "A heading to empty";
+
+    private static final String EMPTY_HEADING_CONTENT = """
+        == %s ==
+
+        A paragraph after the empty heading.""".formatted(HEADING_TEXT);
+
     @Test
     void sideMenuIsAlignedOnLargeHeadings(TestUtils setup, TestReference testReference,
         ScreenshotComparator screenshots) throws Exception
@@ -187,6 +200,33 @@ class SideMenuIT extends AbstractBlockNoteIT
         // An image that is still loading would move the blocks around and thus make the screenshot unstable.
         textArea.waitUntilImagesAreLoaded();
         assertSideMenuIsAligned(textArea, screenshots, new String[] {"imageBeforeText"});
+    }
+
+    @Test
+    void sideMenuIsAlignedOnHeadingStartingWithInlineMacro(TestUtils setup, TestReference testReference,
+        ScreenshotComparator screenshots) throws Exception
+    {
+        setup.deletePage(testReference);
+        setup.createPage(testReference, HEADING_STARTING_WITH_INLINE_MACRO_CONTENT);
+
+        BlockNoteRichTextArea textArea = editInplace();
+        textArea.waitUntilMacrosAreRendered();
+        assertSideMenuIsAligned(textArea, screenshots, new String[] {"headingStartingWithInlineMacro"});
+    }
+
+    @Test
+    void sideMenuIsAlignedOnEmptyHeading(TestUtils setup, TestReference testReference,
+        ScreenshotComparator screenshots) throws Exception
+    {
+        setup.deletePage(testReference);
+        setup.createPage(testReference, EMPTY_HEADING_CONTENT);
+
+        InplaceEditablePage page = new InplaceEditablePage().editInplace();
+        BlockNoteRichTextArea textArea = new BlockNoteEditor("content").getRichTextArea();
+        // Empty the heading in the editor, the way a user gets an empty heading.
+        textArea.clickBlock(0).select(0, HEADING_TEXT.length()).sendKeys(Keys.BACK_SPACE);
+        page.focusDocumentTitle();
+        assertSideMenuIsAligned(textArea, screenshots, new String[] {"emptyHeading"});
     }
 
     /**

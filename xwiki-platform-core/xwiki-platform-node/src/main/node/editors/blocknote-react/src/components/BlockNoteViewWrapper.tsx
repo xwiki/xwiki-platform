@@ -19,6 +19,7 @@
  */
 
 import { CustomFormattingToolbar } from "./CustomFormattingToolbar";
+import { InlinePlaceholderExtension } from "./Placeholder/inlinePlaceholder";
 import { centerOnFirstLine } from "./SideMenu/centerOnFirstLine";
 import {
   createBlockNoteSchema,
@@ -183,7 +184,10 @@ const BlockNoteViewWrapper: React.FC<BlockNoteViewWrapperProps> = ({
     initialContent,
     // Editor's schema, with custom blocks definition
     schema,
-    extensions: contributions.blockNoteExtensions,
+    extensions: [
+      InlinePlaceholderExtension(),
+      ...contributions.blockNoteExtensions,
+    ],
     // Use the provided language for the dictionary
     dictionary: createDictionary(lang),
     // The default drop cursor only shows up above and below blocks - we replace

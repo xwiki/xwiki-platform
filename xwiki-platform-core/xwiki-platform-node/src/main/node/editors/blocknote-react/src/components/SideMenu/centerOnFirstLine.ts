@@ -43,9 +43,11 @@ function resolveBlockElement(reference: ReferenceElement): Element | undefined {
 }
 
 /**
- * The elements that render content of their own rather than through the text they contain.
+ * The elements that render content of their own rather than through the text they contain. ProseMirror's separator is
+ * an empty image it puts before an inline node view starting the line, so it is 0px tall and has nothing to measure.
  */
-const REPLACED_ELEMENTS = "img, svg, video, canvas, iframe";
+const REPLACED_ELEMENTS =
+  "img:not(.ProseMirror-separator), svg, video, canvas, iframe";
 
 /**
  * Returns the first node that renders something inside `element`, in document order: a non-empty text node or a
@@ -99,17 +101,35 @@ function measureFirstLineRect(element: Element): DOMRect | undefined {
 }
 
 /**
- * Returns the vertical center, in viewport coordinates, of the block's first line. Blocks with no text of their own,
- * e.g. a divider, fall back to their first child, since that element's box is what is actually visible.
+ * Returns the box to center on when the block renders nothing to measure. An empty block's inline content is one line
+ * tall and holds its placeholder, whereas the block content around it also holds the block's padding and margins.
+ * Blocks with no inline content, e.g. a divider, fall back to their first child, since that element's box is what is
+ * actually visible.
+ *
+ * @param element - the block's DOM element
+ * @returns the box to center on
+ */
+function measureFallbackRect(element: Element): DOMRect {
+  // The block's own content comes before its nested blocks, so the first match is not a nested block's.
+  const inlineContent = element
+    .querySelector(".bn-block-content")
+    ?.querySelector(".bn-inline-content");
+  return (
+    inlineContent ??
+    element.firstElementChild ??
+    element
+  ).getBoundingClientRect();
+}
+
+/**
+ * Returns the vertical center, in viewport coordinates, of the block's first line.
  *
  * @param element - the block's DOM element to measure
  * @returns the vertical center, in viewport coordinates, of the block's first line
  */
 function measureFirstLineCenter(element: Element): number {
   const firstLine = measureFirstLineRect(element);
-  const rect = firstLine?.height
-    ? firstLine
-    : (element.firstElementChild ?? element).getBoundingClientRect();
+  const rect = firstLine?.height ? firstLine : measureFallbackRect(element);
   return rect.top + rect.height / 2;
 }
 

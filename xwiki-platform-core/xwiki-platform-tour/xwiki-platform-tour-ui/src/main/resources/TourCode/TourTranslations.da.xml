@@ -69,6 +69,7 @@ tour.popover.show.hint=Du kan til enhver tid starte rundvisningen forfra ved at 
 # Steps
 TourCode.StepClass_order=Rækkefølge
 TourCode.StepClass_element=Element (CSS-selektor, der identificerer et element)
+TourCode.StepClass_element.hint=Sæt en omvendt skråstreg foran særlige CSS-tegn, fx punktummer i ID'er.
 TourCode.StepClass_title=Titel
 TourCode.StepClass_content=Indhold
 TourCode.StepClass_backdrop=Baggrundsdæmpning

@@ -22,6 +22,7 @@ package org.xwiki.search.solr.internal.metadata;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import javax.inject.Inject;
@@ -29,11 +30,7 @@ import javax.inject.Named;
 import javax.inject.Singleton;
 
 import org.apache.solr.client.solrj.SolrClient;
-import org.apache.solr.client.solrj.SolrQuery;
-import org.apache.solr.client.solrj.response.QueryResponse;
 import org.apache.solr.common.SolrDocument;
-import org.apache.solr.common.SolrDocumentList;
-import org.apache.solr.common.params.CursorMarkParams;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.link.LinkException;
 import org.xwiki.link.LinkStore;
@@ -47,6 +44,7 @@ import org.xwiki.model.reference.PageReference;
 import org.xwiki.search.solr.Solr;
 import org.xwiki.search.solr.SolrException;
 import org.xwiki.search.solr.SolrUtils;
+import org.xwiki.search.solr.XWikiSolrCore;
 import org.xwiki.search.solr.internal.SolrClientInstance;
 import org.xwiki.search.solr.internal.SolrSearchCoreUtils;
 import org.xwiki.search.solr.internal.api.FieldUtils;
@@ -60,8 +58,6 @@ import org.xwiki.store.ReadyIndicator;
 @Singleton
 public class DefaultLinkStore implements LinkStore
 {
-    private static final int ROWS = 1000;
-
     @Inject
     private Solr solr;
 
@@ -90,11 +86,18 @@ public class DefaultLinkStore implements LinkStore
 
     private SolrClient getClient() throws LinkException
     {
+        XWikiSolrCore core;
         try {
-            return this.solr.getClient(SolrClientInstance.CORE_NAME);
+            core = this.solr.getCore(SolrClientInstance.CORE_NAME);
         } catch (SolrException e) {
             throw new LinkException("Failed to access Solr search core", e);
         }
+
+        if (core == null) {
+            throw new LinkException("The Solr search core is not available");
+        }
+
+        return core.getClient();
     }
 
     @Override
@@ -163,37 +166,17 @@ public class DefaultLinkStore implements LinkStore
         filter.append(':');
         filter.append(this.utils.toCompleteFilterQueryString(this.linkSerializer.serialize(documentBasedReference)));
 
-        SolrQuery solrQuery = new SolrQuery(filter.toString());
+        List<String> referenceStrings;
+        try {
+            referenceStrings = SolrReferenceSearch.searchReferences(filter.toString(), getClient()::query);
+        } catch (Exception e) {
+            throw new LinkException("Failed to search Solr for the backlinks of an entity", e);
+        }
 
-        solrQuery.setRows(ROWS);
-        // Set sorting based on the ID for cursor-based pagination to work.
-        solrQuery.addSort(FieldUtils.ID, SolrQuery.ORDER.asc);
-        solrQuery.set(CursorMarkParams.CURSOR_MARK_PARAM, CursorMarkParams.CURSOR_MARK_START);
-
-        // Load only the field we need
-        solrQuery.setFields(FieldUtils.REFERENCE);
-
-        QueryResponse response;
-        Set<EntityReference> references = new HashSet<>();
-        do {
-            try {
-                response = getClient().query(solrQuery);
-            } catch (Exception e) {
-                throw new LinkException("Failed to search Solr for the backlinks of an entity", e);
-            }
-
-            SolrDocumentList solrDocuments = response.getResults();
-
-            for (SolrDocument solrDocument : solrDocuments) {
-                String referenceStr = (String) solrDocument.getFieldValue(FieldUtils.REFERENCE);
-
-                if (referenceStr != null) {
-                    references.add(this.referenceResolver.resolve(referenceStr, null));
-                }
-            }
-
-            solrQuery.set(CursorMarkParams.CURSOR_MARK_PARAM, response.getNextCursorMark());
-        } while (response.getResults().size() == ROWS);
+        Set<EntityReference> references = HashSet.newHashSet(referenceStrings.size());
+        for (String referenceString : referenceStrings) {
+            references.add(this.referenceResolver.resolve(referenceString, null));
+        }
 
         return references;
     }

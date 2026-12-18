@@ -305,15 +305,13 @@ define('xwiki-wysiwyg-macro-selector', [
           return $(this).attr('data-macroId') === macroId;
         }).click();
       },
-      update: function(syntaxId, force, sourceDocumentReference) {
+      update: function(syntaxId, force) {
         syntaxId = syntaxId || macroSelector.attr('data-syntaxId');
-        sourceDocumentReference = sourceDocumentReference || macroSelector.data('sourceDocumentReference');
         var requestNumber = (macroSelector.prop('requestNumber') || 0) + 1;
         macroSelector.empty().addClass('loading')
           .attr('data-syntaxId', syntaxId)
-          .data('sourceDocumentReference', sourceDocumentReference)
           .prop('requestNumber', requestNumber);
-        macroService.getMacros(syntaxId, force, sourceDocumentReference)
+        macroService.getMacros(syntaxId, force, macroSelector.data('sourceDocumentReference'))
           .done(maybeDisplayMacros.bind(macroSelector, requestNumber))
           .fail(maybeShowError.bind(macroSelector, requestNumber));
       }
@@ -332,6 +330,7 @@ define('xwiki-wysiwyg-macro-selector', [
         var input = modal.data('input') || {};
         var macroSelector = modal.find('.macro-selector');
         var macroSelectorAPI = macroSelector.data('macroSelectorAPI');
+        macroSelector.data('sourceDocumentReference', input.sourceDocumentReference);
         if (!macroSelectorAPI) {
           // Create the macro selector.
           macroSelector.on('ready', function() {
@@ -357,12 +356,11 @@ define('xwiki-wysiwyg-macro-selector', [
             selectButton.prop('disabled', buttonDisabled);
           }).on('xwiki:macro:selected', function(event, macroIds) {
             selectButton.click();
-          }).attr('data-syntaxId', input.syntaxId)
-            .data('sourceDocumentReference', input.sourceDocumentReference);
+          }).attr('data-syntaxId', input.syntaxId);
           macroSelectorAPI = macroSelector.xwikiMacroSelector();
         } else {
           // Always update the list of macros since macros might have been installed or uninstalled in the meantime
-          macroSelectorAPI.update(input.syntaxId, true, input.sourceDocumentReference);
+          macroSelectorAPI.update(input.syntaxId, true);
         }
       });
       selectButton.on('click', function() {

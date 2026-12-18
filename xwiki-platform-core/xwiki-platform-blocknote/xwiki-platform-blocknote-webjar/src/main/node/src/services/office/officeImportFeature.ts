@@ -21,13 +21,13 @@ import {
   UnsupportedContentError,
   officeImporterName,
 } from "./XWikiOfficeImporter";
-import { translatorName } from "../translator";
-import type { Translator } from "../translator";
+import { localizationName } from "@xwiki/platform-localization-api";
 import type { XWikiOfficeImporter } from "./XWikiOfficeImporter";
 import type {
   EditorFeature,
   EditorInstance,
 } from "@xwiki/platform-editors-blocknote-react";
+import type { Localization } from "@xwiki/platform-localization-api";
 
 declare module "@xwiki/platform-editors-blocknote-react" {
   interface EditorFeatures {
@@ -52,8 +52,8 @@ const officeImportFeature: EditorFeature = {
     if (options.upload === false) {
       return undefined;
     }
-    const translator = serviceContainer.get<Translator>(translatorName);
-    const t = (key: string) => translator.translate(`officeImport.${key}`);
+    const localization = serviceContainer.get<Localization>(localizationName);
+    const t = (key: string) => localization.get(`officeImport.${key}`);
     return {
       slashMenuItems: () => [
         {

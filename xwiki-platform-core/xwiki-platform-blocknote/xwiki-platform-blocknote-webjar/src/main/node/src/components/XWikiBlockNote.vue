@@ -89,7 +89,6 @@
 <script setup lang="ts">
 import { temporaryUploadsName } from "../services/attachments/temporaryUploads";
 import { BLOCKNOTE_SYNTAX } from "../services/blocknote/syntax";
-import { translatorName } from "../services/translator";
 import { collaborationManagerProviderName } from "@xwiki/platform-collaboration-api";
 import { joinFormCollaboration } from "@xwiki/platform-collaboration-xwiki";
 import { XWikiDocument } from "@xwiki/platform-document-xwiki";
@@ -98,6 +97,7 @@ import {
   blockNoteProcessorName,
   fileUploadListenerName,
 } from "@xwiki/platform-editors-blocknote-react";
+import { localizationName } from "@xwiki/platform-localization-api";
 import { toCristalEntityReference } from "@xwiki/platform-model-xwiki";
 import { EntityType, Model } from "@xwiki/platform-xwiki-model-api";
 import { Container } from "inversify";
@@ -113,7 +113,6 @@ import {
 import { useI18n } from "vue-i18n";
 import type { Logic } from "../services/Logic";
 import type { TemporaryUploads } from "../services/attachments/temporaryUploads";
-import type { Translator } from "../services/translator";
 import type { CristalApp } from "@xwiki/platform-api";
 import type {
   Collaboration,
@@ -128,6 +127,7 @@ import type {
   EditorLanguage,
   FileUploadListener,
 } from "@xwiki/platform-editors-blocknote-react";
+import type { Localization } from "@xwiki/platform-localization-api";
 import type { DocumentReference } from "@xwiki/platform-model-api";
 import type { XWikiMeta } from "@xwiki/platform-xwiki-utils";
 import type { Ref } from "vue";
@@ -243,31 +243,31 @@ editorContainer.bind<TemporaryUploads>(temporaryUploadsName).toConstantValue({
     temporaryAttachments.value.delete(fileName);
   },
 });
-// Tell the user about the files that can't be uploaded (the editor logs the error itself).
-editorContainer
-  .bind<FileUploadListener>(fileUploadListenerName)
-  .toConstantValue({
-    onUploadFailed: async (_instance, file) => {
-      try {
-        const message = await translate("upload.failed", undefined, file.name);
-        XWiki.widgets.Notification.show(message, "error");
-      } catch (notificationError) {
-        // Nobody awaits this callback, so an error here would go unhandled.
-        console.error("Failed to notify the user.", notificationError);
-      }
-    },
-  });
-
-// The editor features translate their texts synchronously (e.g. the slash menu items), which works because the
-// translations are loaded before the editor is created.
-const { t } = useI18n();
-editorContainer.bind<Translator>(translatorName).toConstantValue({
-  translate: (key, ...params) =>
+// The texts are translated synchronously, here and by the editor features (e.g. the slash menu items), because the
+// translations are loaded before the editor is created (see onBeforeMount).
+const { t, te } = useI18n();
+const localization: Localization = {
+  get: (key, ...params) =>
     (t as (key: string, params: unknown[]) => string)(
       `blocknote.${key}`,
       params,
     ),
-});
+};
+editorContainer
+  .bind<Localization>(localizationName)
+  .toConstantValue(localization);
+
+// Tell the user about the files that can't be uploaded (the editor logs the error itself).
+editorContainer
+  .bind<FileUploadListener>(fileUploadListenerName)
+  .toConstantValue({
+    onUploadFailed: (_instance, file) => {
+      XWiki.widgets.Notification.show(
+        localization.get("upload.failed", file.name),
+        "error",
+      );
+    },
+  });
 
 // This is passed to the BlockNote editor component.
 // Shallow on purpose: a normal ref would hide the refs inside, leaving connectionStatus.value undefined.
@@ -281,7 +281,11 @@ onBeforeMount(async () => {
   blockNoteDocument = blockNoteProcessor.load(initialValue);
   editorContent.value = blockNoteDocument.content;
 
-  const label = await translate("editor.label", defaultLabel);
+  // The only wait for the translations: everything after it, the editor features included, translates synchronously.
+  await logic.translationsLoaded;
+  const label = te("blocknote.editor.label")
+    ? localization.get("editor.label")
+    : defaultLabel;
 
   if (collaborationURL && documentReference) {
     try {
@@ -369,8 +373,7 @@ async function joinCollaborationSession(): Promise<void> {
   const cristalApp = container.get<CristalApp>("CristalApp");
   cristalApp.getWikiConfig().realtimeURL = collaborationURL;
 
-  // Resolved before joining the collaboration session, so that starting the auto-save doesn't have to wait for it.
-  const autoSaveVersionSummary = await translate("autoSaveSummary");
+  const autoSaveVersionSummary = localization.get("autoSaveSummary");
   formCollaboration = joinFormCollaboration({
     collaborationManager: container
       .get<CollaborationManagerProvider>(collaborationManagerProviderName)
@@ -412,23 +415,6 @@ onUnmounted(async () => {
  */
 function onLocalInstantChange(): void {
   collaboration.value?.saver?.contentModifiedLocally();
-}
-
-/**
- * @param key - the translation key, without the prefix the localization module adds back
- * @param fallback - what to return when the key has no translation
- * @param params - the parameters of the translation message
- * @returns the translated message
- */
-async function translate(
-  key: string,
-  fallback?: string,
-  ...params: unknown[]
-): Promise<string> {
-  const fullKey = `blocknote.${key}`;
-  const translation = await logic.translate(fullKey, ...params);
-  // vue-i18n echoes the key back when it has no translation for it.
-  return translation === fullKey ? (fallback ?? translation) : translation;
 }
 
 /**

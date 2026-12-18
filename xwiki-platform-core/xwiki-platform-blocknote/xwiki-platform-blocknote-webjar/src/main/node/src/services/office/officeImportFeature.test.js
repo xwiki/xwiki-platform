@@ -22,11 +22,11 @@ import {
   officeImporterName,
 } from "./XWikiOfficeImporter";
 import { officeImportFeature } from "./officeImportFeature";
-import { translatorName } from "../translator";
+import { localizationName } from "@xwiki/platform-localization-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The translator echoes the keys, so the tests can tell which message is shown.
-const translator = { translate: (key) => key };
+// The localization echoes the keys, so the tests can tell which message is shown.
+const localization = { get: (key) => key };
 
 let importer, instance, shown;
 
@@ -37,7 +37,7 @@ let importer, instance, shown;
 function contribute(options = {}) {
   const services = {
     [officeImporterName]: importer,
-    [translatorName]: translator,
+    [localizationName]: localization,
   };
   return officeImportFeature.contribute({
     options,

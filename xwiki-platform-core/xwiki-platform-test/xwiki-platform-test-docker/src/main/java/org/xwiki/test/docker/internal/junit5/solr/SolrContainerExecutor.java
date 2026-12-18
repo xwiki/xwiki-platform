@@ -75,7 +75,6 @@ public class SolrContainerExecutor extends AbstractContainerExecutor
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SolrContainerExecutor.class);
 
-    private static final String MINIMAL = "minimal";
     
     /**
      * @param testConfiguration the configuration to build (Solr mode, debug mode, etc)
@@ -124,10 +123,13 @@ public class SolrContainerExecutor extends AbstractContainerExecutor
 
         String solrCoresPath = testConfiguration.getOutputDirectory() + "/solr/";
 
-        // Resolve the cores artifacts
-        Map<String, File> coreArtifacts =
-            Map.of(SearchCoreInitializer.CORE_NAME, getCoreArtifact(SearchCoreInitializer.CORE_NAME, mavenResolver),
-                MINIMAL, getCoreArtifact(MINIMAL, mavenResolver));
+        // Resolve the cores artifacts, indexed by artifact id: the search core has its own configuration while all the
+        // other cores use the minimal configuration.
+        Map<String, File> coreArtifacts = Map.of(
+            DefaultSolrConfiguration.CORE_ARTIFACTID_SEARCH,
+            getCoreArtifact(DefaultSolrConfiguration.CORE_ARTIFACTID_SEARCH, mavenResolver),
+            DefaultSolrConfiguration.CORE_ARTIFACTID_MINIMAL,
+            getCoreArtifact(DefaultSolrConfiguration.CORE_ARTIFACTID_MINIMAL, mavenResolver));
 
         // Get project's Solr major version
         String solrMajorVersion = mavenResolver.getPropertyFromCurrentPOM("solr.major.version");
@@ -177,7 +179,7 @@ public class SolrContainerExecutor extends AbstractContainerExecutor
             coreDirectory.mkdirs();
         }
 
-        File coreConfigurationFile = coreArtifacts.get(coreName);
+        File coreConfigurationFile = coreArtifacts.get(getCoreArtifactId(coreName));
         try (InputStream coreContent = new FileInputStream(coreConfigurationFile)) {
             LOGGER.info("    Unzipping configuration [{}] to [{}]", coreConfigurationFile.getAbsolutePath(),
                 coreDirectoryPath);
@@ -200,10 +202,10 @@ public class SolrContainerExecutor extends AbstractContainerExecutor
         }
     }
 
-    private File getCoreArtifact(String coreName, MavenResolver mavenResolver) throws Exception
+    private File getCoreArtifact(String artifactId, MavenResolver mavenResolver) throws Exception
     {
         return mavenResolver.getArtifactResolver().resolveArtifact(new DefaultArtifact("org.xwiki.platform",
-            getCoreArtifactId(coreName), "zip", mavenResolver.getPlatformVersion())).getArtifact().getFile();
+            artifactId, "zip", mavenResolver.getPlatformVersion())).getArtifact().getFile();
     }
 
     private String getCoreArtifactId(String coreName)

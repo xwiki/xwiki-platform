@@ -96,6 +96,7 @@ environment.permanentDirectory = $xwikiPropertiesEnvironmentPermanentDirectory
 
 #-# [Since 18.2.1]
 #-# [Since 17.10.6]
+#-# [Since 16.10.21]
 #-# For security reasons, XWiki doesn't allow to access resources which are outside the resource root
 #-# (i.e. the web application folder).
 #-# But in some use cases (like the XWiki Debian packages) some of those resources are actually stored in other

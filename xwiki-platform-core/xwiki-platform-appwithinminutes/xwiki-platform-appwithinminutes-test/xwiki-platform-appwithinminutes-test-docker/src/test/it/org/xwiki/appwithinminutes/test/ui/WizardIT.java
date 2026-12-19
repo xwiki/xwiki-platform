@@ -362,13 +362,7 @@ class WizardIT
     @Order(4)
     void createApplicationFromApplicationsPanel(TestUtils testUtils, TestReference testReference) throws Exception
     {
-        // The Applications panel entry of an application is a wiki UI extension, which is registered only when the
-        // application is created by a wiki administrator. The user is also an advanced user, so that the location of
-        // the application can be typed instead of being picked from the tree.
-        testUtils.loginAsSuperAdmin();
-        testUtils.setGlobalRights("", "XWiki.WizardAdmin", "admin", true);
-        testUtils.createUser("WizardAdmin", PASSWORD, "", "usertype", "Advanced");
-        testUtils.login("WizardAdmin", PASSWORD);
+        loginAsWizardAdmin(testUtils);
 
         // Create the nested location of the application (three nested pages) and the page it is moved under later.
         List<String> location =
@@ -466,6 +460,89 @@ class WizardIT
 
         // The application is not listed in the Applications panel anymore.
         assertFalse(ApplicationsPanel.gotoPage().containsApplication(appTitle));
+    }
+
+    /**
+     * Verifies that changing the title of an existing application from the application wizard displays the new title
+     * everywhere the application is listed.
+     * <ol>
+     * <li>Log in as an advanced wiki administrator and create an application without setting its title.</li>
+     * <li>Click on the name of the application in the Applications panel.</li>
+     * <li>Click "Edit Application", then "Next Step" twice.</li>
+     * <li>Change the title of the application and click "Finish".</li>
+     * <li>Check that the application home page displays the new title, also in the breadcrumb.</li>
+     * <li>Check that the applications live table lists the application with its new title.</li>
+     * <li>Check that the Applications panel lists the application with its new title only, and leads to it.</li>
+     * </ol>
+     *
+     * @see <a href=
+     *     "https://test.xwiki.org/xwiki/bin/view/AppWithinMinutes%20Tests/Change%20the%20title%20of%20the%20application">
+     *     Manual test: Change the title of the application</a>
+     */
+    @Test
+    @Order(5)
+    void changeApplicationTitle(TestUtils testUtils)
+    {
+        loginAsWizardAdmin(testUtils);
+
+        // Create the application, without setting its title, so that its title is its name. Delete it first, also
+        // under its new title in case a previous run failed after renaming it.
+        String appName = "TitleApp";
+        String newTitle = "Renamed Title App";
+        AppWithinMinutesHomePage.gotoPage().deleteApplication(appName).deleteApplication(newTitle);
+        ApplicationCreatePage appCreatePage = AppWithinMinutesHomePage.gotoPage().clickCreateApplication();
+        appCreatePage.setApplicationName(appName);
+        ApplicationClassEditPage classEditPage = appCreatePage.clickNextStep();
+        classEditPage.addField("Short Text");
+        ApplicationHomePage homePage = classEditPage.clickNextStep().clickNextStep().clickFinish();
+        assertEquals(appName, homePage.getDocumentTitle());
+        assertTrue(ApplicationsPanel.gotoPage().containsApplication(appName));
+
+        ApplicationsPanel.gotoPage().clickApplication(appName);
+        homePage = new ApplicationHomePage();
+
+        classEditPage = homePage.clickEditApplication();
+
+        ApplicationHomeEditPage homeEditPage = classEditPage.clickNextStep().clickNextStep();
+        assertEquals(appName, homeEditPage.getTitle());
+
+        homeEditPage.setTitle(newTitle);
+
+        homePage = homeEditPage.clickFinish();
+
+        // The application home page displays the new title, also in the breadcrumb.
+        assertEquals(newTitle, homePage.getDocumentTitle());
+        assertTrue(homePage.hasBreadcrumbContent(newTitle, true));
+        assertFalse(homePage.hasBreadcrumbContent(appName, true));
+
+        // The applications live table lists the application with its new title.
+        ApplicationsLiveTableElement appsLiveTable = AppWithinMinutesHomePage.gotoPage().getAppsLiveTable();
+        assertTrue(appsLiveTable.isApplicationListed(newTitle));
+        assertFalse(appsLiveTable.isApplicationListed(appName));
+
+        // The Applications panel lists the application with its new title only, and leads to it.
+        ApplicationsPanel applicationsPanel = ApplicationsPanel.gotoPage();
+        assertTrue(applicationsPanel.containsApplication(newTitle));
+        assertFalse(applicationsPanel.containsApplication(appName));
+        applicationsPanel.clickApplication(newTitle);
+        homePage = new ApplicationHomePage();
+        assertEquals(newTitle, homePage.getDocumentTitle());
+
+        // Clean up.
+        homePage.clickDeleteApplication().clickYes();
+    }
+
+    /**
+     * Logs in as an advanced wiki administrator. The Applications panel entry of an application is a wiki UI
+     * extension, which is registered only when the application is created by a wiki administrator. The user is an
+     * advanced user so that the location of the application can be typed instead of being picked from the tree.
+     */
+    private void loginAsWizardAdmin(TestUtils testUtils)
+    {
+        testUtils.loginAsSuperAdmin();
+        testUtils.setGlobalRights("", "XWiki.WizardAdmin", "admin", true);
+        testUtils.createUser("WizardAdmin", PASSWORD, "", "usertype", "Advanced");
+        testUtils.login("WizardAdmin", PASSWORD);
     }
 
     private ApplicationHomePage addEntry(ApplicationHomePage homePage, String appTitle, String name, String color)

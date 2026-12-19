@@ -456,9 +456,32 @@ public class ViewPage extends BasePage
      */
     public String getContentLinkTarget(String label)
     {
+        return getContentLinkAttribute(label, "href");
+    }
+
+    /**
+     * @param label the label of a link displayed in the content of the page
+     * @param attribute the name of the link attribute to return (e.g. {@code rel})
+     * @return the value of the given attribute of the first link from the content of the page that has the given
+     *         label, as specified in the HTML, or {@code null} if there's no such link or attribute
+     * @since 19.0.0RC1
+     */
+    public String getContentLinkAttribute(String label, String attribute)
+    {
         return getDriver().findElementsWithoutWaiting(this.content, By.tagName("a")).stream()
-            .filter(link -> label.equals(link.getText())).map(link -> link.getDomAttribute("href")).findFirst()
+            .filter(link -> label.equals(link.getText())).findFirst().map(link -> link.getDomAttribute(attribute))
             .orElse(null);
+    }
+
+    /**
+     * @return the targets of all the links from the content of the page, in the order they appear, as specified in
+     *         the HTML (i.e. not resolved against the page URL); useful when several links have the same label
+     * @since 19.0.0RC1
+     */
+    public List<String> getContentLinkTargets()
+    {
+        return getDriver().findElementsWithoutWaiting(this.content, By.tagName("a")).stream()
+            .map(link -> link.getDomAttribute("href")).toList();
     }
 
     /**

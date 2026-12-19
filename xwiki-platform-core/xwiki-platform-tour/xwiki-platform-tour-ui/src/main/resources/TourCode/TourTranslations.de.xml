@@ -69,6 +69,7 @@ tour.popover.show.hint=Du kannst die Tour jederzeit neu starten, indem Du auf di
 # Steps
 TourCode.StepClass_order=Reihenfolge
 TourCode.StepClass_element=Element (CSS Selektor, um das Element zu identifizieren)
+TourCode.StepClass_element.hint=Spezielle CSS-Zeichen, wie zum Beispiel Punkte in Bezeichnern, musst du mit einem Backslash maskieren.
 TourCode.StepClass_title=Titel
 TourCode.StepClass_content=Inhalt
 TourCode.StepClass_backdrop=Hintergrund

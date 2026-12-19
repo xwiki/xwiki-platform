@@ -63,6 +63,7 @@ import org.xwiki.test.ui.po.editor.WikiEditPage;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -87,6 +88,10 @@ class VersionIT
     private static final String CONTENT2 = "Second version of Content";
 
     private static final String CONTENT3 = "Third version of Content";
+
+    private static final String MINOR_EDIT_1 = " (minor edit 1)";
+
+    private static final String MINOR_EDIT_2 = " (minor edit 2)";
 
     @BeforeEach
     void beforeEach(TestUtils testUtils)
@@ -1488,14 +1493,7 @@ class VersionIT
     @Order(14)
     void showAndHideMinorEdits(TestUtils setup, TestReference testReference) throws Exception
     {
-        setup.rest().delete(testReference);
-
-        // Create a page with the versions 1.1, 1.2 (minor edit), 1.3 (minor edit), 2.1 and 2.2 (minor edit).
-        setup.rest().savePage(testReference, CONTENT1, TITLE);
-        saveMinorEdit(setup, testReference, CONTENT1 + " (minor edit 1)");
-        saveMinorEdit(setup, testReference, CONTENT1 + " (minor edit 2)");
-        setup.rest().savePage(testReference, CONTENT2, TITLE);
-        saveMinorEdit(setup, testReference, CONTENT2 + " (minor edit)");
+        createPageWithMinorEdits(setup, testReference);
 
         // The manual test is done as a simple user.
         String userName = "MinorEditsTestUser";
@@ -1509,20 +1507,38 @@ class VersionIT
 
         // Step 2: Click "Show Minor Edits".
         historyPane = historyPane.showMinorEdits();
-        assertEquals(5, historyPane.getNumberOfVersions());
-        assertEquals("2.2", historyPane.getCurrentVersion());
-        for (String version : List.of("1.1", "1.2", "1.3", "2.1", "2.2")) {
-            assertTrue(historyPane.hasVersion(version), "Version " + version + " should be listed");
-        }
+        assertMinorEditsShown(historyPane);
 
         // Step 3: Click "Hide Minor Edits".
         historyPane = historyPane.hideMinorEdits();
         assertMinorEditsHidden(historyPane);
     }
 
-    private void saveMinorEdit(TestUtils setup, TestReference testReference, String content)
+    private void saveMinorEdit(TestUtils setup, DocumentReference reference, String content)
     {
-        setup.gotoPage(testReference, "save", Map.of("content", content, "minorEdit", "1"));
+        setup.gotoPage(reference, "save", Map.of("content", content, "minorEdit", "1"));
+    }
+
+    /**
+     * Create (or recreate) a page with the versions 1.1, 1.2 (minor edit), 1.3 (minor edit), 2.1 and 2.2 (minor edit).
+     */
+    private void createPageWithMinorEdits(TestUtils setup, DocumentReference reference) throws Exception
+    {
+        setup.rest().delete(reference);
+        setup.rest().savePage(reference, CONTENT1, TITLE);
+        saveMinorEdit(setup, reference, CONTENT1 + MINOR_EDIT_1);
+        saveMinorEdit(setup, reference, CONTENT1 + MINOR_EDIT_2);
+        setup.rest().savePage(reference, CONTENT2, TITLE);
+        saveMinorEdit(setup, reference, CONTENT2 + " (minor edit)");
+    }
+
+    private void assertMinorEditsShown(HistoryPane historyPane)
+    {
+        assertEquals(5, historyPane.getNumberOfVersions());
+        assertEquals("2.2", historyPane.getCurrentVersion());
+        for (String version : List.of("1.1", "1.2", "1.3", "2.1", "2.2")) {
+            assertTrue(historyPane.hasVersion(version), "Version " + version + " should be listed");
+        }
     }
 
     private void assertMinorEditsHidden(HistoryPane historyPane)
@@ -1539,5 +1555,66 @@ class VersionIT
     private HistoryPane openHistoryTab(TestUtils setup, TestReference testReference)
     {
         return setup.gotoPage(testReference).openHistoryDocExtraPane();
+    }
+
+    /**
+     * Verify that a simple user and an admin can show and hide the minor edits in the history viewer opened from the
+     * "More actions" menu, on a WebHome page and on a terminal page.
+     * <ol>
+     * <li>Create a WebHome page and a terminal page, each with the versions 1.1, 1.2 (minor edit), 1.3 (minor edit),
+     * 2.1 and 2.2 (minor edit).</li>
+     * <li>Log in as a simple user.</li>
+     * <li>Go to the page and click History in the "More actions" menu: the history viewer is opened, with the minor
+     * edits hidden.</li>
+     * <li>Click "Show Minor Edits": all the versions are listed.</li>
+     * <li>Click "Hide Minor Edits": the minor edits are hidden again, while the history viewer stays open.</li>
+     * <li>Do the same for the other page.</li>
+     * <li>Log in as an admin and repeat the scenario on both pages.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/Web%20Tests/Show%20and%20Hide%20minor%20edits%20from%20More%20Actions%20Menu">
+     *      Manual test: Show and Hide minor edits from More Actions Menu</a>
+     */
+    @Test
+    @Order(16)
+    void showAndHideMinorEditsFromMoreActions(TestUtils setup, TestReference testReference) throws Exception
+    {
+        // A WebHome page and a terminal page, each with minor edits.
+        DocumentReference terminalReference = new DocumentReference("Terminal", testReference.getLastSpaceReference());
+        List<DocumentReference> references = List.of(testReference, terminalReference);
+        for (DocumentReference reference : references) {
+            createPageWithMinorEdits(setup, reference);
+        }
+
+        // The manual test is done as a simple user and as an admin.
+        String userName = "MinorEditsMoreActionsUser";
+        setup.rest().delete(new DocumentReference("xwiki", "XWiki", userName));
+        setup.createUserAndLogin(userName, userName);
+        assertShowAndHideMinorEditsFromMoreActions(setup, references);
+
+        // Creating the admin user requires superadmin.
+        setup.loginAsSuperAdmin();
+        setup.createAdminUser();
+        assertShowAndHideMinorEditsFromMoreActions(setup, references);
+    }
+
+    private void assertShowAndHideMinorEditsFromMoreActions(TestUtils setup, List<DocumentReference> references)
+    {
+        for (DocumentReference reference : references) {
+            ViewPage viewPage = setup.gotoPage(reference);
+
+            HistoryPane historyPane = viewPage.openHistoryViewerFromMoreActions();
+            assertThat(viewPage.getPageURL(), containsString("viewer=history"));
+            // Only the last version of each major version is listed: the minor edits before it are hidden.
+            assertMinorEditsHidden(historyPane);
+
+            historyPane = historyPane.showMinorEdits();
+            assertThat(viewPage.getPageURL(), containsString("viewer=history"));
+            assertMinorEditsShown(historyPane);
+
+            historyPane = historyPane.hideMinorEdits();
+            assertThat(viewPage.getPageURL(), containsString("viewer=history"));
+            assertMinorEditsHidden(historyPane);
+        }
     }
 }

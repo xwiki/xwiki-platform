@@ -1,0 +1,56 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<!--
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation; either version 2.1 of
+ * the License, or (at your option) any later version.
+ *
+ * This software is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this software; if not, write to the Free
+ * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+ * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+-->
+
+<xwikidoc version="1.3" reference="XWiki.Notifications.Code.Legacy.Translations" locale="da">
+  <web>XWiki.Notifications.Code.Legacy</web>
+  <name>Translations</name>
+  <language>da</language>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>1</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>XWiki.Notifications.Code.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Translations</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>plain/1.0</syntaxId>
+  <hidden>true</hidden>
+  <content>### Missing: rendering.macro.activity.name=
+### Missing: rendering.macro.activity.description=
+### Missing: rendering.macro.activity.parameter.entries.name=
+### Missing: rendering.macro.activity.parameter.entries.description=
+### Missing: rendering.macro.activity.parameter.wikis.name=
+### Missing: rendering.macro.activity.parameter.wikis.description=
+### Missing: rendering.macro.activity.parameter.spaces.name=
+### Missing: rendering.macro.activity.parameter.spaces.description=
+### Missing: rendering.macro.activity.parameter.authors.name=
+### Missing: rendering.macro.activity.parameter.authors.description=
+### Missing: rendering.macro.activity.parameter.tags.name=
+### Missing: rendering.macro.activity.parameter.tags.description=
+### Missing: rendering.macro.activity.parameter.minor.name=
+### Missing: rendering.macro.activity.parameter.minor.description=
+### Missing: rendering.macro.activity.parameter.rss.name=
+### Missing: rendering.macro.activity.parameter.rss.description=
+</content>
+</xwikidoc>

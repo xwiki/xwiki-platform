@@ -88,6 +88,8 @@ class VersionIT
 
     private static final String CONTENT3 = "Third version of Content";
 
+    private static final String MINOR_EDIT_1 = " (minor edit 1)";
+
     @BeforeEach
     void beforeEach(TestUtils testUtils)
     {
@@ -1520,9 +1522,66 @@ class VersionIT
         assertMinorEditsHidden(historyPane);
     }
 
-    private void saveMinorEdit(TestUtils setup, TestReference testReference, String content)
+    /**
+     * Verify that a simple user can roll back a WebHome page and a terminal page to a minor version, which is listed
+     * in the History tab only once the minor edits are shown.
+     * <ol>
+     * <li>Create a WebHome page and a terminal page, each with the versions 1.1, 1.2 (minor edit), 1.3 (minor edit)
+     * and 2.1.</li>
+     * <li>Log in as a simple user.</li>
+     * <li>Open the History tab of the page: the minor version 1.2 is hidden.</li>
+     * <li>Click "Show Minor Edits": the version 1.2 is listed.</li>
+     * <li>Click Rollback on the version 1.2 and confirm.</li>
+     * <li>Check that the page has the content of the version 1.2, in a new version 3.1 whose comment is "Rollback to
+     * version 1.2" and whose author is the simple user.</li>
+     * <li>Do the same for the other page.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/Web%20Tests/Rollback%20To%20A%20Minor%20Version">Manual
+     *      test: Rollback To A Minor Version</a>
+     */
+    @Test
+    @Order(15)
+    void rollbackToMinorVersion(TestUtils setup, TestReference testReference) throws Exception
     {
-        setup.gotoPage(testReference, "save", Map.of("content", content, "minorEdit", "1"));
+        // A WebHome page and a terminal page, each with the versions 1.1, 1.2 (minor edit), 1.3 (minor edit) and 2.1.
+        DocumentReference terminalReference = new DocumentReference("Terminal", testReference.getLastSpaceReference());
+        List<DocumentReference> references = List.of(testReference, terminalReference);
+        for (DocumentReference reference : references) {
+            setup.rest().delete(reference);
+            setup.rest().savePage(reference, CONTENT1, TITLE);
+            saveMinorEdit(setup, reference, CONTENT1 + MINOR_EDIT_1);
+            saveMinorEdit(setup, reference, CONTENT1 + " (minor edit 2)");
+            setup.rest().savePage(reference, CONTENT2, TITLE);
+        }
+
+        // The manual test is done as a simple user.
+        String userName = "RollbackToMinorVersionUser";
+        setup.rest().delete(new DocumentReference("xwiki", "XWiki", userName));
+        setup.createUserAndLogin(userName, userName);
+
+        for (DocumentReference reference : references) {
+            HistoryPane historyPane = setup.gotoPage(reference).openHistoryDocExtraPane();
+            assertFalse(historyPane.hasVersion("1.2"), "The minor version 1.2 should be hidden by default");
+
+            historyPane = historyPane.showMinorEdits();
+            assertTrue(historyPane.hasVersion("1.2"), "The minor version 1.2 should be listed");
+
+            ViewPage viewPage = historyPane.rollbackToVersion("1.2");
+            // Rolling back loads a new page, with the Comments tab active.
+            viewPage.waitForDocExtraPaneActive("Comments");
+
+            assertEquals(CONTENT1 + MINOR_EDIT_1, viewPage.getContent());
+            historyPane = viewPage.openHistoryDocExtraPane();
+            assertEquals("3.1", historyPane.getCurrentVersion());
+            assertEquals("Rollback to version 1.2", historyPane.getCurrentVersionComment());
+            assertEquals(userName, historyPane.getCurrentAuthor());
+        }
+    }
+
+    private void saveMinorEdit(TestUtils setup, DocumentReference reference, String content)
+    {
+        setup.gotoPage(reference, "save", Map.of("content", content, "minorEdit", "1"));
     }
 
     private void assertMinorEditsHidden(HistoryPane historyPane)

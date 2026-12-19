@@ -34,6 +34,7 @@ import org.xwiki.rest.model.jaxb.Object;
 import org.xwiki.rest.model.jaxb.Property;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
+import org.xwiki.test.ui.StandardUser;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.CommentElement;
 import org.xwiki.test.ui.po.CommentForm;
@@ -63,10 +64,6 @@ class CommentsIT
     private static final String COMMENT_AUTHOR_GUEST = "Anonymous";
 
     private static final String COMMENT_REPLY = "Comment Reply";
-
-    private static final String USER_NAME = "commentUser";
-
-    private static final String USER_PASSWORD = "commentUserPassword";
 
     private static final String COMMENT_REPLACED_CONTENT = "Some replaced content";
 
@@ -115,20 +112,20 @@ class CommentsIT
     void commentAsLoggedInUser(TestUtils setup, TestReference reference)
     {
         setup.deletePage(reference);
-        setup.createUserAndLogin(USER_NAME, USER_PASSWORD);
+        String userName = setup.loginAs(StandardUser.SIMPLE).getUserName();
         CommentsTab commentsTab = setup.createPage(reference, "").openCommentsDocExtraPane();
         commentsTab.openCommentForm();
         assertTrue(commentsTab.isCommentFormShown());
         int commentIndex = commentsTab.postComment(COMMENT_CONTENT, true);
         assertEquals(COMMENT_CONTENT, commentsTab.getCommentContentByID(commentIndex));
-        assertEquals(USER_NAME, commentsTab.getCommentAuthorByID(commentIndex));
+        assertEquals(userName, commentsTab.getCommentAuthorByID(commentIndex));
 
         // Reply to comment.
         commentsTab.openCommentForm();
         commentIndex = commentsTab.postComment(COMMENT_CONTENT, true);
         commentsTab.replyToCommentByID(commentIndex, COMMENT_REPLY);
         int replyIndex = commentsTab.getCommentID(COMMENT_REPLY);
-        assertEquals(USER_NAME, commentsTab.getCommentAuthorByID(replyIndex));
+        assertEquals(userName, commentsTab.getCommentAuthorByID(replyIndex));
        
         // Delete comment.
         commentsTab.openCommentForm();
@@ -169,12 +166,12 @@ class CommentsIT
         assertThat(viewPage.getPageURL(), containsString("viewer=comments"));
         String viewerComment = "Comment from the comments viewer";
         commentIndex = commentsViewer.postComment(viewerComment, true);
-        assertEquals(USER_NAME, commentsViewer.getCommentAuthorByID(commentIndex));
+        assertEquals(userName, commentsViewer.getCommentAuthorByID(commentIndex));
 
         // The comment is listed in the comments of the page.
         CommentsTab pageCommentsTab = setup.gotoPage(reference).openCommentsDocExtraPane();
         commentIndex = pageCommentsTab.getCommentID(viewerComment);
-        assertEquals(USER_NAME, pageCommentsTab.getCommentAuthorByID(commentIndex));
+        assertEquals(userName, pageCommentsTab.getCommentAuthorByID(commentIndex));
     }
 
     @Test
@@ -185,7 +182,7 @@ class CommentsIT
         setup.deletePage(reference);
 
         // Preview comment.
-        setup.createAdminUser();
+        setup.loginAs(StandardUser.ADMIN);
         CommentsTab commentsTab = setup.createPage(reference, "").openCommentsDocExtraPane();
         CommentForm addCommentForm = commentsTab.getAddCommentForm();
         addCommentForm.addToContentField("one **two** three");
@@ -195,8 +192,7 @@ class CommentsIT
         addCommentForm.clickPreview();
         addCommentForm.clickSubmit();
         assertTrue(commentsTab.getCommentID("one two three four") >= 0);
-        
-        setup.loginAsAdmin();
+
         // We know XWiki.XWikiAdminGroup has a sheet applied and is included in the minimal distribution.
         commentsTab = setup.gotoPage("XWiki", "XWikiAdminGroup").openCommentsDocExtraPane();
         addCommentForm = commentsTab.getAddCommentForm();
@@ -304,6 +300,8 @@ class CommentsIT
         commentObject.getProperties().addAll(List.of(dateProperty, authorProperty, contentProperty));
         setup.rest().add(commentObject);
 
+        // Listing the comments modifies nothing, so any visitor of the page can do it.
+        setup.forceGuestUser();
         ViewPage viewPage = setup.gotoPage(reference);
         CommentsTab commentsTab = viewPage.openCommentsDocExtraPane();
         List<CommentElement> comments = commentsTab.getComments();

@@ -37,6 +37,9 @@ import org.xwiki.test.ui.po.editor.ClassEditPage;
  */
 public class ClassSheetPage extends ViewPage
 {
+    private static final String CREATE_SHEET_BUTTON_XPATH =
+        "//input[@class = 'button' and @value = 'Create the sheet']";
+
     /**
      * The link to view the class template.
      */
@@ -64,7 +67,7 @@ public class ClassSheetPage extends ViewPage
     /**
      * The button used to create the class sheet.
      */
-    @FindBy(xpath = "//input[@class = 'button' and @value = 'Create the sheet']")
+    @FindBy(xpath = CREATE_SHEET_BUTTON_XPATH)
     private WebElement createSheetButton;
 
     /**
@@ -169,6 +172,16 @@ public class ClassSheetPage extends ViewPage
         // Pretty Name (Name: Type)
         String xpath = String.format("//li[. = '%s (%s: %s)']", prettyName, name, type);
         return getDriver().findElementsWithoutWaiting(By.xpath(xpath)).size() == 1;
+    }
+
+    /**
+     * @return {@code true} if the button to create a sheet for the displayed class is present (it is displayed by the
+     *         class sheet as long as the class has no sheet of its own), {@code false} otherwise
+     * @since 19.0.0RC1
+     */
+    public boolean hasCreateSheetButton()
+    {
+        return !getDriver().findElementsWithoutWaiting(By.xpath(CREATE_SHEET_BUTTON_XPATH)).isEmpty();
     }
 
     /**

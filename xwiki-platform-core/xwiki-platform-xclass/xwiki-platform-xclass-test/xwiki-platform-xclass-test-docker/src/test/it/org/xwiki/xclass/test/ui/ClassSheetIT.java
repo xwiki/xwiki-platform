@@ -19,6 +19,8 @@
  */
 package org.xwiki.xclass.test.ui;
 
+import java.util.List;
+
 import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -33,6 +35,7 @@ import org.xwiki.test.ui.po.InlinePage;
 import org.xwiki.test.ui.po.ViewPage;
 import org.xwiki.test.ui.po.editor.ClassEditPage;
 import org.xwiki.test.ui.po.editor.ObjectEditPage;
+import org.xwiki.test.ui.po.editor.ObjectEditPane;
 import org.xwiki.xclass.test.po.ClassSheetPage;
 import org.xwiki.xclass.test.po.DataTypesPage;
 
@@ -54,6 +57,12 @@ class ClassSheetIT
     {
         setup.loginAsSuperAdmin();
         setup.setHierarchyMode("parentchild");
+        // Create the Admin user (member of XWikiAdminGroup) and log in with it, since creating a class is done by
+        // wiki administrators. Make it an advanced user, like the administrator created when installing XWiki, so that
+        // the location of the new class can be edited.
+        setup.createAdminUser();
+        setup.updateObject("XWiki", TestUtils.ADMIN_CREDENTIALS.getUserName(), "XWiki.XWikiUsers", 0,
+            "usertype", "Advanced");
     }
 
     @AfterEach
@@ -64,6 +73,18 @@ class ClassSheetIT
 
     /**
      * Tests the process of creating a class, its template, its sheet and an instance.
+     * <ol>
+     * <li>Check that the class listing ({@code XWiki.XWikiClasses}) also works for guest users.</li>
+     * <li>Log in as an advanced admin user and navigate to the {@code XWiki.XWikiClasses} page.</li>
+     * <li>Type a name for the new class, click "Create this Class", then "Save &amp; View".</li>
+     * <li>Check that the class sheet is applied to the new class.</li>
+     * <li>Edit the class in Object mode and check that it has a single {@code XWiki.DocumentSheetBinding} object, bound
+     * to {@code XWiki.ClassSheet}.</li>
+     * <li>Add a property to the class, then create its template, its sheet and an instance.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/Other%20Tests/Create%20a%20Class">Manual test: Create a
+     *     Class</a>
      */
     @Test
     @Order(1)
@@ -84,12 +105,21 @@ class ClassSheetIT
         String dataTypesPageTitle = dataTypesPage.getDocumentTitle();
         assertTrue(dataTypesPage.isClassListed("XWiki", "XWikiRights"));
         assertFalse(dataTypesPage.isClassListed(spaceName, classDocName));
-        setup.loginAsSuperAdmin();
+        setup.loginAsAdmin();
         dataTypesPage = DataTypesPage.gotoPage();
         // Create the class document.
         ClassSheetPage classSheetPage = dataTypesPage.createClass(spaceName, className);
         assertEquals(classTitle, classSheetPage.getDocumentTitle());
         assertTrue(classSheetPage.hasBreadcrumbContent(dataTypesPageTitle, false));
+        // The newly created class has the class sheet applied to it: only XWiki.ClassSheet offers to create the sheet.
+        assertTrue(classSheetPage.hasCreateSheetButton());
+
+        ObjectEditPage classObjectEditPage = classSheetPage.editObjects();
+        List<ObjectEditPane> sheetBindings = classObjectEditPage.getObjectsOfClass("XWiki.DocumentSheetBinding");
+        assertEquals(1, sheetBindings.size());
+        assertEquals(List.of("XWiki.ClassSheet"), sheetBindings.get(0).getSuggestInput("sheet").getValues());
+        classObjectEditPage.clickCancel();
+        classSheetPage = new ClassSheetPage();
 
         // Add a property.
         ClassEditPage classEditor = classSheetPage.clickDefineClassLink();

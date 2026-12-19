@@ -133,6 +133,6 @@ admin.xwiki.members.title=Nuværende medlemmer
 admin.xwiki.users.title=Alle brugere
 
 # DRAWER ITEM
-### Missing: platform.wiki.drawer.homeWiki=Home
+platform.wiki.drawer.homeWiki=Startside
 </content>
 </xwikidoc>

@@ -36,15 +36,15 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>### Missing: observation.remote.admin.intro=
-### Missing: observation.remote.admin.id=
-### Missing: observation.remote.admin.networkAdapter=
-### Missing: observation.remote.admin.networkAdapter.jgroups.name=
-### Missing: observation.remote.admin.channels=
-### Missing: observation.remote.admin.channels.none=
-### Missing: observation.remote.admin.channel.id=
-### Missing: observation.remote.admin.channel.leader=
-### Missing: observation.remote.admin.channel.leader.current=
-### Missing: observation.remote.admin.channel.members=
+  <content>observation.remote.admin.intro=Du kan opsætte en klynge af XWiki-instanser. I en sådan opsætning deler XWiki-instanserne den samme database og kommunikerer via netværket Remote Observation (hvis standardimplementering er baseret på JGroups).
+observation.remote.admin.id=Observations-ID
+observation.remote.admin.networkAdapter=Netværksadapter
+observation.remote.admin.networkAdapter.jgroups.name=JGroups
+observation.remote.admin.channels=Kanaler
+observation.remote.admin.channels.none=Ingen kanaler er slået til.
+observation.remote.admin.channel.id=Kanal-ID
+observation.remote.admin.channel.leader=Leder
+observation.remote.admin.channel.leader.current=Denne instans
+observation.remote.admin.channel.members=Medlemmer
 </content>
 </xwikidoc>

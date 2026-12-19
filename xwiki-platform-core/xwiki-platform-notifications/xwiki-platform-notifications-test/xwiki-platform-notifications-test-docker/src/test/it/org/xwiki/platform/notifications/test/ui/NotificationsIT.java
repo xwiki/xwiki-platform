@@ -113,6 +113,9 @@ class NotificationsIT
     // two batches of 10, and not more than 21, the maximum unread count computed by the notifications REST resource.
     private static final int OLDER_NOTIFICATIONS_PAGE_COUNT = 21;
 
+    // Number of pages whose creation notifications are marked as read, or not, in the notification tray.
+    private static final int READ_NOTIFICATIONS_PAGE_COUNT = 3;
+
     private static final String SYSTEM = "org.xwiki.platform";
 
     private static final String ALERT_FORMAT = "alert";
@@ -748,6 +751,90 @@ class NotificationsIT
             expectedPages.add("Page " + i);
         }
         assertEquals(expectedPages.stream().sorted().toList(), pages.stream().sorted().toList());
+    }
+
+    /**
+     * Verify that marking some notifications as read from the notification tray changes only their read status, also
+     * after a reload.
+     * <ol>
+     * <li>Log in as the second user, enable the notifications for page creations and watch the entire wiki.</li>
+     * <li>Create three pages as the first user, over REST.</li>
+     * <li>Open the notification tray as the second user: the three notifications are unread, with the "check"
+     * icon.</li>
+     * <li>Click the "check" icon of the first two notifications.</li>
+     * <li>Check that these two notifications are read, without "check" icon and with another background color, while
+     * the third one keeps its unread style.</li>
+     * <li>Reload the page and check that the tray still has one unread and two read notifications.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/Notification%20Tests/Read%20notifications">Manual test: Read
+     *     notifications</a>
+     */
+    @Test
+    @Order(8)
+    void readNotifications(TestUtils setup, TestReference testReference) throws Exception
+    {
+        // The user 2 enables the notifications for page creations and watches the entire wiki, so that it gets
+        // notifications.
+        setup.login(SECOND_USER_NAME, SECOND_USER_PASSWORD);
+        NotificationsUserProfilePage p = NotificationsUserProfilePage.gotoPage(SECOND_USER_NAME);
+        p.getApplication(SYSTEM).setCollapsed(false);
+        p.setEventTypeState(SYSTEM, CREATE, ALERT_FORMAT, BootstrapSwitch.State.ON);
+        new NotificationWatchButtonElement().openModal()
+            .selectOptionAndSave(NotificationsWatchModal.WatchOptions.WATCH_WIKI);
+
+        // The date of a creation event has no milliseconds, while the date from which the preferences saved just
+        // above apply has some: an event fired within that same second is dated before them, and the notification is
+        // then filtered out. Wait for the next second, which is the granularity of the event dates and not an
+        // asynchronous operation, so there is nothing to poll on.
+        Thread.sleep(1000);
+
+        // The user 1 creates the pages that the user 2 is notified about over REST, since the subject of this test is
+        // marking notifications as read, not the page creation itself.
+        String space = testReference.getLastSpaceReference().getName();
+        setup.rest().runAs(FIRST_USER_CREDENTIALS, rest -> {
+            for (int i = 1; i <= READ_NOTIFICATIONS_PAGE_COUNT; i++) {
+                rest.savePage(new LocalDocumentReference(space, "Page" + i), "Content " + i, "Page " + i);
+            }
+        });
+
+        setup.gotoPage(space, "WebHome");
+        NotificationsTrayPage.waitOnNotificationCount("xwiki:XWiki." + SECOND_USER_NAME, "xwiki",
+            READ_NOTIFICATIONS_PAGE_COUNT);
+        NotificationsTrayPage tray = new NotificationsTrayPage();
+        NotificationsContainerElement trayContainer = tray.getNotificationsContainerElement();
+        assertEquals(READ_NOTIFICATIONS_PAGE_COUNT, trayContainer.getNotificationsListCount());
+
+        // By default the notifications appear as "unread" in the list, with the "check" icon.
+        for (int i = 0; i < READ_NOTIFICATIONS_PAGE_COUNT; i++) {
+            assertTrue(trayContainer.isNotificationUnread(i));
+            assertTrue(trayContainer.hasMarkAsReadButton(i));
+        }
+        String unreadBackgroundColor = trayContainer.getNotificationBackgroundColor(0);
+
+        // Marking a notification as read through the tray reopens it if it was closed by the previous click.
+        tray.markAsRead(0);
+        tray.markAsRead(1);
+
+        // Once the "check" icon is clicked, the notification is marked as "read", the "check" icon disappears and the
+        // background color changes. The notification that was not marked keeps its "check" icon and its color.
+        for (int i = 0; i < 2; i++) {
+            assertFalse(trayContainer.isNotificationUnread(i));
+            assertFalse(trayContainer.hasMarkAsReadButton(i));
+            assertNotEquals(unreadBackgroundColor, trayContainer.getNotificationBackgroundColor(i));
+        }
+        assertTrue(trayContainer.isNotificationUnread(2));
+        assertTrue(trayContainer.hasMarkAsReadButton(2));
+        assertEquals(unreadBackgroundColor, trayContainer.getNotificationBackgroundColor(2));
+
+        // The notifications stay read after a reload. Marking a notification as read is done async, so wait for it to
+        // be taken into account. The order of the notifications may change, since the pages were created within the
+        // same second: only count them.
+        NotificationsTrayPage.waitOnNotificationCount("xwiki:XWiki." + SECOND_USER_NAME, "xwiki", 1);
+        tray = new NotificationsTrayPage();
+        assertEquals(1, tray.getNotificationsCount());
+        assertEquals(1, tray.getUnreadNotificationsCount());
+        assertEquals(2, tray.getReadNotificationsCount());
     }
 
     private SyndEntry getEntryByTitle(NotificationsRSS rss, String title)

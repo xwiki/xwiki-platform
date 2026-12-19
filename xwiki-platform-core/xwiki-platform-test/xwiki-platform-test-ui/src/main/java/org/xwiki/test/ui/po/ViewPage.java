@@ -187,6 +187,21 @@ public class ViewPage extends BasePage
     }
 
     /**
+     * Opens the history viewer (i.e. the current page displayed with {@code viewer=history}) through the "History"
+     * entry of the "More actions" menu.
+     *
+     * @return element for controlling the history of the history viewer
+     * @since 19.0.0RC1
+     */
+    public HistoryPane openHistoryViewerFromMoreActions()
+    {
+        getDriver().addPageNotYetReloadedMarker();
+        clickMoreActionsSubMenuEntry("tmHistory");
+        getDriver().waitUntilPageIsReloaded();
+        return new HistoryPane();
+    }
+
+    /**
      * @return if the history extra pane is available on this page
      * @since 17.7.0RC1
      * @since 17.4.3

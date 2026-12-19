@@ -109,5 +109,11 @@ XWiki.PDFExport.ConfigurationClass_maxContentSize=Maximale Inhaltsgröße
 XWiki.PDFExport.ConfigurationClass_maxContentSize.hint=Die maximale Inhaltsgröße in Kilobyte (KB), die in einem einzelnen PDF-Export enthalten sein kann. Verwenden Sie 0, um das Limit zu deaktivieren.
 XWiki.PDFExport.ConfigurationClass_replaceFOP=FOP ersetzen
 XWiki.PDFExport.ConfigurationClass_replaceFOP.hint=Ersetzt den alten PDF-Export basierend auf Apache Formatting Objects Processor (FOP).
+rendering.macro.pdftoc.name=PDF-Inhaltsverzeichnis
+rendering.macro.pdftoc.description=Erstellt das Inhaltsverzeichnis für den PDF-Export.
+rendering.macro.pdftoc.parameter.jobId.name=Job-ID
+rendering.macro.pdftoc.parameter.jobId.description=Die ID des PDF-Exportauftrags, für den das Inhaltsverzeichnis erstellt werden soll.
+rendering.macro.pdftoc.parameter.depth.name=Tiefe
+rendering.macro.pdftoc.parameter.depth.description=Die höchste Überschriftenebene. Wenn der Wert beispielsweise 3 ist, werden alle Überschriftenebenen ab 4 nicht angezeigt.
 </content>
 </xwikidoc>

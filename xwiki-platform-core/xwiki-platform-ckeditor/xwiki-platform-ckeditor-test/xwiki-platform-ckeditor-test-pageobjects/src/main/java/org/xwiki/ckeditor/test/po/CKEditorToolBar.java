@@ -123,6 +123,88 @@ public class CKEditorToolBar extends BaseElement
     }
 
     /**
+     * Click one of the text alignment buttons (available only when the justify plugin is enabled) and wait for it to be
+     * toggled on.
+     *
+     * @param alignment the text alignment: {@code left}, {@code center}, {@code right} or {@code block} (justify)
+     * @return this tool bar instance
+     * @since 19.0.0RC1
+     */
+    public CKEditorToolBar alignText(String alignment)
+    {
+        return clickButtonAndWaitUntilToggledOn("justify" + alignment);
+    }
+
+    /**
+     * Click one of the text direction buttons (available only when the bidi plugin is enabled) and wait for it to be
+     * toggled on.
+     *
+     * @param rightToLeft {@code true} for the text direction from right to left, {@code false} for the text direction
+     *     from left to right
+     * @return this tool bar instance
+     * @since 19.0.0RC1
+     */
+    public CKEditorToolBar setTextDirection(boolean rightToLeft)
+    {
+        return clickButtonAndWaitUntilToggledOn(rightToLeft ? "bidirtl" : "bidiltr");
+    }
+
+    /**
+     * Pick a color from the text color panel (available only when the colorbutton plugin is enabled), to apply it to
+     * the selected text.
+     *
+     * @param color the color to pick, as hexadecimal RGB code without the leading {@code #} (e.g. {@code C0392B}), as
+     *     listed in the color panel
+     * @return this tool bar instance
+     * @since 19.0.0RC1
+     */
+    public CKEditorToolBar setTextColor(String color)
+    {
+        pickColor("textcolor", color);
+        return this;
+    }
+
+    /**
+     * Pick a color from the background color panel (available only when the colorbutton plugin is enabled), to apply
+     * it to the selected text.
+     *
+     * @param color the color to pick, as hexadecimal RGB code without the leading {@code #} (e.g. {@code F1C40F}), as
+     *     listed in the color panel
+     * @return this tool bar instance
+     * @since 19.0.0RC1
+     */
+    public CKEditorToolBar setBackgroundColor(String color)
+    {
+        pickColor("bgcolor", color);
+        return this;
+    }
+
+    private CKEditorToolBar clickButtonAndWaitUntilToggledOn(String feature)
+    {
+        clickButton(feature);
+        getDriver().waitUntilCondition(driver -> isButtonToggledOn(feature));
+        return this;
+    }
+
+    private void pickColor(String button, String color)
+    {
+        clickButton(button);
+        WebElement panelFrame = waitForOpenedPanelFrame();
+        try {
+            getDriver().switchTo().frame(panelFrame);
+            By colorBox = By.cssSelector(String.format("a.cke_colorbox[data-value$='%s' i]", color));
+            // The text color and background color panels share the same frame, where only the color palette of the
+            // clicked button is displayed.
+            getDriver().waitUntilCondition(driver -> getDriver().findElementsWithoutWaiting(colorBox).stream()
+                .filter(WebElement::isDisplayed).findFirst().orElse(null)).click();
+        } finally {
+            getDriver().switchTo().parentFrame();
+        }
+        // The panel is closed after a color is picked.
+        getDriver().waitUntilCondition(driver -> !panelFrame.isDisplayed());
+    }
+
+    /**
      * Insert an Info Box using the Insert menu, and wait for the inserted info macro to be rendered. The info macro
      * is inserted with a default content, and the caret is placed at the start of this content.
      *

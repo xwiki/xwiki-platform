@@ -39,4 +39,9 @@ class AllIT
     class NestedMacrosListIT extends MacrosListIT
     {
     }
+
+    @Nested
+    class NestedExampleMacroIT extends ExampleMacroIT
+    {
+    }
 }

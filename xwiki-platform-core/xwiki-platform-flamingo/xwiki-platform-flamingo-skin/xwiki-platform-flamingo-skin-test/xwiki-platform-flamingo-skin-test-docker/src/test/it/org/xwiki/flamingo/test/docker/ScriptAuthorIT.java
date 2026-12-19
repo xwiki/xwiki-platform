@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
+import org.xwiki.test.ui.StandardUser;
 import org.xwiki.test.ui.TestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -61,9 +62,7 @@ class ScriptAuthorIT
         setup.rest().savePage(programmingReference);
 
         // Write a script without programming right
-        setup.createUser("renderTitleInModifiedDocument", "renderTitleInModifiedDocument", null);
-        setup.setGlobalRights(null, "renderTitleInModifiedDocument", "script", true);
-        setup.login("renderTitleInModifiedDocument", "renderTitleInModifiedDocument");
+        setup.loginAs(StandardUser.SCRIPT);
         DocumentReference scriptReference =
             new DocumentReference("Script", programmingReference.getLastSpaceReference());
         StringBuilder source = new StringBuilder();

@@ -123,6 +123,19 @@ public class CKEditorToolBar extends BaseElement
     }
 
     /**
+     * Click the Remove Format entry of the basic styles menu (by default the Remove Format action has no dedicated tool
+     * bar button), to remove the formatting of the selected text.
+     *
+     * @return this tool bar instance
+     * @since 19.0.0RC1
+     */
+    public CKEditorToolBar removeFormat()
+    {
+        clickMenuItem("basicstyles", "removeFormat");
+        return this;
+    }
+
+    /**
      * Insert an Info Box using the Insert menu, and wait for the inserted info macro to be rendered. The info macro
      * is inserted with a default content, and the caret is placed at the start of this content.
      *

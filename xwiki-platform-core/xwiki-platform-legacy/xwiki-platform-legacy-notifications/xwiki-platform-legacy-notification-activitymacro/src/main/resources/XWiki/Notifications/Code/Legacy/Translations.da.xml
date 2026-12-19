@@ -36,21 +36,21 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>### Missing: rendering.macro.activity.name=
-### Missing: rendering.macro.activity.description=
-### Missing: rendering.macro.activity.parameter.entries.name=
-### Missing: rendering.macro.activity.parameter.entries.description=
-### Missing: rendering.macro.activity.parameter.wikis.name=
-### Missing: rendering.macro.activity.parameter.wikis.description=
-### Missing: rendering.macro.activity.parameter.spaces.name=
-### Missing: rendering.macro.activity.parameter.spaces.description=
-### Missing: rendering.macro.activity.parameter.authors.name=
-### Missing: rendering.macro.activity.parameter.authors.description=
-### Missing: rendering.macro.activity.parameter.tags.name=
-### Missing: rendering.macro.activity.parameter.tags.description=
-### Missing: rendering.macro.activity.parameter.minor.name=
-### Missing: rendering.macro.activity.parameter.minor.description=
-### Missing: rendering.macro.activity.parameter.rss.name=
-### Missing: rendering.macro.activity.parameter.rss.description=
+  <content>rendering.macro.activity.name=Aktiviteter (forældet)
+rendering.macro.activity.description=Stiller en makro til rådighed, der er bygget med notifikationsprogrammet, så bagudkompatibiliteten med Aktiviteter bevares.
+rendering.macro.activity.parameter.entries.name=Poster
+rendering.macro.activity.parameter.entries.description=Antallet af poster, der skal vises aktivitet for.
+rendering.macro.activity.parameter.wikis.name=Wikier
+rendering.macro.activity.parameter.wikis.description=Kommasepareret liste over wikier, der skal vises aktivitet for.
+rendering.macro.activity.parameter.spaces.name=Områder
+rendering.macro.activity.parameter.spaces.description=Kommasepareret liste over lokale serialiserede referencer til de områder, der skal vises aktivitet for.
+rendering.macro.activity.parameter.authors.name=Forfattere
+rendering.macro.activity.parameter.authors.description=Kommasepareret liste over forfattere, hvis ændringer skal vises.
+rendering.macro.activity.parameter.tags.name=Nøgleord
+rendering.macro.activity.parameter.tags.description=Kommasepareret liste over nøgleord, der skal vises aktivitet for.
+rendering.macro.activity.parameter.minor.name=Mindre ændringer
+rendering.macro.activity.parameter.minor.description=Om ændringer, der opretter mindre versioner, skal vises.
+rendering.macro.activity.parameter.rss.name=RSS
+rendering.macro.activity.parameter.rss.description=Om RSS-linket til aktiviteten skal vises.
 </content>
 </xwikidoc>

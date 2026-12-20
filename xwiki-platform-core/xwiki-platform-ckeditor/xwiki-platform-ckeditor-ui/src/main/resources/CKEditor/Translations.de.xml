@@ -238,8 +238,8 @@ ckeditor.plugin.image.imageEditor.standardTab.imageStyles.hint=Wählen Sie den S
 ckeditor.plugin.image.imageEditor.standardTab.alt.label=Alternativer Text
 ckeditor.plugin.image.imageEditor.standardTab.alt.hint=Definieren Sie einen alternativen Text für ein Bild, wenn das Bild nicht angezeigt werden kann.
 ckeditor.plugin.image.imageEditor.standardTab.caption.label=Bildunterschrift
-ckeditor.plugin.image.imageEditor.standardTab.caption.hint=Aktivieren und definieren Sie eine Bildunterschrift.
-ckeditor.plugin.image.imageEditor.standardTab.caption.ariaLabel=Aktivieren und definieren Sie eine Bildunterschrift.
+ckeditor.plugin.image.imageEditor.standardTab.caption.hint=Eine Bildunterschrift hinzufügen.
+ckeditor.plugin.image.imageEditor.standardTab.caption.ariaLabel=Eine Bildunterschrift hinzufügen.
 ckeditor.plugin.image.imageEditor.advancedTab.size.label=Größe
 ckeditor.plugin.image.imageEditor.advancedTab.size.width.label=Breite
 ckeditor.plugin.image.imageEditor.advancedTab.size.height.label=Höhe
@@ -267,7 +267,7 @@ ckeditor.plugin.image.imageSelector.urlTab.title=URL
 ckeditor.plugin.image.imageSelector.urlTab.url.title=URL
 ckeditor.plugin.image.imageSelector.urlTab.url.hint=Die URL des anzuzeigenden Bildes.
 ckeditor.plugin.image.imageSelector.urlTab.url.placeholder=https://...
-ckeditor.upload.error.csrf=Das CSRF-Token fehlt.
+ckeditor.upload.error.csrf=CSRF-Token fehlt.
 ckeditor.upload.error.emptyReturn=Fehler beim Hochladen der Datei: möglicherweise ist die konfigurierte maximale Upload-Größe überschritten.
 
 ## Used to indicate where deprecated keys end

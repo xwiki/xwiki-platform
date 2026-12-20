@@ -36,21 +36,21 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>### Missing: rendering.macro.activity.name=
-### Missing: rendering.macro.activity.description=
-### Missing: rendering.macro.activity.parameter.entries.name=
-### Missing: rendering.macro.activity.parameter.entries.description=
-### Missing: rendering.macro.activity.parameter.wikis.name=
-### Missing: rendering.macro.activity.parameter.wikis.description=
-### Missing: rendering.macro.activity.parameter.spaces.name=
-### Missing: rendering.macro.activity.parameter.spaces.description=
-### Missing: rendering.macro.activity.parameter.authors.name=
-### Missing: rendering.macro.activity.parameter.authors.description=
-### Missing: rendering.macro.activity.parameter.tags.name=
-### Missing: rendering.macro.activity.parameter.tags.description=
-### Missing: rendering.macro.activity.parameter.minor.name=
-### Missing: rendering.macro.activity.parameter.minor.description=
-### Missing: rendering.macro.activity.parameter.rss.name=
-### Missing: rendering.macro.activity.parameter.rss.description=
+  <content>rendering.macro.activity.name=Aktivität (veraltet)
+rendering.macro.activity.description=Stell ein Makro bereit, das mit der Notifications-App implementiert ist, um die Abwärtskompatibilität mit dem Aktivitätenverlauf zu gewährleisten.
+rendering.macro.activity.parameter.entries.name=Einträge
+rendering.macro.activity.parameter.entries.description=Anzahl der Einträge, für die die Aktivität angezeigt werden soll.
+rendering.macro.activity.parameter.wikis.name=Wikis
+rendering.macro.activity.parameter.wikis.description=Durch Kommas getrennte Liste der Wikis, für die Aktivitäten angezeigt werden sollen.
+rendering.macro.activity.parameter.spaces.name=Bereiche
+rendering.macro.activity.parameter.spaces.description=Durch Kommas getrennte Liste lokaler Referenzen der Bereiche, für die die Aktivität angezeigt werden soll.
+rendering.macro.activity.parameter.authors.name=Autoren
+rendering.macro.activity.parameter.authors.description=Durch Kommas getrennte Liste der Autoren, deren Änderungen angezeigt werden sollen.
+rendering.macro.activity.parameter.tags.name=Tags
+rendering.macro.activity.parameter.tags.description=Durch Kommas getrennte Liste von Tags, für die Aktivitäten angezeigt werden sollen.
+rendering.macro.activity.parameter.minor.name=Kleine
+rendering.macro.activity.parameter.minor.description=Ob Änderungen, die zu neuen Versionen mit kleinen Veränderungen führen, angezeigt werden sollen oder nicht.
+rendering.macro.activity.parameter.rss.name=RSS
+rendering.macro.activity.parameter.rss.description=Ob der RSS-Link für Aktivitäten angezeigt werden soll oder nicht.
 </content>
 </xwikidoc>

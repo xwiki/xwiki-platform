@@ -36,15 +36,15 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>### Missing: observation.remote.admin.intro=
-### Missing: observation.remote.admin.id=
-### Missing: observation.remote.admin.networkAdapter=
-### Missing: observation.remote.admin.networkAdapter.jgroups.name=
-### Missing: observation.remote.admin.channels=
-### Missing: observation.remote.admin.channels.none=
-### Missing: observation.remote.admin.channel.id=
-### Missing: observation.remote.admin.channel.leader=
-### Missing: observation.remote.admin.channel.leader.current=
-### Missing: observation.remote.admin.channel.members=
+  <content>observation.remote.admin.intro=Es ist möglich, einen Cluster aus XWiki-Instanzen einzurichten. In einer solchen Konfiguration nutzen die XWiki-Instanzen dieselbe Datenbank und kommunizieren über das Remote-Observation-Netzwerk (dessen Standardimplementierung auf JGroups basiert).
+observation.remote.admin.id=Observation-ID
+observation.remote.admin.networkAdapter=Netzwerkadapter
+observation.remote.admin.networkAdapter.jgroups.name=JGroups
+observation.remote.admin.channels=Kanäle
+observation.remote.admin.channels.none=Es ist kein Kanal aktiviert.
+observation.remote.admin.channel.id=Kanal-ID
+observation.remote.admin.channel.leader=Koordinator
+observation.remote.admin.channel.leader.current=Aktuelle Instanz
+observation.remote.admin.channel.members=Mitglieder
 </content>
 </xwikidoc>

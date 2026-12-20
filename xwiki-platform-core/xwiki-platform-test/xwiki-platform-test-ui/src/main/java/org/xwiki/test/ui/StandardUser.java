@@ -38,6 +38,9 @@ package org.xwiki.test.ui;
  * that subwiki instead.
  *
  * @version $Id$
+ * @since 17.10.17
+ * @since 18.4.11
+ * @since 18.10.2
  * @since 19.0.0RC1
  */
 public enum StandardUser

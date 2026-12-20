@@ -458,6 +458,8 @@ public class TestUtils
 
     /**
      * @return the credentials of a user that has full rights on the wiki under test
+     * @since 17.10.17
+     * @since 18.4.11
      * @since 18.8.0RC1
      */
     public XWikiCredentials getPrivilegedCredentials()
@@ -848,7 +850,7 @@ public class TestUtils
      * @deprecated use {@link #loginAs(StandardUser, Object...)} with {@link StandardUser#PROGRAMMING_ADMIN}, which
      *     grants the programming right to its own user only
      */
-    @Deprecated(since = "19.0.0RC1")
+    @Deprecated(since = "17.10.17,18.4.11,18.10.2,19.0.0RC1")
     public void createAdminUser(boolean programming)
     {
         String username = ADMIN_CREDENTIALS.getUserName();
@@ -913,6 +915,9 @@ public class TestUtils
      *     if any
      * @throws IllegalArgumentException if {@code properties} aren't name/value pairs or set {@code password} or
      *     {@code active}
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.2
      * @since 19.0.0RC1
      */
     public XWikiCredentials getOrCreateStandardUser(StandardUser user, Object... properties)
@@ -941,6 +946,9 @@ public class TestUtils
      * @param properties the properties of the variant of the standard user to get (name1, value1, name2, value2,
      *     ...), for example {@code "usertype", "Advanced"}; none for the standard user itself
      * @return the credentials of the user
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.2
      * @since 19.0.0RC1
      */
     public XWikiCredentials getOrCreateStandardUser(StandardUser user, WikiReference wiki, Object... properties)
@@ -986,6 +994,9 @@ public class TestUtils
      *     ...), for example {@code "usertype", "Advanced"}; none for the standard user itself
      * @return the credentials of the user, whose name is {@code Local} followed by {@link StandardUser#getUserName()}
      *     and by the settings, if any
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.2
      * @since 19.0.0RC1
      */
     public XWikiCredentials getOrCreateLocalStandardUser(StandardUser user, WikiReference wiki, Object... properties)
@@ -1010,6 +1021,9 @@ public class TestUtils
      * @param properties the properties of the variant of the standard user to log in as (name1, value1, name2,
      *     value2, ...), for example {@code "editor", "Wysiwyg"}; none for the standard user itself
      * @return the credentials of the user logged in
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.2
      * @since 19.0.0RC1
      */
     public XWikiCredentials loginAs(StandardUser user, Object... properties)
@@ -1027,6 +1041,9 @@ public class TestUtils
      * @param properties the properties of the variant of the standard user to log in as (name1, value1, name2,
      *     value2, ...), for example {@code "editor", "Wysiwyg"}; none for the standard user itself
      * @return the credentials of the user logged in
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.2
      * @since 19.0.0RC1
      */
     public XWikiCredentials loginAs(StandardUser user, WikiReference wiki, Object... properties)
@@ -1044,6 +1061,9 @@ public class TestUtils
      * @param properties the properties of the variant of the standard user to log in as (name1, value1, name2,
      *     value2, ...), for example {@code "editor", "Wysiwyg"}; none for the standard user itself
      * @return the credentials of the user logged in
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.2
      * @since 19.0.0RC1
      */
     public XWikiCredentials loginAsLocal(StandardUser user, WikiReference wiki, Object... properties)
@@ -3253,6 +3273,8 @@ public class TestUtils
         /**
          * Some actions to perform on the REST API, which can throw a checked {@link Exception}.
          *
+         * @since 17.10.17
+         * @since 18.4.11
          * @since 18.8.0RC1
          */
         @FunctionalInterface
@@ -3648,6 +3670,8 @@ public class TestUtils
          * @param credentials the credentials of the user to perform the actions as
          * @param actions the actions to perform
          * @throws Exception if an error occurs while performing the actions
+         * @since 17.10.17
+         * @since 18.4.11
          * @since 18.8.0RC1
          */
         public void runAs(XWikiCredentials credentials, RestActions actions) throws Exception
@@ -3672,6 +3696,9 @@ public class TestUtils
          *
          * @param actions the actions to perform
          * @throws Exception if an error occurs while performing the actions
+         * @since 17.10.17
+         * @since 18.4.11
+         * @since 18.10.2
          * @since 19.0.0RC1
          */
         public void runAsPrivileged(RestActions actions) throws Exception
@@ -3758,6 +3785,8 @@ public class TestUtils
          * @param properties the extra properties of the user to create (name1, value1, name2, value2, ...), which
          *            take precedence over the properties set by this method
          * @throws Exception if an error occurs while creating the user
+         * @since 17.10.17
+         * @since 18.4.11
          * @since 18.8.0RC1
          */
         public void createUser(XWikiCredentials credentials, Object... properties) throws Exception
@@ -3785,6 +3814,9 @@ public class TestUtils
          * @param userName the name of the user's profile page in the {@code XWiki} space of the current wiki, for
          *     example {@code TestAdmin}
          * @throws Exception if the group page can't be read or saved
+         * @since 17.10.17
+         * @since 18.4.11
+         * @since 18.10.2
          * @since 19.0.0RC1
          */
         public void addUserToGroup(LocalDocumentReference groupReference, String userName) throws Exception

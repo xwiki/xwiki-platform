@@ -157,6 +157,22 @@ class DefaultContextualAuthorizationManagerTest
         assertFalse(this.contextualAuthorizationManager.hasAccess(right));
     }
 
+    @ParameterizedTest
+    @MethodSource("contentRightsSource")
+    void contentAuthorGuestCaseInsensitive(Right right)
+    {
+        XWikiDocument contextDocument = mock(XWikiDocument.class);
+        DocumentReference documentReference = new DocumentReference("wiki", "Space", "Page");
+        when(contextDocument.getDocumentReference()).thenReturn(documentReference);
+        when(contextDocument.getContentAuthorReference())
+            .thenReturn(new DocumentReference("wiki", "XWiki", "xwikiguest"));
+        this.oldcore.getXWikiContext().setDoc(contextDocument);
+
+        this.contextualAuthorizationManager.hasAccess(right);
+
+        verify(this.authorizationManager).hasAccess(same(right), isNull(), any());
+    }
+
     static Stream<Right> contentRightsSource()
     {
         return Stream.of(Right.SCRIPT, Right.PROGRAM);

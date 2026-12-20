@@ -370,7 +370,7 @@ public class DefaultSecurityEntryReader implements SecurityEntryReader
             DocumentReference creator = document.getCreatorReference();
 
             // Allow local rights to document creator (unless it is a public creator)
-            if (creator != null && !XWikiConstants.GUEST_USER.equals(creator.getName())) {
+            if (creator != null && !XWikiConstants.GUEST_USER.equalsIgnoreCase(creator.getName())) {
                 rules.add(new XWikiSecurityRule(CREATOR_RIGHTS, RuleState.ALLOW, Collections.singleton(creator), null));
             }
         }

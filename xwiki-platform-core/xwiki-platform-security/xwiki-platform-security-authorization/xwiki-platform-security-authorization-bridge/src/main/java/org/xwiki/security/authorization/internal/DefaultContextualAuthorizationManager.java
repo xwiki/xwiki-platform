@@ -228,7 +228,7 @@ public class DefaultContextualAuthorizationManager implements ContextualAuthoriz
     {
         DocumentReference user = doc.getContentAuthorReference();
 
-        if (user != null && XWikiConstants.GUEST_USER.equals(user.getName())) {
+        if (user != null && XWikiConstants.GUEST_USER.equalsIgnoreCase(user.getName())) {
             // Public users (not logged in) should be passed as null in the new API. It may happen that badly
             // design code, and poorly written API does not take care, so we prevent security issue here.
             user = null;

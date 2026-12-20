@@ -255,7 +255,7 @@ public class XWikiCachingRightService implements XWikiRightService
             }
         }
 
-        if (userReference != null && XWikiConstants.GUEST_USER.equals(userReference.getName())) {
+        if (userReference != null && XWikiConstants.GUEST_USER.equalsIgnoreCase(userReference.getName())) {
             // Public users (not logged in) should be passed as null in the new API. It may happen that badly
             // design code, and poorly written API does not take care, so we prevent security issue here.
             userReference = null;
@@ -308,7 +308,7 @@ public class XWikiCachingRightService implements XWikiRightService
         LOGGER.debug("hasAccessLevel() resolved document named [{}] into reference [{}]", docname, document);
         DocumentReference user = resolveUserName(username, wikiReference);
 
-        if (user != null && XWikiConstants.GUEST_USER.equals(user.getName())) {
+        if (user != null && XWikiConstants.GUEST_USER.equalsIgnoreCase(user.getName())) {
             // Public users (not logged in) should be passed as null in the new API
             user = null;
         }
@@ -338,7 +338,7 @@ public class XWikiCachingRightService implements XWikiRightService
             wiki = new WikiReference(context.getWikiId());
         }
 
-        if (user != null && XWikiConstants.GUEST_USER.equals(user.getName())) {
+        if (user != null && XWikiConstants.GUEST_USER.equalsIgnoreCase(user.getName())) {
             // Public users (not logged in) should be passed as null in the new API. It may happen that badly
             // design code, and poorly written API does not take care, so we prevent security issue here.
             user = null;

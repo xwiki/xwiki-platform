@@ -1,0 +1,42 @@
+.runTransformations
+.#-----------------------------------------------------
+.input|xwiki/2.0
+.# Validate that the rawSyntax parameter inserts the output as raw content in block and inline mode, that wiki
+.# syntax and macros in the output stay literal and that the wiki parameter is ignored
+.#-----------------------------------------------------
+{{script rawSyntax="html/5.0"}}
+<p>**not bold** {{script}}not executed{{/script}}</p>
+{{/script}}
+
+{{script rawSyntax="xhtml/1.0" wiki="false"}}<p>wiki ignored</p>{{/script}}
+
+before {{script rawSyntax="html/5.0"}}<em>inline</em>{{/script}} after
+
+{{script language="test1" rawSyntax="html/5.0"}}<b>engine</b>{{/script}}
+
+{{script rawSyntax="html/5.0" output="false"}}<p>no output</p>{{/script}}
+.#-----------------------------------------------------
+.expect|event/1.0
+.#-----------------------------------------------------
+beginDocument
+beginMacroMarkerStandalone [script] [rawSyntax=html/5.0] [<p>**not bold** {{script}}not executed{{/script}}</p>]
+onRawText [<p>**not bold** {{script}}not executed{{/script}}</p>] [html/5.0]
+endMacroMarkerStandalone [script] [rawSyntax=html/5.0] [<p>**not bold** {{script}}not executed{{/script}}</p>]
+beginMacroMarkerStandalone [script] [rawSyntax=xhtml/1.0|wiki=false] [<p>wiki ignored</p>]
+onRawText [<p>wiki ignored</p>] [xhtml/1.0]
+endMacroMarkerStandalone [script] [rawSyntax=xhtml/1.0|wiki=false] [<p>wiki ignored</p>]
+beginParagraph
+onWord [before]
+onSpace
+beginMacroMarkerInline [script] [rawSyntax=html/5.0] [<em>inline</em>]
+onRawText [<em>inline</em>] [html/5.0]
+endMacroMarkerInline [script] [rawSyntax=html/5.0] [<em>inline</em>]
+onSpace
+onWord [after]
+endParagraph
+beginMacroMarkerStandalone [script] [language=test1|rawSyntax=html/5.0] [<b>engine</b>]
+onRawText [Test <b>engine</b>] [html/5.0]
+endMacroMarkerStandalone [script] [language=test1|rawSyntax=html/5.0] [<b>engine</b>]
+beginMacroMarkerStandalone [script] [rawSyntax=html/5.0|output=false] [<p>no output</p>]
+endMacroMarkerStandalone [script] [rawSyntax=html/5.0|output=false] [<p>no output</p>]
+endDocument

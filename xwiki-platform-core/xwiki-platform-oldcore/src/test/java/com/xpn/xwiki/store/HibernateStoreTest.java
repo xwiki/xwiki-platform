@@ -52,6 +52,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ComponentTest
@@ -156,10 +158,23 @@ class HibernateStoreTest
     }
 
     @Test
-    void initializePassesTheDeprecatedLogConfigurationToLongTextTypeContributor()
+    void buildPassesTheDeprecatedLogConfigurationToLongTextTypeContributor() throws Exception
     {
-        assertEquals("true",
-            this.store.getConfiguration().getProperty(LongTextTypeContributor.DEPRECATED_LOG_ENABLED));
+        when(this.environment.getResource("/WEB-INF/hibernate.cfg.xml"))
+            .thenReturn(getClass().getResource("/hibernate-hsqldb.cfg.xml"));
+        this.store.initialize();
+
+        // The configuration may read the wiki preferences, which can't be loaded before the store is built
+        verify(this.loggerConfiguration, never()).isDeprecatedLogEnabled();
+
+        this.store.build();
+
+        try {
+            assertEquals("true",
+                this.store.getSessionFactory().getProperties().get(LongTextTypeContributor.DEPRECATED_LOG_ENABLED));
+        } finally {
+            this.store.dispose();
+        }
     }
 
     @Test

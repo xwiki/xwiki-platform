@@ -2255,7 +2255,7 @@ public class XWikiHibernateStore extends XWikiHibernateBaseStore implements XWik
             // the select clause is compulsory to reach the fullName i.e. the page pointed
             Query<String> query = session.createQuery(
                 "select distinct backlink.fullName from XWikiLink as backlink " + "where backlink.link = :backlink "
-                    + "and backlink.id.type = :type " + "and backlink.attachmentName = :attachmentName",
+                    + "and backlink.type = :type " + "and backlink.attachmentName = :attachmentName",
                 String.class);
 
             // if we are in the same wiki context, we should only get the local reference

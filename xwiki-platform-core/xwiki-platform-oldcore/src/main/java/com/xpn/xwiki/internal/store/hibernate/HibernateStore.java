@@ -316,6 +316,11 @@ public class HibernateStore implements Disposable, Initializable
         setDefaultIsolation(baseConfiguration);
         // Keep the behaviors that existing databases and mappings rely on
         setDefaultSettings(baseConfiguration.getConfigurationValues());
+        // Tell LongTextTypeContributor whether the deprecated usages are logged. The configuration is read here and not
+        // when the component is initialized because it may read the wiki preferences, which need the store: this
+        // thread holds the build lock, so the configuration sources don't try to load documents from the store.
+        baseConfiguration.getConfigurationValues().put(LongTextTypeContributor.DEPRECATED_LOG_ENABLED,
+            String.valueOf(this.loggerConfiguration.isDeprecatedLogEnabled()));
 
         StandardServiceRegistryBuilder standardRegistryBuilder =
             new StandardServiceRegistryBuilder(this.bootstrapServiceRegistry);
@@ -411,8 +416,7 @@ public class HibernateStore implements Disposable, Initializable
      * Set the strategy used to name the sequences of the identifier generators to {@link #DEFAULT_ID_NAMING_STRATEGY},
      * the handling of the wrapper arrays to {@link #DEFAULT_WRAPPER_ARRAY_HANDLING} and, on Oracle, the strategies used
      * to execute the statements targeting several tables to {@link #ORACLE_MUTATION_STRATEGY} and
-     * {@link #ORACLE_INSERT_STRATEGY}, unless the configuration already sets them. Also pass to
-     * {@link LongTextTypeContributor} whether the deprecated usages are logged.
+     * {@link #ORACLE_INSERT_STRATEGY}, unless the configuration already sets them.
      *
      * @param settings the Hibernate settings to complete
      */
@@ -420,8 +424,6 @@ public class HibernateStore implements Disposable, Initializable
     {
         setDefaultSetting(settings, MappingSettings.ID_DB_STRUCTURE_NAMING_STRATEGY, DEFAULT_ID_NAMING_STRATEGY);
         setDefaultSetting(settings, MappingSettings.WRAPPER_ARRAY_HANDLING, DEFAULT_WRAPPER_ARRAY_HANDLING);
-        settings.put(LongTextTypeContributor.DEPRECATED_LOG_ENABLED,
-            String.valueOf(this.loggerConfiguration.isDeprecatedLogEnabled()));
 
         String connectionURL = HibernateConnectionSetting.URL.getValue(settings);
         if (StringUtils.startsWith(connectionURL, "jdbc:")

@@ -79,22 +79,77 @@ type AbstractElements = {
   XBtn: DefineComponent<BtnProps & ButtonHTMLAttributes>;
   XBreadcrumb: DefineComponent<BreadcrumbProps & HTMLAttributes>;
   XCard: DefineComponent<CardProps & HTMLAttributes>;
-  XCheckbox: DefineComponent<CheckboxProps & InputHTMLAttributes>;
-  XDialog: DefineComponent<DialogProps & DialogHTMLAttributes>;
+  XCheckbox: DefineComponent<
+    CheckboxProps & InputHTMLAttributes,
+    object,
+    object,
+    ComputedOptions,
+    MethodOptions,
+    ComponentOptionsMixin,
+    ComponentOptionsMixin,
+    {
+      "update:modelValue": (value: boolean) => never;
+    }
+  >;
+  XDialog: DefineComponent<
+    DialogProps & DialogHTMLAttributes,
+    object,
+    object,
+    ComputedOptions,
+    MethodOptions,
+    ComponentOptionsMixin,
+    ComponentOptionsMixin,
+    {
+      "update:modelValue": (value: boolean) => never;
+    }
+  >;
   XDivider: DefineComponent<HTMLAttributes>;
   XDropdown: DefineComponent<DropdownProps & HTMLAttributes>;
-  XFileInput: DefineComponent<FileInputProps & InputHTMLAttributes>;
+  XFileInput: DefineComponent<
+    FileInputProps & InputHTMLAttributes,
+    object,
+    object,
+    ComputedOptions,
+    MethodOptions,
+    ComponentOptionsMixin,
+    ComponentOptionsMixin,
+    {
+      "update:modelValue": (value: FileInputModel) => never;
+    }
+  >;
   XForm: DefineComponent<FormProps & FormHTMLAttributes>;
   XImg: DefineComponent<ImgHTMLAttributes>;
   XLoad: DefineComponent<LoadProps & HTMLAttributes>;
   XMenu: DefineComponent<HTMLAttributes>;
   XMenuItem: DefineComponent<MenuItemProps & HTMLAttributes>;
   XMenuLabel: DefineComponent<MenuLabelProps & HTMLAttributes>;
-  XSelect: DefineComponent<SelectProps & SelectHTMLAttributes>;
+  XSelect: DefineComponent<
+    SelectProps & SelectHTMLAttributes,
+    object,
+    object,
+    ComputedOptions,
+    MethodOptions,
+    ComponentOptionsMixin,
+    ComponentOptionsMixin,
+    {
+      "update:modelValue": (value: string) => never;
+    }
+  >;
   XTab: DefineComponent<TabProps & HTMLAttributes>;
   XTabGroup: DefineComponent<TabGroupProps & HTMLAttributes>;
   XTabPanel: DefineComponent<TabPanelProps & HTMLAttributes>;
-  XTextField: DefineComponent<TextFieldProps & InputHTMLAttributes>;
+  XTextField: DefineComponent<
+    TextFieldProps & InputHTMLAttributes,
+    object,
+    object,
+    ComputedOptions,
+    MethodOptions,
+    ComponentOptionsMixin,
+    ComponentOptionsMixin,
+    {
+      "update:modelValue": (value: string) => never;
+    }
+  >;
   XTree: DefineComponent<
     // We use `DisplayableTreeNode & any` instead of just `any` to keep the
     // properties of DisplayableTreeNode mandatory.

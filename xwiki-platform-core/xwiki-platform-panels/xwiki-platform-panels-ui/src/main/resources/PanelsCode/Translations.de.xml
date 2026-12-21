@@ -47,14 +47,13 @@ platform.panels.applications.ajax.noright=Sie haben nicht das Recht, PanelsCode.
 platform.panels.applications.ajax.error=Fehler beim Speichern Ihrer Änderungen.
 admin.panels.applications=Anwendungspanel
 admin.panels.applications.description=Entscheiden Sie, welche Anwendungen im Anwendungspanel angezeigt werden.
-
 admin.panels.navigation=Navigationspanel
 admin.panels.navigation.description=Entscheiden Sie, welche Seiten im Navigationspanel angezeigt werden.
 PanelsCode.NavigationConfigurationClass_excludeTopLevelExtensionPages=Startseiten von Erweiterungen ausblenden
 PanelsCode.NavigationConfigurationClass_excludeTopLevelExtensionPages.hint=Dieser dynamische Filter entfernt aus dem Navigationsbaum die Startseiten von installieren Erweiterungen, wenn sie nicht geändert werden sollen.
 PanelsCode.NavigationConfigurationClass_excludeTopLevelApplicationPages=Startseiten von Anwendungen ausblenden
 PanelsCode.NavigationConfigurationClass_excludeTopLevelApplicationPages.hint=Dieser dynamische Filter entfernt aus dem Navigationsbaum die Startseiten von installieren Anwendungen, wenn sie nicht geändert werden sollen.
-PanelsCode.NavigationConfigurationClass_exclusions=Ausgeblendet
+PanelsCode.NavigationConfigurationClass_exclusions=Ausnahmen
 PanelsCode.NavigationConfigurationClass_exclusions.hint=Die Liste der Seiten, die aus dem Navigationsbaum ausgeblendet werden sollen.
 PanelsCode.NavigationConfigurationClass_inclusions=Eingeblendet
 PanelsCode.NavigationConfigurationClass_inclusions.hint=Die Liste der Seiten, die in dem Navigationsbaum angezeigt werden sollen, auch wenn sie von einem vorherigen Filter ausgeschlossen wurden.
@@ -64,5 +63,6 @@ platform.panels.navigation.configuration.excludedPages.empty=Keine
 platform.panels.navigation.configuration.topLevelExtensionPages=Startseiten von Erweiterungen
 platform.panels.navigation.configuration.topLevelApplicationPages=Startseiten von Anwendungen
 platform.panels.navigation.configuration.otherPages=Andere Seiten
-platform.panels.navigation.configuration.saveComment=Die Konfiguration des Navigationspanels wurde über die Administration aktualisiert</content>
+platform.panels.navigation.configuration.saveComment=Die Konfiguration des Navigationspanels wurde über die Administration aktualisiert
+</content>
 </xwikidoc>

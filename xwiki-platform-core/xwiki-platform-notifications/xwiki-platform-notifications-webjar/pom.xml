@@ -43,6 +43,16 @@
     }</xwiki.extension.javascript.modules.importmap>
   </properties>
   <dependencies>
+    <!-- Requires xwiki-platform-node to be built first, for the bundled javascript packages it imports (e.g.
+      @xwiki/platform-livedata-ui): pnpm links them to their directory in xwiki-platform-node, which only holds them
+      once built. -->
+    <dependency>
+      <groupId>org.xwiki.platform</groupId>
+      <artifactId>xwiki-platform-node</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+      <type>pom</type>
+    </dependency>
     <dependency>
       <groupId>org.webjars.npm</groupId>
       <artifactId>vue</artifactId>

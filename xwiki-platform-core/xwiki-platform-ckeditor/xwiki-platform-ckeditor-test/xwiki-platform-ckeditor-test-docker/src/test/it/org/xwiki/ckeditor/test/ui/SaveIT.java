@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.openqa.selenium.Alert;
 import org.openqa.selenium.Keys;
 import org.xwiki.panels.test.po.DocumentInformationPanel;
+import org.xwiki.rest.model.jaxb.Page;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
@@ -126,8 +127,88 @@ class SaveIT extends AbstractCKEditorIT
         assertEquals("xwiki/2.1", new DocumentInformationPanel().getSyntaxPicker().getSelectedSyntax());
     }
 
+    /**
+     * Verifies that saving (and continuing) from the Source mode of the standalone WYSIWYG editor, without full screen,
+     * saves the page and keeps the editor in Source mode.
+     * <ol>
+     * <li>Create a page and edit it in CKEditor.</li>
+     * <li>Switch to Source mode and change the source.</li>
+     * <li>Click "Save" and wait for the "Saved" notification.</li>
+     * <li>Check that the page is saved with the new source.</li>
+     * <li>Check that the page remains in edit mode, with the Source text area showing the edited source.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/CKEditor/Save%20and%20Continue">Manual test: Save
+     *     Action</a>
+     */
     @Test
     @Order(3)
+    void saveFromSourceMode(TestUtils setup, TestReference testReference) throws Exception
+    {
+        setup.createPage(testReference, "Initial content", "");
+        WYSIWYGEditPage editPage = edit(setup, testReference, false);
+
+        editor.getToolBar().toggleSourceMode();
+        assertTrue(editor.getToolBar().isInSourceMode());
+        assertEquals("Initial content", editor.getSource());
+        editor.setSource("Saved from **Source** mode");
+
+        // Waits for the "Saved" notification.
+        editPage.clickSaveAndContinue();
+
+        assertEquals("Saved from **Source** mode", setup.rest().<Page>get(testReference).getContent());
+
+        // The floating tool bar is hidden once the editor loses the focus, so we check the Source mode from the Source
+        // text area, which is used only in Source mode.
+        assertEquals("wysiwyg", setup.getEditMode());
+        assertEquals("Saved from **Source** mode", editor.getSource());
+    }
+
+    /**
+     * Verifies that saving (and continuing) from the Source mode of the standalone WYSIWYG editor, in full screen,
+     * saves the page and keeps the editor maximized and in Source mode.
+     * <ol>
+     * <li>Create a page and edit it in CKEditor.</li>
+     * <li>Click on the "Source" button to switch to Source mode.</li>
+     * <li>Click on the "Maximize" button and check that the editor becomes full screen.</li>
+     * <li>Change the source, click "Save" and wait for the "Saved" notification.</li>
+     * <li>Check that the page is saved with the new source.</li>
+     * <li>Check that the editor remains in edit mode, still maximized and in Source mode, showing the edited
+     * source.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/CKEditor/Save%20and%20Continue%20Fullscreen">Manual test:
+     *     Save Fullscreen</a>
+     */
+    @Test
+    @Order(4)
+    void saveFromSourceModeInFullScreen(TestUtils setup, TestReference testReference) throws Exception
+    {
+        setup.createPage(testReference, "Initial content", "");
+        WYSIWYGEditPage editPage = edit(setup, testReference, false);
+
+        editor.getToolBar().toggleSourceMode();
+        assertTrue(editor.getToolBar().isInSourceMode());
+        assertEquals("Initial content", editor.getSource());
+
+        assertFalse(editor.getToolBar().isInFullScreenMode());
+        editor.getToolBar().toggleFullScreenMode();
+        assertTrue(editor.getToolBar().isInFullScreenMode());
+
+        // The form action buttons are moved inside the maximized editor. Saving waits for the "Saved" notification.
+        editor.setSource("Saved in **full screen**");
+        editPage.clickSaveAndContinue();
+
+        assertEquals("Saved in **full screen**", setup.rest().<Page>get(testReference).getContent());
+
+        assertEquals("wysiwyg", setup.getEditMode());
+        assertTrue(editor.getToolBar().isInFullScreenMode());
+        assertTrue(editor.getToolBar().isInSourceMode());
+        assertEquals("Saved in **full screen**", editor.getSource());
+    }
+
+    @Test
+    @Order(5)
     void saveWithFormFieldInMacroOutput(TestUtils setup, TestReference testReference) throws Exception
     {
         // The page is created and edited by a user with script right, so that the form fields are kept in the output

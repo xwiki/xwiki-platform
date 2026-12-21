@@ -69,13 +69,6 @@
       <artifactId>elasticsearch-rest-client</artifactId>
       <version>${elasticsearch.version}</version>
       <scope>test</scope>
-      <exclusions>
-        <!-- We are using SLF4J -->
-        <exclusion>
-          <groupId>commons-logging</groupId>
-          <artifactId>commons-logging</artifactId>
-        </exclusion>
-      </exclusions>
     </dependency>
   </dependencies>
   <build>

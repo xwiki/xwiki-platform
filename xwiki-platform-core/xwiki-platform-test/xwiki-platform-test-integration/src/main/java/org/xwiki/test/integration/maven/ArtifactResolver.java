@@ -144,12 +144,13 @@ public class ArtifactResolver
                 // in the execution's environment).
                 new ScopeDependencyFilter(
                     Arrays.asList(JavaScopes.COMPILE, JavaScopes.RUNTIME), Collections.emptyList()),
-                // - Exclude JCL and LOG4J since we want all logging to go through SLF4J. Note that we're excluding
+                // - Exclude jcl-over-slf4j, the old commons-logging-api and LOG4J since we want all logging to go
+                // through SLF4J (Commons Logging 1.3+ delegates to SLF4J). Note that we're excluding
                 // log4j-<version>.jar but keeping log4j-over-slf4j-<version>.jar
                 // - Exclude batik-js to prevent conflict with the patched version of Rhino used by yuicompressor used
                 // for JSX. See https://jira.xwiki.org/browse/XWIKI-6151 for more details.
                 new ExclusionsDependencyFilter(Arrays.asList("org.apache.xmlgraphic:batik-js",
-                    "commons-logging:commons-logging", "commons-logging:commons-logging-api", "log4j:log4j"))));
+                    "org.slf4j:jcl-over-slf4j", "commons-logging:commons-logging-api", "log4j:log4j"))));
 
             CollectRequest collectRequest =
                 createCollectRequest(artifact, dependentArtifacts, dependentArtifactsExclusions);

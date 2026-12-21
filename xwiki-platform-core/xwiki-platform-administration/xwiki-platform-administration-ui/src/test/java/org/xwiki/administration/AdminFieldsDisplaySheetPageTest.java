@@ -31,12 +31,14 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.xwiki.component.util.DefaultParameterizedType;
 import org.xwiki.configuration.internal.RestrictedConfigurationSource;
+import org.xwiki.internal.objects.classes.DBListAllowedValueResolver;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.script.ModelScriptService;
 import org.xwiki.query.Query;
 import org.xwiki.query.QueryBuilder;
 import org.xwiki.script.ScriptContextManager;
 import org.xwiki.test.annotation.ComponentList;
+import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
@@ -80,6 +82,12 @@ class AdminFieldsDisplaySheetPageTest extends PageTest
 
     @Mock
     private Query query;
+
+    /**
+     * The stored values that aren't among the (empty) allowed values are looked up individually.
+     */
+    @MockComponent
+    private DBListAllowedValueResolver allowedValueResolver;
 
     @BeforeEach
     void setUp() throws Exception

@@ -36,13 +36,13 @@
   ## The source property reference is used server-side only to determine the author whose rights are used to render the
   ## content. We remove it from the attributes so that it's not output as an HTML attribute.
   #set ($sourcePropertyReference = $parameters.attributes.remove('data-source-property-reference'))
-  #set ($parameters.attributes.data-output-syntax = $parameters.attributes.remove('data-syntax'))
+  #set ($discard = $parameters.attributes.put('data-output-syntax', $parameters.attributes.remove('data-syntax')))
   #set ($source = {
     'documentReference': $sourceDocumentReference,
     'sourcePropertyReference': $sourcePropertyReference,
     'syntax': $parameters.attributes.get('data-output-syntax'),
     'content': $parameters.content,
-    'restricted': $parameters.attributes.data-restricted
+    'restricted': $parameters.attributes.get('data-restricted')
   })
   ##
   ## Disable the file upload and drag & drop when the current user doesn't have edit right on the source document, if
@@ -51,16 +51,16 @@
   ## requires edit right. We check if the source is in restricted mode because in some cases (such as for Change Request
   ## Application) we want to allow file upload even if the current user doesn't have edit right on the source document.
   #if ($source.restricted == 'true' && !$services.security.authorization.hasAccess('edit', $source.documentReference))
-    #set ($parameters.attributes.data-upload-disabled = 'true')
+    #set ($discard = $parameters.attributes.put('data-upload-disabled', 'true'))
   #end
   ## We use the velocity template context to convey the startupFocus parameter to BlockNote.
   #if ($wysiwygEditorConfig.startupFocus)
-    #set ($parameters.attributes.data-startup-focus = 'true')
+    #set ($discard = $parameters.attributes.put('data-startup-focus', 'true'))
     ## We make sure to clear this context so that it doesn't interfere with other BlockNote instances.
     #set ($wysiwygEditorConfig.startupFocus = false)
   #end
   ##
-  #set ($parameters.attributes.data-value = "#blocknote_render($source)")
+  #set ($discard = $parameters.attributes.put('data-value', "#blocknote_render($source)"))
   <div
     #set ($nonDataAttributes = ['id', 'class'])
     #foreach ($entry in $parameters.attributes.entrySet())

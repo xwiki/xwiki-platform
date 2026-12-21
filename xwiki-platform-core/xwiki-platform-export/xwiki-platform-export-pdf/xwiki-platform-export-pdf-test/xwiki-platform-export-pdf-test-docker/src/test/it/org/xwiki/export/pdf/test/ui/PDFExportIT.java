@@ -63,6 +63,7 @@ import org.xwiki.test.ui.po.LiveTableElement;
 import org.xwiki.test.ui.po.SuggestInputElement;
 import org.xwiki.test.ui.po.ViewPage;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -746,10 +747,14 @@ class PDFExportIT
             assertEquals(2, pdf.getNumberOfPages());
 
             String content = pdf.getTextFromPage(1);
-            assertEquals("""
+            // The form fields that browsers can autofill are replaced before the print layout, because adding them to
+            // the DOM print page by print page is very slow in Chrome. The replacement must look the same.
+            assertAll(() -> assertEquals("""
                 FormFields
                 2 / 2
                 Title modified
+                Search the wiki
+                owner@example.com
                  Blue  Yellow  Red
                 Paris
                 Comedy
@@ -758,12 +763,16 @@ class PDFExportIT
                 description modified
                 Submit
                 Title
+                Search
+                Owner
                  Enabled
                 Color
                 City
                 Genre
                 Description
-                """, content);
+                """, content),
+                // Only the check box, the radio buttons and the button are left (these are not autofilled).
+                () -> assertEquals(5, pdf.getFormFieldCountFromPage(1)));
         }
     }
 

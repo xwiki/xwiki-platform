@@ -191,7 +191,7 @@ public class ChromeManager implements BrowserManager, Initializable, Disposable
                 this.logger.debug("Created browser context [{}].", browserContextId);
 
                 String tabTargetId = browserTarget.createTarget("", null, null, null, null, WindowState.NORMAL,
-                    browserContextId, false, null, false, false, false);
+                    browserContextId, false, null, false, false, false, null);
                 this.logger.debug("Created incognito tab [{}].", tabTargetId);
 
                 Optional<ChromeTab> tab =

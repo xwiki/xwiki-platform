@@ -33,3 +33,13 @@ jobs:
     ## indirection removes. What pinning protects against, a third party repointing the ref under
     ## us, does not apply to a repository the XWiki committers own themselves.
     uses: xwiki/.github/.github/workflows/backport.yml@master
+    ## The most the shared workflow's jobs may give their GITHUB_TOKEN, which otherwise gets the
+    ## organization's default write-all permissions: pushing the backport branch, opening the pull
+    ## request and commenting on the original one.
+    permissions:
+      contents: write
+      pull-requests: write
+    ## The App's private key, from this repository's "backport" environment: a called workflow sees an
+    ## environment secret as empty unless its caller passes it.
+    secrets:
+      BACKPORT_APP_PRIVATE_KEY: ${{ secrets.BACKPORT_APP_PRIVATE_KEY }}

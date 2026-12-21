@@ -59,6 +59,7 @@ import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
+import com.xpn.xwiki.user.api.XWikiRightService;
 
 /**
  * The default implementation of the security rules reader, which reads rules from documents in a wiki.
@@ -370,7 +371,7 @@ public class DefaultSecurityEntryReader implements SecurityEntryReader
             DocumentReference creator = document.getCreatorReference();
 
             // Allow local rights to document creator (unless it is a public creator)
-            if (creator != null && !XWikiConstants.GUEST_USER.equalsIgnoreCase(creator.getName())) {
+            if (!XWikiRightService.isGuest(creator)) {
                 rules.add(new XWikiSecurityRule(CREATOR_RIGHTS, RuleState.ALLOW, Collections.singleton(creator), null));
             }
         }

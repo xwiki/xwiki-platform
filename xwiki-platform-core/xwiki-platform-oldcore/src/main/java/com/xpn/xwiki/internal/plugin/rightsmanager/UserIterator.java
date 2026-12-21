@@ -278,7 +278,7 @@ public class UserIterator<T> implements Iterator<T>
     private boolean isGuest(DocumentReference reference)
     {
         return reference.getLastSpaceReference().getName().equals(RightsManager.DEFAULT_USERORGROUP_SPACE)
-            && reference.getName().equals(XWikiRightService.GUEST_USER);
+            && XWikiRightService.isGuest(reference);
     }
 
     private T handleUserOrGroupReference(DocumentReference currentReference, XWikiDocument document)

@@ -31,7 +31,6 @@ import org.xwiki.model.reference.WikiReference;
 import org.xwiki.security.authorization.AuthorizationManager;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
-import org.xwiki.security.internal.XWikiConstants;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
@@ -255,7 +254,7 @@ public class XWikiCachingRightService implements XWikiRightService
             }
         }
 
-        if (userReference != null && XWikiConstants.GUEST_USER.equalsIgnoreCase(userReference.getName())) {
+        if (XWikiRightService.isGuest(userReference)) {
             // Public users (not logged in) should be passed as null in the new API. It may happen that badly
             // design code, and poorly written API does not take care, so we prevent security issue here.
             userReference = null;
@@ -308,7 +307,7 @@ public class XWikiCachingRightService implements XWikiRightService
         LOGGER.debug("hasAccessLevel() resolved document named [{}] into reference [{}]", docname, document);
         DocumentReference user = resolveUserName(username, wikiReference);
 
-        if (user != null && XWikiConstants.GUEST_USER.equalsIgnoreCase(user.getName())) {
+        if (XWikiRightService.isGuest(user)) {
             // Public users (not logged in) should be passed as null in the new API
             user = null;
         }
@@ -338,7 +337,7 @@ public class XWikiCachingRightService implements XWikiRightService
             wiki = new WikiReference(context.getWikiId());
         }
 
-        if (user != null && XWikiConstants.GUEST_USER.equalsIgnoreCase(user.getName())) {
+        if (XWikiRightService.isGuest(user)) {
             // Public users (not logged in) should be passed as null in the new API. It may happen that badly
             // design code, and poorly written API does not take care, so we prevent security issue here.
             user = null;

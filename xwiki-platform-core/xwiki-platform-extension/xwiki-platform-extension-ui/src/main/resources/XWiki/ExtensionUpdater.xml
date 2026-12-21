@@ -38,8 +38,7 @@
   <hidden>true</hidden>
   <content>{{template name="extension.vm" output="false"/}}
 
-{{velocity}}
-{{html}}
+{{velocity rawSyntax="html/5.0"}}
 #if ($isAjaxRequest)
   #if ($request.extensionId)
     #handleExtensionRequest()
@@ -57,7 +56,6 @@
   #end
   &lt;/div&gt;
 #end
-{{/html}}
 {{/velocity}}</content>
   <attachment>
     <filename>icon.svg</filename>

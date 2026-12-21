@@ -38,14 +38,12 @@
   <hidden>true</hidden>
   <content>{{template name="extensionHistory.vm" output="false"/}}
 
-{{velocity}}
-{{html clean="false"}}
+{{velocity rawSyntax="html/5.0"}}
 #if ($request.extensionId &amp;&amp; ($request.extensionVersion || $request.extensionVersionConstraint))
   #handleExtensionRequest
 #else
   #handleExtensionHistoryRequest
 #end
-{{/html}}
 {{/velocity}}</content>
   <object>
     <name>XWiki.ExtensionHistory</name>

@@ -38,9 +38,7 @@
   <hidden>true</hidden>
   <content>{{template name="extension.vm" output="false"/}}
 
-{{velocity}}
-## HTML cleaner messes up the content of the legend tag.
-{{html clean="false"}}
+{{velocity rawSyntax="html/5.0"}}
 #if ($isAjaxRequest)
   #handleExtensionRequest()
 #else
@@ -210,7 +208,6 @@
   #end
   &lt;/div&gt;
 #end
-{{/html}}
 {{/velocity}}</content>
   <attachment>
     <filename>icon.svg</filename>

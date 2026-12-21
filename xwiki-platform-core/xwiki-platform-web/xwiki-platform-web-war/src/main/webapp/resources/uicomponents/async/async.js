@@ -96,29 +96,14 @@ require(["jquery", 'xwiki-meta'], function($, xm) {
     update(element, url);
   };
 
-  /**
-   * Find the placeholders held by an added node: the node itself and its descendants, in document order.
-   * The placeholders are selected by their class only, because checking the visibility of an element reads its
-   * layout, which forces a layout of the page.
-   */
-  const findPlaceholders = function(node)
-  {
-    if (node.nodeType !== Node.ELEMENT_NODE) {
-      return [];
-    }
-    const placeholders = Array.from(node.getElementsByClassName('xwiki-async'));
-    if (node.classList.contains('xwiki-async')) {
-      placeholders.unshift(node);
-    }
-    return placeholders;
-  };
-
   const onMutations = function(mutations)
   {
     for (const mutation of mutations) {
       for (const node of mutation.addedNodes) {
-        // Only the visible placeholders are activated.
-        $(findPlaceholders(node)).filter(':visible').each(function() {
+        // Activate the visible placeholders held by the added node: the node itself and its descendants. The
+        // placeholders are selected by their class first, and only then is their visibility checked, because checking
+        // the visibility of an element reads its layout, which forces a layout of the page.
+        $(node).find('.xwiki-async').addBack('.xwiki-async').filter(':visible').each(function() {
           activateAsyncPlaceHolder(this);
         });
       }

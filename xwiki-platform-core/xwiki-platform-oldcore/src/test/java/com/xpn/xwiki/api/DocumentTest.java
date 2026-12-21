@@ -811,11 +811,13 @@ class DocumentTest
                         <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
                       </name>
                       <secret>
+                        <algorithm/>
                         <disabled>0</disabled>
                         <name>secret</name>
                         <number>1</number>
                         <prettyName>Secret Field</prettyName>
                         <size>20</size>
+                        <storageType/>
                         <unmodifiable>0</unmodifiable>
                         <classType>com.xpn.xwiki.objects.classes.PasswordClass</classType>
                       </secret>

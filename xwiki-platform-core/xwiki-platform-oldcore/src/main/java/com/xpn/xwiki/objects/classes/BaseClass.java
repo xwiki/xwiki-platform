@@ -56,6 +56,7 @@ import com.xpn.xwiki.objects.PropertyInterface;
 import com.xpn.xwiki.objects.classes.TextAreaClass.ContentType;
 import com.xpn.xwiki.objects.classes.TextAreaClass.EditorType;
 import com.xpn.xwiki.objects.meta.MetaClass;
+import com.xpn.xwiki.objects.meta.PasswordMetaClass;
 import com.xpn.xwiki.objects.meta.PropertyMetaClass;
 import com.xpn.xwiki.validation.XWikiValidationInterface;
 import com.xpn.xwiki.validation.XWikiValidationStatus;
@@ -566,9 +567,12 @@ public class BaseClass extends BaseCollection<DocumentReference> implements Clas
             passwordClass.setName(fieldName);
             passwordClass.setPrettyName(fieldPrettyName);
             passwordClass.setSize(size);
-            if (storageType != null) {
-                passwordClass.setStorageType(storageType);
-            }
+            // Always set the storage type and the hash algorithm explicitly, instead of leaving them unset, so that the
+            // definition is fully applied when it's used to update an existing class (e.g. by a mandatory class
+            // initializer). An empty value means the default one, so that the property keeps following the default
+            // storage type and hash algorithm if they change.
+            passwordClass.setStorageType(StringUtils.defaultString(storageType));
+            passwordClass.setStringValue(PasswordMetaClass.ALGORITHM_KEY, StringUtils.EMPTY);
             passwordClass.setObject(this);
             put(fieldName, passwordClass);
 

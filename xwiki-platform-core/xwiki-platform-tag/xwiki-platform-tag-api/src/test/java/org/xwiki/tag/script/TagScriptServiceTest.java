@@ -36,14 +36,16 @@ import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 
-import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.plugin.XWikiPluginInterface;
 import com.xpn.xwiki.plugin.tag.TagPlugin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -72,6 +74,10 @@ class TagScriptServiceTest
     @MockComponent
     private QueryManager queryManager;
 
+    @MockComponent
+    @Named("tag")
+    private Provider<XWikiPluginInterface> tagPluginProvider;
+
     private final XWikiContext context = mock(XWikiContext.class);
 
     private final Query query = mock(Query.class);
@@ -82,9 +88,8 @@ class TagScriptServiceTest
     void setUp() throws Exception
     {
         when(this.contextProvider.get()).thenReturn(this.context);
-        XWiki xwiki = mock(XWiki.class);
-        when(this.context.getWiki()).thenReturn(xwiki);
-        when(xwiki.getPlugin("tag", this.context)).thenReturn(this.tagPlugin);
+        when(this.context.getWikiId()).thenReturn("xwiki");
+        when(this.tagPluginProvider.get()).thenReturn(this.tagPlugin);
         when(this.localSerializer.serialize(SANDBOX)).thenReturn("Sandbox");
         when(this.localSerializer.serialize(APOSTROPHE)).thenReturn("O'Brien");
         when(this.queryManager.createQuery("select space.reference from XWikiSpace space where space.reference = :space",
@@ -111,16 +116,37 @@ class TagScriptServiceTest
     }
 
     @Test
+    void getTagCountWithLocationOfAnotherWiki() throws Exception
+    {
+        Map<String, Integer> tagCount = Map.of("tag1", 2);
+        when(this.tagPlugin.getTagCountForSpaces("'Sandbox'", this.context)).thenReturn(tagCount);
+
+        assertEquals(tagCount,
+            this.tagScriptService.getTagCount(List.of(SANDBOX, new SpaceReference("subwiki", "Sandbox"))));
+    }
+
+    @Test
+    void getTagCountWithOnlyLocationsOfAnotherWiki() throws Exception
+    {
+        assertEquals(Map.of(), this.tagScriptService.getTagCount(List.of(new SpaceReference("subwiki", "Sandbox"))));
+        verify(this.tagPlugin, never()).getTagCountForSpaces(any(), any());
+    }
+
+    @Test
     void exists() throws Exception
     {
-        SpaceReference location = new SpaceReference("subwiki", "O'Brien");
-        when(this.localSerializer.serialize(location)).thenReturn("O'Brien");
         when(this.query.execute()).thenReturn(List.of("O'Brien"));
 
-        assertTrue(this.tagScriptService.exists(location));
-        verify(this.query).setWiki("subwiki");
+        assertTrue(this.tagScriptService.exists(APOSTROPHE));
         verify(this.query).bindValue("space", "O'Brien");
         verify(this.query).setLimit(1);
+    }
+
+    @Test
+    void existsInAnotherWiki() throws Exception
+    {
+        assertFalse(this.tagScriptService.exists(new SpaceReference("subwiki", "Sandbox")));
+        verify(this.queryManager, never()).createQuery(any(), any());
     }
 
     @Test

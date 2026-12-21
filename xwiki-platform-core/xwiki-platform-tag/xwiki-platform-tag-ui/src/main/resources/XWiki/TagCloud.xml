@@ -495,7 +495,7 @@ $xwiki.ssx.use('XWiki.TagCloud')##
 #end
 
 #if ($tagCloudLocations &amp;&amp; ($tagCloudSpace || $tagCloudSpaces))
-  {{error}}$services.localization.render('tag.cloud.locationParameterConflict'){{/error}}
+  {{error}}{{translation key="tag.cloud.locationParameterConflict" /}}{{/error}}
   #break
 #end
 ## Get tag count map. Key: tag, value: number of occurrences.
@@ -504,7 +504,7 @@ $xwiki.ssx.use('XWiki.TagCloud')##
   ## Without a warning, a location that doesn't exist would only show that no tag has been found.
   #foreach ($location in $tagCloudLocations)
     #if (!$services.tag.exists($location))
-      #set ($wikiLocation = $services.rendering.escape($services.model.serialize($location, 'local'), 'xwiki/2.1'))
+      #set ($wikiLocation = $services.rendering.escape($services.model.serialize($location, 'compactwiki'), 'xwiki/2.1'))
       ## The empty line keeps the warning apart from the tag cloud, which is a block of HTML that can't be inline.
       {{warning}}$services.localization.render('tag.cloud.locationNotFound', [$wikiLocation]){{/warning}}
 

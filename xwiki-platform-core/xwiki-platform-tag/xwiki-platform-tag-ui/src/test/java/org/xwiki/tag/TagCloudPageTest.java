@@ -97,6 +97,7 @@ import static org.xwiki.test.page.WikiMacroSetup.loadWikiMacro;
     WarningMessageMacro.class,
     TranslationMacro.class,
     TagScriptService.class,
+    TagPlugin.class,
     ListConverter.class,
     SpaceReferenceConverter.class,
     ModelScriptService.class
@@ -393,6 +394,27 @@ class TagCloudPageTest extends PageTest
         assertEquals(List.of("tag1"), document.select("ol.tagCloud li a").eachText());
         verify(this.locationQuery).bindValue("space", "Sandbox");
         verify(this.locationQuery).bindValue("space", "No**Such**");
+    }
+
+    @Test
+    void withLocationOfAnotherWiki() throws Exception
+    {
+        when(this.query.execute())
+            .thenReturn(List.of((Object) new Object[] { "xwiki:Sandbox.TaggedPage1", "tag1" }));
+        XWikiDocument xwikiDocument =
+            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Page"), this.context);
+        xwikiDocument.setSyntax(Syntax.XWIKI_2_1);
+        xwikiDocument.setContent("{{tagcloud locations=\"Sandbox,subwiki:Sandbox\"/}}");
+        this.xwiki.saveDocument(xwikiDocument, this.context);
+
+        Document document = renderHTMLPage(xwikiDocument);
+
+        Elements warnings = document.select(".warningmessage");
+        assertEquals(1, warnings.size());
+        assertEquals("tag.cloud.locationNotFound [subwiki:Sandbox]", warnings.get(0).text());
+        assertEquals(List.of("tag1"), document.select("ol.tagCloud li a").eachText());
+        verify(this.query).bindValues(List.of("Sandbox", "Sandbox.%"));
+        verify(this.locationQuery).bindValue("space", "Sandbox");
     }
 
     private Type getParameterType(String parameter) throws Exception

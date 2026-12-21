@@ -3040,7 +3040,7 @@ Recursive title display detected!##
 ###
 ### When you give the widget an id, you must also display its label in an element with the id "<id>-label" and its
 ### hint in an element with the id "<id>-hint". The select takes its accessible name and description from these two
-### elements. (since 18.10.0RC1)
+### elements. (since 19.0.0RC1, 18.10.2)
 ###
 ### Example of use:
 ###

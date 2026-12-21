@@ -19,10 +19,17 @@
  */
 package org.xwiki.annotation.test.po;
 
+import java.io.InputStream;
+import java.util.Locale;
+import java.util.Map;
+
+import javax.xml.xpath.XPathFactory;
+
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebElement;
+import org.xml.sax.InputSource;
 import org.xwiki.test.ui.po.BaseElement;
 import org.xwiki.test.ui.po.CommentForm;
 import org.xwiki.test.ui.po.ViewPage;
@@ -33,7 +40,7 @@ import org.xwiki.test.ui.po.ViewPage;
  */
 public class AnnotatableViewPage extends BaseElement
 {
-    private static final String XWIKI_ANNOTATION_ADD_SUCCESS = "Annotation added";
+    private static final String XWIKI_ANNOTATION_ADD_SUCCESS_KEY = "annotations.action.create.success";
 
     private static final String XWIKI_ANNOTATION_DELETE_SUCCESS = "Annotation deleted";
 
@@ -106,18 +113,66 @@ public class AnnotatableViewPage extends BaseElement
         return this.viewPage;
     }
 
+    /**
+     * Adds an annotation and waits until it is saved, checking the success message in English.
+     *
+     * @param annotatedText the text to select and annotate
+     * @param annotationText the content of the annotation
+     */
     public void addAnnotation(String annotatedText, String annotationText)
     {
-        addAnnotation(annotatedText, annotationText, true);
+        addAnnotation(annotatedText, annotationText, Locale.ENGLISH);
     }
 
+    /**
+     * Adds an annotation.
+     *
+     * @param annotatedText the text to select and annotate
+     * @param annotationText the content of the annotation
+     * @param wait whether to wait until the annotation is saved, checking the success message in English (see
+     *     {@link #addAnnotation(String, String, Locale)})
+     */
     public void addAnnotation(String annotatedText, String annotationText, boolean wait)
     {
-        beginAddAnnotation(annotatedText).addAnnotation(annotationText);
-
         if (wait) {
-            // check is the saved successfully message is displayed
-            waitForNotificationSuccessMessage(XWIKI_ANNOTATION_ADD_SUCCESS);
+            addAnnotation(annotatedText, annotationText, Locale.ENGLISH);
+        } else {
+            beginAddAnnotation(annotatedText).addAnnotation(annotationText);
+        }
+    }
+
+    /**
+     * Adds an annotation and waits until it is saved and the reload of the annotations tab it triggers is complete.
+     *
+     * @param annotatedText the text to select and annotate
+     * @param annotationText the content of the annotation
+     * @param locale the locale in which the success message is expected, i.e., the locale of the user interface
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     * @since 18.4.11
+     * @since 17.10.17
+     */
+    public void addAnnotation(String annotatedText, String annotationText, Locale locale)
+    {
+        String successMessage = getTranslation(XWIKI_ANNOTATION_ADD_SUCCESS_KEY, locale);
+        beginAddAnnotation(annotatedText).addAnnotation(annotationText);
+        waitForNotificationSuccessMessage(successMessage);
+        // The success message is displayed after the reload of the annotations tab (Comments or Annotations) has
+        // started. Wait for it to complete, otherwise its response can arrive after the test has navigated to another
+        // page: it sets the language cookie to the locale of this page (the request has a language parameter), which
+        // then changes the language of the next page's requests.
+        getDriver().waitUntilElementDisappears(By.cssSelector("#docextrapanes.loading"));
+    }
+
+    private String getTranslation(String key, Locale locale)
+    {
+        try (InputStream translations = getUtil().rest().getInputStream("wikis/{wikiName}/localization/translations",
+            Map.of("locale", locale.toString(), "key", key), getUtil().getCurrentWiki())) {
+            return XPathFactory.newInstance().newXPath().evaluate("//*[local-name()='rawSource']",
+                new InputSource(translations));
+        } catch (Exception e) {
+            throw new RuntimeException(String.format("Failed to get the translation of [%s] in [%s].", key, locale),
+                e);
         }
     }
 

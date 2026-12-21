@@ -122,7 +122,7 @@ class MenusContentPageTest extends PageTest
         this.componentManager.registerComponent(ScriptService.class, "icon", iconScriptService);
         when(iconScriptService.renderHTML(anyString())).thenReturn("");
 
-        // The user prefers the WYSIWYG edit mode, which is required for in-place editing.
+        // The user prefers the WYSIWYG edit mode.
         doReturn(WYSIWYG).when(this.xwiki).getEditorPreference(any());
 
         // The current page exists, a requirement for in-place editing.
@@ -199,11 +199,15 @@ class MenusContentPageTest extends PageTest
     void wysiwygEditorsWhenUserPrefersWikiEditMode() throws Exception
     {
         setWysiwygEditors(CKEDITOR, editor(CKEDITOR, "CKEditor"));
-        // In-place editing supports only the WYSIWYG edit mode.
         doReturn("wiki").when(this.xwiki).getEditorPreference(any());
 
-        assertEquals(List.of("tmEditWysiwyg: core.menu.edit.wysiwyg.standalone [CKEditor]", WIKI_ENTRY),
-            getEditMenuEntries(renderEditMenu()).get(0));
+        // The In-place entries are listed even if the user prefers another edit mode, because they specify the WYSIWYG
+        // editor in the query string, which loads the in-place editing.
+        assertEquals(List.of(
+            "tmEditCkeditorInplace: core.menu.edit.wysiwyg.inplace [CKEditor]",
+            "tmEditWysiwyg: core.menu.edit.wysiwyg.standalone [CKEditor]",
+            WIKI_ENTRY
+        ), getEditMenuEntries(renderEditMenu()).get(0));
     }
 
     @Test

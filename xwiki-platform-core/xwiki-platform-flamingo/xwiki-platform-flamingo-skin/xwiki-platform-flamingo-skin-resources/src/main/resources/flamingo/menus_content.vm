@@ -368,10 +368,10 @@
       #set ($discard = $wysiwygEditors.add({'id': $wysiwygEditor.descriptor.id, 'name': $wysiwygEditorName}))
     #end
     #set ($defaultWysiwygEditorId = $services.edit.syntaxContent.defaultWysiwygEditor.descriptor.id)
-    ## Use the same conditions as the in-place editing code (see XWiki.InplaceEditing), which supports only the WYSIWYG
-    ## edit mode and pages that don't have a sheet bound.
-    #getDefaultDocumentEditor($defaultDocumentEditor)
-    #set ($inPlaceEditingAvailable = !$isStructuredPage && $defaultDocumentEditor == 'wysiwyg' && !$doc.isNew()
+    ## Use the same conditions as the in-place editing code (see XWiki.InplaceEditing), which doesn't support pages that
+    ## have a sheet bound. The In-place entries are listed whatever the edit mode preferred by the current user, because
+    ## they specify the WYSIWYG editor in the query string, which loads the in-place editing.
+    #set ($inPlaceEditingAvailable = !$isStructuredPage && !$doc.isNew()
       && $services.edit.document.inPlaceEditingEnabled())
     #set ($languageQueryString = "$!{languageparams}#if ($languageparams != '')&#{end}")
     #foreach ($wysiwygEditor in $collectiontool.sort($wysiwygEditors, 'name'))

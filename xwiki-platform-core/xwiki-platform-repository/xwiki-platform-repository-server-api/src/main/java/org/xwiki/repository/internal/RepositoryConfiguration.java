@@ -60,4 +60,14 @@ public interface RepositoryConfiguration
      * @since 17.10.8
      */
     boolean isAllowedCustomRepository() throws XWikiException;
+
+    /**
+     * Indicate whether an extension version can be downloaded from a file attached to its page or from a download URL
+     * entered by hand, rather than only from the Maven repository it was imported from.
+     *
+     * @return true if manually published downloads are accepted (the default), false otherwise
+     * @throws XWikiException when failing to access the configuration
+     * @since 19.0.0RC1
+     */
+    boolean isManualDownloadAllowed() throws XWikiException;
 }

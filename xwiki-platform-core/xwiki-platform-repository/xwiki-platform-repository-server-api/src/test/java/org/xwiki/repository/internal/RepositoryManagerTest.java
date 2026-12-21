@@ -22,10 +22,12 @@ package org.xwiki.repository.internal;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.inject.Named;
 import javax.inject.Provider;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.extension.DefaultExtensionSupportPlans;
 import org.xwiki.extension.Extension;
@@ -38,6 +40,9 @@ import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.PageReference;
 import org.xwiki.query.QueryException;
 import org.xwiki.query.QueryManager;
+import org.xwiki.rendering.listener.reference.ResourceReference;
+import org.xwiki.rendering.listener.reference.ResourceType;
+import org.xwiki.rendering.parser.ResourceReferenceParser;
 import org.xwiki.security.authorization.AccessDeniedException;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
@@ -88,6 +93,10 @@ class RepositoryManagerTest
 
     @MockComponent
     private RepositoryConfiguration configuration;
+
+    @MockComponent
+    @Named("link")
+    private ResourceReferenceParser resourceReferenceParser;
 
     @Test
     void importExtensionChecksEditRightBeforeAnySideEffect() throws Exception
@@ -234,6 +243,74 @@ class RepositoryManagerTest
             verify(extensionObject, never()).set(eq(XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION), any(),
                 any());
             verify(xwiki, never()).saveDocument(any(), anyString(), anyBoolean(), any());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        // download reference types of the extension versions, manual downloads accepted, installable
+        "url, true, true",
+        "url, false, false",
+        "attach, false, false",
+        "extension, false, true",
+        "url extension, false, true"
+    })
+    void validateExtensionWithManualDownloads(String downloadTypes, boolean manualDownloadAllowed, boolean valid)
+        throws Exception
+    {
+        XWikiContext xcontext = mock(XWikiContext.class);
+        XWiki xwiki = mock(XWiki.class);
+        when(this.xcontextProvider.get()).thenReturn(xcontext);
+        when(xcontext.getWiki()).thenReturn(xwiki);
+
+        XWikiDocument extensionDocument = mock(XWikiDocument.class);
+        BaseObject extensionObject = mock(BaseObject.class);
+        when(extensionDocument.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE)).thenReturn(extensionObject);
+        when(this.extensionStore.resolveExtensionSupportPlans(any()))
+            .thenReturn(new DefaultExtensionSupportPlans(List.of()));
+        when(this.extensionStore.getExtensionId(extensionDocument)).thenReturn("my-ext");
+        when(this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_ID))
+            .thenReturn("my-ext");
+        when(this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_TYPE))
+            .thenReturn("xar");
+        when(this.configuration.isValidType(any())).thenReturn(true);
+        when(this.configuration.isManualDownloadAllowed()).thenReturn(manualDownloadAllowed);
+        when(this.extensionStore.isVersionPageEnabled(extensionDocument)).thenReturn(true);
+        when(this.extensionStore.getExtensionLastVersion("my-ext")).thenReturn("1.0");
+
+        // One version stored on the extension page per download type: 1.0, 2.0...
+        List<BaseObject> versionObjects = new ArrayList<>();
+        String[] types = downloadTypes.split(" ");
+        for (int i = 0; i < types.length; i++) {
+            String version = (i + 1) + ".0";
+            String download = "download-" + version;
+            BaseObject versionObject = mock(BaseObject.class);
+            versionObjects.add(versionObject);
+            when(extensionDocument.getXObject(XWikiRepositoryModel.EXTENSIONVERSION_CLASSREFERENCE,
+                XWikiRepositoryModel.PROP_VERSION_VERSION, version, false)).thenReturn(versionObject);
+            when(this.extensionStore.getExtensionVersionDocument(extensionDocument, version, xcontext))
+                .thenReturn(extensionDocument);
+            when(this.extensionStore.getValue(versionObject, XWikiRepositoryModel.PROP_VERSION_VERSION))
+                .thenReturn(version);
+            when(this.extensionStore.getValue(versionObject, XWikiRepositoryModel.PROP_VERSION_DOWNLOAD))
+                .thenReturn(download);
+            when(this.resourceReferenceParser.parse(download))
+                .thenReturn(new ResourceReference(download, new ResourceType(types[i])));
+        }
+        when(extensionDocument.getXObjects(XWikiRepositoryModel.EXTENSIONVERSION_CLASSREFERENCE))
+            .thenReturn(versionObjects);
+
+        // The extension used to be installable
+        when(this.extensionStore.getBooleanValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION,
+            false)).thenReturn(true);
+
+        this.repositoryManager.validateExtension(extensionDocument, true);
+
+        if (valid) {
+            verify(extensionObject, never()).set(eq(XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION), any(),
+                any());
+        } else {
+            verify(extensionObject).set(XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION, "0", xcontext);
         }
     }
 }

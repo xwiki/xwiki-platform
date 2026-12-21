@@ -354,12 +354,16 @@ public class RepositoryManager
             if (valid) {
                 valid = false;
 
+                // Versions with a manually published download don't count when the repository doesn't accept them
+                boolean manualDownloadAllowed = this.configuration.isManualDownloadAllowed();
+
                 // Legacy Versions
                 List<BaseObject> extensionVersions =
                     extensionDocument.getXObjects(XWikiRepositoryModel.EXTENSIONVERSION_CLASSREFERENCE);
                 if (extensionVersions != null) {
                     for (BaseObject extensionVersionObject : extensionVersions) {
-                        if (extensionVersionObject != null) {
+                        if (extensionVersionObject != null && (manualDownloadAllowed
+                            || !isManualDownload(extensionDocument, type, extensionVersionObject))) {
                             valid = isVersionValid(extensionDocument, type, extensionVersionObject, xcontext);
 
                             if (!valid) {
@@ -373,7 +377,8 @@ public class RepositoryManager
                 if (this.extensionStore.isVersionPageEnabled(extensionObject)) {
                     // Current version
                     String lastVersion = extensionDocument.getStringValue(XWikiRepositoryModel.PROP_LASTVERSION);
-                    if (StringUtils.isNotBlank(lastVersion)) {
+                    if (StringUtils.isNotBlank(lastVersion)
+                        && (manualDownloadAllowed || !isManualDownload(extensionDocument, type, lastVersion))) {
                         valid = isVersionValid(extensionDocument, type, lastVersion, xcontext);
 
                         if (!valid) {
@@ -385,6 +390,31 @@ public class RepositoryManager
         }
 
         return valid;
+    }
+
+    private boolean isManualDownload(XWikiDocument document, String type, BaseObject extensionVersionObject)
+    {
+        String extensionVersion =
+            this.extensionStore.getValue(extensionVersionObject, XWikiRepositoryModel.PROP_VERSION_VERSION);
+
+        return isManualDownload(document, type, extensionVersion);
+    }
+
+    private boolean isManualDownload(XWikiDocument document, String type, String extensionVersion)
+    {
+        if (StringUtils.isEmpty(type) || StringUtils.isBlank(extensionVersion)) {
+            // No file to download
+            return false;
+        }
+
+        try {
+            ResourceReference resourceReference = getDownloadReference(document, extensionVersion);
+
+            return resourceReference != null && isManualDownload(resourceReference);
+        } catch (Exception e) {
+            // isVersionValid() reports it
+            return false;
+        }
     }
 
     private boolean isVersionValid(XWikiDocument document, String type, BaseObject extensionVersionObject,
@@ -470,6 +500,18 @@ public class RepositoryManager
         }
 
         return valid;
+    }
+
+    /**
+     * @param resourceReference the download reference of an extension version
+     * @return true if the download was published by hand on the extension page (an attached file or a URL), rather
+     *         than imported from a Maven repository
+     * @since 19.0.0RC1
+     */
+    public static boolean isManualDownload(ResourceReference resourceReference)
+    {
+        return ResourceType.ATTACHMENT.equals(resourceReference.getType())
+            || ResourceType.URL.equals(resourceReference.getType());
     }
 
     public void validateExtensions() throws QueryException, XWikiException

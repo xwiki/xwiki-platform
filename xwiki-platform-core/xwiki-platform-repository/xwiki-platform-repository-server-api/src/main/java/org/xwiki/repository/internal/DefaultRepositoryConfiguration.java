@@ -105,6 +105,15 @@ public class DefaultRepositoryConfiguration implements RepositoryConfiguration
     }
 
     @Override
+    public boolean isManualDownloadAllowed() throws XWikiException
+    {
+        BaseObject obj = getConfigurationObject();
+
+        // An object without the property accepts manual downloads, which is the default.
+        return obj == null || obj.getIntValue(XWikiRepositoryModel.PROP_CONFIGURATION_ALLOWMANUALDOWNLOADS, 1) != 0;
+    }
+
+    @Override
     public boolean isAllowedCustomRepository() throws XWikiException
     {
         return this.configurationsSource.getProperty("repository.rest.allowCustomRepository", false);

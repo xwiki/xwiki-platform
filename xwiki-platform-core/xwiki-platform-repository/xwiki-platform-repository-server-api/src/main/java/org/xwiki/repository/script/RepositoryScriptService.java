@@ -36,8 +36,10 @@ import org.xwiki.extension.version.Version;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.query.QueryException;
 import org.xwiki.repository.internal.ExtensionStore;
+import org.xwiki.repository.internal.RepositoryConfiguration;
 import org.xwiki.repository.internal.RepositoryManager;
 import org.xwiki.script.service.ScriptService;
+import org.xwiki.stability.Unstable;
 import org.xwiki.security.authorization.AuthorizationManager;
 import org.xwiki.security.authorization.Right;
 
@@ -59,6 +61,9 @@ public class RepositoryScriptService implements ScriptService
 
     @Inject
     private RepositoryManager repositoryManager;
+
+    @Inject
+    private RepositoryConfiguration repositoryConfiguration;
 
     @Inject
     private ExtensionRepositoryManager extensionRepositoryManager;
@@ -174,6 +179,23 @@ public class RepositoryScriptService implements ScriptService
     public ExtensionSupportPlans resolveExtensionSupportPlans(Collection<String> supportPlanIds)
     {
         return this.extensionStore.resolveExtensionSupportPlans(supportPlanIds);
+    }
+
+    /**
+     * @return true if extension versions can be downloaded from a file attached to their page or from a download URL
+     *         entered by hand, false if they can only be downloaded from the Maven repository they were imported from
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public boolean isManualDownloadAllowed()
+    {
+        try {
+            return this.repositoryConfiguration.isManualDownloadAllowed();
+        } catch (XWikiException e) {
+            setError(e);
+
+            return true;
+        }
     }
 
     /**

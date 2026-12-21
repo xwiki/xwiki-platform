@@ -110,8 +110,7 @@ class AnnotationsIT
         viewPage.addAnnotation("Some", "English word.");
 
         viewPage = new AnnotatableViewPage(setup.gotoPage(referenceFR));
-        // We cannot wait for success since the UI is in french...
-        viewPage.addAnnotation("peu", "Un mot français", false);
+        viewPage.addAnnotation("peu", "Un mot français", Locale.FRENCH);
 
         viewPage = new AnnotatableViewPage(setup.gotoPage(referenceEN));
         viewPage.showAnnotationsPane();

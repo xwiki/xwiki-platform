@@ -84,6 +84,21 @@ class LinkIT extends AbstractCKEditorIT
         setup.maybeLeaveEditMode();
     }
 
+    /**
+     * Verifies that page, attachment, URL and mail address links can be inserted with the link dialog.
+     * <ol>
+     * <li>Create a page and a sub-page with an attachment, and edit the page in CKEditor.</li>
+     * <li>Insert links to the sub-page and to its attachment, then the same links and a URL link from selected
+     * words.</li>
+     * <li>Click Link, choose "Mail Address" as resource type, type an email address and a label, and click OK.</li>
+     * <li>Check the wiki syntax of the links, including the {@code mailto:} one.</li>
+     * <li>Save the page and check the targets of the links, including that the mail address link targets
+     * {@code mailto:} followed by the address.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/CKEditor/Add%20a%20link%20to%20an%20Email%20address">Manual
+     *     test: Add a link to an Email address</a>
+     */
     @Test
     @Order(1)
     void insertLinks(TestUtils setup, TestReference testReference) throws Exception
@@ -129,6 +144,12 @@ class LinkIT extends AbstractCKEditorIT
         editor.getToolBar().insertOrEditLink().setResourceType("url").setResourceReference("http://google.ro")
             .submit();
 
+        // Add a link to an Email address.
+        this.textArea.sendKeys(Keys.RIGHT, Keys.ENTER);
+        linkDialog = editor.getToolBar().insertOrEditLink().setResourceType("mailto");
+        linkDialog.setResourceReference("john.doe@example.com").setDisplayText("Mail John");
+        linkDialog.submit();
+
         // Verify that the content matches what we did using CKEditor.
         assertSourceEquals("""
             [[subPage>>doc:subPage]]
@@ -139,7 +160,9 @@ class LinkIT extends AbstractCKEditorIT
 
             [[File>>attach:subPage@text.txt]]
 
-            [[Google>>http://google.ro]]""");
+            [[Google>>http://google.ro]]
+
+            [[Mail John>>mailto:john.doe@example.com]]""");
 
         // Verify the targets of the saved links.
         ViewPage viewPage = editPage.clickSaveAndView();
@@ -151,6 +174,7 @@ class LinkIT extends AbstractCKEditorIT
         assertTrue(fileLinkTarget.contains("/download/") && fileLinkTarget.contains(spacePath + "subPage/text.txt"),
             fileLinkTarget);
         assertEquals("http://google.ro", viewPage.getContentLinkTarget("Google"));
+        assertEquals("mailto:john.doe@example.com", viewPage.getContentLinkTarget("Mail John"));
     }
 
     @Test

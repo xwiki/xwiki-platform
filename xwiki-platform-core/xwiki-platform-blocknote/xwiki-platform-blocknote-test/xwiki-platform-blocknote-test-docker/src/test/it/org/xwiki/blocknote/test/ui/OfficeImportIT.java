@@ -71,7 +71,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         // has to be added to hibernate.cfg.xml.
         "xwikiDbHbmCommonExtraMappings=notification-filter-preferences.hbm.xml"
     },
-    // The same core extensions as the other BlockNote tests (see AbstractBlockNoteIT), since the editor needs them.
+    // The core extensions from AbstractBlockNoteIT that these tests need.
     extraJARs = {
         "org.xwiki.platform:xwiki-platform-websocket",
         "org.xwiki.platform:xwiki-platform-extension-index",
@@ -141,7 +141,7 @@ class OfficeImportIT extends AbstractBlockNoteIT
         importFile(textArea, getResourceFile(testConfiguration, "Test.odt"));
 
         // The user is told why, and the edited content is left as it was.
-        page.waitForNotificationErrorMessage("Could not import office file");
+        page.waitForNotificationErrorMessage("Could not import the office file");
         assertEquals("Before.", textArea.getText().trim());
         // The office file and the images extracted from it are removed before the user is told.
         Attachments attachments = setup.rest().get(AttachmentsResource.class, testReference);

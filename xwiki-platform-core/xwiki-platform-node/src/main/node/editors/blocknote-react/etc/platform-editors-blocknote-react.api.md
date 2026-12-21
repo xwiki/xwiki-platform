@@ -131,6 +131,9 @@ export function createMacro(invocation: MacroBlockInvocation): BlockType;
 export function createMacro(invocation: InlineMacroInvocation): InlineContentType;
 
 // @beta
+export function cssColorsToPalette(properties: Record<string, unknown>): void;
+
+// @beta
 export class DefaultBlockNoteIterator implements BlockNoteIterator {
     // (undocumented)
     static bind(container: Container): void;
@@ -442,6 +445,9 @@ export type NodeType = BlockType | {
     type: "tableCell";
     content: InlineContentType[];
 } | InlineContentType | string;
+
+// @beta
+export function paletteColorsToCSS(properties: Record<string, unknown>): void;
 
 // @beta
 export function parseMetadata(value: unknown): BlockMetadata;

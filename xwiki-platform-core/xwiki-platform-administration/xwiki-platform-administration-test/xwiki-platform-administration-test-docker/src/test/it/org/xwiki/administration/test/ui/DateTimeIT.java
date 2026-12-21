@@ -44,9 +44,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @version $Id$
  */
 @UITest(
-    // Register the JodaTime plugin so the timezone selection uses Bootstrap select.
-    properties = { "xwikiCfgPlugins=com.xpn.xwiki.plugin.jodatime.JodaTimePlugin" },
-    // Plugins cannot be installed as extensions, they need to be part of the WAR.
+    // Add the JodaTime plugin so the timezone selection uses Bootstrap select. It needs to be available when
+    // XWiki starts, i.e. before extensions are provisioned for the tests.
     extraJARs = { "org.xwiki.platform:xwiki-platform-jodatime" }
 )
 class DateTimeIT

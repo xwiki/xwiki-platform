@@ -18,22 +18,22 @@
   02110-1301 USA, or see the FSF site: http://www.fsf.org.
 -->
 <template>
-  <div class="xwiki-blocknote" ref="root" v-if="!isLoading">
-    <suspense>
-      <BlocknoteEditor
-        v-if="editorContent"
-        ref="editor"
-        :editor-props
-        :editor-content
-        :deps-container="container"
-        :excluded-link-target-types="excludedLinkTargetTypes"
-        :macros
-        :collaboration
-        @instant-change="dirty = true"
-        @debounced-change="updateValue"
-        @local-instant-change="onLocalInstantChange"
-      ></BlocknoteEditor>
-    </suspense>
+  <div class="xwiki-blocknote" v-if="!isLoading">
+    <!-- Wraps the form fields that macros output in the edited content, so that they are disabled when the form is
+      submitted and skipped when looking for the fields of the edit form. -->
+    <fieldset class="xwiki-blocknote-content xwiki-form-ignore">
+      <suspense>
+        <BlocknoteEditor
+          v-if="editorContent && editorOptions"
+          ref="editor"
+          :options="editorOptions"
+          :content="editorContent"
+          @instant-change="dirty = true"
+          @debounced-change="updateValue"
+          @local-instant-change="onLocalInstantChange"
+        ></BlocknoteEditor>
+      </suspense>
+    </fieldset>
     <input
       v-if="name"
       ref="valueInput"
@@ -55,7 +55,7 @@
       v-if="name"
       type="hidden"
       :name="name + '_inputSyntax'"
-      :value="inputSyntax"
+      :value="BLOCKNOTE_SYNTAX"
       :form
       :disabled
     />
@@ -67,11 +67,13 @@
       :form
       :disabled
     />
+    <!-- Tells the server who contributed to the content edited in realtime, so that it doesn't save it with the rights
+      of the current user if some of the collaborators have less rights. -->
     <input
-      v-if="collaborationKey"
+      v-if="collaboration?.token?.value"
       type="hidden"
       name="collaboration"
-      :value="collaborationKey"
+      :value="collaboration.token.value"
       :form
       :disabled
     />
@@ -89,26 +91,19 @@
 </template>
 
 <script setup lang="ts">
-import { BlockNoteDocument } from "../services/blocknote/BlockNoteProcessor";
-import { toRelativeAttachmentResourceReference } from "../services/blocknote/attachmentResourceReference";
-import { createFileUploader } from "../services/blocknote/createFileUploader";
-import {
-  extractLinkId,
-  injectLinkId,
-  stripLinkId,
-} from "../services/blocknote/linkId";
-import {
-  ConnectionStatus,
-  collaborationManagerProviderName,
-} from "@xwiki/platform-collaboration-api";
+import { temporaryUploadsName } from "../services/attachments/temporaryUploads";
+import { BLOCKNOTE_SYNTAX } from "../services/blocknote/syntax";
+import { collaborationManagerProviderName } from "@xwiki/platform-collaboration-api";
 import { joinFormCollaboration } from "@xwiki/platform-collaboration-xwiki";
 import { XWikiDocument } from "@xwiki/platform-document-xwiki";
 import { BlocknoteEditor } from "@xwiki/platform-editors-blocknote-headless";
-import { MINIMAL_SYNTAX_NAME } from "@xwiki/platform-minimal-syntax-config";
-import { SYNTAX_CONFIG_COMPONENT_GROUP_NAME } from "@xwiki/platform-syntaxes-config";
+import {
+  blockNoteProcessorName,
+  fileUploadListenerName,
+} from "@xwiki/platform-editors-blocknote-react";
+import { toCristalEntityReference } from "@xwiki/platform-model-xwiki";
 import { EntityType, Model } from "@xwiki/platform-xwiki-model-api";
 import { Container } from "inversify";
-import { uuidv4 } from "lib0/random";
 import {
   inject,
   onBeforeMount,
@@ -119,27 +114,22 @@ import {
   watch,
 } from "vue";
 import type { Logic } from "../services/Logic";
-import type { BlockNoteProcessor } from "../services/blocknote/BlockNoteProcessor";
-import type { FileUploader } from "../services/blocknote/createFileUploader";
-import type { ImageWizard } from "../services/image/ImageWizard";
-import type { BlockNoteMacroWizard } from "../services/macros/MacroWizard";
+import type { TemporaryUploads } from "../services/attachments/temporaryUploads";
 import type { CristalApp } from "@xwiki/platform-api";
 import type {
   Collaboration,
   CollaborationManagerProvider,
 } from "@xwiki/platform-collaboration-api";
 import type { FormCollaboration } from "@xwiki/platform-collaboration-xwiki";
+import type { HeadlessEditorOptions } from "@xwiki/platform-editors-blocknote-headless";
 import type {
-  BlockNoteViewWrapperProps,
+  BlockNoteDocument,
+  BlockNoteProcessor,
   BlockType,
   EditorLanguage,
-  ImageEditionHooks,
-  ImageEditionOverrideFn,
-  ImageInsertionOverrideFn,
-  LinkEditionHooks,
+  FileUploadListener,
 } from "@xwiki/platform-editors-blocknote-react";
-import type { ResourceReference } from "@xwiki/platform-rendering-api";
-import type { SyntaxConfig } from "@xwiki/platform-syntaxes-config";
+import type { DocumentReference } from "@xwiki/platform-model-api";
 import type { XWikiMeta } from "@xwiki/platform-xwiki-utils";
 import type { Ref } from "vue";
 
@@ -149,7 +139,7 @@ import type { Ref } from "vue";
 const container = inject<Container>("container")!;
 const logic = inject<Logic>("logic")!;
 const blockNoteProcessor: BlockNoteProcessor = container.get(
-  "BlockNoteProcessor",
+  blockNoteProcessorName,
   {
     name: "XWiki",
   },
@@ -165,12 +155,12 @@ const {
   form = undefined,
   disabled = false,
   uploadDisabled = false,
-  inputSyntax = "blocknote/1.0",
   outputSyntax = "xwiki/2.1",
   collaborationURL = undefined,
   documentReference = Model.serialize(XWiki.currentDocument.documentReference),
   locale,
   startupFocus = undefined,
+  restricted = false,
 } = defineProps<{
   // The key used to submit the edited content.
   name?: string;
@@ -187,9 +177,6 @@ const {
   // Prevent the user from attaching files to the edited document, set when the edited content is restricted and the
   // user doesn't have edit right on the source document (e.g. when commenting a page they can't edit).
   uploadDisabled?: boolean;
-
-  // The syntax of the edited content, as expected by the editor.
-  inputSyntax?: string;
 
   // The syntax of the edited content, as expected by the back-end storage.
   outputSyntax?: string;
@@ -210,10 +197,14 @@ const {
 
   // Whether to focus the editor when it's created. It's a string when it comes from an HTML attribute.
   startupFocus?: boolean | string;
+
+  // Whether the edited content is executed in a restricted context (e.g. a comment), where some macros are not
+  // executed. It's a string when it comes from an HTML attribute.
+  restricted?: boolean | string;
 }>();
 
 const actualLocale = locale || xwikiMeta.locale;
-const editedDocumentReference =
+const sourceDocumentReference =
   Model.resolve(documentReference, EntityType.DOCUMENT) ?? undefined;
 
 //
@@ -228,169 +219,30 @@ let blockNoteDocument: BlockNoteDocument | undefined;
 // This is passed to the BlockNote editor component.
 const editorContent = ref();
 
+// The configuration of the BlockNote editor instance, set once the editor is ready to be created (e.g. once the
+// realtime collaboration session is joined). Shallow on purpose: the collaboration session it holds must stay raw.
+const editorOptions = shallowRef<HeadlessEditorOptions>();
+
 const defaultLabel = "Editor";
-
-const imageEdition: ImageEditionOverrideFn = (block, update) => {
-  const imageWizard: ImageWizard = container.get("ImageWizard");
-  // The XWiki resource reference is kept as block metadata (outside the BlockNote schema), so we pass it to the image
-  // wizard and update it on submit, because the user may have selected a different image.
-  const reference = blockNoteDocument?.getMetadata(block.id)?.xwikiReference as
-    | ResourceReference
-    | undefined;
-  imageWizard.edit(
-    { ...block.props, reference },
-    {
-      submit: ({ reference: newReference, ...updatedProps }) => {
-        if (newReference) {
-          blockNoteDocument!.getMetadata(block.id, true)!.xwikiReference =
-            newReference;
-        }
-        update({ type: "update", updatedProps });
-      },
-      cancel: () => update({ type: "aborted" }),
-    },
-    { documentReference: editedDocumentReference },
-  );
-};
-
-const imageInsertion: ImageInsertionOverrideFn = (insert) => {
-  const imageWizard: ImageWizard = container.get("ImageWizard");
-  // The image wizard lets the user select the image to insert (among the existing images, or by uploading a new one)
-  // and set its properties. The resource reference of the selected image is stored by the image edition hooks.
-  imageWizard.insert(
-    {
-      submit: ({ reference, ...props }) =>
-        insert({ type: "insert", props, reference }),
-      cancel: () => insert({ type: "aborted" }),
-    },
-    { documentReference: editedDocumentReference },
-  );
-};
-
-const imageEditionHooks: ImageEditionHooks = {
-  // Runs right after an image is inserted or its source is changed (e.g. from the image suggestions or by uploading
-  // it). The XWiki resource reference is kept as block metadata (outside the BlockNote schema), so that the image is
-  // saved with the reference provided by the server rather than with its URL, relative to the edited document. An image
-  // known only by its URL is saved with that URL, so we drop the reference of the previous image source.
-  afterUpdate: (block, reference) => {
-    const metadata = blockNoteDocument?.getMetadata(block.id, !!reference);
-    if (reference?.type === "attach") {
-      metadata!.xwikiReference = {
-        ...(editedDocumentReference
-          ? toRelativeAttachmentResourceReference(
-              reference,
-              editedDocumentReference,
-            )
-          : reference),
-        // Untyped, like the image references written by the WYSIWYG editors (an image points to an attachment by
-        // default).
-        typed: false,
-      };
-    } else if (reference) {
-      metadata!.xwikiReference = reference;
-    } else if (metadata) {
-      delete metadata.xwikiReference;
-    }
-  },
-};
-
-// Path and UNC path links are rarely created from the editor, so the link modal doesn't offer them for new links, to
-// keep the link type selector short. Existing path and UNC path links are still edited with their own link type.
-const excludedLinkTargetTypes = ["path", "unc"];
-
-const linkEdition: LinkEditionHooks = {
-  // Runs before the link editor is opened on an existing link. The reference of the linked resource is kept as link
-  // metadata (outside the BlockNote schema), mapped to a synthetic id stored in the link url, so we resolve it here
-  // and inject it into the link data to pre-fill the link editor. The synthetic id is stripped from the url passed to
-  // the link editor; beforeUpdate recovers it from the previous link data.
-  beforeEdit: (linkData) => {
-    const id = extractLinkId(linkData.url);
-    if (!id) {
-      // The link doesn't have associated metadata (e.g. a resource reference) so we return the link data as-is. Calling
-      // stripLinkId when the ID is missing is safe but the URL gets normalized by the URL constructor (e.g. a trailing
-      // slash is added). We prefer to avoid that in order to keep the link URL exactly as the user entered it.
-      return linkData;
-    }
-    return {
-      ...linkData,
-      url: stripLinkId(linkData.url),
-      reference: blockNoteDocument?.getMetadata(id)?.xwikiReference as
-        | ResourceReference
-        | undefined,
-    };
-  },
-
-  // Runs right before the link is written into the content (i.e. before createLink / editLink). We store the (possibly
-  // updated) resource reference as link metadata, mapped to a synthetic id that we carry in the link url. When editing,
-  // we reuse the id of the edited link (taken from the previous link data) so that the other link metadata (parameters,
-  // freestanding flag) is preserved even when the target changes; when creating, we mint a new id.
-  beforeUpdate: (linkData, previous) => {
-    if (!linkData.reference) {
-      // Without a reference the link is saved from its url, so leave that url exactly as the link editor produced it:
-      // storing a synthetic id in it would round-trip it through the URL constructor, normalizing it (e.g. adding a
-      // trailing slash).
-      return linkData;
-    }
-    const id = extractLinkId(previous?.url ?? "") ?? uuidv4();
-    const metadata = blockNoteDocument!.getMetadata(id, true)!;
-    const previousReference = metadata.xwikiReference as
-      | ResourceReference
-      | undefined;
-    // Preserve the previous reference (with its parameters) when the link still points to the same resource, otherwise
-    // report the new one, so that the edited link points to the newly selected resource.
-    metadata.xwikiReference = isSameResourceReference(
-      previousReference,
-      linkData.reference,
-    )
-      ? previousReference
-      : linkData.reference;
-    return { ...linkData, url: injectLinkId(stripLinkId(linkData.url), id) };
-  },
-};
-
-function isSameResourceReference(
-  alice?: ResourceReference,
-  bob?: ResourceReference,
-): boolean {
-  return alice?.type === bob?.type && alice?.reference === bob?.reference;
-}
 
 // The files uploaded to the temporary store, submitted with the edit form so that the save attaches them.
 const temporaryAttachments: Ref<Set<string>> = ref(new Set<string>());
 
-// Created only once the editor is in the DOM, because that is what the uploader listens on. See the watch below.
-let fileUploader: FileUploader | undefined;
-
-// BlockNote asks for an upload only from the editor, which exists just as long as the uploader does.
-const uploadFile = uploadDisabled
-  ? undefined
-  : (file: File, blockId?: string) => fileUploader!.upload(file, blockId);
-
-/**
- * @param eventTarget - where the uploader listens for the paste and drop events that tell it how a file reached the
- *   editor
- * @returns the uploader attaching the pasted and dropped files to the edited document
- */
-function newFileUploader(eventTarget: EventTarget): FileUploader {
-  return createFileUploader(container, {
-    eventTarget,
-    getDocumentReference: () => documentReference,
-    getBlockNoteDocument: () => blockNoteDocument,
-    // A file in the temporary store is visible only to the session that uploaded it, and only a save made from that
-    // session attaches it to the document. In a realtime session any of the collaborators can be the one that saves,
-    // so we attach the file right away instead, like the CKEditor integration does. The same goes when the editor
-    // has no field name, because then nothing it holds is submitted and the file would never be attached.
-    isTemporaryUpload: () =>
-      !!name &&
-      collaboration.value?.connectionStatus.value !==
-        ConnectionStatus.Connected,
-    registerTemporaryAttachment: (fileName) => {
-      temporaryAttachments.value.add(fileName);
-    },
-    notifyUploadFailed: async (fileName, error) => {
-      console.error(`Failed to upload [${fileName}].`, error);
+// The services specific to this editor instance are bound in a child of the shared container.
+const editorContainer = new Container({ parent: container });
+// The files uploaded to the temporary store, which the save request has to ask for.
+editorContainer.bind<TemporaryUploads>(temporaryUploadsName).toConstantValue({
+  add: (fileName) => {
+    temporaryAttachments.value.add(fileName);
+  },
+});
+// Tell the user about the files that can't be uploaded (the editor logs the error itself).
+editorContainer
+  .bind<FileUploadListener>(fileUploadListenerName)
+  .toConstantValue({
+    onUploadFailed: async (_instance, file) => {
       try {
-        const message = await translate("upload.failed", undefined, fileName);
+        const message = await translate("upload.failed", undefined, file.name);
         XWiki.widgets.Notification.show(message, "error");
       } catch (notificationError) {
         // Nobody awaits this callback, so an error here would go unhandled.
@@ -398,59 +250,6 @@ function newFileUploader(eventTarget: EventTarget): FileUploader {
       }
     },
   });
-}
-
-const syntaxes = container.getAll<SyntaxConfig>(
-  SYNTAX_CONFIG_COMPONENT_GROUP_NAME,
-);
-
-let syntax = syntaxes.find((conf) => conf.id === outputSyntax);
-
-if (!syntax) {
-  // Falling back to the minimal syntax disables most editor features (headings, tables, images,
-  // lists, macros, ...). Warn so that a missing / mismatched syntax config doesn't silently cripple
-  // the editor.
-  console.warn(
-    `No syntax configuration registered for '${outputSyntax}', falling back to the minimal ` +
-      "syntax: most editor features will be disabled.",
-  );
-  syntax = syntaxes.find((conf) => conf.id === MINIMAL_SYNTAX_NAME);
-}
-
-if (!syntax) {
-  throw new Error(
-    "Document syntax is not supported, and minimal syntax is not available",
-  );
-}
-
-// This is passed to the BlockNote editor component.
-const editorProps = shallowRef<
-  InstanceType<typeof BlocknoteEditor>["$props"]["editorProps"]
->({
-  blockNoteOptions: {
-    // We want the edited content to be styled using the XWiki skin / color theme as musch as possible, in order to have
-    // consistency between edit and view modes.
-    defaultStyles: false,
-    uploadFile,
-    // Put the caret at the start of the content when the editor is focused on creation.
-    autofocus:
-      startupFocus === true || startupFocus === "true" ? "start" : false,
-  },
-  theme: "light",
-  lang: (actualLocale || "en") as EditorLanguage,
-  // The images uploaded from the editor are attached to the edited document.
-  documentReference,
-  // Style the code blocks like the code macro output in view mode.
-  codeBlockClassName: "box code",
-  label: defaultLabel,
-  overrides: {
-    imageEdition,
-    imageEditionHooks,
-    imageInsertion,
-    linkEdition,
-  },
-  syntax,
-});
 
 // This is passed to the BlockNote editor component.
 // Shallow on purpose: a normal ref would hide the refs inside, leaving connectionStatus.value undefined.
@@ -459,13 +258,12 @@ const collaboration = shallowRef<Collaboration | undefined>(undefined);
 let formCollaboration: Promise<FormCollaboration> | undefined;
 // Set once the join completes, together with the collaboration passed to the BlockNote editor component.
 let joinedCollaboration: FormCollaboration | undefined;
-const collaborationKey: Ref<string | undefined> = ref();
 
 onBeforeMount(async () => {
   blockNoteDocument = blockNoteProcessor.load(initialValue);
   editorContent.value = blockNoteDocument.content;
 
-  editorProps.value.label = await translate("editor.label", defaultLabel);
+  const label = await translate("editor.label", defaultLabel);
 
   if (collaborationURL && documentReference) {
     try {
@@ -480,8 +278,67 @@ onBeforeMount(async () => {
     }
   }
 
+  editorOptions.value = createEditorOptions(label);
   isLoading.value = false;
 });
+
+/**
+ * @param label - the accessible label of the editor
+ * @returns the configuration of the BlockNote editor instance
+ */
+function createEditorOptions(label: string): HeadlessEditorOptions {
+  return {
+    // The Inversify container used by the editor to get the services and components it needs.
+    serviceContainer: editorContainer,
+    // The name of the BlockNote field. It tells apart the BlockNote fields of the same form, and identifies the content
+    // they edit within the realtime collaboration session.
+    name,
+    // The images and the links are saved relative to the edited document, so that they keep working when the edited
+    // document is renamed or copied. The pasted and dropped files are attached to it. The macro calls are rendered for
+    // the edited document translation.
+    sourceDocumentReference: getEditorSourceDocumentReference(),
+    // The syntax of the edited content, which is normally the syntax of the source document. The editor offers only
+    // what this syntax supports, so that the edited content can be saved without losing anything.
+    syntax: outputSyntax,
+    // The macro calls are rendered like when the edited content is viewed.
+    restricted: restricted === true || restricted === "true",
+    // Translate the editor UI (menus, toolbars, placeholders) in the same language as the rest of the page.
+    lang: (actualLocale || "en") as EditorLanguage,
+    // The accessible name of the editing area, announced by the screen readers to tell which field is being edited.
+    label,
+    // Put the caret at the start of the content when the editor is focused on creation.
+    autofocus: startupFocus === true || startupFocus === "true",
+    appearance: {
+      // BlockNote follows by default the light or dark color scheme preferred by the user (as set in the operating
+      // system or the browser), but the editor UI has to match the XWiki skin, which doesn't follow that preference.
+      theme: "light",
+      // We want the edited content to be styled using the XWiki skin / color theme as much as possible, in order to
+      // have consistency between edit and view modes.
+      contentStyles: "host",
+    },
+    collaboration: collaboration.value,
+    // Whether the user can attach files to the edited document (by pasting or dropping them, or with the upload
+    // actions).
+    upload: !uploadDisabled,
+    features: {
+      codeBlocks: {
+        // Style the code blocks like the code macro output in view mode.
+        className: "box code",
+      },
+      links: {
+        // Path and UNC path links are rarely created from the editor, so the link modal doesn't offer them for new
+        // links, to keep the link type selector short. Existing path and UNC path links are still edited with their
+        // own link type.
+        excludedTargetTypes: ["path", "unc"],
+      },
+      macros: {
+        // The output of the macro calls, extracted from the loaded content, kept outside the edited content (which is
+        // shared with the other users when editing in realtime) because it was rendered for the current user.
+        outputs: blockNoteDocument!.macroOutputs,
+      },
+    },
+  };
+}
 
 /**
  * Join the realtime collaboration session for the edited XWiki document, using the collaboration server URL.
@@ -497,17 +354,28 @@ async function joinCollaborationSession(): Promise<void> {
       .get<CollaborationManagerProvider>(collaborationManagerProviderName)
       .get(),
     // The collaboration session is identified by the reference and the locale of the edited document.
-    document: getEditedDocument(),
+    document: getSourceDocument(),
     formId: form,
     autoSaveVersionSummary,
   });
   joinedCollaboration = await formCollaboration;
   collaboration.value = joinedCollaboration.collaboration;
-  collaborationKey.value = `${encodeURIComponent(documentReference)}/${encodeURIComponent(actualLocale)}`;
+}
+
+/**
+ * @returns the reference of the edited document translation, as expected by the BlockNote editor
+ */
+function getEditorSourceDocumentReference(): DocumentReference | undefined {
+  const reference = toCristalEntityReference(sourceDocumentReference) as
+    | DocumentReference
+    | undefined;
+  if (reference) {
+    reference.locale = actualLocale;
+  }
+  return reference;
 }
 
 onUnmounted(async () => {
-  fileUploader?.dispose();
   // The realtime toolbar is removed and the auto-saver is stopped when the last editor leaves the session.
   try {
     (await formCollaboration)?.leave();
@@ -542,10 +410,10 @@ async function translate(
 }
 
 /**
- * @returns the document being edited, which the auto-saver keeps up to date with the versions the other clients
+ * @returns the source document (holding the edited content), which the auto-saver keeps up to date with the versions the other clients
  *   create, so that the next save doesn't run into a merge conflict
  */
-function getEditedDocument(): XWikiDocument {
+function getSourceDocument(): XWikiDocument {
   if (
     Model.serialize(xwikiMeta.documentReference) === documentReference &&
     actualLocale === xwikiMeta.locale
@@ -555,54 +423,10 @@ function getEditedDocument(): XWikiDocument {
     return XWikiDocument.currentDocument(xwikiMeta);
   }
   return new XWikiDocument({
-    documentReference: editedDocumentReference,
+    documentReference: sourceDocumentReference,
     language: actualLocale,
   });
 }
-
-// This is passed to the BlockNote editor component. Macros are inserted / edited directly as the server-rendered
-// xwikiMacroBlock / xwikiInlineMacro blocks: the wizard operates on macro invocations, and the editor stores the
-// resulting invocation in the block. The list of client-rendered macros is left empty (they are not used here).
-const macros: BlockNoteViewWrapperProps["macros"] = {
-  ctx: {
-    // The macro output is kept outside the edited content (which is shared with the other users when editing in
-    // realtime) because it was rendered for the current user.
-    getMacroOutput: (id, call) => blockNoteDocument?.getMacroOutput(id, call),
-
-    openParamsEditor: async (invocation, update) => {
-      try {
-        const macroWizard: BlockNoteMacroWizard = container.get(
-          "BlockNoteMacroWizard",
-        );
-        update(
-          await macroWizard.insertOrUpdate(invocation, {
-            syntax: outputSyntax,
-            inlineParametersSyntax: inputSyntax,
-          }),
-        );
-      } catch (error) {
-        if (error) {
-          console.error("Failed to edit the macro", error);
-        }
-      }
-    },
-
-    openInsertionEditor: async (prefill, insert) => {
-      try {
-        const macroWizard: BlockNoteMacroWizard = container.get(
-          "BlockNoteMacroWizard",
-        );
-        insert(
-          await macroWizard.insert(prefill.kind, prefill.params, prefill.body),
-        );
-      } catch (error) {
-        if (error) {
-          console.error("Failed to insert the macro", error);
-        }
-      }
-    },
-  },
-};
 
 //
 // Computed
@@ -610,16 +434,6 @@ const macros: BlockNoteViewWrapperProps["macros"] = {
 const valueInput = useTemplateRef<HTMLInputElement>("valueInput");
 const editorInstance =
   useTemplateRef<InstanceType<typeof BlocknoteEditor>>("editor");
-const root = useTemplateRef<HTMLElement>("root");
-
-// The editor is rendered only once its content is loaded, so it isn't in the DOM yet when this component is set up.
-// Watching its element rather than creating the uploader on mount also keeps the two in sync if it is ever re-created.
-watch(root, (element) => {
-  fileUploader?.dispose();
-  fileUploader =
-    element && !uploadDisabled ? newFileUploader(element) : undefined;
-});
-
 // Start the auto-save (and show the realtime toolbar) only once the editor is there, because the first client joining
 // a session loads the initial content into the shared document, and that is a local Yjs change: counting it would
 // make the session dirty and trigger an auto-save before anyone typed anything.
@@ -669,16 +483,21 @@ defineExpose({
 </script>
 
 <style>
+/* The field set around the editor has no layout. */
+.xwiki-blocknote-content {
+  display: contents;
+}
+
 .xwiki-blocknote {
   .bn-container {
-    --bn-font-family: unset;
+    --bn-font-family-default: unset;
     --mantine-font-size-md: inherit;
     --mantine-font-size-xs: 80%;
   }
 
   .bn-editor {
-    --bn-colors-editor-text: unset;
-    --bn-colors-editor-background: unset;
+    --bn-editor-color: unset;
+    --bn-editor-background: unset;
     /* Overwrite the inline padding coming from BlockNote. Note that we don't set it to 0 because it leads to a
       horizontal scrollbar in Firefox. */
     padding-inline: 0 1px;
@@ -698,7 +517,7 @@ defineExpose({
 
     .bn-block-content[data-content-type="codeBlock"] {
       /* The code block is styled by the XWiki skin, like the code macro output in view mode, through the CSS classes
-        added to its pre element (see codeBlockClassName). */
+        added to its pre element (see features.codeBlocks.className). */
       background: transparent;
       border-radius: 0;
 

@@ -24,8 +24,7 @@ import org.xwiki.test.docker.junit5.UITest;
 
 /**
  * All functional REST tests. Note that XWiki is started/stopped only once during all the tests and thus they must all
- * work as independent scenarios sharing the same XWiki instance (this reproduces the behavior of the former
- * {@code PageObjectSuite}-based suite).
+ * work as independent scenarios sharing the same XWiki instance.
  *
  * @version $Id$
  */

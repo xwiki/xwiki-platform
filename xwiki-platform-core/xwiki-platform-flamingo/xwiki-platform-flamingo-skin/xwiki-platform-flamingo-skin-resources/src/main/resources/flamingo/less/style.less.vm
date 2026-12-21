@@ -26,21 +26,15 @@
 @import "variables"; // Bootstrap variables overridden by flamingo and XWiki specific LESS variables.
 @import "mixins"; // Mixins defined by flamingo
 @import "action-menus";
-@import "admin";
 @import "buttons";
-@import "breadcrumbs";
 @import "edit";
-@import "figure";
 @import "forms";
 @import "general";
-@import "grid";
 @import "layout";
 @import "livetable";
 @import "messages";
 @import "misc";
-@import "panels";
 @import "tables";
-@import "vertical-menus";
 // In order to let custom skins easily override styling, we import a custom.less that is empty by default.
 // Make sure the custom.less import is the last one in the imports list.
 @import "custom"; 

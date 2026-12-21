@@ -47,7 +47,9 @@ import org.xwiki.bridge.event.DocumentUpdatingEvent;
 import org.xwiki.component.manager.ComponentManager;
 import org.xwiki.component.util.DefaultParameterizedType;
 import org.xwiki.configuration.ConfigurationSource;
+import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.observation.EventListener;
 import org.xwiki.observation.ObservationManager;
@@ -1545,6 +1547,26 @@ class XWikiTest
     }
 
     @Test
+    void getWikiOwner() throws Exception
+    {
+        XWikiDocument descriptor =
+            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "XWikiServerSubwiki"),
+                this.oldcore.getXWikiContext());
+        BaseObject descriptorObject = descriptor.newXObject(new LocalDocumentReference("XWiki", "XWikiServerClass"),
+            this.oldcore.getXWikiContext());
+        descriptorObject.setStringValue("owner", "XWiki.Owner");
+        this.xwiki.saveDocument(descriptor, this.oldcore.getXWikiContext());
+
+        assertEquals("xwiki:XWiki.Owner", this.xwiki.getWikiOwner("subwiki", this.oldcore.getXWikiContext()));
+
+        // An empty owner means no owner, not a user with an empty name.
+        descriptorObject.setStringValue("owner", "");
+        this.xwiki.saveDocument(descriptor, this.oldcore.getXWikiContext());
+
+        assertNull(this.xwiki.getWikiOwner("subwiki", this.oldcore.getXWikiContext()));
+    }
+
+    @Test
     void formatDate()
     {
         Date date = new Date(1718887539000L);
@@ -1559,5 +1581,46 @@ class XWikiTest
         String format = "EEEE dd MMMM YYYY HH:mm:ss";
         assertEquals("jeudi 20 juin 2024 12:45:39",
             this.xwiki.formatDate(date, format, this.oldcore.getXWikiContext()));
+    }
+
+    @Test
+    void getDocumentReferenceWithBaseReference() throws Exception
+    {
+        // The base reference is in another wiki than the context one, to make sure it's the one being used.
+        DocumentReference baseReference = new DocumentReference("otherwiki", "BaseSpace", "BaseDocument");
+
+        assertEquals(new DocumentReference("otherwiki", "BaseSpace", "Page"),
+            this.xwiki.getDocumentReference(new EntityReference("Page", EntityType.DOCUMENT), baseReference));
+
+        // A page reference targets the nested document, unless only the terminal document exists.
+        EntityReference pageReference =
+            new EntityReference("Page", EntityType.PAGE, new EntityReference("Space", EntityType.PAGE));
+        assertEquals(new DocumentReference("otherwiki", List.of("Space", "Page"), "WebHome"),
+            this.xwiki.getDocumentReference(pageReference, baseReference));
+
+        this.xwiki.saveDocument(new XWikiDocument(new DocumentReference("otherwiki", "Space", "Page")),
+            this.oldcore.getXWikiContext());
+        assertEquals(new DocumentReference("otherwiki", "Space", "Page"),
+            this.xwiki.getDocumentReference(pageReference, baseReference));
+    }
+
+    @Test
+    void getDocumentReferenceWithRelativeReferenceInSubwiki() throws Exception
+    {
+        this.oldcore.getXWikiContext().setWikiId("subwiki");
+
+        assertEquals(new DocumentReference("subwiki", "Space", "Page"), this.xwiki.getDocumentReference(
+            new EntityReference("Page", EntityType.DOCUMENT, new EntityReference("Space", EntityType.SPACE))));
+
+        // A relative page reference is resolved in the current wiki too, not in the main wiki.
+        EntityReference pageReference =
+            new EntityReference("Page", EntityType.PAGE, new EntityReference("Space", EntityType.PAGE));
+        assertEquals(new DocumentReference("subwiki", List.of("Space", "Page"), "WebHome"),
+            this.xwiki.getDocumentReference(pageReference));
+
+        this.xwiki.saveDocument(new XWikiDocument(new DocumentReference("subwiki", "Space", "Page")),
+            this.oldcore.getXWikiContext());
+        assertEquals(new DocumentReference("subwiki", "Space", "Page"),
+            this.xwiki.getDocumentReference(pageReference));
     }
 }

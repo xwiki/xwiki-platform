@@ -122,7 +122,10 @@ var XWiki = (function(XWiki) {
         return false;
       }
 
-      var commentField = form?.comment || $('commentinput');
+      // Skip the form fields inside an element with the xwiki-form-ignore class: they belong to the edited content
+      // (e.g. output by macros) and can have the same name as the version summary field.
+      const commentField = [...(form?.elements || [])]
+        .find(field => field.name === 'comment' && !field.closest('.xwiki-form-ignore')) || $('commentinput');
       const commentIsSuggested = commentField?.getAttribute('data-xwiki-edit-comment-suggested') === 'true';
       const commentIsMandatory = commentField?.getAttribute('data-xwiki-edit-comment-mandatory') === 'true';
       if (commentIsSuggested || commentIsMandatory) {
@@ -341,7 +344,9 @@ var XWiki = (function(XWiki) {
       var state = {
         isContinue: isContinue,
         isCreateFromTemplate: isCreateFromTemplate,
-        saveButton: event.element()
+        saveButton: event.element(),
+        formData: formData,
+        submitValue: submitValue
       };
       new Ajax.Request(this.form.action, {
         method : 'post',
@@ -374,6 +379,7 @@ var XWiki = (function(XWiki) {
       if ($('forceSave')) {
         $('forceSave').remove();
       }
+      $('conflictVersion')?.remove();
 
       $$('input[name=mergeChoices]').forEach(function (item) {item.remove();});
       $$('input[name=customChoices]').forEach(function (item) {item.remove();});
@@ -585,7 +591,13 @@ var XWiki = (function(XWiki) {
       this.enableEditors();
 
       var jsonAnswer = response.responseJSON;
-      var formData = this.getFormData('preview');
+      // A merge conflict is previewed with the data that the user tried to save.
+      const formData = new URLSearchParams(state.formData);
+      // The preview request would otherwise be forwarded to the save action.
+      formData.delete(state.submitValue);
+      if (this.hasFormAction('preview')) {
+        formData.set('preview', '');
+      }
 
       var displayModal;
 
@@ -630,6 +642,7 @@ var XWiki = (function(XWiki) {
         if ($('forceSave')) {
           $('forceSave').remove();
         }
+        $('conflictVersion')?.remove();
 
         $$('input[name=mergeChoices]').forEach(function (item) {item.remove();});
         $$('input[name=customChoices]').forEach(function (item) {item.remove();});
@@ -648,6 +661,16 @@ var XWiki = (function(XWiki) {
               id: "forceSave",
               value: action
             }));
+            // The decisions apply to the conflicts with this version. The server asks again if the document was saved
+            // in the meantime and the decisions don't cover the new changes.
+            const conflictVersion = document.createElement('input');
+            Object.assign(conflictVersion, {
+              type: 'hidden',
+              name: 'conflictVersion',
+              id: 'conflictVersion',
+              value: jsonAnswer.latestVersion
+            });
+            self.form.append(conflictVersion);
             if (state.isContinue) {
               $('input[name=action_saveandcontinue]').click();
             } else {

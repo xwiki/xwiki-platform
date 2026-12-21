@@ -901,8 +901,9 @@ XWiki.Annotation = Class.create({
   /*
    * @param andShow whether the annotations should also be shown (highlighted) on the content
    * @param force boolean specifying whether loading should be done even if there are no annotations to display (useful for deleting annotations, which should be reflected in the annotated element even if no annotations are still left to display)
+   * @param navigateToPane whether to scroll to the annotations tab once it is reloaded
    */
-  fetchAnnotations : function(andShow, force) {
+  fetchAnnotations : function(andShow, force, navigateToPane) {
     require(['xwiki-meta'], function (xm) {
       var getAnnotationsURL = xm.restURL + '/annotations?media=json';
       new Ajax.Request(getAnnotationsURL, {method: 'GET',
@@ -920,7 +921,7 @@ XWiki.Annotation = Class.create({
           // hide message at page bottom
           this._x_notification.hide();
           // Load the received annotations, along with annotations highlights.
-          this.loadAnnotations(response.responseJSON.annotatedContent, andShow, false, force);
+          this.loadAnnotations(response.responseJSON.annotatedContent, andShow, !!navigateToPane, force);
           // store the state of the annotations
           this.fetchedAnnotations = true;
           this.setAnnotationVisibility(andShow);
@@ -945,6 +946,27 @@ XWiki.Annotation = Class.create({
         }.bind(this)
       });
     }.bind(this));
+  },
+
+  /**
+   * Reloads the annotations after a successful change through the annotation REST API of the page.
+   *
+   * @param response the response of the annotation REST API, carrying the annotated content of the page
+   * @param force whether loading should be done even if there are no annotations left to display
+   * @param navigateToPane whether to scroll to the annotations tab once it is reloaded
+   */
+  reloadAnnotationsAfterChange : function(response, force, navigateToPane) {
+    require(['xwiki-meta'], (xm) =&gt; {
+      if (xm.locale) {
+        // The URL of the change names the page, not the displayed translation, so the returned annotated content is
+        // the one of the original document: refetch the annotations of the displayed translation instead.
+        this.fetchAnnotations(this.displayingAnnotations, force, navigateToPane);
+      } else {
+        this.fetchedAnnotations = true;
+        this.loadAnnotations(response.responseJSON.annotatedContent, this.displayingAnnotations, navigateToPane,
+          force);
+      }
+    });
   },
 
   /**
@@ -1300,13 +1322,12 @@ XWiki.Annotation = Class.create({
             if (inBubble) {
               this.hideBubble(container);
             }
-            this.fetchedAnnotations = true;
+            // Reload the annotations, forcing update so that deleting the last annotation is reflected in the list of
+            // annotations, with scroll to tab if not in bubble.
             if (form) {
-              // Refetch the annotations, forcing update so that deleting the last annotation is reflected in the
-              // list of annotations, with scroll to tab if not in bubble.
-              this.fetchAnnotations(this.displayingAnnotations, true);
+              this.fetchAnnotations(this.displayingAnnotations, true, !inBubble);
             } else {
-              this.loadAnnotations(response.responseJSON.annotatedContent, this.displayingAnnotations, !inBubble, true);
+              this.reloadAnnotationsAfterChange(response, true, !inBubble);
             }
           }.bind(this),
           onComplete : function() {
@@ -1586,9 +1607,8 @@ XWiki.Annotation = Class.create({
           // close the bubble on successful update
           this.hideBubble(container);
         }
-        this.fetchedAnnotations = true;
-        // Reload the received annotations, with scroll to tab.
-        this.loadAnnotations(response.responseJSON.annotatedContent, this.displayingAnnotations, !inBubble);
+        // Reload the annotations, with scroll to tab.
+        this.reloadAnnotationsAfterChange(response, false, !inBubble);
       }.bind(this),
       onFailure : function(response) {
         var failureReason = response.statusText || 'Server not responding';
@@ -1864,8 +1884,9 @@ XWiki.Annotation = Class.create({
     document.fire('xwiki:actions:beforeSave')
     var form = this.createPanel.down('form');
     var formData = new Hash(form.serialize(true));
-    // aaand submit
-    new Ajax.Request(form.action, {
+    // Add the annotation through the REST resource of the displayed translation, which returns the annotated content of
+    // that translation. The form names the page, without locale.
+    require(['xwiki-meta'], (xm) =&gt; new Ajax.Request(xm.restURL + '/annotations?media=json', {
       method : form.method,
       parameters : this.prepareRequestParameters(formData),
       onCreate : function() {
@@ -1892,7 +1913,7 @@ XWiki.Annotation = Class.create({
       on0 : function (response) {
         response.request.options.onFailure(response);
       }
-    });
+    }));
   },
 
   /**

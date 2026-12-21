@@ -19,8 +19,10 @@
  */
 package org.xwiki.user.internal.group;
 
+import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -28,9 +30,11 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import javax.inject.Inject;
+import javax.inject.Named;
 import javax.inject.Provider;
 import javax.inject.Singleton;
 
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.model.internal.reference.EntityReferenceFactory;
@@ -38,9 +42,12 @@ import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.DocumentReferenceResolver;
 import org.xwiki.model.reference.EntityReferenceSerializer;
 import org.xwiki.model.reference.WikiReference;
+import org.xwiki.user.UserReference;
+import org.xwiki.user.UserReferenceResolver;
 import org.xwiki.user.group.GroupException;
 import org.xwiki.user.group.GroupManager;
 import org.xwiki.user.group.WikiTarget;
+import org.xwiki.user.internal.document.DocumentUserReference;
 import org.xwiki.user.internal.group.AbstractGroupCache.GroupCacheEntry;
 import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 import org.xwiki.wiki.manager.WikiManagerException;
@@ -79,6 +86,10 @@ public class DefaultGroupManager implements GroupManager
 
     @Inject
     private DocumentReferenceResolver<String> resolver;
+
+    @Inject
+    @Named("document")
+    private UserReferenceResolver<String> userResolver;
 
     @Inject
     private EntityReferenceFactory referenceFactory;
@@ -352,6 +363,81 @@ public class DefaultGroupManager implements GroupManager
     }
 
     @Override
+    public boolean isMember(DocumentReference member, DocumentReference group, boolean recurse) throws GroupException
+    {
+        if (member == null || group == null) {
+            return false;
+        }
+
+        DocumentReference memberReference = member.withoutLocale();
+        DocumentReference groupReference = group.withoutLocale();
+
+        // Like the default implementation: a group is never a member of itself, even when it lists itself as a member
+        // or in case of cross references between groups.
+        if (memberReference.equals(groupReference)) {
+            return false;
+        }
+
+        // Same wikis as the default implementation: a direct membership is stored in the group's document, while the
+        // intermediate groups of a recursive membership are usually located in the member's wiki.
+        Collection<String> searchWikis = new TreeSet<>();
+        searchWikis.add(groupReference.getWikiReference().getName());
+        if (recurse) {
+            searchWikis.add(memberReference.getWikiReference().getName());
+        }
+
+        // The entry getGroups uses for the member's groups (the walk below would create it anyway), taken before
+        // resolving anything, like getGroups does.
+        GroupCacheEntry entry = this.memberGroupsCache.getCacheEntry(memberReference, searchWikis, true);
+
+        // Answer from the groups of the member when they are already known. The members of the group are not used
+        // since they are not resolved the same way (e.g. no implicit membership).
+        Collection<DocumentReference> cachedGroups = get(entry, recurse);
+        if (cachedGroups != null) {
+            return cachedGroups.contains(groupReference);
+        }
+
+        if (!recurse) {
+            return getGroups(memberReference, searchWikis, false).contains(groupReference);
+        }
+
+        return isMemberRecursive(memberReference, groupReference, searchWikis, entry);
+    }
+
+    private boolean isMemberRecursive(DocumentReference memberReference, DocumentReference groupReference,
+        Collection<String> searchWikis, GroupCacheEntry entry) throws GroupException
+    {
+        // Walk up the direct groups (which are cached) and stop as soon as the group is found, instead of resolving
+        // all the groups of the member.
+        Set<DocumentReference> visited = new LinkedHashSet<>();
+        visited.add(memberReference);
+        Deque<DocumentReference> toVisit = new ArrayDeque<>();
+        toVisit.add(memberReference);
+        while (!toVisit.isEmpty()) {
+            for (DocumentReference directGroup : getGroups(toVisit.poll(), searchWikis, false)) {
+                if (directGroup.equals(groupReference)) {
+                    return true;
+                }
+                // Protect against cross references between groups
+                if (visited.add(directGroup)) {
+                    toVisit.add(directGroup);
+                }
+            }
+        }
+
+        // The walk visited all the groups of the member: cache them so that the next check is a single lookup, like
+        // after getGroups. Concurrent walks of the same member don't need to be serialized since they all compute the
+        // same complete set, published safely through an unmodifiable wrapper. Like the recursive getGroups, this
+        // doesn't protect against a group modified during the walk, whose invalidation can miss this entry (see
+        // XWIKI-25766: Group cache can keep a stale recursive membership when a group is modified while it's being
+        // resolved).
+        visited.remove(memberReference);
+        entry.setAll(visited);
+
+        return false;
+    }
+
+    @Override
     public Collection<DocumentReference> getMembers(DocumentReference reference, boolean recurse) throws GroupException
     {
         return getMembers(reference, recurse, null);
@@ -459,7 +545,17 @@ public class DefaultGroupManager implements GroupManager
         Set<DocumentReference> members = new LinkedHashSet<>();
 
         for (String memberString : memberStrings) {
-            members.add(this.referenceFactory.getReference(this.resolver.resolve(memberString, reference)));
+            // An empty member value doesn't designate any user or group.
+            if (StringUtils.isNotEmpty(memberString)) {
+                // Only pass the wiki of the group, so that a member stored as a page name alone is in the XWiki space,
+                // the same way as when looking for the groups of a member.
+                UserReference member = this.userResolver.resolve(memberString, reference.getWikiReference());
+                // The group API only manipulates DocumentReference, so only the members which are document users can
+                // be returned (not the guest user or superadmin, for example).
+                if (member instanceof DocumentUserReference documentMember) {
+                    members.add(this.referenceFactory.getReference(documentMember.getReference()));
+                }
+            }
         }
 
         return members;

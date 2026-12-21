@@ -21,6 +21,8 @@ package com.xpn.xwiki;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.model.reference.DocumentReference;
 
 import com.xpn.xwiki.test.MockitoOldcore;
@@ -117,6 +119,19 @@ class XWikiContextTest
         this.xcontext.setUser(XWikiRightService.GUEST_USER);
 
         assertEquals(new XWikiUser(XWikiRightService.GUEST_USER), this.xcontext.getXWikiUser());
+        assertNull(this.xcontext.getUserReference());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "XWiki.XWikiGuest", "XWiki.xwikiguest", "wiki:XWiki.XWIKIGUEST", "XWikiGuest",
+        "xwikiguest", "XWIKIGUEST" })
+    void setUserGuestCaseInsensitive(String guestUser)
+    {
+        this.xcontext.setMainXWiki("wiki");
+        this.xcontext.setWikiId("wiki");
+        this.xcontext.setUser(guestUser);
+
+        assertEquals(new XWikiUser(guestUser), this.xcontext.getXWikiUser());
         assertNull(this.xcontext.getUserReference());
     }
 }

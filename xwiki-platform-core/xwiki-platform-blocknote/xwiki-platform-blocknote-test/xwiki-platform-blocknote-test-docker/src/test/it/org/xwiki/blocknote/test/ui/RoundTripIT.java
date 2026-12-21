@@ -26,7 +26,6 @@ import org.xwiki.blocknote.test.po.BlockNoteEditor;
 import org.xwiki.blocknote.test.po.BlockNoteInplaceEditPage;
 import org.xwiki.blocknote.test.po.BlockNoteRichTextArea;
 import org.xwiki.test.docker.junit5.TestReference;
-import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.editor.WikiEditPage;
 
@@ -40,25 +39,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @version $Id$
  * @since 18.1.0RC1
  */
-@UITest(
-    properties = {
-        // The Image Wizard needs this to be able to upload images.
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.fileupload.FileUploadPlugin"
-    },
-    extraJARs = {
-        // The WebSocket end-point implementation based on XWiki components needs to be installed as core extension.
-        "org.xwiki.platform:xwiki-platform-websocket",
-
-        // The macro service uses the extension index script service to get the list of uninstalled macros (from
-        // extensions) which expects an implementation of the extension index. The extension index script service is a
-        // core extension so we need to make the extension index also core.
-        "org.xwiki.platform:xwiki-platform-extension-index",
-
-        // Solr search is used to get suggestions for the link quick action.
-        "org.xwiki.platform:xwiki-platform-search-solr-query"
-    },
-    servletEngineNetworkAliases = AbstractBlockNoteIT.XWIKI_ALIAS
-)
 class RoundTripIT extends AbstractBlockNoteIT
 {
     @Test
@@ -338,7 +318,9 @@ class RoundTripIT extends AbstractBlockNoteIT
             {{{
             public class Test
             {
-                /** **not bold** [[not a link]] {{not a macro}} ~escape */
+                /**
+                 * **not bold** [[not a link]] {{not a macro}} ~escape
+                 */
 
                 private int count;
             }
@@ -366,7 +348,9 @@ class RoundTripIT extends AbstractBlockNoteIT
                 {{{
                 public class Test
                 {
-                    /** **not bold** [[not a link]] {{not a macro}} ~escape */
+                    /**
+                     * **not bold** [[not a link]] {{not a macro}} ~escape
+                     */
 
                     private int count;
                 }

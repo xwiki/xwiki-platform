@@ -90,8 +90,7 @@ class DefaultXWikiBridgeTest
         DocumentReference documentReference = new DocumentReference("wiki", "page", "WebHome");
 
         when(this.currentResolver.resolve(pageReference, pageReference.getType())).thenReturn(pageReference);
-        doReturn(documentReference).when(this.oldcore.getSpyXWiki()).getDocumentReference(pageReference,
-            this.oldcore.getXWikiContext());
+        doReturn(documentReference).when(this.oldcore.getSpyXWiki()).getDocumentReference(pageReference);
 
         assertEquals(documentReference, this.bridge.toCompatibleEntityReference(pageReference));
     }

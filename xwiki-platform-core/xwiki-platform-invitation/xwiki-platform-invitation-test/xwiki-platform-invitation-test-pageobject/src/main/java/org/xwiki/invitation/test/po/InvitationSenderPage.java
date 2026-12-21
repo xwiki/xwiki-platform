@@ -127,7 +127,9 @@ public class InvitationSenderPage extends BasePage
         return new InvitationFooterElement();
     }
 
-    /** This page represents the invitation app after the send button has been pressed. */
+    /**
+     * This page represents the invitation app after the send button has been pressed.
+     */
     public class InvitationSentPage extends BasePage
     {
         @FindBy(id = "invitation-action-message")

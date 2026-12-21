@@ -19,9 +19,17 @@
  */
 package org.xwiki.rendering.async.internal;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.lang.reflect.Array;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.AbstractCollection;
+import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -29,14 +37,17 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Provider;
 import javax.inject.Singleton;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.RandomStringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
 import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.cache.CacheControl;
@@ -70,6 +81,42 @@ import com.xpn.xwiki.internal.context.XWikiContextContextStore;
 @Singleton
 public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
 {
+    /**
+     * Cache, per class, if the {@code toString()} implementation is the one of {@link AbstractMap}.
+     */
+    private static final ClassValue<Boolean> ABSTRACTMAP_TOSTRING = new ClassValue<>()
+    {
+        @Override
+        protected Boolean computeValue(Class<?> type)
+        {
+            return isToStringDeclaredBy(type, AbstractMap.class);
+        }
+    };
+
+    /**
+     * Cache, per class, if the {@code toString()} implementation is the one of {@link AbstractCollection}.
+     */
+    private static final ClassValue<Boolean> ABSTRACTCOLLECTION_TOSTRING = new ClassValue<>()
+    {
+        @Override
+        protected Boolean computeValue(Class<?> type)
+        {
+            return isToStringDeclaredBy(type, AbstractCollection.class);
+        }
+    };
+
+    /**
+     * Cache, per class, if the {@code toString()} implementation is the one of {@link Object}.
+     */
+    private static final ClassValue<Boolean> OBJECT_TOSTRING = new ClassValue<>()
+    {
+        @Override
+        protected Boolean computeValue(Class<?> type)
+        {
+            return isToStringDeclaredBy(type, Object.class);
+        }
+    };
+
     private static final int CLIENT_ID_RANDOM_LENGTH = 8;
 
     @Inject
@@ -445,59 +492,86 @@ public class DefaultAsyncRendererExecutor implements AsyncRendererExecutor
         // Order context key to have a reliable job id
         Map<String, Serializable> orderedMap = new TreeMap<>(context);
 
-        List<String> id = new ArrayList<>(rendererId.size() + (orderedMap.size() * 2));
+        // The job id ends up in the HTML and in URLs, so the context is represented by a single digest, which keeps the
+        // job id short whatever the number and the size of the context entries.
+        List<String> id = new ArrayList<>(rendererId.size() + 1);
         id.addAll(rendererId);
-        for (Map.Entry<String, Serializable> entry : orderedMap.entrySet()) {
-            id.add(entry.getKey());
-            // We don't really need actual value so let's play it safe regarding values not well supported by
-            // application servers in URLs
-            id.add(encodeId(String.valueOf(entry.getValue())));
-        }
+        id.add(encode(DigestUtils.sha256(toIdString(orderedMap))));
 
         return id;
     }
 
-    private String encodeId(String value)
+    /**
+     * Produce a string representation of a context value which only depends on its content, so that the same context
+     * always produces the same job identifier (and thus the same key for the cached result). {@link String#valueOf}
+     * is not enough because the string representation of an array is based on its identity, and arrays can be found
+     * in context values (e.g. the values of the request parameters).
+     * <p>
+     * The string representation of the leaf values is URL encoded, so that it cannot contain the characters used to
+     * separate the elements of arrays, maps and collections, and two different values cannot produce the same string
+     * representation (e.g. a map with the entries {@code a=b} and {@code c=d}, and a map with the single entry
+     * {@code a="b, c=d"}).
+     */
+    private String toIdString(Object value)
     {
-        StringBuilder builder = new StringBuilder(value.length() * 3);
-
-        for (int i = 0; i < value.length(); ++i) {
-            char c = value.charAt(i);
-
-            boolean encode = false;
-
-            switch (c) {
-                // '/' and '\' have been known to cause issues with various default server setup (Tomcat for example)
-                case '/', '\\':
-                    encode = true;
-                    break;
-
-                default:
-                    break;
+        if (value != null && value.getClass().isArray()) {
+            int length = Array.getLength(value);
+            List<String> elements = new ArrayList<>(length);
+            for (int i = 0; i < length; ++i) {
+                elements.add(toIdString(Array.get(value, i)));
             }
 
-            if (encode) {
-                encode(c, builder);
-            } else {
-                builder.append(c);
-            }
+            return elements.toString();
+        } else if (value instanceof Map<?, ?> map && Boolean.TRUE.equals(ABSTRACTMAP_TOSTRING.get(map.getClass()))) {
+            // Same format as AbstractMap#toString(), but applied recursively to the keys and values
+            return map.entrySet().stream()
+                .map(entry -> toIdString(entry.getKey()) + '=' + toIdString(entry.getValue()))
+                .collect(Collectors.joining(", ", "{", "}"));
+        } else if (value instanceof Collection<?> collection
+            && Boolean.TRUE.equals(ABSTRACTCOLLECTION_TOSTRING.get(collection.getClass()))) {
+            // Same format as AbstractCollection#toString(), but applied recursively to the elements
+            return collection.stream().map(this::toIdString)
+                .collect(Collectors.joining(", ", "[", "]"));
+        } else if (value instanceof Serializable serializable
+            && Boolean.TRUE.equals(OBJECT_TOSTRING.get(serializable.getClass()))) {
+            // The default toString() implementation is based on the identity of the object, so rely on its serialized
+            // form instead
+            return URLEncoder.encode(toSerializedString(serializable), StandardCharsets.UTF_8);
         }
 
-        return builder.toString();
+        // Respect any custom toString() implementation
+        return URLEncoder.encode(String.valueOf(value), StandardCharsets.UTF_8);
     }
 
-    private void encode(char c, StringBuilder builder)
+    private String toSerializedString(Serializable value)
     {
-        byte[] ba = String.valueOf(c).getBytes(StandardCharsets.UTF_8);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream stream = new ObjectOutputStream(bytes)) {
+            stream.writeObject(value);
+        } catch (IOException e) {
+            // Not much we can do (the value is probably not fully serializable)
+            this.logger.debug("Failed to serialize a context value of type [{}], the job id will depend on its"
+                + " identity, so the cached result won't be reused: {}", value.getClass().getName(),
+                ExceptionUtils.getRootCauseMessage(e));
 
-        for (int j = 0; j < ba.length; j++) {
-            builder.append('%');
+            return String.valueOf(value);
+        }
 
-            char ch = Character.forDigit((ba[j] >> 4) & 0xF, 16);
-            builder.append(ch);
+        return value.getClass().getName() + '@' + encode(DigestUtils.sha256(bytes.toByteArray()));
+    }
 
-            ch = Character.forDigit(ba[j] & 0xF, 16);
-            builder.append(ch);
+    private static String encode(byte[] digest)
+    {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+    }
+
+    private static boolean isToStringDeclaredBy(Class<?> type, Class<?> declaringClass)
+    {
+        try {
+            return type.getMethod("toString").getDeclaringClass() == declaringClass;
+        } catch (NoSuchMethodException e) {
+            // Cannot happen since toString() is declared by Object
+            return false;
         }
     }
 }

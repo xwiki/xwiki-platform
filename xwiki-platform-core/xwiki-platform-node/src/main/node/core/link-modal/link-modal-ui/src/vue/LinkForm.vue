@@ -20,12 +20,17 @@
 <script setup lang="ts">
 import { useLinkTargetTypeLabels } from "./linkTargetTypeLabels";
 import { translations } from "../translations";
-import { computed, nextTick, onMounted, ref, useTemplateRef } from "vue";
+import { computed, nextTick, onMounted, ref, useId, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import type { LinkData, LinkTargetType } from "@xwiki/platform-link-type-api";
 
 const props = defineProps<{
   linkData: LinkData;
+
+  /**
+   * The text that the link gets when its display text is left empty, computed from its target.
+   */
+  defaultDisplayText?: string;
 
   /**
    * The link target types offered by the link type selector, in the order they are offered.
@@ -77,19 +82,22 @@ const linkTargetTypeItems = computed(() =>
   })),
 );
 
-const displayTextField = useTemplateRef("displayTextField");
+const optionsLabelId = useId();
+
+const targetField = useTemplateRef("targetField");
 
 onMounted(() => {
+  // The target field is the one that matters when creating a link, the others being optional or preset. The link modal
+  // asks it to mark its main input with autofocus, for the dialogs that move the focus to the element asking for it
+  // once their opening animation is done. The input can be missing at this point, when the design system loads its
+  // components asynchronously: it's then left to these dialogs.
   // The modal can open while a rich text editor still holds focus (e.g. after picking this action from a slash
   // menu), and that editor may reclaim focus synchronously right after opening it. Deferring past that with a
   // double rAF (matching the settle delay used in this component's tests) ensures our focus request runs last.
   nextTick(() => {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        const el = displayTextField.value?.$el as HTMLElement | undefined;
-        const focusable =
-          el?.querySelector<HTMLElement>("input, textarea, select") ?? el;
-        focusable?.focus();
+        targetField.value?.querySelector<HTMLElement>("[autofocus]")?.focus();
       });
     });
   });
@@ -99,37 +107,67 @@ onMounted(() => {
 <template>
   <!-- NOTE: 'v-bind' is used here as it is more flexible
              'data-*' attributes would not be allowed due to not being present in `BtnProps` -->
-  <x-text-field
-    ref="displayTextField"
-    v-bind="{ 'data-test': 'linkDisplayText' }"
-    :label="t('link-modal.config.display-text')"
-    v-model="linkData.displayText"
-    required
-  />
-
+  <!-- The link type is required, but it's not marked as such since it always has a value: the selector has no empty
+       option. Assistive technologies are still told. -->
   <x-select
-    v-bind="{ 'data-test': 'linkTargetType' }"
+    v-bind="{ 'data-test': 'linkTargetType', 'aria-required': 'true' }"
     :label="t('link-modal.config.target-type')"
     v-model="linkTargetType"
     :items="linkTargetTypeItems"
-    required
   />
 
-  <slot name="target" />
+  <!-- Holds the target field, to focus it: it's provided by the selected link target type. -->
+  <div ref="targetField" class="target-field">
+    <slot name="target" />
+  </div>
 
-  <details>
-    <summary>{{ t("link-modal.config.options") }}</summary>
+  <!-- The options are grouped in a box, to make it clear that the summary toggles the fields that follow it. -->
+  <!-- NOTE: 'v-bind' is used because the strict template checks reject the data-* attributes of native elements. -->
+  <details class="options" v-bind="{ 'data-test': 'linkOptions' }">
+    <summary :id="optionsLabelId">{{ t("link-modal.config.options") }}</summary>
 
-    <x-checkbox
-      :label="t('link-modal.config.open-new-tab')"
-      v-model="linkData.newTab"
-    />
+    <!-- The summary names the group of option fields, since a legend can't be shared with it. -->
+    <fieldset class="options-fields" :aria-labelledby="optionsLabelId">
+      <!-- NOTE: 'v-bind' is used here as it is more flexible
+                 'data-*' attributes would not be allowed due to not being present in `BtnProps` -->
+      <x-text-field
+        v-bind="{ 'data-test': 'linkDisplayText' }"
+        :label="t('link-modal.config.display-text')"
+        :help="t('link-modal.config.display-text.hint')"
+        :placeholder="defaultDisplayText"
+        v-model="linkData.displayText"
+      />
 
-    <slot name="options" />
+      <slot name="options" />
+    </fieldset>
   </details>
 </template>
 
 <style scoped>
+/* The options are boxed like a form field, using the variables of the skin when it defines them (e.g. XWiki), and
+   the ones of the design system otherwise. */
+.options {
+  border: var(--cr-input-border-width) solid
+    var(--input-border, var(--cr-input-border-color));
+  border-radius: var(--border-radius-base, var(--cr-border-radius-medium));
+  padding: var(--cr-spacing-x-large)
+    var(--padding-base-horizontal, var(--cr-spacing-large));
+}
+
+/* The target field is laid out as if it was a direct child of the form. */
+.target-field {
+  display: contents;
+}
+
+.options-fields {
+  /* Reset the default style of the fieldset: the box is drawn around the whole details element. */
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  /* Separate the fields from the summary as they are separated from each other by the form style, i.e. by a line. */
+  margin: 1lh 0 0;
+}
+
 summary {
   cursor: pointer;
   user-select: none;

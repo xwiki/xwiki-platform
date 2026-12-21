@@ -44,10 +44,14 @@ import com.xpn.xwiki.web.sx.Extension;
 @Singleton
 public class SsxAction extends AbstractSxAction
 {
-    /** The extension type of this action. */
+    /**
+     * The extension type of this action.
+     */
     public static final CssExtension CSSX = new CssExtension();
 
-    /** Logging helper. */
+    /**
+     * Logging helper.
+     */
     @Inject
     private Logger logger;
 

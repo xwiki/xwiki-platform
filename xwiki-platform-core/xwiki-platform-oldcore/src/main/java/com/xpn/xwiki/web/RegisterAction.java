@@ -50,7 +50,9 @@ import com.xpn.xwiki.doc.XWikiDocument;
 @Singleton
 public class RegisterAction extends XWikiAction
 {
-    /** Name of the corresponding template and URL parameter. */
+    /**
+     * Name of the corresponding template and URL parameter.
+     */
     private static final String REGISTER = "register";
 
     /**
@@ -58,13 +60,19 @@ public class RegisterAction extends XWikiAction
      */
     private static final String REG_CONSTANT = "reg";
 
-    /** Space where the registration config and class are stored. */
+    /**
+     * Space where the registration config and class are stored.
+     */
     private static final String WIKI_SPACE = "XWiki";
 
-    /** Allowed templates for this action. */
+    /**
+     * Allowed templates for this action.
+     */
     private static final List<String> ALLOWED_TEMPLATES = Arrays.asList(REGISTER, "registerinline");
 
-    /** Logger. */
+    /**
+     * Logger.
+     */
     @Inject
     private Logger logger;
 

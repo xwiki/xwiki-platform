@@ -18,10 +18,11 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import BlocknoteEditor from "./vue/c-blocknote-view.vue";
+export type { EditorType } from "@xwiki/platform-editors-blocknote-react";
 export type {
-  ContextForMacros,
-  EditorType,
-} from "@xwiki/platform-editors-blocknote-react";
+  HeadlessEditorOptions,
+  HeadlessLinkFeatureOptions,
+} from "./editorOptions";
 
 /**
  * @since 18.0.0RC1

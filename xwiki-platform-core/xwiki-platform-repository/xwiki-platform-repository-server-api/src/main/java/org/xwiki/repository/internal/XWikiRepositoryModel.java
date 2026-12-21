@@ -219,6 +219,12 @@ public final class XWikiRepositoryModel
      */
     public static final String PROP_EXTENSION_RECOMMENDED = "recommended";
 
+    /**
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public static final String PROP_EXTENSION_DEPRECATED = "deprecated";
+
     public static final String PROP_EXTENSION_ALLOWEDNAMESPACES = "allowednamespaces";
 
     public static final String PROP_EXTENSION_ALLOWEDNAMESPACES_EMPTY = "allowednamespaces_empty";
@@ -377,6 +383,8 @@ public final class XWikiRepositoryModel
 
     public static final String SOLRPROP_EXTENSION_VALIDEXTENSION =
         toExtensionClassSolrPropertyName(PROP_EXTENSION_VALIDEXTENSION, SOLR_BOOLEAN);
+
+    public static final String SOLRPROP_LASTVERSION = toExtensionClassSolrPropertyName(PROP_LASTVERSION, SOLR_STRING);
 
     public static final Map<String, SolrField> SOLR_FIELDS = new HashMap<>();
 

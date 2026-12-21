@@ -364,6 +364,11 @@
             syntaxId: editor.config.sourceSyntax,
           };
           let output;
+          // The macro modal takes the focus and, for the in-line editor (where the modal and the editing area share the
+          // same document), it also takes the document selection. Cache the current selection so that it's restored
+          // when we give the focus back to the editor below, before the macro is refreshed (which saves the selection
+          // in order to restore it after the macro is re-rendered).
+          CKEDITOR.plugins.xwikiSelection.cacheSelection(editor);
           try {
             output = await macroWizard(input);
           } catch (e) {
@@ -467,7 +472,8 @@
             var command = this;
 
             // Find the macro we are going to insert.
-            macroService.getMacros(editor.config.sourceSyntax).done(function (macros) {
+            macroService.getMacros(editor.config.sourceSyntax, false, editor.config.sourceDocument.documentReference)
+              .done(function (macros) {
               macros.forEach(function (macro) {
                 if (macro.id.id === macroCall.id) {
 
@@ -559,7 +565,8 @@
                                                 'success',
                                                 5000);
                         // Update the cache for future insertions.
-                        macroService.getMacros(editor.config.sourceSyntax, true);
+                        macroService.getMacros(editor.config.sourceSyntax, true,
+                          editor.config.sourceDocument.documentReference);
 
                         // Update the pre-inserted widget
                         insertMacro(evt.data);
@@ -657,8 +664,21 @@
           _fallback: 'fa fa-cubes'
         };
 
+        // Mark the macros that don't support inline mode, since they are inserted as their own paragraph. This is
+        // unknown for macros that are not installed, so we don't mark them.
+        const getModeBadges = function(macro) {
+          return macro.supportsInlineMode === false ? [{
+            text: editor.localization.get('xwiki-macro.badge.paragraph'),
+            description: editor.localization.get('xwiki-macro.badge.paragraph.description'),
+            iconClass: 'fa fa-paragraph',
+            iconOnly: true,
+            onTitleRow: true
+          }] : [];
+        };
+
         // Register macros in Quick Actions plugin
-        macroService.getMacros(editor.config.sourceSyntax).done(function (macros) {
+        macroService.getMacros(editor.config.sourceSyntax, false, editor.config.sourceDocument.documentReference)
+          .done(function (macros) {
 
           // Keep track of how many groups we created
           var macroGroupsCount = 0;
@@ -697,23 +717,23 @@
             attributes.iconClass = categoriesIcons[(categories[0] && categories[0].id)] ||
                 categoriesIcons._fallback;
 
-            // Add badge for each category, the first one will not be rendered
-            // because the templating index starts at 1. All categories exceeding
-            // the maximum number of badges will not be rendered either.
-            categories.forEach(function (category, i) {
-              attributes["badge" + i] = category.label;
-            });
+            // Add a badge for each category except the first one, which is already shown as the group.
+            attributes.badges = categories.slice(1).map(category => category.label);
 
             // Add recommended badge
             if (macro.extensionRecommended) {
-              attributes["badge" + editor.quickActions.config.maxBadges] = translations.get('recommended');
+              attributes.badges.push(translations.get('recommended'));
             }
+
+            attributes.badges.push(...getModeBadges(macro));
 
             return attributes;
           };
 
 
           macros.forEach(function (macro) {
+            // Mark the macros that already have a quick action too.
+            editor.quickActions.getAction('macro-' + macro.id.id)?.badges.push(...getModeBadges(macro));
             // Do not add macros that are already registered.
             if (editor.quickActions.getAction('macro-' + macro.id.id) ||
               // Do not add macros that cannot be installed
@@ -827,6 +847,13 @@
     cleanupEditables: function (editor, widget) {
       // remove the inplace editable elements only if the configuration allows to edit them in the macro config UI.
       if ((editor.config['xwiki-macro'] || {}).showInlineEditableParameters === true) {
+        const activeElement = widget.wrapper.$.ownerDocument.activeElement;
+        if (Object.values(widget.editables).some(editable => editable.$.contains(activeElement))) {
+          // Select the edited macro before removing its focused nested editable, otherwise the focus moves out of the
+          // editing area (to the page body, for the in-line editor) and the selection can't be restored after the
+          // macro is refreshed.
+          widget.focus();
+        }
         for (let item in widget.editables) {
           widget.editables[item].$.remove();
         }

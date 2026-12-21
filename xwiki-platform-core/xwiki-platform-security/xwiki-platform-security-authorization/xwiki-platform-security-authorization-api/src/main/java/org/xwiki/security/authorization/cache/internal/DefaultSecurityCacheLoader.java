@@ -64,23 +64,33 @@ import org.xwiki.security.internal.UserBridge;
 @Singleton
 public class DefaultSecurityCacheLoader implements SecurityCacheLoader
 {
-    /** Logger. **/
+    /**
+     * Logger. *
+     */
     @Inject
     private Logger logger;
 
-    /** The right cache. */
+    /**
+     * The right cache.
+     */
     @Inject
     private org.xwiki.security.authorization.cache.SecurityCache securityCache;
 
-    /** Factory object for producing SecurityRule instances from the corresponding xwiki rights objects. */
+    /**
+     * Factory object for producing SecurityRule instances from the corresponding xwiki rights objects.
+     */
     @Inject
     private SecurityEntryReader securityEntryReader;
 
-    /** User bridge to retrieve the list of group a user is related to. */
+    /**
+     * User bridge to retrieve the list of group a user is related to.
+     */
     @Inject
     private UserBridge userBridge;
 
-    /** Provide the configured authorization settler. */
+    /**
+     * Provide the configured authorization settler.
+     */
     @Inject
     private Provider<AuthorizationSettler> authorizationSettlerProvider;
 
@@ -89,7 +99,9 @@ public class DefaultSecurityCacheLoader implements SecurityCacheLoader
      */
     private final class EmptySecurityRuleEntry extends AbstractSecurityRuleEntry implements GroupSecurityEntry
     {
-        /** Reference of the related entity. */
+        /**
+         * Reference of the related entity.
+         */
         private SecurityReference reference;
 
         /**

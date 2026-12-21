@@ -93,7 +93,9 @@ public class SavedRequestRestorerFilter implements Filter
      */
     public static class SavedRequestWrapper extends HttpServletRequestWrapper
     {
-        /** The saved request data; may be <code>null</code>, in which case no fallback data is used. */
+        /**
+         * The saved request data; may be <code>null</code>, in which case no fallback data is used.
+         */
         private SavedRequest savedRequest;
 
         /**

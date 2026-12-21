@@ -19,40 +19,28 @@
 -->
 <script setup lang="ts">
 import CBlockNoteView from "../../vue/c-blocknote-view.vue";
-import { depsContainerMock } from "../depsContainer.mock";
+import { serviceContainerMock } from "../serviceContainer.mock";
+import { linkMetadataHandlerName } from "@xwiki/platform-editors-blocknote-react";
 import { ref, useTemplateRef } from "vue";
-import type { Collaboration } from "@xwiki/platform-collaboration-api";
+import type { HeadlessEditorOptions } from "../../editorOptions";
 import type {
-  BlockNoteViewWrapperProps,
   BlockType,
-  ContextForMacros,
   LinkEditionData,
-  LinkEditionHooks,
+  LinkMetadataHandler,
 } from "@xwiki/platform-editors-blocknote-react";
-import type { MacroWithUnknownParamsType } from "@xwiki/platform-macros-api";
+import type { SyntaxConfig } from "@xwiki/platform-syntaxes-config";
 
 type ResourceReference = NonNullable<LinkEditionData["reference"]>;
 
 const props = defineProps<{
-  editorProps: Omit<
-    BlockNoteViewWrapperProps,
-    | "depsContainer"
-    | "content"
-    | "linkEditionHandler"
-    | "macroAstToReactJsxConverter"
-    | "macros"
-  >;
+  // The options that the tests need to set, the others being the same for all the tests. The configuration of the
+  // syntax of the edited content is registered in the container, the editor taking only its id.
+  options: Omit<
+    HeadlessEditorOptions,
+    "serviceContainer" | "lang" | "label" | "syntax"
+  > & { syntax: SyntaxConfig };
 
-  macros:
-    | {
-        list: MacroWithUnknownParamsType[];
-        ctx: ContextForMacros;
-      }
-    | false;
-
-  editorContent: BlockType[];
-
-  collaboration?: Collaboration;
+  content: BlockType[];
 
   /**
    * The references of the linked resources, indexed by link URL. The editor provides them to the link modal when
@@ -60,7 +48,11 @@ const props = defineProps<{
    */
   linkReferences?: Record<string, ResourceReference>;
 
-  excludedLinkTargetTypes?: string[];
+  /**
+   * The URLs of the links whose label is generated from their target. The editor tells the link modal when editing the
+   * corresponding links, like the XWiki integration does from the link metadata.
+   */
+  linksWithGeneratedLabel?: string[];
 }>();
 
 defineEmits<{
@@ -72,25 +64,37 @@ defineEmits<{
 // the Playwright test/Node process: Playwright CT mount() props are
 // serialized across the Node/browser boundary, so a mock full of closures
 // passed as a prop would lose all its behavior once it reaches the browser.
-const depsContainer = depsContainerMock();
+const serviceContainer = serviceContainerMock([props.options.syntax]);
 
-// The reference of the last submitted link, rendered so that the tests can check it.
+// The reference of the last submitted link, and whether its label is generated, rendered so that the tests can check
+// them.
 const lastSubmittedLinkReference = ref<ResourceReference>();
+const lastSubmittedLinkGeneratedTitle = ref<boolean>();
 
-const linkEdition: LinkEditionHooks = {
-  beforeEdit: (linkData) => {
-    const reference = props.linkReferences?.[linkData.url];
-    return reference ? { ...linkData, reference } : linkData;
-  },
-  beforeUpdate: (linkData) => {
-    lastSubmittedLinkReference.value = linkData.reference;
-    return linkData;
-  },
-};
+serviceContainer
+  .bind<LinkMetadataHandler>(linkMetadataHandlerName)
+  .toConstantValue({
+    beforeEdit: (_instance, linkData) => {
+      const reference = props.linkReferences?.[linkData.url];
+      return {
+        ...linkData,
+        ...(reference ? { reference } : {}),
+        generatedTitle: props.linksWithGeneratedLabel?.includes(linkData.url),
+      };
+    },
+    beforeUpdate: (_instance, linkData) => {
+      lastSubmittedLinkReference.value = linkData.reference;
+      lastSubmittedLinkGeneratedTitle.value = !!linkData.generatedTitle;
+      return linkData;
+    },
+  });
 
-const editorPropsWithLinkEdition = {
-  ...props.editorProps,
-  overrides: { ...props.editorProps.overrides, linkEdition },
+const options: HeadlessEditorOptions = {
+  ...props.options,
+  syntax: props.options.syntax.id,
+  serviceContainer,
+  lang: "en",
+  label: "Editor",
 };
 
 const innerRef = useTemplateRef<InstanceType<typeof CBlockNoteView>>("inner");
@@ -104,12 +108,8 @@ defineExpose({
   <div>
     <CBlockNoteView
       ref="inner"
-      :editor-props="editorPropsWithLinkEdition"
-      :macros
-      :editor-content
-      :collaboration
-      :deps-container="depsContainer"
-      :excluded-link-target-types="excludedLinkTargetTypes"
+      :options
+      :content
       @instant-change="$emit('instant-change')"
       @debounced-change="(content) => $emit('debounced-change', content)"
     />
@@ -119,6 +119,11 @@ defineExpose({
       v-if="lastSubmittedLinkReference"
       data-test="submittedLinkReference"
       >{{ JSON.stringify(lastSubmittedLinkReference) }}</output
+    >
+    <output
+      v-if="lastSubmittedLinkGeneratedTitle !== undefined"
+      data-test="submittedLinkGeneratedTitle"
+      >{{ lastSubmittedLinkGeneratedTitle }}</output
     >
   </div>
 </template>

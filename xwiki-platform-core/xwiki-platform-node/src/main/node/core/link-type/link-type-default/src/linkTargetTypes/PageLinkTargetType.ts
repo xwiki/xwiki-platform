@@ -20,15 +20,23 @@
 import { translateLabel } from "./labels";
 import {
   entityResourceReference,
+  linkReferenceParameters,
+  linkURLPartsFromReference,
+  linkURLPartsFromURL,
+  linkURLSuffix,
   parseEntityReference,
 } from "./referenceHelpers";
 import { tryFallible } from "@xwiki/platform-fn-utils";
 import { EntityType } from "@xwiki/platform-model-api";
 import { ResourceType } from "@xwiki/platform-rendering-api";
 import { inject, injectable } from "inversify";
-import type { LinkTargetType } from "@xwiki/platform-link-type-api";
+import type {
+  LinkContext,
+  LinkTargetType,
+} from "@xwiki/platform-link-type-api";
 import type { DocumentReference } from "@xwiki/platform-model-api";
 import type {
+  ModelReferenceHandlerProvider,
   ModelReferenceParserProvider,
   ModelReferenceSerializerProvider,
 } from "@xwiki/platform-model-reference-api";
@@ -46,8 +54,23 @@ import type { ResourceReference } from "@xwiki/platform-rendering-api";
  */
 type PageLinkTargetConfig = {
   ref: DocumentReference | null;
+
+  /**
+   * The query string of the link, without the "?" URL separator (e.g. "key1=value1&key2=value2")
+   */
   queryString?: string;
+
+  /**
+   * The identifier of the element of the page targeted by the link, without the "#" URL separator
+   */
   anchor?: string;
+
+  /**
+   * The title of the page, when it's known (e.g. from the link suggestion that the user picked), used as the default
+   * label of the link. It's not part of the link itself: it's left out when the link is converted into a URL or a
+   * reference, and unset when the link is read from one.
+   */
+  title?: string;
 };
 
 /**
@@ -67,6 +90,8 @@ class PageLinkTargetType implements LinkTargetType<PageLinkTargetConfig> {
     private readonly modelReferenceParserProvider: ModelReferenceParserProvider,
     @inject("ModelReferenceSerializerProvider")
     private readonly modelReferenceSerializerProvider: ModelReferenceSerializerProvider,
+    @inject("ModelReferenceHandlerProvider")
+    private readonly modelReferenceHandlerProvider: ModelReferenceHandlerProvider,
   ) {}
 
   getLabel(locale: string): Promise<string> {
@@ -90,42 +115,95 @@ class PageLinkTargetType implements LinkTargetType<PageLinkTargetConfig> {
       return null;
     }
 
-    const parsedURL = tryFallible(() => new URL(url));
-
-    return {
-      ref,
-      anchor: parsedURL?.hash,
-      queryString: parsedURL?.search,
-    };
+    return { ref, ...linkURLPartsFromURL(url) };
   }
 
-  toURL({ ref, queryString, anchor }: PageLinkTargetConfig): string {
+  /**
+   * @returns the URL of the page, or of the document holding the link when no page is set (i.e. a link to that
+   *   document, or to one of its sections), followed by the query string and the anchor
+   */
+  toURL(
+    { ref, queryString, anchor }: PageLinkTargetConfig,
+    context?: LinkContext,
+  ): string {
     const base = this.remoteURLSerializerProvider
       .get()
-      ?.serialize(ref ?? undefined);
+      ?.serialize(ref ?? context?.sourceDocument);
 
-    return `${base ?? ""}${queryString ?? ""}${anchor ?? ""}`;
+    return `${base ?? ""}${linkURLSuffix({ queryString, anchor })}`;
   }
 
-  fromReference(reference: ResourceReference): PageLinkTargetConfig | null {
+  /**
+   * @returns the title of the page when it's known, its name otherwise, as the backend displays it (e.g. the name of
+   *   the parent space for the home page of a nested page in XWiki, rather than "WebHome"); the label of the document
+   *   holding the link when no page is set, like the backend generates it for a link to that document (whatever its
+   *   anchor)
+   */
+  getDefaultLabel(
+    { ref, title }: PageLinkTargetConfig,
+    context?: LinkContext,
+  ): string {
+    const knownTitle = title?.trim();
+    if (knownTitle) {
+      return knownTitle;
+    }
+    const page = ref ?? context?.sourceDocument;
+    return page
+      ? (this.modelReferenceHandlerProvider.get()?.getTitle(page) ?? "")
+      : "";
+  }
+
+  fromReference(
+    reference: ResourceReference,
+    context?: LinkContext,
+  ): PageLinkTargetConfig | null {
     if (reference.type !== ResourceType.DOCUMENT) {
       return null;
+    }
+
+    // An empty reference designates the document holding the link (e.g. `[[label>>||anchor="HSection"]]`, a link to one
+    // of its sections): it's edited without a page, rather than as a link to that document by name, so that it's saved
+    // back as is.
+    if (reference.reference.trim() === "") {
+      return { ref: null, ...linkURLPartsFromReference(reference) };
     }
 
     const ref = parseEntityReference(
       reference.reference,
       EntityType.DOCUMENT,
       this.modelReferenceParserProvider,
+      context,
     );
 
-    return ref?.type === EntityType.DOCUMENT ? { ref } : null;
+    return ref?.type === EntityType.DOCUMENT
+      ? { ref, ...linkURLPartsFromReference(reference) }
+      : null;
   }
 
-  toReference({ ref }: PageLinkTargetConfig): ResourceReference | undefined {
+  /**
+   * @returns the reference of the page, relative to the document holding the link, or an empty (untyped) reference
+   *   when no page is set, which designates the document holding the link (e.g. `[[label>>||anchor="HSection"]]`, or
+   *   `[[label>>]]`)
+   */
+  toReference(
+    { ref, queryString, anchor }: PageLinkTargetConfig,
+    context?: LinkContext,
+  ): ResourceReference | undefined {
+    if (ref === null) {
+      // Untyped, since a typed empty reference would be saved as "doc:".
+      return {
+        type: ResourceType.DOCUMENT,
+        typed: false,
+        reference: "",
+        parameters: linkReferenceParameters({ queryString, anchor }),
+      };
+    }
     return entityResourceReference(
       ResourceType.DOCUMENT,
       ref,
       this.modelReferenceSerializerProvider,
+      { queryString, anchor },
+      context,
     );
   }
 }

@@ -47,6 +47,7 @@ import org.xwiki.test.mockito.MockitoComponentManager;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.text.StringUtils;
 
 import com.xpn.xwiki.web.XWikiServletResponseStub;
@@ -73,6 +74,7 @@ import static org.mockito.Mockito.when;
     MacroContentSourceReferenceConverter.class,
     PlainLayoutHandler.class
 })
+@WCAG
 class NotificationRSSServicePageTest extends PageTest
 {
     private static final DocumentReference RSS_DOCUMENT_REFERENCE =

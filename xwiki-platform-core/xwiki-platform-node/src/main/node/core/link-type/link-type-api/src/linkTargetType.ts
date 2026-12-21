@@ -17,6 +17,7 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
+import type { LinkContext } from "./linkContext";
 import type { ResourceReference } from "@xwiki/platform-rendering-api";
 
 /**
@@ -96,9 +97,25 @@ interface LinkTargetType<TConfig = unknown> {
    * Convert the configuration of a link of this type into a URL. The reverse of {@link LinkTargetType.fromURL}.
    *
    * @param config - the configuration of the link
+   * @param context - where the link is, e.g. the document that a link without target (i.e. to the document itself) is
+   *   relative to
    * @returns the URL of the link
    */
-  toURL(config: TConfig): string;
+  toURL(config: TConfig, context?: LinkContext): string;
+
+  /**
+   * Compute the label of a link of this type, used when the user leaves its display text empty.
+   *
+   * Optional: the link modal uses the URL of the link (see {@link LinkTargetType.toURL}) for the link target types that
+   * don't implement it.
+   *
+   * @param config - the configuration of the link
+   * @param context - where the link is, e.g. the document that a link without target (i.e. to the document itself) is
+   *   relative to
+   * @returns a short, human-readable name of the link target (e.g. the title of a page, the name of a file, an e-mail
+   *   address), or an empty string when the configuration doesn't designate a target yet
+   */
+  getDefaultLabel?(config: TConfig, context?: LinkContext): string;
 
   /**
    * Convert the reference of a linked resource into the configuration of a link of this type. Unlike
@@ -109,19 +126,28 @@ interface LinkTargetType<TConfig = unknown> {
    * Optional: the link target types that don't implement it are skipped when converting a reference.
    *
    * @param reference - the reference of a linked resource
+   * @param context - (since 18.10.0RC1) where the link is, e.g. the document that a relative reference is resolved
+   *   against
    * @returns the configuration of the link if `reference` belongs to this link target type, `null` otherwise
    */
-  fromReference?(reference: ResourceReference): TConfig | null;
+  fromReference?(
+    reference: ResourceReference,
+    context?: LinkContext,
+  ): TConfig | null;
 
   /**
    * Convert the configuration of a link of this type into the reference of the linked resource. The reverse of
    * {@link LinkTargetType.fromReference}, optional for the same reason.
    *
    * @param config - the configuration of the link
+   * @param context - (since 18.10.0RC1) where the link is, e.g. the document that the reference is made relative to
    * @returns the reference of the linked resource, or `undefined` (not a placeholder reference) when the
    *   configuration doesn't designate a resource yet (e.g. no page selected, empty URL)
    */
-  toReference?(config: TConfig): ResourceReference | undefined;
+  toReference?(
+    config: TConfig,
+    context?: LinkContext,
+  ): ResourceReference | undefined;
 }
 
 export { linkTargetTypeRole };

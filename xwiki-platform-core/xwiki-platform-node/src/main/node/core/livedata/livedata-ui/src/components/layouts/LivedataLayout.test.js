@@ -18,9 +18,8 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import LivedataLayout from "./LivedataLayout.vue";
-import { shallowMount } from "@vue/test-utils";
+import { flushPromises, shallowMount } from "@vue/test-utils";
 import { componentStore } from "@xwiki/platform-livedata-componentstore";
-import flushPromises from "flush-promises";
 import _ from "lodash-es";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -61,6 +60,8 @@ function initWrapper(logic = mockLogic(), props = {}) {
     props,
     global: {
       provide: { logic },
+      // Render the loaded layout, which is otherwise hidden by the keep-alive stub.
+      stubs: { KeepAlive: false },
     },
   });
 }
@@ -78,17 +79,28 @@ describe("LivedataLayout.vue", () => {
     vi.restoreAllMocks();
   });
 
-  it("Without a description", () => {
+  it("Without a description", async () => {
     const wrapper = initWrapper();
+    await flushPromises();
     expect(wrapper.find(".livedata-layout-description").exists()).toBe(false);
+    const layout = wrapper.findComponent(layoutComponent);
+    expect(layout.attributes("aria-describedby")).toBeUndefined();
   });
 
-  it("With a description", () => {
-    const wrapper = initWrapper(
-      mockLogic({ data: { meta: { description: "A description" } } }),
-    );
-    expect(wrapper.find(".livedata-layout-description").text()).toBe(
-      "A description",
+  it("With a description", async () => {
+    const logic = mockLogic({
+      data: { meta: { description: "A description" } },
+    });
+    // The description id must not depend on the Live Data id, which is optional.
+    delete logic.data.id;
+    const wrapper = initWrapper(logic);
+    await flushPromises();
+    const description = wrapper.find(".livedata-layout-description");
+    expect(description.text()).toBe("A description");
+    expect(description.attributes("id")).not.toBe("undefined-description");
+    const layout = wrapper.findComponent(layoutComponent);
+    expect(layout.attributes("aria-describedby")).toBe(
+      description.attributes("id"),
     );
   });
 

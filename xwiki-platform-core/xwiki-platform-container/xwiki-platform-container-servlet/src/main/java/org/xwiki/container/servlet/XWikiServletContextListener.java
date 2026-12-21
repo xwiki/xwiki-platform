@@ -57,7 +57,9 @@ public class XWikiServletContextListener implements ServletContextListener
      */
     private static final Logger SHUTDOWN_LOGGER = LoggerFactory.getLogger("org.xwiki.shutdown");
 
-    /** The component manager used to lookup other components. */
+    /**
+     * The component manager used to lookup other components.
+     */
     private EmbeddableComponentManager componentManager;
 
     private final JavaUtilLoggingBridge javaUtilLoggingBridge = new JavaUtilLoggingBridge();

@@ -29,9 +29,11 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.xwiki.test.docker.junit5.TestConfiguration;
 import org.xwiki.test.docker.junit5.UseWikiDescriptorTarget;
 import org.xwiki.test.docker.junit5.WikiDescriptorTarget;
+import org.xwiki.test.ui.TestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -101,6 +103,18 @@ class WikiDescriptorTargetUpdaterTest
     {
         assertEquals(WikiDescriptorTarget.BROWSER,
             resolve(OnMetaAnnotatedClass.class, "test", WikiDescriptorTarget.HTTP_CLIENT));
+    }
+
+    @Test
+    void applyWhenInstancePreparedOutsideOfTheTestFrameworkDoesNotModifyIt() throws Exception
+    {
+        TestConfiguration testConfiguration = new TestConfiguration();
+        testConfiguration.setInstanceDirectory("instance");
+        TestUtils setup = mock(TestUtils.class);
+
+        WikiDescriptorTargetUpdater.apply(mock(ExtensionContext.class), testConfiguration, setup);
+
+        verifyNoInteractions(setup);
     }
 
     /**

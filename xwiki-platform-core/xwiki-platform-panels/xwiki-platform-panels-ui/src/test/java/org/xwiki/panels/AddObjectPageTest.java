@@ -34,6 +34,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 
@@ -53,6 +54,7 @@ import static org.mockito.Mockito.doReturn;
     PanelClassDocumentInitializer.class,
     DefaultContextStoreManager.class
 })
+@WCAG
 class AddObjectPageTest extends PageTest
 {
     private static final LocalDocumentReference PANEL_CLASS = new LocalDocumentReference("Panels", "PanelClass");
@@ -62,6 +64,8 @@ class AddObjectPageTest extends PageTest
         "a\"><img class=\"special\" src=\"x\"/>",
         "b{{/html}}{{html}}<img class=\"special\" src=\"x\"/>{{/html}}"
     })
+    // The class select of the panel has no accessible name.
+    @WCAG(enabled = false)
     void renderWithSpecialCharactersInTheClassReference(String name) throws Exception
     {
         this.xwiki.initializeMandatoryDocuments(this.context);

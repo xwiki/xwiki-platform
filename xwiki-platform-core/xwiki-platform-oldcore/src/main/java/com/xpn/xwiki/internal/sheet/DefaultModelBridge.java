@@ -49,7 +49,9 @@ import com.xpn.xwiki.doc.XWikiDocument;
 @Singleton
 public class DefaultModelBridge implements ModelBridge
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     @Inject
     private Logger logger;
 

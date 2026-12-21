@@ -19,6 +19,7 @@
  */
 package org.xwiki.blocknote.test.ui;
 
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.Keys;
 import org.xwiki.blocknote.test.po.BlockNoteInplaceEditPage;
@@ -26,7 +27,6 @@ import org.xwiki.blocknote.test.po.BlockNoteRichTextArea;
 import org.xwiki.blocknote.test.po.EmojiPicker;
 import org.xwiki.blocknote.test.po.SlashMenu;
 import org.xwiki.test.docker.junit5.TestReference;
-import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -40,14 +40,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @version $Id$
  * @since 18.10.0RC1
  */
-@UITest(
-    extraJARs = {
-        "org.xwiki.platform:xwiki-platform-websocket"
-    }
-)
 class EmojiPickerIT extends AbstractBlockNoteIT
 {
     @Test
+    @Order(1)
     void insertEmojiByTypingColon(TestUtils setup, TestReference testReference)
     {
         // Start fresh.
@@ -71,6 +67,7 @@ class EmojiPickerIT extends AbstractBlockNoteIT
     }
 
     @Test
+    @Order(2)
     void typeColonWithoutMatchingEmoji(TestUtils setup, TestReference testReference)
     {
         // Start fresh.
@@ -84,10 +81,11 @@ class EmojiPickerIT extends AbstractBlockNoteIT
         // the query has to stay short: "xyz" matches no emoji yet is never long enough to close the picker.
         textArea.click().sendKeys(":");
         textArea.sendKeys("xyz");
-        assertEquals("No items found", new EmojiPicker().getNoResultsMessage());
+        assertEquals("No emoji found", new EmojiPicker().getNoResultsMessage());
     }
 
     @Test
+    @Order(3)
     void insertEmojiUsingSlashMenu(TestUtils setup, TestReference testReference)
     {
         // Start fresh.

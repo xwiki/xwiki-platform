@@ -54,7 +54,9 @@ import org.xwiki.sheet.SheetManager;
 @Singleton
 public class SheetDocumentDisplayer implements DocumentDisplayer
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     @Inject
     private Logger logger;
 

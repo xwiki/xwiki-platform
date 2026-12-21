@@ -29,7 +29,6 @@ import org.xwiki.edit.test.po.InplaceEditablePage;
 import org.xwiki.rest.model.jaxb.Page;
 import org.xwiki.test.docker.junit5.MultiUserTestUtils;
 import org.xwiki.test.docker.junit5.TestReference;
-import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.HistoryPane;
 import org.xwiki.test.ui.po.ViewPage;
@@ -44,13 +43,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * @version $Id$
  * @since 18.8.0RC1
  */
-@UITest(
-    extraJARs = {
-        // The WebSocket end-point implementation based on XWiki components needs to be installed as core extension.
-        "org.xwiki.platform:xwiki-platform-websocket"
-    },
-    servletEngineNetworkAliases = AbstractBlockNoteIT.XWIKI_ALIAS
-)
 class AutoSaveIT extends AbstractBlockNoteIT
 {
     /**

@@ -56,16 +56,24 @@ import org.xwiki.security.authorization.Right;
 @Singleton
 public class ScriptClassLoaderHandlerListener implements EventListener
 {
-    /** Key used to store the original class loader in the Execution Context. */
+    /**
+     * Key used to store the original class loader in the Execution Context.
+     */
     private static final String EXECUTION_CONTEXT_ORIG_CLASSLOADER_KEY = "originalClassLoader";
 
-    /** Key used to store the class loader used by scripts in the Execution Context, see {@link #execution}. */
+    /**
+     * Key used to store the class loader used by scripts in the Execution Context, see {@link #execution}.
+     */
     private static final String EXECUTION_CONTEXT_CLASSLOADER_KEY = "scriptClassLoader";
 
-    /** Key under which the jar params used for the last macro execution are cached in the Execution Context. */
+    /**
+     * Key under which the jar params used for the last macro execution are cached in the Execution Context.
+     */
     private static final String EXECUTION_CONTEXT_JARPARAMS_KEY = "scriptJarParams";
 
-    /** Used to check if programming rights is allowed. */
+    /**
+     * Used to check if programming rights is allowed.
+     */
     @Inject
     private ContextualAuthorizationManager authorizationManager;
 

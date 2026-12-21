@@ -58,19 +58,29 @@ public class DefaultTestDefinitionParser extends DefaultHandler implements Eleme
      */
     private Stack<Map<String, EntityFactory>> elementHandlers;
 
-    /** The locator to retrieve the current parsing location when logging errors. */
+    /**
+     * The locator to retrieve the current parsing location when logging errors.
+     */
     private Locator locator;
 
-    /** During a given parsing, the factory handling the root level. */
+    /**
+     * During a given parsing, the factory handling the root level.
+     */
     private TestWikisFactory handler;
 
-    /** During a given parsing, the entity resolver that could be used by factories. */
+    /**
+     * During a given parsing, the entity resolver that could be used by factories.
+     */
     private EntityReferenceResolver<String> resolver;
 
-    /** During a given parsing, the entity serializer that could be used by factories. */
+    /**
+     * During a given parsing, the entity serializer that could be used by factories.
+     */
     private EntityReferenceSerializer<String> serializer;
 
-    /** Default constructor. */
+    /**
+     * Default constructor.
+     */
     public DefaultTestDefinitionParser()
     {
         // Nothing to initialize here: the parser state is set up at the beginning of each parse().

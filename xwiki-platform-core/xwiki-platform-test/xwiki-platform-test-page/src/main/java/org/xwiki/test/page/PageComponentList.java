@@ -96,6 +96,7 @@ import org.xwiki.sheet.internal.DefaultSheetManager;
 import org.xwiki.sheet.internal.SheetDocumentDisplayer;
 import org.xwiki.template.script.TemplateScriptService;
 import org.xwiki.test.annotation.ComponentList;
+import org.xwiki.test.page.accessibility.CollectingTemplateManager;
 import org.xwiki.velocity.internal.DefaultVelocityContextFactory;
 import org.xwiki.velocity.internal.InternalVelocityEngine;
 import org.xwiki.velocity.internal.VelocityExecutionContextInitializer;
@@ -116,7 +117,6 @@ import com.xpn.xwiki.internal.skin.DefaultSkinManager;
 import com.xpn.xwiki.internal.skin.InternalSkinConfiguration;
 import com.xpn.xwiki.internal.skin.InternalSkinManager;
 import com.xpn.xwiki.internal.skin.WikiSkinUtils;
-import com.xpn.xwiki.internal.template.DefaultTemplateManager;
 import com.xpn.xwiki.internal.template.InternalTemplateManager;
 import com.xpn.xwiki.internal.template.TemplateAsyncRenderer;
 import com.xpn.xwiki.internal.template.TemplateContext;
@@ -280,7 +280,7 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
     CurrentMacroEntityReferenceResolver.class,
 
     // Template Manager
-    DefaultTemplateManager.class,
+    CollectingTemplateManager.class,
     InternalTemplateManager.class,
     TemplateScriptService.class,
     TemplateContext.class,

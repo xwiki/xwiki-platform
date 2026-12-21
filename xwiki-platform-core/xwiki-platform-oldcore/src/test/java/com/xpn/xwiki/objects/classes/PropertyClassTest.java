@@ -24,6 +24,7 @@ import java.util.Random;
 import java.util.concurrent.Callable;
 
 import javax.inject.Named;
+import javax.script.ScriptContext;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,8 @@ import com.xpn.xwiki.test.MockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.InjectMockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.OldcoreTest;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -119,7 +122,22 @@ class PropertyClassTest
         when(this.renderingContext.getTargetSyntax()).thenReturn(Syntax.HTML_5_0);
     }
 
-    /** Test the {@link PropertyClass#compareTo(PropertyClass)} method. */
+    @Test
+    void displayEditSetsAriaLabel()
+    {
+        PropertyClass propertyClass = new PropertyClass();
+        propertyClass.setPrettyName("Summary");
+        BaseObject object = new BaseObject();
+        StringBuffer buffer = new StringBuffer();
+
+        propertyClass.displayEdit(buffer, "summary", "prefix_", object, null);
+
+        assertThat(buffer.toString(), containsString("aria-label='Summary'"));
+    }
+
+    /**
+     * Test the {@link PropertyClass#compareTo(PropertyClass)} method.
+     */
     @Test
     void testCompareTo()
     {
@@ -274,6 +292,7 @@ class PropertyClassTest
         PropertyClass propertyClass = new PropertyClass();
         propertyClass.setCustomDisplay(CUSTOM_DISPLAY);
         propertyClass.setObject(this.xclass);
+        propertyClass.setPrettyName("Date");
 
         StringBuffer buffer = new StringBuffer();
         propertyClass.displayCustom(buffer, "date", "Path.To.Class_0_", "edit", new BaseObject(),
@@ -281,6 +300,9 @@ class PropertyClassTest
 
         // The wrapping top level paragraph is removed in edit mode too (not only in view mode).
         assertEquals("value", buffer.toString());
+        ScriptContext scriptContext = this.oldCore.getScriptContext();
+        assertEquals("Date", scriptContext.getAttribute("ariaLabel"));
+        assertEquals("Date", scriptContext.getAttribute("aria-label"));
     }
 
     @Test

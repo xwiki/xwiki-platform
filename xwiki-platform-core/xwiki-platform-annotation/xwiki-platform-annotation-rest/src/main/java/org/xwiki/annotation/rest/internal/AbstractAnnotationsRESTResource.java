@@ -116,10 +116,12 @@ public abstract class AbstractAnnotationsRESTResource extends AbstractAnnotation
             // add the annotation
             Map<String, Object> annotationMetadata = getMap(request.getAnnotation());
 
-            this.handleTemporaryUploadedFiles(documentReference, annotationMetadata);
+            // The temporary uploaded files are attached to the page, whatever its translation.
+            DocumentReference pageReference = documentReference.withoutLocale();
+            this.handleTemporaryUploadedFiles(pageReference, annotationMetadata);
             this.annotationService.addAnnotation(documentName, request.getSelection(), request.getSelectionContext(),
                 request.getSelectionOffset(), getXWikiUser(), annotationMetadata);
-            this.cleanTemporaryUploadedFiles(documentReference);
+            this.cleanTemporaryUploadedFiles(pageReference);
 
             // and then return the annotated content, as specified by the annotation request
             return getSuccessResponseWithAnnotatedContent(documentName, request);

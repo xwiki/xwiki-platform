@@ -35,7 +35,9 @@ import org.xwiki.security.authorization.testwikis.TestWiki;
  */
 public class DefaultTestDefinition extends AbstractTestEntity implements TestDefinition
 {
-    /** Entity representing the main wiki. */
+    /**
+     * Entity representing the main wiki.
+     */
     private TestWiki mainWiki;
 
     /**

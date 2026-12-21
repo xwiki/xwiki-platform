@@ -41,6 +41,7 @@ import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.objects.classes.GroupsClass;
 import com.xpn.xwiki.objects.classes.LevelsClass;
 import com.xpn.xwiki.objects.classes.UsersClass;
+import com.xpn.xwiki.user.api.XWikiRightService;
 
 
 /**
@@ -51,16 +52,24 @@ import com.xpn.xwiki.objects.classes.UsersClass;
  */
 public final class XWikiSecurityRule implements SecurityRule
 {
-    /** The set of users. */
+    /**
+     * The set of users.
+     */
     private final Set<DocumentReference> users = new HashSet<>();
 
-    /** The set of groups. */
+    /**
+     * The set of groups.
+     */
     private final Set<DocumentReference> groups = new HashSet<>();
 
-    /** The set of right levels. */
+    /**
+     * The set of right levels.
+     */
     private final RightSet rights = new RightSet();
 
-    /** The state specified by this object. */
+    /**
+     * The state specified by this object.
+     */
     private final RuleState state;
 
     /**
@@ -111,7 +120,7 @@ public final class XWikiSecurityRule implements SecurityRule
         if (!rights.isEmpty()) {
             for (String user : UsersClass.getListFromString(obj.getStringValue(XWikiConstants.USERS_FIELD_NAME))) {
                 DocumentReference ref = resolver.resolve(user, wikiReference);
-                if (XWikiConstants.GUEST_USER.equals(ref.getName())) {
+                if (XWikiRightService.isGuest(ref)) {
                     // In the database, Rights for public users (not logged in) are stored using a user named
                     // XWikiGuest, while in SecurityUserReference the original reference for those users is null. So,
                     // store rules for XWikiGuest to be matched by null.

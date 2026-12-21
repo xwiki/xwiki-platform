@@ -299,8 +299,9 @@ define('xwiki-selectize', [
         // Select a known value without triggering a change event.
         selectize.addItem(value, true);
       } else {
-        // Select unknown value.
-        selectize.createItem(value);
+        // Select an unknown value without triggering a change event, even when creating options is disabled.
+        selectize.addOption({[selectize.settings.valueField]: value, [selectize.settings.labelField]: value});
+        selectize.addItem(value, true);
       }
     });
     loadSelectedValues(input);
@@ -314,8 +315,20 @@ define('xwiki-selectize', [
     // defaults to 0 and gets reflected back as a tabindex="0" attribute even when the input never had one.
     const hadTabIndex = input.hasAttribute('tabindex');
     const originalTabIndex = input.getAttribute('tabindex');
+    const originalAriaHidden = input.getAttribute('aria-hidden');
 
+    // Tom Select drops the initial values of a text input that have no option when the settings have their own options,
+    // and splits the initial value even when multiple selection is disabled. Save it to select it again afterwards.
+    // A select keeps its value in its options, which Tom Select doesn't drop.
+    const initialValue = input.tagName === 'SELECT' ? null : input.value;
     const tomSelect = new TomSelect(input, getSettings($(input), settings));
+
+    // Tom Select only clips the enhanced input visually and points its label to the Tom Select control, so assistive
+    // technologies would list the enhanced input as an extra field without a name, next to the Tom Select control.
+    // Hide it from them, while keeping it focusable from code (the focus is forwarded to the Tom Select control below)
+    // so that the browser can still report it as invalid when the form is submitted. See
+    // https://github.com/orchidjs/tom-select/issues/997 ([Bug]: 508 Accessibility Compliance: Missing Form Label).
+    input.setAttribute('aria-hidden', 'true');
 
     // Tom Select sets input.tabIndex (see above) AFTER firing its own 'destroy' event, so a 'destroy' listener runs
     // too early to fix this up (it would get overwritten right after). Wrap destroy() itself so our fix runs
@@ -327,6 +340,11 @@ define('xwiki-selectize', [
         input.setAttribute('tabindex', originalTabIndex);
       } else {
         input.removeAttribute('tabindex');
+      }
+      if (originalAriaHidden === null) {
+        input.removeAttribute('aria-hidden');
+      } else {
+        input.setAttribute('aria-hidden', originalAriaHidden);
       }
       return result;
     };
@@ -379,7 +397,15 @@ define('xwiki-selectize', [
 
     customize(input);
 
-    loadSelectedValues(input);
+    if (initialValue !== null) {
+      input.value = initialValue;
+    }
+    if (isSelectizeValueUpToDate(input)) {
+      loadSelectedValues(input);
+    } else {
+      // Also loads the labels of the selected values.
+      updateSelectizeValue(input);
+    }
   }
 
   $.fn.xwikiSelectize = function(settings) {

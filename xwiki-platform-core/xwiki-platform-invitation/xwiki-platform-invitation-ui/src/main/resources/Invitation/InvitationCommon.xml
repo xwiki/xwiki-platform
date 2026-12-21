@@ -53,10 +53,7 @@
  * No macros in this script depend on any other macros.
  *###
 ##
-#if($request.getParameter('test') == '1')
-  {{info}}testLoadInvitationConfig{{/info}}
-  #testLoadInvitationConfig()
-#elseif($doc.documentReference.name == 'InvitationCommon')
+#if($doc.documentReference.name == 'InvitationCommon')
   #set ($linkTarget = "${doc.getSpace()}.WebHome")
   #set ($linkTarget = $services.rendering.escape($linkTarget, 'xwiki/2.1'))
   {{info}}$services.localization.render('xe.invitation.internalDocument', [$linkTarget]){{/info}}
@@ -226,47 +223,6 @@
   #end## define $discard
   ## Now invoke the defined code...
   #set($discard = $discard.toString())
-#end
-##
-#*
- * Basic unit testing of the macro above.
- *###
-#macro(testLoadInvitationConfig)
-  #set($configDoc = $xwiki.getDocumentAsAuthor("${doc.getSpace()}.InvitationConfig"))
-  #if(!$configDoc.isNew())
-    $configDoc.deleteAsAuthor()
-  #end
-  #set($configClass = $xwiki.getDocumentAsAuthor("${doc.getSpace()}.WebHome"))
-  #if($configClass.isNew())
-    #set ($classDocumentLink = $services.rendering.escape("${doc.getSpace()}.WebHome", 'xwiki/2.1'))
-    {{error}}Class document [[$classDocumentLink]] not found. can't run test.{{/error}}
-  #else
-    #set($config = {})
-    #loadInvitationConfig($config, 'HopefullyNonexistantSpace')
-    #if($config.size() &lt; 9)
-      {{error}}Config map too small{{/error}}
-    #end
-    #if($config.get('from_address') != 'no-reply@localhost.localdomain')
-      {{error}}form_address incorrect, expecting "no-reply@localhost.localdomain" got "$config.get('from_address')"{{/error}}
-    #end
-    #set($configDoc = $xwiki.getDocumentAsAuthor("${doc.getSpace()}.InvitationConfig"))
-    #if($configDoc.isNew())
-      {{error}}Config document not created{{/error}}
-    #else
-      #set($configObj = $configDoc.getObject("${doc.getSpace()}.Invitation"))
-      $configObj.set('from_address', 'thisisatest@localhost.localdomain')
-      $configDoc.saveAsAuthor()
-      $config.clear()
-      #loadInvitationConfig($config, 'HopefullyNonexistantSpace')
-      #if($config.get('from_address') != 'thisisatest@localhost.localdomain')
-        {{error}}altering config parameter failed.{{/error}}
-      #end
-    #end
-  #end
-  #set($configDoc = $xwiki.getDocumentAsAuthor("${doc.getSpace()}.InvitationConfig"))
-  #if(!$configDoc.isNew())
-    $configDoc.deleteAsAuthor()
-  #end
 #end
 ##
 #**

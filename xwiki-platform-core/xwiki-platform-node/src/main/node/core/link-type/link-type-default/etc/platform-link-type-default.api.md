@@ -15,6 +15,9 @@ export type AttachmentLinkTargetConfig = {
 };
 
 // @beta
+export function completeURL(url: string): string;
+
+// @beta
 export class ComponentInit {
     constructor(container: Container);
 }
@@ -26,11 +29,15 @@ export type EmailLinkTargetConfig = {
     messageBody?: string;
 };
 
+// @beta (undocumented)
+export function hasURLScheme(url: string): boolean;
+
 // @beta
 export type PageLinkTargetConfig = {
     ref: DocumentReference | null;
     queryString?: string;
     anchor?: string;
+    title?: string;
 };
 
 // (No @packageDocumentation comment for this package)

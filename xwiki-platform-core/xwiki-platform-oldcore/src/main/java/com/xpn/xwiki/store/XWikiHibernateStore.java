@@ -142,7 +142,9 @@ public class XWikiHibernateStore extends XWikiHibernateBaseStore implements XWik
     @Inject
     private QueryManager queryManager;
 
-    /** Needed so we can register an event to trap logout and delete held locks. */
+    /**
+     * Needed so we can register an event to trap logout and delete held locks.
+     */
     @Inject
     private ObservationManager observationManager;
 

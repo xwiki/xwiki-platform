@@ -20,16 +20,22 @@
 package org.xwiki.flamingo.test.docker;
 
 import java.io.IOException;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.xwiki.index.tree.test.po.BreadcrumbTree;
+import org.xwiki.index.tree.test.po.DocumentTreeElement;
+import org.xwiki.livedata.test.po.LiveDataElement;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.test.docker.junit5.ScreenshotComparator;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
+import org.xwiki.test.ui.po.BreadcrumbElement;
 import org.xwiki.test.ui.po.DrawerMenu;
 import org.xwiki.test.ui.po.ViewPage;
+import org.xwiki.tree.test.po.TreeElement;
 
 /**
  * Verify the styles of the skin by comparing screenshots of the page with reference screenshots committed in the test
@@ -57,6 +63,13 @@ class SkinVisualIT
 {
     private static final String SPACE = "SkinVisualIT";
 
+    private static final LocalDocumentReference LONG_TITLE_PAGE =
+        new LocalDocumentReference(List.of(SPACE, "Breadcrumbs"), "LongTitle");
+
+    private static final String LONG_TITLE = "Page with a title too long to fit on one line of the breadcrumb, even on "
+        + "a line of its own and on a wide screen, so that its breadcrumb item has to wrap on more than one line, which "
+        + "is the case the screenshot of the breadcrumb is meant to cover";
+
     @BeforeAll
     void beforeAll(TestUtils setup) throws Exception
     {
@@ -78,16 +91,123 @@ class SkinVisualIT
     }
 
     /**
+     * Verify the layout of the vertical menus, with their group headers and items, including the current item, the
+     * current group and a group with a single item. It runs before the tests that move the mouse pointer, so that no
+     * menu row is hovered.
+     */
+    @Test
+    @Order(2)
+    void verticalMenus(TestUtils setup, ScreenshotComparator screenshots) throws IOException
+    {
+        ViewPage viewPage = setup.gotoPage(new LocalDocumentReference(SPACE, "VerticalMenus"));
+        screenshots.assertMatches("verticalMenus", viewPage.getContentContainer());
+    }
+
+    /**
+     * Verify the layout of the panels: the title, the lists and the definition lists of a panel, a collapsible panel
+     * with an expanded body, a panel with a radio button and a tree inside the navigation panel, with a current node
+     * and long node labels. It runs before the tests that move the mouse pointer, so that no tree node is hovered.
+     */
+    @Test
+    @Order(3)
+    void panels(TestUtils setup, ScreenshotComparator screenshots) throws IOException
+    {
+        ViewPage viewPage = setup.gotoPage(new LocalDocumentReference(SPACE, "Panels"));
+        TreeElement.getTreesInPageContent().forEach(TreeElement::waitForIt);
+        screenshots.assertMatches("panels", viewPage.getContentContainer());
+    }
+
+    /**
      * Verify the layout of the drawer menu: the brand with the current user, the category headers, the menu items and
      * the separators.
      */
     @Test
-    @Order(2)
+    @Order(4)
     void drawer(TestUtils setup, ScreenshotComparator screenshots) throws IOException
     {
         ViewPage viewPage = setup.gotoPage(new LocalDocumentReference(SPACE, "Headings"));
         DrawerMenu drawerMenu = viewPage.getDrawerMenu();
         drawerMenu.show();
         screenshots.assertMatches("drawer", drawerMenu.getContainer());
+    }
+
+    /**
+     * Verify the layout of a Live Data on a small screen: the property names and the filters are displayed as two
+     * columns, the page size selector is hidden, and the actions that are otherwise only displayed on hover, in the
+     * table and in the advanced panels, are always displayed.
+     */
+    @Test
+    @Order(5)
+    void liveDataSmallScreen(TestUtils setup, ScreenshotComparator screenshots) throws IOException
+    {
+        ViewPage viewPage = setup.gotoPage(new LocalDocumentReference(SPACE, "LiveData"));
+        LiveDataElement liveData = new LiveDataElement("skinVisual");
+        liveData.getTableLayout().waitUntilRowCountEqualsTo(2);
+        setup.setBrowserWindowWidth(700);
+        try {
+            screenshots.assertMatches("liveData", viewPage.getContentContainer());
+
+            liveData.openPropertiesPanel();
+            liveData.openSortPanel();
+            liveData.openFiltersPanel();
+            // Capture the panels alone rather than the whole content, which no longer fits in the viewport once they
+            // are open.
+            screenshots.assertMatches("liveDataPanels", liveData.getAdvancedPanels());
+        } finally {
+            setup.maximizeBrowserWindow();
+        }
+    }
+
+    /**
+     * Verify the layout of the figures: the space between the image and its caption, the style of the caption and the
+     * space below it, before the next figure and before the next paragraph.
+     */
+    @Test
+    @Order(4)
+    void figures(TestUtils setup, ScreenshotComparator screenshots) throws IOException
+    {
+        ViewPage viewPage = setup.gotoPage(new LocalDocumentReference(SPACE, "Figures"));
+        screenshots.assertMatches("figures", viewPage.getContentContainer());
+    }
+
+    /**
+     * Verify the layout of the breadcrumb: the separators, the tree toggles, the current page item that wraps because
+     * it's too long to fit on one line, and the tree opened from an item.
+     */
+    @Test
+    @Order(5)
+    void breadcrumbs(TestUtils setup, ScreenshotComparator screenshots) throws Exception
+    {
+        setup.rest().savePage(new LocalDocumentReference(List.of(SPACE, "Breadcrumbs"), "WebHome"), "", "Breadcrumbs");
+        setup.rest().savePage(LONG_TITLE_PAGE, "", LONG_TITLE);
+
+        ViewPage viewPage = setup.gotoPage(LONG_TITLE_PAGE);
+        BreadcrumbElement breadcrumb = viewPage.getBreadcrumb();
+        screenshots.assertMatches("breadcrumb", breadcrumb.getContainer());
+
+        // The tree opened from the current page item only shows the pages of this test, not the other pages of the
+        // space.
+        DocumentTreeElement tree = BreadcrumbTree.open(LONG_TITLE);
+        screenshots.assertMatches("breadcrumbTree", tree.getElement());
+    }
+
+    /**
+     * Verify the layout of the grid classes {@code full}, {@code half} and {@code third}, alone and combined with
+     * {@code column}: on a large screen the halves and thirds take their share of the width and the columns are
+     * displayed side by side, while on a small screen they all take the full width.
+     */
+    @Test
+    @Order(6)
+    void grid(TestUtils setup, ScreenshotComparator screenshots) throws IOException
+    {
+        ViewPage viewPage = setup.gotoPage(new LocalDocumentReference(SPACE, "Grid"));
+        screenshots.assertMatches("grid", viewPage.getContentContainer());
+
+        setup.setBrowserWindowWidth(700);
+        try {
+            screenshots.assertMatches("gridSmallScreen", viewPage.getContentContainer());
+        } finally {
+            setup.maximizeBrowserWindow();
+        }
     }
 }

@@ -31,8 +31,10 @@ import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.SpaceReference;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
+import org.xwiki.test.ui.StandardUser;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.FormContainerElement;
 import org.xwiki.test.ui.po.HistoryPane;
@@ -583,8 +585,8 @@ class ObjectEditorIT
     {
         String testClass = testUtils.serializeLocalReference(testReference);
 
-        testUtils.createAdminUser();
-        testUtils.loginAsSuperAdmin();
+        // A user to select in the users property.
+        String userName = testUtils.getOrCreateStandardUser(StandardUser.SIMPLE).getUserName();
 
         // Create a class with two properties: a date and a list of users.
         ClassEditPage classEditor = ClassEditPage.gotoPage(testReference);
@@ -596,7 +598,7 @@ class ObjectEditorIT
         ObjectEditPage objectEditor = ObjectEditPage.gotoPage(testReference);
         ObjectEditPane object = objectEditor.addObject(testClass);
         object.openDatePicker("date").selectDay("15").close();
-        object.getSuggestInput("author").sendKeys("ad").selectByVisibleText("Admin");
+        object.getSuggestInput("author").sendKeys(userName).selectByVisibleText(userName);
 
         // Save, edit again and check the values.
         object = objectEditor.clickSaveAndView().editObjects().getObjectsOfClass(testClass).get(0);
@@ -605,8 +607,8 @@ class ObjectEditorIT
         assertEquals("15", datePicker.getSelectedDay());
         datePicker.close();
         SuggestInputElement.SuggestionElement author = object.getSuggestInput("author").getSelectedSuggestions().get(0);
-        assertEquals("Admin", author.getLabel());
-        assertEquals("XWiki.Admin", author.getValue());
+        assertEquals(userName, author.getLabel());
+        assertEquals("XWiki." + userName, author.getValue());
     }
 
     @Test
@@ -650,6 +652,39 @@ class ObjectEditorIT
         assertFalse(objectEditPane.isDeprecatedPropertyObfuscated("stringTest"));
         assertEquals("My value 42", objectEditPane.getDeprecatedPropertyValue("stringTest"));
         assertTrue(objectEditPane.isDeprecatedPropertyObfuscated("mypass"));
+    }
+
+    @Test
+    @Order(12)
+    void displayDatabaseListLabel(TestUtils testUtils, TestReference testReference)
+    {
+        SpaceReference testSpace = testReference.getLastSpaceReference();
+
+        // The allowed values are the pages having an object of this class, identified by their name and displayed
+        // with their title. The values are ordered by title, so Beta isn't the first allowed value.
+        DocumentReference valueClassReference = new DocumentReference("ValueClass", testSpace);
+        testUtils.createPage(valueClassReference, "", "");
+        testUtils.addClassProperty(valueClassReference, "string", "String");
+        String valueClass = testUtils.serializeLocalReference(valueClassReference);
+        DocumentReference alphaReference = new DocumentReference("Alpha", testSpace);
+        testUtils.createPage(alphaReference, "", "Alpha title");
+        testUtils.addObject(alphaReference, valueClass, "string", "alpha");
+        DocumentReference betaReference = new DocumentReference("Beta", testSpace);
+        testUtils.createPage(betaReference, "", "Beta title");
+        testUtils.addObject(betaReference, valueClass, "string", "beta");
+
+        DocumentReference listClassReference = new DocumentReference("ListClass", testSpace);
+        testUtils.createPage(listClassReference, "", "");
+        testUtils.addClassProperty(listClassReference, "page", "DBList");
+        testUtils.updateClassProperty(listClassReference, "page_classname", valueClass, "page_idField",
+            "doc.fullName", "page_valueField", "doc.title");
+
+        testUtils.createPage(testReference, "{{velocity}}$doc.display('page'){{/velocity}}", "");
+        testUtils.addObject(testReference, testUtils.serializeLocalReference(listClassReference), "page",
+            testUtils.serializeLocalReference(betaReference));
+
+        ViewPage viewPage = testUtils.gotoPage(testReference);
+        assertEquals("Beta title", viewPage.getContent());
     }
 
     private void dismissBeforeUnloadAlert(TestUtils testUtils)

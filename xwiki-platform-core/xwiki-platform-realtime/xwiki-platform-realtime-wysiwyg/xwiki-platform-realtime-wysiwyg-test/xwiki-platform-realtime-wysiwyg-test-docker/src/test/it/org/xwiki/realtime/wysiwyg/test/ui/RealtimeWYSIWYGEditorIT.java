@@ -35,7 +35,6 @@ import org.openqa.selenium.Dimension;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.Point;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.WindowType;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.xwiki.administration.test.po.AdministrationPage;
 import org.xwiki.administration.test.po.LocalizationAdministrationSectionPage;
@@ -90,9 +89,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @UITest(
     properties = {
-        "xwikiDbHbmCommonExtraMappings=notification-filter-preferences.hbm.xml",
-        // Required to upload files during the real-time editing session.
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.fileupload.FileUploadPlugin"
+        "xwikiDbHbmCommonExtraMappings=notification-filter-preferences.hbm.xml"
     },
     extraJARs = {
         // The WebSocket end-point implementation based on XWiki components needs to be installed as core extension.
@@ -110,12 +107,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         // Solr search is used to get suggestions for the link quick action.
         "org.xwiki.platform:xwiki-platform-search-solr-query"
     },
-    servletEngineNetworkAliases = RealtimeWYSIWYGEditorIT.XWIKI_ALIAS
+    servletEngineNetworkAliases = AbstractRealtimeWYSIWYGEditorIT.XWIKI_ALIAS
 )
 class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
 {
-    public static final String XWIKI_ALIAS = "xwiki-alias";
-
     /**
      * Whether the wiki was made multilingual by the current test, in which case the localization settings have to be
      * restored after the test.
@@ -142,6 +137,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
     @Order(1)
     void editAlone(TestReference testReference, TestUtils setup)
     {
+        assumeSingleInstance(setup);
+
         // Start fresh.
         setup.deletePage(testReference);
 
@@ -162,6 +159,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         assertTrue(editPage.getToolbar().isEditingAlone());
 
         // The Source button is now available.
+        // Focus the editing area to get the floating toolbar.
+        editor.getRichTextArea().click();
         assertTrue(editor.getToolBar().canToggleSourceMode());
 
         RealtimeRichTextAreaElement textArea = editor.getRichTextArea();
@@ -172,13 +171,13 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         assertEquals("John", selfPosition.getAvatarHint());
         assertTrue(selfPosition.getAvatarURL().contains("noavatar.png"),
             "Unexpected avatar URL: " + selfPosition.getAvatarURL());
-        selfPosition.waitForLocation(new Point(4, 17));
+        selfPosition.waitForLocation(new Point(-22, 2));
 
         assertEquals(1, textArea.getCoeditorPositions().size());
 
         // Verify that the cursor indicator is updated when typing.
         textArea.sendKeys(Keys.ENTER, "two");
-        selfPosition.waitForLocation(new Point(4, 47));
+        selfPosition.waitForLocation(new Point(-22, 32));
 
         // Verify save and cancel.
         editPage.getToolbar().sendSaveShortcutKey();
@@ -287,7 +286,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         // Edit the page in the second browser tab.
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
@@ -318,7 +317,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         // Switch back to the first tab and verify the list of coeditors.
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         self = firstEditPage.getToolbar().waitForCoeditor(secondCoeditorId);
         assertTrue(self.isDisplayed());
         // The name is not visible when the user is displayed directly on the toolbar.
@@ -338,7 +337,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         // Switch to the second tab and verify the content.
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextContains("three");
 
         // There should be no placeholder text anymore because the content is not empty.
@@ -352,14 +351,14 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
 
         // The first user is on the third line (paragraph).
         CoeditorPosition firstPosition =
-            secondTextArea.getCoeditorPosition(firstCoeditorId).waitForLocation(new Point(4, 77));
+            secondTextArea.getCoeditorPosition(firstCoeditorId).waitForLocation(new Point(-22, 62));
         assertEquals("John", firstPosition.getAvatarHint());
         assertTrue(firstPosition.getAvatarURL().contains("noavatar.png"),
             "Unexpected avatar URL: " + firstPosition.getAvatarURL());
 
         // The second user is on the first line (paragraph).
         CoeditorPosition secondPosition =
-            secondTextArea.getCoeditorPosition(secondCoeditorId).waitForLocation(new Point(4, 17));
+            secondTextArea.getCoeditorPosition(secondCoeditorId).waitForLocation(new Point(-22, 2));
         assertEquals("John", secondPosition.getAvatarHint());
         assertTrue(secondPosition.getAvatarURL().contains("noavatar.png"),
             "Unexpected avatar URL: " + secondPosition.getAvatarURL());
@@ -373,8 +372,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
-        firstTextArea.getCoeditorPosition(secondCoeditorId).waitForLocation(new Point(4, 47));
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
+        firstTextArea.getCoeditorPosition(secondCoeditorId).waitForLocation(new Point(-22, 32));
 
         // Verify that clicking on the coeditor indicator scrolls the editing area to the coeditor position.
         // But first we need to add enough paragraphs to make the editing area scrollable.
@@ -388,9 +387,10 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         // Switch to the second tab and click on the coeditor indicator.
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextContains("end");
-        firstPosition = secondTextArea.getCoeditorPosition(firstCoeditorId).waitForLocation(new Point(4, 17 + 22 * 30));
+        firstPosition =
+            secondTextArea.getCoeditorPosition(firstCoeditorId).waitForLocation(new Point(-22, 2 + 22 * 30));
         assertFalse(firstPosition.isVisible(), "The coeditor position is visible before scrolling.");
         secondEditPage.getToolbar().waitForCoeditor(firstCoeditorId).click();
         assertTrue(firstPosition.isVisible(), "The coeditor position is not visible after scrolling.");
@@ -417,14 +417,14 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
         RealtimeCKEditor secondEditor = secondEditPage.getContenEditor();
         RealtimeRichTextAreaElement secondTextArea = secondEditor.getRichTextArea();
 
         secondTextArea.waitUntilTextContains("one");
-        secondTextArea.insertMacro("/info", "Info Box");
+        secondTextArea.insertMacro("/info", "Info Message");
 
         // Replace the default message text.
         secondTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END));
@@ -434,7 +434,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         // Continue typing to verify that the selection is not lost in the second tab. Wait for the inserted macro to be
         // rendered server-side.
         firstTextArea.waitUntilTextContains("my");
@@ -445,7 +445,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         // Don't wait for content from the first tab because we want to check that the selection is preserved.
         secondTextArea.sendKeys(" tex");
         secondTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.ARROW_LEFT, Keys.ARROW_LEFT, Keys.ARROW_LEFT));
@@ -454,7 +454,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         // Don't wait for content from the first tab because we want to check that the selection is preserved.
         firstTextArea.sendKeys(" three");
 
@@ -462,7 +462,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         // Again, we don't wait for the content to be updated, because we don't need to. The content should be
         // synchronized while we are typing.
         secondTextArea.sendKeys("message");
@@ -497,7 +497,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
         RealtimeCKEditor secondEditor = secondEditPage.getContenEditor();
@@ -519,13 +519,13 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
             //
             // First Tab
             //
-            setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+            multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
             firstTextArea.sendKeys(" " + firstUserWords[i]);
 
             //
             // Second Tab
             //
-            setup.getDriver().switchTo().window(secondTabHandle);
+            multiUserSetup.switchToBrowserTab(secondTabHandle);
             secondTextArea.sendKeys(secondUserWords[i] + " ");
         }
 
@@ -558,7 +558,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
         RealtimeCKEditor secondEditor = secondEditPage.getContenEditor();
@@ -575,26 +575,26 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
             //
             // First Tab
             //
-            setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+            multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
             firstTextArea.sendKeys(words[i] + " ");
 
             //
             // Second Tab
             //
-            setup.getDriver().switchTo().window(secondTabHandle);
+            multiUserSetup.switchToBrowserTab(secondTabHandle);
             secondTextArea.sendKeys(" " + words[i]);
         }
 
         //
         // First Tab
         //
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.sendKeys("First. ");
 
         //
         // Second Tab
         //
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         // Wait to receive all the content typed by the first user.
         secondTextArea.waitUntilTextContains("First.");
 
@@ -623,7 +623,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
         RealtimeCKEditor secondEditor = secondEditPage.getContenEditor();
@@ -638,7 +638,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
 
         // If we don't wait then the italic style might be applied before the "underline" word is retrieved, which leads
         // to the "underline" word being inserted inside the italic style.
@@ -652,7 +652,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         // Apply the underline style.
         secondTextArea.sendKeys(Keys.chord(Keys.CONTROL, "u"));
 
@@ -660,7 +660,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         // Select the "bold" word and apply the bold style.
         firstTextArea.sendKeys(Keys.ARROW_LEFT, Keys.ARROW_LEFT);
         firstTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.CONTROL, Keys.ARROW_LEFT));
@@ -670,7 +670,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.sendKeys(Keys.ARROW_RIGHT);
         secondTextArea.sendKeys(Keys.chord(Keys.CONTROL, "u"));
         secondTextArea.sendKeys(" end");
@@ -679,7 +679,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.sendKeys(Keys.ARROW_RIGHT, "er");
 
         firstTextArea.waitUntilTextContains("end");
@@ -713,7 +713,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = multiUserSetup.openNewBrowserTab(XWIKI_ALIAS);
+        String secondTabHandle = openNewTabForAnotherUser(setup, multiUserSetup);
         loginAsBob(setup);
 
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
@@ -791,7 +791,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeCKEditor firstEditor = firstEditPage.getContenEditor();
         RealtimeRichTextAreaElement firstTextArea = firstEditor.getRichTextArea();
 
-        firstTextArea.insertMacro("/info", "Info Box");
+        firstTextArea.insertMacro("/info", "Info Message");
 
         // Replace the default message text.
         firstTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END));
@@ -805,7 +805,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
         RealtimeCKEditor secondEditor = secondEditPage.getContenEditor();
@@ -824,7 +824,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         // Wait for the content to be synchronized before applying the macro parameter changes, otherwise we might
         // overwrite the text typed in the second tab.
         firstTextArea.waitUntilTextContains("two");
@@ -838,7 +838,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
 
         secondTextArea.waitUntilTextContains("Some title");
         // Verify that the remote change (which included a macro parameter update) didn't steal the focus.
@@ -855,7 +855,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilTextContains("Some cool title");
         firstTextArea.waitForContentRefresh();
 
@@ -898,7 +898,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
         RealtimeCKEditor secondEditor = secondEditPage.getContenEditor();
@@ -912,7 +912,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Third Tab
         //
 
-        setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        openNewTabAsJohn(setup, multiUserSetup);
         RealtimeWYSIWYGEditPage thirdEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
         RealtimeCKEditor thirdEditor = thirdEditPage.getContenEditor();
         RealtimeRichTextAreaElement thirdTextArea = thirdEditor.getRichTextArea();
@@ -928,7 +928,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.sendKeys(Keys.END, " second");
         secondEditPage.getToolbar().sendSaveShortcutKey(false);
 
@@ -964,7 +964,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilTextContains("third");
         assertEquals("before first third", firstTextArea.getText());
     }
@@ -1002,7 +1002,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
         RealtimeCKEditor secondEditor = secondEditPage.getContenEditor();
@@ -1014,7 +1014,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Third Tab
         //
 
-        setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        openNewTabAsJohn(setup, multiUserSetup);
         RealtimeWYSIWYGEditPage thirdEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
         RealtimeCKEditor thirdEditor = thirdEditPage.getContenEditor();
         RealtimeRichTextAreaElement thirdTextArea = thirdEditor.getRichTextArea();
@@ -1029,7 +1029,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         // Save to get the auto-merged content.
         secondEditPage.getToolbar().sendSaveShortcutKey(false);
         secondTextArea.waitUntilTextContains("Third");
@@ -1038,7 +1038,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilTextContains("Third");
         assertEquals("First\nThird", firstTextArea.getText());
     }
@@ -1060,7 +1060,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
 
         // Type some text and insert an information box.
         firstTextArea.sendKeys("before", Keys.ENTER);
-        firstTextArea.insertMacro("/info", "Info Box");
+        firstTextArea.insertMacro("/info", "Info Message");
 
         // Select the default information message and delete it.
         firstTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END));
@@ -1068,7 +1068,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
 
         // Insert a nested error box.
         firstTextArea.sendKeys("inside", Keys.ENTER);
-        firstTextArea.insertMacro("/err", "Error Box");
+        firstTextArea.insertMacro("/err", "Error Message");
 
         // Replace the default error message.
         firstTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.END));
@@ -1081,7 +1081,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        openNewTabAsJohn(setup, multiUserSetup);
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
         RealtimeCKEditor secondEditor = secondEditPage.getContenEditor();
         RealtimeRichTextAreaElement secondTextArea = secondEditor.getRichTextArea();
@@ -1095,7 +1095,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilTextContains("end");
         firstTextArea.sendKeys(Keys.END, "ing");
         assertEquals("ending", firstTextArea.getText());
@@ -1117,7 +1117,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
         // Second Tab
         //
-        multiUserSetup.openNewBrowserTab(XWIKI_ALIAS);
+        openNewTabForAnotherUser(setup, multiUserSetup);
         loginAsBob(setup);
 
         // Edit the same page as Bob, John still has the lock, but because he is active in the realtime session
@@ -1158,7 +1158,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
         // Second Tab
         //
-        multiUserSetup.openNewBrowserTab(XWIKI_ALIAS);
+        openNewTabForAnotherUser(setup, multiUserSetup);
         loginAsBob(setup);
 
         // Edit the same page as Bob, John still has the lock, but because he is not active in the realtime session
@@ -1184,7 +1184,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
         // Second Tab
         //
-        multiUserSetup.openNewBrowserTab(XWIKI_ALIAS);
+        openNewTabForAnotherUser(setup, multiUserSetup);
         loginAsBob(setup);
 
         // Edit the same page as Bob, John still has the lock, but because he is using a different editor
@@ -1212,7 +1212,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = multiUserSetup.openNewBrowserTab(XWIKI_ALIAS);
+        String secondTabHandle = openNewTabForAnotherUser(setup, multiUserSetup);
 
         setup.loginAsSuperAdmin();
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
@@ -1276,11 +1276,10 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         firstTextArea.waitForContentRefresh();
         firstTextArea.waitUntilTextContains("lunch");
 
-        // Try to inject a script macro.
-        firstTextArea.sendKeys(Keys.HOME);
-        firstTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.ARROW_RIGHT));
-        firstTextArea.sendKeys(Keys.ENTER, Keys.ENTER, Keys.ARROW_UP);
-        firstTextArea.insertMacroWithRequiredParameters("/velo", "Velocity").setMacroContent("injected").clickSubmit();
+        // Try to inject a script by editing the Velocity macro inserted by the second user. The Velocity macro is not
+        // offered to John, who doesn't have script right, but he can still edit an existing one.
+        firstTextArea.sendKeys(Keys.END, Keys.ARROW_RIGHT);
+        firstTextArea.editSelectedMacro().setMacroContent("injected").clickSubmit();
         text = firstTextArea.getText();
         assertFalse(text.contains("injected"), "Unexpected text content: " + text);
         String firstRefreshCounter = firstTextArea.getRefreshCounter();
@@ -1294,10 +1293,11 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
 
         multiUserSetup.switchToBrowserTab(secondTabHandle);
 
-        // The content is re-rendered twice because the first user has inserted and modified the Velocity macro.
+        // The content is re-rendered because the first user has modified the Velocity macro.
         secondTextArea.waitForContentRefresh(firstRefreshCounter);
         text = secondTextArea.getText();
-        assertTrue(text.contains("before\nFailed to execute the [velocity] macro."));
+        assertTrue(text.contains("before lunch\nFailed to execute the [velocity] macro."),
+            "Unexpected text content: " + text);
         assertFalse(text.contains("injected"), "Unexpected text content: " + text);
 
         // Edit again the macro to see that the script level doesn't change.
@@ -1336,7 +1336,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         // Translate the created page in a new tab using the alias so that we don't change the locale of the first tab.
-        String secondTabHandle = multiUserSetup.openNewBrowserTab(XWIKI_ALIAS);
+        String secondTabHandle = openNewTabForAnotherUser(setup, multiUserSetup);
 
         // But first we need to enabled multilingual support.
         setup.loginAsSuperAdmin();
@@ -1367,10 +1367,10 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
 
         multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
 
-        // Try to insert a script macro. The current user doesn't have script right.
-        firstTextArea.sendKeys(Keys.ENTER);
-        firstTextArea.insertMacroWithRequiredParameters("/velo", "Velocity").setMacroContent(" ").clickSubmit();
-        assertTrue(firstTextArea.getText().contains("default content\nFailed to execute the [velocity] macro."));
+        // Modify the default translation. The current user doesn't have script right, so the script macros of the
+        // French translation would stop being executed if both translations shared the same script author.
+        firstTextArea.sendKeys(Keys.ENTER, "edited by John");
+        firstTextArea.waitUntilLocalChangesArePushed();
 
         // Verify that we're editing alone.
         assertTrue(firstEditPage.getToolbar().isEditingAlone());
@@ -1403,8 +1403,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         firstTextArea.sendKeys("English");
 
         String content = firstEditPage.clickDone().getContent();
-        assertTrue(content.startsWith("English content\nFailed to execute the [velocity] macro."),
-            "Unexpected content: " + content);
+        assertEquals("English content\nedited by John", content);
 
         // Now edit the same (German) translation.
         setup.gotoPage(testReference, "view", "language=de");
@@ -1464,13 +1463,15 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeRichTextAreaElement firstTextArea = firstEditor.getRichTextArea();
 
         // Check that the source button is available.
+        // Focus the editing area to get the floating toolbar.
+        firstTextArea.click();
         assertTrue(firstEditorToolbar.canToggleSourceMode());
 
         //
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         // Edit the page in the second browser tab.
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
@@ -1479,6 +1480,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeRichTextAreaElement secondTextArea = secondEditor.getRichTextArea();
 
         // Check that the source button is available.
+        // Focus the editing area to get the floating toolbar.
+        secondTextArea.click();
         assertTrue(secondEditorToolbar.canToggleSourceMode());
 
         //
@@ -1486,7 +1489,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         // Switch back to the first tab
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
 
         // Type in the first tab to have some content.
         firstTextArea.sendKeys("one", Keys.ENTER, "two", Keys.ENTER, "three");
@@ -1496,7 +1499,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         // Switch to the second tab and verify the content.
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextContains("three");
 
         assertEquals("one\ntwo\nthree", secondTextArea.getText());
@@ -1515,6 +1518,9 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Make some changes to verify the merge. We try to cover two cases here:
         // * modify a paragraph that is not modified inside the realtime session
         // * insert a new paragraph in the same place where the realtime session inserts a new paragraph
+        // Start from the end of the source. Separately, because the keys sent after this chord, in the same call, are
+        // not typed in Firefox.
+        secondEditor.getSourceTextArea().sendKeys(Keys.chord(Keys.CONTROL, Keys.END));
         secondEditor.getSourceTextArea().sendKeys(Keys.UP, Keys.UP, Keys.END, " 2", Keys.DOWN, Keys.DOWN, Keys.END,
             Keys.ENTER, Keys.ENTER, "four");
 
@@ -1523,7 +1529,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         // Switch to the first tab and make more changes, while the second user is in source mode.
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
 
         // Insert a new paragraph in the same place where the second user is inserting a new paragraph.
         // We also modify a paragraph that the second user didn't modify.
@@ -1538,7 +1544,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         // Switch to the second tab.
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
 
         // Switch back to WYSIWYG mode.
         secondEditorToolbar.toggleSourceMode();
@@ -1564,7 +1570,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         // Verify what happens when both users switch to Source mode (i.e. no one else remains in the realtime session).
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
 
         firstTextArea.waitUntilContentContains("4");
         assertEquals("one 1\ntwo 2\nthree\nquattro\nfour 4", firstTextArea.getText());
@@ -1585,7 +1591,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         // Switch to the second tab and switch back to Source mode.
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondEditorToolbar.toggleSourceMode();
         assertFalse(secondEditPage.getToolbar().isCollaborating());
 
@@ -1603,7 +1609,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         // Switch back to WYSIWYG mode.
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstEditorToolbar.toggleSourceMode();
         firstEditPage.getToolbar().waitUntilConnected();
         firstTextArea = firstEditor.getRichTextArea();
@@ -1625,7 +1631,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         // Switch to the second tab and switch back to WYSIWYG mode.
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondEditorToolbar.toggleSourceMode();
         secondEditPage.getToolbar().waitUntilConnected();
         secondTextArea = secondEditor.getRichTextArea();
@@ -1646,7 +1652,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         //
 
         // Switch to the first tab and verify the merged content.
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilContentContains("deux");
         assertEquals("one uno\ntwo due deux\nthree 3 tre\nquattro four 4", firstTextArea.getText());
     }
@@ -1655,6 +1661,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
     @Order(18)
     void saveAndContinueDoesNotHideToolbar(TestUtils setup, TestReference testReference)
     {
+        assumeSingleInstance(setup);
+
         // Save the page first so that we can edit it inplace.
         setup.createPage(testReference, "one\n\n{{info}}two{{/info}}");
 
@@ -1701,7 +1709,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         // Edit the page in the second browser tab.
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
@@ -1715,7 +1723,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilTextContains("second");
         firstTextArea.sendKeys("first ");
         // Use the shortcut key so that we don't lose the caret position.
@@ -1725,7 +1733,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
 
         // Edit again, this time inplace.
         RealtimeInplaceEditablePage secondInplaceEditPage = new RealtimeInplaceEditablePage().editInplace();
@@ -1738,7 +1746,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.sendKeys("then ");
         firstEditPage.clickDone();
 
@@ -1746,7 +1754,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextContains("first then second");
         secondTextArea.sendKeys(Keys.END, " and");
         // Use the shortcut key so that we don't lose the caret position.
@@ -1756,7 +1764,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
 
         // Edit again, this time inplace.
         RealtimeInplaceEditablePage firstInplaceEditPage = new RealtimeInplaceEditablePage().editInplace();
@@ -1772,7 +1780,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextContains("first then second and done");
         secondTextArea.sendKeys(" almost");
         secondInplaceEditPage.done();
@@ -1785,6 +1793,11 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
     void dragAndDropFilesAtTheSameTime(TestUtils setup, TestReference testReference, MultiUserTestUtils multiUserSetup)
         throws Exception
     {
+        // The two users upload files at the same time on a page that doesn't exist yet, so the page is created by both
+        // uploads, which collide in a cluster since the lock taken when saving a page is local to each cluster member.
+        // TODO: Remove this once XWIKI-22643 (Documents can be saved at the same time, leading to lost writes) is fixed.
+        assumeSingleInstance(setup, "Concurrent page creations collide in a cluster, see XWIKI-22643.");
+
         //
         // First Tab
         //
@@ -1803,7 +1816,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         // Edit the page in the second browser tab.
         RealtimeWYSIWYGEditPage secondEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
@@ -1817,7 +1830,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.sendKeys("irst end");
         firstTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.LEFT));
         // Drop the file without waiting for the upload to finish because we want to simulate two users dropping files
@@ -1828,7 +1841,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.dropFile("/source-button.mp4", false);
         secondTextArea.sendKeys(Keys.RIGHT, " blue ");
 
@@ -1836,7 +1849,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.sendKeys(Keys.RIGHT, " red ");
         firstTextArea.dropFile("/ckeditor-source.png", false);
 
@@ -1844,7 +1857,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.dropFile("/realtimeWysiwygEditor.png", false);
         secondTextArea.sendKeys(Keys.RIGHT, " green");
 
@@ -1852,14 +1865,14 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.sendKeys(Keys.RIGHT, " yellow ");
 
         //
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextContains("yellow");
         secondTextArea.waitForUploadsToFinish();
 
@@ -1876,6 +1889,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
     @Order(21)
     void failGracefullyIfWeCannotConnect(TestUtils setup, TestReference testReference) throws Exception
     {
+        assumeSingleInstance(setup);
+
         RealtimeTestUtils.simulateFailedWebSocketConnection(setup, () -> {
             // Start fresh.
             setup.deletePage(testReference);
@@ -1933,6 +1948,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeRichTextAreaElement firstTextArea = firstEditor.getRichTextArea();
 
         // Standalone fullscreen.
+        // Focus the editing area to get the floating toolbar.
+        firstTextArea.click();
         firstEditor.getToolBar().toggleFullScreenMode();
         firstTextArea.sendKeys("one");
 
@@ -1943,7 +1960,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         // Edit the page in the second browser tab (in-place).
         RealtimeInplaceEditablePage inplaceEditablePage = RealtimeInplaceEditablePage.gotoPage(testReference);
@@ -1962,7 +1979,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilTextContains("two");
         firstTextArea.sendKeys(" 1");
 
@@ -1974,7 +1991,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextContains("1");
         inplaceEditablePage.getToolbar().waitForConcurrentEditingWarning();
         inplaceEditablePage.getToolbar().leaveCollaboration();
@@ -1984,7 +2001,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         // Back to WYSIWYG mode.
         firstEditor.getToolBar().toggleSourceMode();
         firstEditPage.getToolbar().waitUntilConnected();
@@ -1999,7 +2016,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         // Join again the realtime collaboration.
         inplaceEditablePage.getToolbar().joinCollaboration();
         secondTextArea.sendKeys(" 4");
@@ -2019,7 +2036,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         // Exit full screen mode.
         firstEditor.getToolBar().toggleFullScreenMode();
         firstTextArea.waitUntilTextContains("4");
@@ -2034,6 +2051,9 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         firstEditor = firstEditPage.getContenEditor();
         firstTextArea = firstEditor.getRichTextArea();
 
+        // Focus the editing area to get the floating toolbar, with the caret on the first line.
+        firstTextArea.click();
+        firstTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.HOME));
         // Enter full screen mode again.
         firstEditor.getToolBar().toggleFullScreenMode();
         firstTextArea.sendKeys(Keys.END, " 7");
@@ -2042,7 +2062,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextContains("7");
         // Exit full screen mode.
         secondEditor.getToolBar().toggleFullScreenMode();
@@ -2059,7 +2079,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilTextContains("8");
         // Exit full screen mode.
         firstEditor.getToolBar().toggleFullScreenMode();
@@ -2078,7 +2098,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextContains("11");
         // This will cause a merge conflict because the first user saved from Source mode.
         inplaceEditablePage.getToolbar().clickDone();
@@ -2130,6 +2150,15 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         firstTextArea.waitUntilTextContains("one");
         assertEquals(SaveStatus.UNSAVED, firstEditPage.getToolbar().getSaveStatus());
 
+        // Leave the page again, same way, but come back using the browser's Back button. The browser may restore the
+        // edit page from its back/forward cache, in which case the edit page must have left the editing session when
+        // hidden, and must reload itself when restored.
+        firstEditPage = firstEditPage.leaveAndGoBack(() -> new ViewPage().getBreadcrumb()
+            .clickPathElement(testReference.getLastSpaceReference().getName()));
+
+        // Verify that the edit page we left is not a participant of the editing session anymore.
+        assertTrue(firstEditPage.getToolbar().waitUntilConnected().isEditingAlone());
+
         // Cancel the unsaved changes.
         setup.leaveEditMode();
 
@@ -2150,7 +2179,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         // Edit the page in the second browser tab (in-place).
         RealtimeInplaceEditablePage inplaceEditablePage = RealtimeInplaceEditablePage.gotoPage(testReference);
@@ -2159,13 +2188,13 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
 
         secondTextArea.sendKeys("three");
         // Wait for the local changes to be propagated.
-        editInSeparateTab(setup, testReference, textArea -> textArea.waitUntilTextIs("three"));
+        editInSeparateTab(setup, multiUserSetup, testReference, textArea -> textArea.waitUntilTextIs("three"));
 
         //
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
         firstTextArea = firstEditPage.getContenEditor().getRichTextArea();
 
@@ -2180,7 +2209,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         // Leave the edit mode with unsaved changes, by clicking on the breadcrumb link.
         inplaceEditablePage.getBreadcrumb().clickPathElement(testReference.getLastSpaceReference().getName());
         // Edit again the page.
@@ -2221,19 +2250,19 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstEditPage = RealtimeWYSIWYGEditPage.gotoPage(testReference);
         firstTextArea = firstEditPage.getContenEditor().getRichTextArea();
         firstTextArea.waitUntilTextContains("four");
         firstTextArea.sendKeys("zero ");
         // Wait for the local changes to be propagated.
-        editInSeparateTab(setup, testReference, textArea -> textArea.waitUntilTextIs("zero four"));
+        editInSeparateTab(setup, multiUserSetup, testReference, textArea -> textArea.waitUntilTextIs("zero four"));
 
         //
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         inplaceEditablePage.editInplace();
         secondTextArea = new RealtimeCKEditor().getRichTextArea();
 
@@ -2246,7 +2275,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilTextContains("zero four five");
     }
 
@@ -2254,6 +2283,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
     @Order(24)
     void syntaxChange(TestUtils setup, TestReference testReference, MultiUserTestUtils multiUserSetup)
     {
+        assumeSingleInstance(setup);
+
         // Start fresh.
         loginAsJohn(setup);
         setup.deletePage(testReference);
@@ -2286,6 +2317,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         firstEditor = firstEditPage.getContenEditor();
         // Verify that we are still connected to the realtime collaboration session.
         assertTrue(firstEditPage.getToolbar().isCollaborating());
+        // Focus the editing area to get the floating toolbar.
+        firstEditor.getRichTextArea().click();
         firstEditor.getToolBar().toggleSourceMode();
         String source = firstEditor.getSourceTextArea().getDomProperty("value").replace('\u00A0', ' ');
         assertEquals("before [[label>>||anchor=\"target\"]]", source);
@@ -2355,7 +2388,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = multiUserSetup.openNewBrowserTab(XWIKI_ALIAS);
+        String secondTabHandle = openNewTabForAnotherUser(setup, multiUserSetup);
         loginAsJohn(setup);
 
         // Edit the page in the second browser tab (in-place).
@@ -2583,6 +2616,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
     @Test
     @Order(26)
     void undoRedoAlone(TestUtils setup, TestReference testReference) {
+        assumeSingleInstance(setup);
+
         // Start fresh.
         loginAsJohn(setup);
         setup.deletePage(testReference);
@@ -2591,6 +2626,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         RealtimeCKEditor firstEditor = firstEditPage.getContenEditor();
         RealtimeRichTextAreaElement firstTextArea = firstEditor.getRichTextArea();
 
+        // Focus the editing area to get the floating toolbar.
+        firstTextArea.click();
         assertTrue(firstEditor.getToolBar().isUndoDisabled());
         assertTrue(firstEditor.getToolBar().isRedoDisabled());
 
@@ -2651,6 +2688,23 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         assertTrue(firstEditor.getToolBar().canUndo());
         assertTrue(firstEditor.getToolBar().isRedoDisabled());
         assertEquals("142", firstTextArea.getText());
+
+        // Leave the realtime session. The default undo / redo should be restored, keeping the history of the changes
+        // made in the realtime session.
+        firstEditPage.getToolbar().leaveCollaboration();
+        assertTrue(firstEditor.getToolBar().canUndo());
+
+        firstTextArea.sendKeys("5");
+        assertTrue(firstEditor.getToolBar().canUndo());
+        assertTrue(firstEditor.getToolBar().isRedoDisabled());
+
+        firstEditor.getToolBar().undo();
+        firstTextArea.waitUntilTextIs("142");
+        assertTrue(firstEditor.getToolBar().canRedo());
+
+        firstEditor.getToolBar().redo();
+        firstTextArea.waitUntilTextIs("1452");
+        assertTrue(firstEditor.getToolBar().isRedoDisabled());
     }
 
     @Test
@@ -2678,7 +2732,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        String secondTabHandle = openNewTabAsJohn(setup, multiUserSetup);
 
         // Edit the page in the second browser tab (in-place).
         RealtimeInplaceEditablePage inplaceEditablePage = RealtimeInplaceEditablePage.gotoPage(testReference);
@@ -2692,7 +2746,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilTextContains("red");
         firstTextArea.sendKeys("two ");
 
@@ -2700,7 +2754,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextContains("two");
         secondTextArea.sendKeys(" green");
 
@@ -2708,7 +2762,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilTextContains("green");
         firstTextArea.sendKeys(Keys.HOME);
         // Select "one" and replace.
@@ -2719,7 +2773,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextContains("1");
         secondTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.LEFT, Keys.LEFT));
         // Select "red" and replace.
@@ -2730,7 +2784,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilTextContains("-");
         firstTextArea.sendKeys(Keys.chord(Keys.CONTROL, "z"));
         firstTextArea.waitUntilTextIs("one two | - green");
@@ -2743,7 +2797,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextIs("one two | - green");
         secondTextArea.sendKeys(Keys.chord(Keys.CONTROL, "z"));
         secondTextArea.waitUntilTextIs("one two | red green");
@@ -2756,7 +2810,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // First Tab
         //
 
-        setup.getDriver().switchTo().window(multiUserSetup.getFirstTabHandle());
+        multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilTextIs("one two | red green");
         firstTextArea.sendKeys("[");
 
@@ -2764,7 +2818,7 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         // Second Tab
         //
 
-        setup.getDriver().switchTo().window(secondTabHandle);
+        multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextContains("[");
 
         // Verify we can still redo local changes after a remote change is received.
@@ -2784,6 +2838,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
     @Order(28)
     void mandatoryTitleAndVersionSummary(TestUtils setup, TestReference testReference) throws Exception
     {
+        assumeSingleInstance(setup);
+
         //
         // Make title mandatory and disable the version summary.
         //
@@ -2929,6 +2985,8 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
     @Order(29)
     void failGracefullyIfWeCannotReconnect(TestUtils setup, TestReference testReference)
     {
+        assumeSingleInstance(setup);
+
         // Start fresh, with a page that guests can't edit, so that we can't rejoin the realtime session once our user
         // session has expired.
         setup.loginAsSuperAdmin();
@@ -2976,11 +3034,11 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         setup.getDriver().waitUntilPageIsReloaded();
     }
 
-    private void editInSeparateTab(TestUtils setup, DocumentReference documentReference,
-        Consumer<RealtimeRichTextAreaElement> editAction)
+    private void editInSeparateTab(TestUtils setup, MultiUserTestUtils multiUserSetup,
+        DocumentReference documentReference, Consumer<RealtimeRichTextAreaElement> editAction)
     {
         String currentTabHandle = setup.getDriver().getWindowHandle();
-        setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
+        openNewTabAsJohn(setup, multiUserSetup);
 
         RealtimeWYSIWYGEditPage editPage = RealtimeWYSIWYGEditPage.gotoPage(documentReference);
         RealtimeRichTextAreaElement textArea = editPage.getContenEditor().getRichTextArea();
@@ -2988,9 +3046,6 @@ class RealtimeWYSIWYGEditorIT extends AbstractRealtimeWYSIWYGEditorIT
         editAction.accept(textArea);
         setup.leaveEditMode();
 
-        setup.getDriver().close();
-        if (currentTabHandle != null) {
-            setup.getDriver().switchTo().window(currentTabHandle);
-        }
+        multiUserSetup.closeCurrentBrowserTab(currentTabHandle);
     }
 }

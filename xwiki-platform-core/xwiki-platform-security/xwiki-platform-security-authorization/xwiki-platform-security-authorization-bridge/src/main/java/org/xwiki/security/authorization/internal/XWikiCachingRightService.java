@@ -31,7 +31,6 @@ import org.xwiki.model.reference.WikiReference;
 import org.xwiki.security.authorization.AuthorizationManager;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
-import org.xwiki.security.internal.XWikiConstants;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
@@ -47,13 +46,19 @@ import com.xpn.xwiki.web.Utils;
  */
 public class XWikiCachingRightService implements XWikiRightService
 {
-    /** Logger. */
+    /**
+     * Logger.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(XWikiCachingRightService.class);
 
-    /** The login action. */
+    /**
+     * The login action.
+     */
     private static final String DELETE_ACTION = "delete";
 
-    /** The delete action. */
+    /**
+     * The delete action.
+     */
     private static final String LOGIN_ACTION = "login";
 
     /**
@@ -121,21 +126,29 @@ public class XWikiCachingRightService implements XWikiRightService
             .putAction("webjars", Right.VIEW);
     }
 
-    /** Resolver for document references. */
+    /**
+     * Resolver for document references.
+     */
     @SuppressWarnings("unchecked")
     private DocumentReferenceResolver<String> documentReferenceResolver
         = Utils.getComponent(DocumentReferenceResolver.TYPE_STRING, "currentmixed");
 
-    /** Resolver for user and group document references. */
+    /**
+     * Resolver for user and group document references.
+     */
     @SuppressWarnings("unchecked")
     private DocumentReferenceResolver<String> userAndGroupReferenceResolver
         = Utils.getComponent(DocumentReferenceResolver.TYPE_STRING, "user");
 
-    /** The authorization manager used to really do the job. */
+    /**
+     * The authorization manager used to really do the job.
+     */
     private final AuthorizationManager authorizationManager
         = Utils.getComponent(AuthorizationManager.class);
 
-    /** The contextual authorization manager used to really do the job. */
+    /**
+     * The contextual authorization manager used to really do the job.
+     */
     private final ContextualAuthorizationManager contextualAuthorizationManager
         = Utils.getComponent(ContextualAuthorizationManager.class);
 
@@ -144,7 +157,9 @@ public class XWikiCachingRightService implements XWikiRightService
      */
     private static final class ActionMap extends HashMap<String, Right>
     {
-        /** Serialization identifier for conformance to Serializable. */
+        /**
+         * Serialization identifier for conformance to Serializable.
+         */
         private static final long serialVersionUID = 1;
 
         /** Allow filling the map in the initializer without exceeding code complexity.
@@ -239,7 +254,7 @@ public class XWikiCachingRightService implements XWikiRightService
             }
         }
 
-        if (userReference != null && XWikiConstants.GUEST_USER.equals(userReference.getName())) {
+        if (XWikiRightService.isGuest(userReference)) {
             // Public users (not logged in) should be passed as null in the new API. It may happen that badly
             // design code, and poorly written API does not take care, so we prevent security issue here.
             userReference = null;
@@ -292,7 +307,7 @@ public class XWikiCachingRightService implements XWikiRightService
         LOGGER.debug("hasAccessLevel() resolved document named [{}] into reference [{}]", docname, document);
         DocumentReference user = resolveUserName(username, wikiReference);
 
-        if (user != null && XWikiConstants.GUEST_USER.equals(user.getName())) {
+        if (XWikiRightService.isGuest(user)) {
             // Public users (not logged in) should be passed as null in the new API
             user = null;
         }
@@ -322,7 +337,7 @@ public class XWikiCachingRightService implements XWikiRightService
             wiki = new WikiReference(context.getWikiId());
         }
 
-        if (user != null && XWikiConstants.GUEST_USER.equals(user.getName())) {
+        if (XWikiRightService.isGuest(user)) {
             // Public users (not logged in) should be passed as null in the new API. It may happen that badly
             // design code, and poorly written API does not take care, so we prevent security issue here.
             user = null;

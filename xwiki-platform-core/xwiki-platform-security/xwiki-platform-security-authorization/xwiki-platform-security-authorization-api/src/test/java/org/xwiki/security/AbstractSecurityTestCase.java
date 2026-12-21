@@ -98,10 +98,14 @@ public abstract class AbstractSecurityTestCase
     protected Map<GroupSecurityReference, List<UserSecurityReference>> groupRefs
         = new HashMap<GroupSecurityReference, List<UserSecurityReference>>();
 
-    /** Cache the main wiki reference. */
+    /**
+     * Cache the main wiki reference.
+     */
     private SecurityReference mainWikiReference;
 
-    /** @return the main wiki reference. */
+    /**
+     * @return the main wiki reference.
+     */
     private SecurityReference getMainWikiReference()
     {
         if (mainWikiReference == null) {

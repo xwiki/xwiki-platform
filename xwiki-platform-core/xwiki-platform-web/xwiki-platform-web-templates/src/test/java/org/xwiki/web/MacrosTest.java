@@ -45,6 +45,7 @@ import org.xwiki.script.service.ScriptService;
 import org.xwiki.security.script.SecurityScriptService;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.url.script.URLSecurityScriptService;
 import org.xwiki.velocity.VelocityManager;
 import org.xwiki.velocity.XWikiVelocityException;
@@ -75,6 +76,7 @@ import static org.mockito.Mockito.when;
  * @version $Id$
  */
 @ComponentList({XWikiDateTool.class, ModelScriptService.class})
+@WCAG
 class MacrosTest extends PageTest
 {
     private static final Pattern TRANSLATION_MACRO_OUTPUT_REGEX =
@@ -480,6 +482,23 @@ class MacrosTest extends PageTest
         assertTrue(writer.toString().contains("class=\"user-avatar\""), writer.toString());
         // The page content rendered after the skin's call to this macro must not see a $type variable.
         assertNull(this.velocityManager.getVelocityContext().get("type"));
+    }
+
+    @Test
+    void verticalNavigationItemEscapesName() throws Exception
+    {
+        VelocityContext velocityContext = this.velocityManager.getVelocityContext();
+        velocityContext.put("item",
+            Map.of("id", "item", "url", "/x?a&b", "name", "<b>a</b>{{/html}}{{info}}x{{/info}}{{html}}"));
+
+        StringWriter writer = new StringWriter();
+        this.velocityManager.evaluate(writer, "verticalNavigationItem",
+            new StringReader("#verticalNavigationItem($item '*' {})"));
+
+        String output = writer.toString();
+        assertTrue(output.contains("{{html}}<a href=\"/x?a&#38;b\">&#60;b&#62;a&#60;/b&#62;&#123;&#123;/html}}"
+            + "&#123;&#123;info}}x"
+            + "&#123;&#123;/info}}&#123;&#123;html}}</a>{{/html}}"), output);
     }
 
     @Test

@@ -43,16 +43,24 @@ import org.xwiki.security.authorization.testwikis.internal.parser.XWikiConstants
  */
 public class DefaultTestWiki extends AbstractSecureTestEntity implements TestWiki
 {
-    /** The type of reference used by this class. */
+    /**
+     * The type of reference used by this class.
+     */
     public static final EntityType TYPE = EntityType.WIKI;
 
-    /** When true, this entity represent the main wiki. */
+    /**
+     * When true, this entity represent the main wiki.
+     */
     private final boolean isMainWiki;
 
-    /** The owner of this wiki. */
+    /**
+     * The owner of this wiki.
+     */
     private final DocumentReference owner;
 
-    /** The alternate description of this entity. */
+    /**
+     * The alternate description of this entity.
+     */
     private final String description;
 
     /**

@@ -22,6 +22,8 @@ package com.xpn.xwiki.plugin.skinx;
 import java.util.Collections;
 import java.util.Set;
 
+import org.xwiki.stability.Unstable;
+
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 
@@ -33,13 +35,27 @@ import com.xpn.xwiki.XWikiException;
 public abstract class AbstractResourceSkinExtensionPlugin extends AbstractSkinExtensionPlugin
 {
     /**
+     * Constructor used by the component manager, the plugin name being the component hint.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    protected AbstractResourceSkinExtensionPlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
+
+    /**
      * XWiki plugin constructor.
      * 
      * @param name The name of the plugin, which can be used for retrieving the plugin API from velocity. Unused.
      * @param className The canonical classname of the plugin. Unused.
      * @param context The current request context.
      * @see com.xpn.xwiki.plugin.XWikiDefaultPlugin#XWikiDefaultPlugin(String,String,com.xpn.xwiki.XWikiContext)
+     * @deprecated use {@link #AbstractResourceSkinExtensionPlugin()} and register the plugin as a component instead
      */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     protected AbstractResourceSkinExtensionPlugin(String name, String className, XWikiContext context)
     {
         super(name, className, context);

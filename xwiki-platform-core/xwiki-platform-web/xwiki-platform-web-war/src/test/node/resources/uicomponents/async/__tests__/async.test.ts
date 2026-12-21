@@ -18,22 +18,14 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 
+import ASYNC_SOURCE from "@webapp/resources/uicomponents/async/async.js?raw";
 import { mockRequireJS } from "@xwiki/platform-test-requirejs";
 import jquery from "jquery";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import type { RequireJSMock } from "@xwiki/platform-test-requirejs";
 
-const ASYNC_SOURCE = readFileSync(
-  resolve(
-    import.meta.dirname,
-    "../../../../../../main/webapp/resources/uicomponents/async/async.js",
-  ),
-  "utf-8",
-);
-
 let requirejs: RequireJSMock;
+let updatedElements: Element[][];
 
 // The URLs of the asynchronous rendering requests, in the order in which they have been sent.
 let requestedURLs: string[];
@@ -42,6 +34,87 @@ let requestedURLs: string[];
 let layoutReads: number;
 
 let observe: ReturnType<typeof vi.spyOn>;
+
+function onDOMUpdated(_event: unknown, data: { elements: Element[] }): void {
+  updatedElements.push(data.elements);
+}
+
+/**
+ * Load the asynchronous rendering script on a page holding a placeholder, whose asynchronous result is the given HTML.
+ *
+ * @param result - the HTML returned by the asynchronous renderer
+ */
+function renderAsync(result: string): void {
+  vi.spyOn(jquery, "get").mockImplementation(((settings: {
+    complete: (xhr: unknown) => void;
+  }) => {
+    settings.complete({ status: 200, responseText: result });
+  }) as unknown as typeof jquery.get);
+  document.body.innerHTML = `
+    <p id="before">Before</p>
+    <div class="xwiki-async" data-xwiki-async-url="/xwiki/asyncrenderer/test"></div>
+    <p id="after">After</p>
+  `;
+  // Evaluate the script in the global scope, where the RequireJS mock is installed.
+  (0, eval)(ASYNC_SOURCE);
+}
+
+describe("Asynchronous rendering", () => {
+  beforeEach(() => {
+    requirejs = mockRequireJS({
+      jquery,
+      "xwiki-meta": { wiki: "xwiki" },
+    });
+    updatedElements = [];
+    jquery(document).on("xwiki:dom:updated", onDOMUpdated);
+    // Collect the observers created by the script, to stop them after each test.
+    observe = vi.spyOn(MutationObserver.prototype, "observe");
+  });
+
+  afterEach(() => {
+    for (const observer of observe.mock.contexts as MutationObserver[]) {
+      observer.disconnect();
+    }
+    jquery(document).off("xwiki:dom:updated", onDOMUpdated);
+    requirejs.restore();
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+  });
+
+  it("replaces the placeholder with the result", () => {
+    renderAsync('<div class="chart">Chart</div>');
+
+    expect(document.querySelector(".xwiki-async")).toBeNull();
+    expect(
+      Array.from(document.body.children).map((element) => element.outerHTML),
+    ).toEqual([
+      '<p id="before">Before</p>',
+      '<div class="chart">Chart</div>',
+      '<p id="after">After</p>',
+    ]);
+  });
+
+  it("targets the inserted elements with the DOM update event", () => {
+    renderAsync(
+      'text <span class="first">First</span> <div class="second">Second</div>',
+    );
+
+    expect(updatedElements).toHaveLength(1);
+    expect(updatedElements[0]).toEqual([
+      document.querySelector(".first"),
+      document.querySelector(".second"),
+    ]);
+  });
+
+  it("doesn't execute the inline scripts of the result", () => {
+    renderAsync(
+      '<div class="chart">Chart</div><script>window.inlineScriptExecuted = true;</script>',
+    );
+
+    expect(document.querySelector("script")).toBeNull();
+    expect("inlineScriptExecuted" in window).toBe(false);
+  });
+});
 
 /**
  * jsdom has no layout, so emulate it: an element is rendered unless it, or one of its ancestors, has the hidden

@@ -41,16 +41,24 @@ import org.xwiki.model.reference.WikiReference;
  */
 public class SecurityReference extends EntityReference
 {
-    /** EntityType for the main wiki. */
+    /**
+     * EntityType for the main wiki.
+     */
     public static final EntityType FARM = null;
 
-    /** Serialization identifier. */
+    /**
+     * Serialization identifier.
+     */
     private static final long serialVersionUID = 1L;
 
-    /** Main wiki reference. */
+    /**
+     * Main wiki reference.
+     */
     protected SecurityReference mainWikiReference;
 
-    /** Original reference represented by this reference. */
+    /**
+     * Original reference represented by this reference.
+     */
     private EntityReference originalReference;
 
     /**

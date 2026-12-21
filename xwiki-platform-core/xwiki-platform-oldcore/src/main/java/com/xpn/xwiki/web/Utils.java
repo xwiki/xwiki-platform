@@ -58,10 +58,14 @@ public class Utils
 {
     protected static final Logger LOGGER = LoggerFactory.getLogger(Utils.class);
 
-    /** A key that is used for placing a map of replaced (for protection) strings in the context. */
+    /**
+     * A key that is used for placing a map of replaced (for protection) strings in the context.
+     */
     private static final String PLACEHOLDERS_CONTEXT_KEY = Utils.class.getCanonicalName() + "_placeholders";
 
-    /** Whether placeholders are enabled or not. */
+    /**
+     * Whether placeholders are enabled or not.
+     */
     private static final String PLACEHOLDERS_ENABLED_CONTEXT_KEY = Utils.class.getCanonicalName()
         + "_placeholders_enabled";
 

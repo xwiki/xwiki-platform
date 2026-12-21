@@ -23,7 +23,7 @@
   <parent>
     <groupId>org.xwiki.platform</groupId>
     <artifactId>xwiki-platform</artifactId>
-    <version>18.10.0-SNAPSHOT</version>
+    <version>19.0.0-SNAPSHOT</version>
   </parent>
   <artifactId>xwiki-platform-core</artifactId>
   <name>XWiki Platform - Core - Parent POM</name>
@@ -114,6 +114,11 @@
                  By default criticality is set to "error" if not specified.
                  See https://revapi.org/revapi/configuration.html#_criticality for more.
 
+                 Each difference must indicate the releases that will first contain it, as a comma-separated list in an
+                 observedInVersions attachment of the difference or of its <revapi.differences> group (the difference's
+                 own value takes precedence), so that the release removes only the differences of the version it
+                 releases. List one version per branch when the difference is backported (see examples below).
+
                  Note: you can use regexes by using the syntax: <regex>true</regex>
                  Don't forget to '\'-escape dots and other special characters in this case ;)
 
@@ -122,6 +127,9 @@
             <revapi.differences>
               <justification>This change is necessary to fix bug #1234</justification>
               <criticality>highlight</criticality>
+              <attachments>
+                <observedInVersions>18.10.0-rc-1,18.4.7</observedInVersions>
+              </attachments>
               <differences>
                 <item>
                   <code>java.method.addToInterface</code>
@@ -149,131 +157,59 @@
                   <old>method void org.xwiki.diff.xml.XMLDiff::xxx()</old>
                   <justification>Unstable API added by mistake.</justification>
                   <criticality>highlight</criticality>
+                  <attachments>
+                    <observedInVersions>18.10.0-rc-1</observedInVersions>
+                  </attachments>
                 </item>
               </differences>
             </revapi.differences>
             -->
             <revapi.differences>
               <justification>
-                The live table new row naming strategies now receive the values the entry is created with, so that a
-                strategy can name the entry after one of them. This API is still @Unstable.
-              </justification>
-              <criticality>documented</criticality>
-              <differences>
-                <item>
-                  <ignore>true</ignore>
-                  <code>java.method.numberOfParametersChanged</code>
-                  <old>method org.xwiki.model.reference.DocumentReference org.xwiki.livedata.livetable.LiveTableNewRowNamingStrategy::generate(java.util.Map&lt;java.lang.String, java.lang.Object&gt;) throws org.xwiki.livedata.LiveDataException, com.xpn.xwiki.XWikiException</old>
-                  <new>method org.xwiki.model.reference.DocumentReference org.xwiki.livedata.livetable.LiveTableNewRowNamingStrategy::generate(java.util.Map&lt;java.lang.String, java.lang.Object&gt;, java.util.Map&lt;java.lang.String, java.lang.Object&gt;) throws org.xwiki.livedata.LiveDataException, com.xpn.xwiki.XWikiException</new>
-                </item>
-              </differences>
-            </revapi.differences>
-            <revapi.differences>
-              <justification>
-                Modifying xobjects through REST needs a way to set the version comment, and deleting an xobject needs
-                a way to create a minor version. The REST API shouldn't be called directly from Java but through HTTP
-                requests. Adding a new query string parameter to an existing REST resource doesn't break existing code
-                that calls this resource through HTTP.
-              </justification>
-              <criticality>allowed</criticality>
-              <differences>
-                <item>
-                  <code>java.method.numberOfParametersChanged</code>
-                  <old>method javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectResource::updateObject(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.Boolean, org.xwiki.rest.model.jaxb.Object) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>method javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectResource::updateObject(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.Boolean, java.lang.String, org.xwiki.rest.model.jaxb.Object) throws org.xwiki.rest.XWikiRestException</new>
-                </item>
-                <item>
-                  <code>java.method.numberOfParametersChanged</code>
-                  <old>method void org.xwiki.rest.resources.objects.ObjectResource::deleteObject(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>method void org.xwiki.rest.resources.objects.ObjectResource::deleteObject(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.Boolean, java.lang.String) throws org.xwiki.rest.XWikiRestException</new>
-                </item>
-                <item>
-                  <code>java.method.numberOfParametersChanged</code>
-                  <old>method javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectsResource::addObject(java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, org.xwiki.rest.model.jaxb.Object) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>method javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectsResource::addObject(java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, java.lang.String, org.xwiki.rest.model.jaxb.Object) throws org.xwiki.rest.XWikiRestException</new>
-                </item>
-                <item>
-                  <code>java.method.numberOfParametersChanged</code>
-                  <old>method javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectPropertyResource::updateObjectProperty(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String, java.lang.Boolean, org.xwiki.rest.model.jaxb.Property) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>method javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectPropertyResource::updateObjectProperty(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String, java.lang.Boolean, java.lang.String, org.xwiki.rest.model.jaxb.Property) throws org.xwiki.rest.XWikiRestException</new>
-                </item>
-                <item>
-                  <code>java.annotation.added</code>
-                  <old>parameter javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectResource::updateObject(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.Boolean, ===org.xwiki.rest.model.jaxb.Object===) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>parameter javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectResource::updateObject(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.Boolean, ===java.lang.String===, org.xwiki.rest.model.jaxb.Object) throws org.xwiki.rest.XWikiRestException</new>
-                  <annotation>@javax.ws.rs.QueryParam("comment")</annotation>
-                </item>
-                <item>
-                  <code>java.annotation.added</code>
-                  <old>parameter javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectsResource::addObject(java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, ===org.xwiki.rest.model.jaxb.Object===) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>parameter javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectsResource::addObject(java.lang.String, java.lang.String, java.lang.String, java.lang.Boolean, ===java.lang.String===, org.xwiki.rest.model.jaxb.Object) throws org.xwiki.rest.XWikiRestException</new>
-                  <annotation>@javax.ws.rs.QueryParam("comment")</annotation>
-                </item>
-                <item>
-                  <code>java.annotation.added</code>
-                  <old>parameter javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectPropertyResource::updateObjectProperty(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String, java.lang.Boolean, ===org.xwiki.rest.model.jaxb.Property===) throws org.xwiki.rest.XWikiRestException</old>
-                  <new>parameter javax.ws.rs.core.Response org.xwiki.rest.resources.objects.ObjectPropertyResource::updateObjectProperty(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Integer, java.lang.String, java.lang.Boolean, ===java.lang.String===, org.xwiki.rest.model.jaxb.Property) throws org.xwiki.rest.XWikiRestException</new>
-                  <annotation>@javax.ws.rs.QueryParam("comment")</annotation>
-                </item>
-              </differences>
-            </revapi.differences>
-            <revapi.differences>
-              <justification>No retro compatibility impact, only makes the macro parameter mandatory in the macro
-                parameter descriptor.</justification>
-              <criticality>allowed</criticality>
-              <differences>
-                <item>
-                  <ignore>true</ignore>
-                  <code>java.annotation.added</code>
-                  <old>method void org.xwiki.rendering.macro.office.OfficeMacroParameters::setAttachment(java.lang.String)</old>
-                  <new>method void org.xwiki.rendering.macro.office.OfficeMacroParameters::setAttachment(java.lang.String)</new>
-                  <annotation>@org.xwiki.properties.annotation.PropertyFeature(value = "reference", mandatory = true)</annotation>
-                </item>
-                <item>
-                  <ignore>true</ignore>
-                  <code>java.annotation.added</code>
-                  <old>method void org.xwiki.rendering.macro.office.OfficeMacroParameters::setReference(org.xwiki.rendering.listener.reference.ResourceReference)</old>
-                  <new>method void org.xwiki.rendering.macro.office.OfficeMacroParameters::setReference(org.xwiki.rendering.listener.reference.ResourceReference)</new>
-                  <annotation>@org.xwiki.properties.annotation.PropertyFeature(value = "reference", mandatory = true)</annotation>
-                </item>
-              </differences>
-            </revapi.differences>
-            <revapi.differences>
-              <justification>
-                It's very unlikely for the Solr role to be implemented outside of XWiki Platform, and there is no way to
-                provide an accurate default implementation of deleting the whole index of a core.
+                These differences are inherited from jakarta.servlet.ServletRequest, which changed in Servlet 6.0, and
+                the upgrade to Jakarta EE 10 is worth this breakage. An implementation of MutableJakartaServletRequest
+                that does not extend a Servlet API request wrapper has to implement the new methods, and code calling
+                getRealPath on it has to use ServletContext#getRealPath instead.
               </justification>
               <criticality>highlight</criticality>
+              <attachments>
+                <observedInVersions>19.0.0-rc-1</observedInVersions>
+              </attachments>
               <differences>
                 <item>
                   <ignore>true</ignore>
                   <code>java.method.addedToInterface</code>
-                  <new>method void org.xwiki.search.solr.Solr::deleteIndex(org.xwiki.search.solr.XWikiSolrCore) throws org.xwiki.search.solr.SolrException</new>
+                  <new>method java.lang.String jakarta.servlet.ServletRequest::getProtocolRequestId() @ org.xwiki.wysiwyg.filter.MutableJakartaServletRequest</new>
                 </item>
-              </differences>
-            </revapi.differences>
-            <revapi.differences>
-              <justification>
-                This class should have never been exposed as an API as it's an internal component implementation.
-                It has been moved to an internal package following the vote performed on
-                https://forum.xwiki.org/t/move-defaultauthorizationmanager-to-an-internal-package/15926.
-              </justification>
-              <criticality>highlight</criticality>
-              <differences>
                 <item>
                   <ignore>true</ignore>
-                  <code>java.class.removed</code>
-                  <old>class org.xwiki.security.authorization.DefaultAuthorizationManager</old>
+                  <code>java.method.addedToInterface</code>
+                  <new>method java.lang.String jakarta.servlet.ServletRequest::getRequestId() @ org.xwiki.wysiwyg.filter.MutableJakartaServletRequest</new>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.method.addedToInterface</code>
+                  <new>method jakarta.servlet.ServletConnection jakarta.servlet.ServletRequest::getServletConnection() @ org.xwiki.wysiwyg.filter.MutableJakartaServletRequest</new>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.method.removed</code>
+                  <old>method java.lang.String jakarta.servlet.ServletRequest::getRealPath(java.lang.String) @ org.xwiki.wysiwyg.filter.MutableJakartaServletRequest</old>
                 </item>
               </differences>
             </revapi.differences>
+            
+            
+            
+            
+            
           </analysisConfiguration>
         </configuration>
       </plugin>
       <plugin>
         <groupId>org.xwiki.platform</groupId>
         <artifactId>xwiki-platform-tool-importmap-plugin</artifactId>
-        <version>18.10.0-SNAPSHOT</version>
+        <version>19.0.0-SNAPSHOT</version>
         <executions>
           <!-- Make sure declared importmap are valid. -->
           <execution>
@@ -349,6 +285,7 @@
     <module>xwiki-platform-observation</module>
     <module>xwiki-platform-office</module>
     <module>xwiki-platform-oldcore</module>
+    <module>xwiki-platform-pagetemplate</module>
     <module>xwiki-platform-panels</module>
     <module>xwiki-platform-query</module>
     <module>xwiki-platform-ratings</module>

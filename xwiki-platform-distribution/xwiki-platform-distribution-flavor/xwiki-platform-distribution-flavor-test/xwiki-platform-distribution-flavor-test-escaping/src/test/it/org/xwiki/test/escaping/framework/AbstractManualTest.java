@@ -30,9 +30,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-import org.junit.After;
-import org.junit.Assert;
-import org.junit.Assume;
+import org.junit.jupiter.api.AfterEach;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Abstract base class for manual tests. Provides several helper methods and default implementation for less likely
@@ -55,8 +56,7 @@ public abstract class AbstractManualTest extends AbstractEscapingTest
     private List<String> toDeleteURLs = new LinkedList<String>();
 
     /**
-     * Create new {@link AbstractManualTest}. JUnit needs a default constructor, we provide a default implementation
-     * that accepts all file names.
+     * Create new {@link AbstractManualTest}. Accepts all file names.
      */
     public AbstractManualTest()
     {
@@ -99,7 +99,7 @@ public abstract class AbstractManualTest extends AbstractEscapingTest
      */
     protected void skipIfIgnored(String testedFileName)
     {
-        Assume.assumeTrue(initialize(testedFileName, null));
+        assumeTrue(initialize(testedFileName, null));
     }
 
     /**
@@ -114,7 +114,7 @@ public abstract class AbstractManualTest extends AbstractEscapingTest
         BufferedReader reader = new BufferedReader(AbstractEscapingTest.getUrlContent(url).getContentReader());
         String line;
         while ((line = reader.readLine()) != null) {
-            Assert.assertFalse("The page contains a error trace", line.matches("^.*<pre\\s+class=\"xwikierror\">.*$"));
+            assertFalse(line.matches("^.*<pre\\s+class=\"xwikierror\">.*$"), "The page contains a error trace");
         }
     }
 
@@ -215,8 +215,8 @@ public abstract class AbstractManualTest extends AbstractEscapingTest
     /**
      * Clean up.
      */
-    @After
-    public void tearDown()
+    @AfterEach
+    void tearDown()
     {
         // delete all created pages
         for (String url : this.toDeleteURLs) {

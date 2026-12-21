@@ -46,6 +46,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -108,6 +109,7 @@ import org.xwiki.model.reference.ObjectReference;
 import org.xwiki.model.reference.SpaceReference;
 import org.xwiki.model.reference.WikiReference;
 import org.xwiki.rendering.syntax.Syntax;
+import org.xwiki.rest.model.jaxb.ObjectSummary;
 import org.xwiki.rest.model.jaxb.Page;
 import org.xwiki.rest.model.jaxb.Property;
 import org.xwiki.rest.model.jaxb.Xwiki;
@@ -192,8 +194,31 @@ public class TestUtils
 
     private static final String GROUP_CLASS_NAME = "XWiki.XWikiGroups";
 
+    private static final String XWIKI_SPACE = "XWiki";
+
+    private static final String XWIKI_PREFERENCES = "XWikiPreferences";
+
+    private static final String GLOBAL_RIGHTS_CLASS_NAME = "XWiki.XWikiGlobalRights";
+
     private static final LocalDocumentReference ALL_GROUP_REFERENCE =
-        new LocalDocumentReference("XWiki", "XWikiAllGroup");
+        new LocalDocumentReference(XWIKI_SPACE, "XWikiAllGroup");
+
+    private static final String ADMIN_GROUP_NAME = "XWiki.XWikiAdminGroup";
+
+    private static final LocalDocumentReference ADMIN_GROUP_REFERENCE =
+        new LocalDocumentReference(XWIKI_SPACE, "XWikiAdminGroup");
+
+    /**
+     * The password of all the standard users, see {@link StandardUser}.
+     */
+    private static final String STANDARD_USER_PASSWORD = "pass";
+
+    private static final String LOCAL_USER_PREFIX = "Local";
+
+    /**
+     * The {@code XWiki.XWikiUsers} properties that a variant of a standard user can't set.
+     */
+    private static final Set<String> RESERVED_STANDARD_USER_PROPERTIES = Set.of("password", "active");
 
     private static final String SERVER_CLASS_NAME = "XWiki.XWikiServerClass";
 
@@ -299,7 +324,20 @@ public class TestUtils
         this.executors = executors;
     }
 
-    /** Used so that AllTests can set the persistent test context. */
+    /**
+     * @return the executors of all the XWiki instances available to the test (more than one when the test runs against
+     *     a cluster), in the order of their index
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public List<XWikiExecutor> getExecutors()
+    {
+        return this.executors != null ? Collections.unmodifiableList(this.executors) : List.of();
+    }
+
+    /**
+     * Used by the test framework to set the persistent test context.
+     */
     public static void setContext(PersistentTestContext context)
     {
         TestUtils.context = context;
@@ -420,6 +458,8 @@ public class TestUtils
 
     /**
      * @return the credentials of a user that has full rights on the wiki under test
+     * @since 17.10.17
+     * @since 18.4.11
      * @since 18.8.0RC1
      */
     public XWikiCredentials getPrivilegedCredentials()
@@ -781,8 +821,16 @@ public class TestUtils
     }
 
     /**
-     * Creates the Admin user, add it to the XWikiAdminGroup and login.
-     * Note that this method requires to be superadmin to be effective.
+     * Creates the {@code Admin} user ({@link #ADMIN_CREDENTIALS}) on the current wiki, or resets its password and
+     * makes it active again when it already exists, makes it a member of {@code XWiki.XWikiAllGroup} and
+     * {@code XWiki.XWikiAdminGroup}, allows that group the admin right on the current wiki and logs in as
+     * {@code Admin}. Every call applies the group memberships and the right again, so that {@code Admin} is an admin
+     * even when a previous test removed them, but adds them only when they're missing. The user and its rights are
+     * set up with the {@link #getPrivilegedCredentials() privileged credentials}, whoever is logged in.
+     * <p>
+     * Prefer {@link #loginAs(StandardUser, Object...)} with {@link StandardUser#ADMIN} in new tests: the rights given
+     * here go to the whole {@code XWiki.XWikiAdminGroup}, which the standard flavor also allows the programming right
+     * on the main wiki, so {@code Admin} isn't an admin without programming right in every test environment.
      *
      * @since 12.2
      */
@@ -792,56 +840,417 @@ public class TestUtils
     }
 
     /**
-     * Creates the Admin user, add it to the XWikiAdminGroup and login.
-     * Note that this method requires to be superadmin to be effective.
+     * Same as {@link #createAdminUser()}, also allowing the programming right to {@code XWiki.XWikiAdminGroup} when
+     * {@code programming} is {@code true}. That right is never taken back: every member of the group keeps it in the
+     * tests executed afterwards on the same wiki, including those calling {@link #createAdminUser()}.
      *
-     * @param programming true of the user should also be given programming right
+     * @param programming {@code true} to also allow the programming right to {@code XWiki.XWikiAdminGroup}
      * @since 15.1RC1
      * @since 14.10.5
+     * @deprecated use {@link #loginAs(StandardUser, Object...)} with {@link StandardUser#PROGRAMMING_ADMIN}, which
+     *     grants the programming right to its own user only
      */
+    @Deprecated(since = "17.10.17,18.4.11,18.10.2,19.0.0RC1")
     public void createAdminUser(boolean programming)
     {
         String username = ADMIN_CREDENTIALS.getUserName();
-        String password = ADMIN_CREDENTIALS.getPassword();
-        LocalDocumentReference userReference = new LocalDocumentReference("XWiki", username);
-        Page userPage = rest().page(userReference);
-        userPage.setObjects(new org.xwiki.rest.model.jaxb.Objects());
-        org.xwiki.rest.model.jaxb.Object userObject = RestTestUtils.object(USER_CLASS_NAME);
-
-        // Set password and mark the user active (a real Admin user is active), so that queries filtering
-        // on active users (e.g. the user suggestion query) return this user.
-        userObject.getProperties().add(RestTestUtils.property("password", password));
-        userObject.getProperties().add(RestTestUtils.property("active", "1"));
-        userPage.getObjects().getObjectSummaries().add(userObject);
-
-        // Save the user page
         try {
-            rest().save(userPage);
+            rest().runAsPrivileged(rest -> {
+                LocalDocumentReference userReference = new LocalDocumentReference(XWIKI_SPACE, username);
+                if (rest.exists(userReference)) {
+                    // Reset the password and mark the user active (a real Admin user is active), so that queries
+                    // filtering on active users (for example the user suggestion query) return this user.
+                    Page userPage = rest.page(userReference);
+                    userPage.setObjects(new org.xwiki.rest.model.jaxb.Objects());
+                    org.xwiki.rest.model.jaxb.Object userObject = RestTestUtils.object(USER_CLASS_NAME);
+                    userObject.getProperties()
+                        .add(RestTestUtils.property("password", ADMIN_CREDENTIALS.getPassword()));
+                    userObject.getProperties().add(RestTestUtils.property("active", "1"));
+                    userPage.getObjects().getObjectSummaries().add(userObject);
+                    rest.save(userPage);
+                    rest.addUserToGroup(ALL_GROUP_REFERENCE, username);
+                } else {
+                    // Also adds the user to XWiki.XWikiAllGroup.
+                    rest.createUser(ADMIN_CREDENTIALS);
+                }
+                rest.addUserToGroup(ADMIN_GROUP_REFERENCE, username);
+
+                DocumentReference preferencesReference =
+                    new DocumentReference(getCurrentWiki(), XWIKI_SPACE, XWIKI_PREFERENCES);
+                allowGlobalRightToGroupIfMissing(rest, preferencesReference, "admin");
+                if (programming) {
+                    allowGlobalRightToGroupIfMissing(rest, preferencesReference, "programming");
+                }
+            });
         } catch (Exception e) {
-            fail("Failed to save the user with name [" + username + "]", e);
+            fail(String.format("Failed to set up the user [%s]", username), e);
         }
 
-        // Add the user to XWikiAllGroup
-        try {
-            rest().addObject(new LocalDocumentReference("XWiki", "XWikiAllGroup"), "XWiki.XWikiGroups", "member",
-                serializeReference(userReference));
-        } catch (Exception e) {
-            fail("Failed to add the user in the XWikiAllGroup group", e);
-        }
-
-        // Add the user to XWikiAdminGroup group (before we login as the user does not have admin right at first)
-        try {
-            rest().addObject(new LocalDocumentReference("XWiki", "XWikiAdminGroup"), "XWiki.XWikiGroups", "member",
-                serializeReference(userReference));
-        } catch (Exception e) {
-            fail("Failed to add the user in the XWikiAdminGroup group", e);
-        }
-
-        // Give ADMIN right (and maybe PROGRAMMING right) to XWikiAdminGroup
-        setGlobalRights("XWiki.XWikiAdminGroup", "", programming ? "admin,programming" : "admin", true);
-
-        // Also login as Admin user
         loginAsAdmin();
+    }
+
+    /**
+     * Returns the credentials of the given standard user, without logging in, creating the user on the main wiki with
+     * its rights there only if it doesn't exist yet: the first call creates it and later calls reuse it without
+     * changing anything. Use it to perform REST calls as that user (see
+     * {@link RestTestUtils#runAs(XWikiCredentials, RestTestUtils.RestActions)}), or to refer to it in a fixture.
+     * The user and its rights are set up with the {@link #getPrivilegedCredentials() privileged credentials}, whoever
+     * is logged in.
+     * <p>
+     * The standard user is a user of the main wiki whatever the current wiki, so that a test gets the same user
+     * whichever page it displayed last. Its rights apply only on the main wiki: a test executed on a subwiki gets them
+     * there too with {@link #getOrCreateStandardUser(StandardUser, WikiReference, Object...)}, or uses a user of the
+     * subwiki with {@link #getOrCreateLocalStandardUser(StandardUser, WikiReference, Object...)}.
+     * <p>
+     * Settings passed as {@code properties} give a variant of the standard user, created with these properties and
+     * named after them, so that every combination of settings is a distinct user shared by the tests asking for it.
+     * For example {@code getOrCreateStandardUser(StandardUser.SIMPLE, "usertype", "Advanced", "editor", "Wysiwyg")}
+     * returns the user {@code TestUser_editor-Wysiwyg_usertype-Advanced}, whatever the order of the settings.
+     *
+     * @param user the standard user to get, created if it doesn't exist yet
+     * @param properties the properties of the {@code XWiki.XWikiUsers} object of the variant to get (name1, value1,
+     *     name2, value2, ...), for example {@code "usertype", "Advanced"}; none for the standard user itself. The
+     *     {@code password} and {@code active} properties can't be set, since the returned credentials must log in
+     * @return the credentials of the user, whose name is {@link StandardUser#getUserName()} followed by the settings,
+     *     if any
+     * @throws IllegalArgumentException if {@code properties} aren't name/value pairs or set {@code password} or
+     *     {@code active}
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.2
+     * @since 19.0.0RC1
+     */
+    public XWikiCredentials getOrCreateStandardUser(StandardUser user, Object... properties)
+    {
+        XWikiCredentials credentials =
+            new XWikiCredentials(getStandardUserName(user, properties), STANDARD_USER_PASSWORD);
+        setUpStandardUser(user, MAIN_WIKI_NAME, credentials, properties);
+
+        return credentials;
+    }
+
+    /**
+     * Same as {@link #getOrCreateStandardUser(StandardUser, Object...)}, also granting the rights of the standard user
+     * on the given wiki, for a test executed on a subwiki (for example with {@code @WikisSource}). The user remains a
+     * user of the main wiki. The rights are granted in the {@code XWiki.XWikiPreferences} page of the given wiki only
+     * if the user doesn't have them there yet, with the {@link #getPrivilegedCredentials() privileged credentials}.
+     * <p>
+     * On a subwiki, {@link StandardUser#ADMIN} and {@link StandardUser#PROGRAMMING_ADMIN} are allowed the admin right
+     * but aren't made members of the subwiki's {@code XWiki.XWikiAdminGroup}. The programming right needs no grant
+     * there: it's only set on the main wiki, and the main wiki rule applies to every wiki (allowed for
+     * {@link StandardUser#PROGRAMMING_ADMIN}, denied for {@link StandardUser#ADMIN}).
+     *
+     * @param user the standard user to get, created if it doesn't exist yet
+     * @param wiki the wiki on which the standard user must have its rights, for example {@code wiki1}; nothing more is
+     *     done for the main wiki
+     * @param properties the properties of the variant of the standard user to get (name1, value1, name2, value2,
+     *     ...), for example {@code "usertype", "Advanced"}; none for the standard user itself
+     * @return the credentials of the user
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.2
+     * @since 19.0.0RC1
+     */
+    public XWikiCredentials getOrCreateStandardUser(StandardUser user, WikiReference wiki, Object... properties)
+    {
+        XWikiCredentials credentials = getOrCreateStandardUser(user, properties);
+
+        String subwikiRights = getSubwikiRights(user);
+        if (subwikiRights != null && !MAIN_WIKI_NAME.equals(wiki.getName())) {
+            String username = credentials.getUserName();
+            // The user belongs to the main wiki, so it's referenced with its wiki in the rights of the subwiki.
+            String userReference = MAIN_WIKI_NAME + ':' + XWIKI_SPACE + '.' + username;
+            DocumentReference preferencesReference = new DocumentReference(wiki.getName(), XWIKI_SPACE,
+                XWIKI_PREFERENCES);
+            try {
+                rest().runAsPrivileged(rest -> {
+                    if (!hasGlobalRight(rest, preferencesReference, "users", userReference, subwikiRights)) {
+                        setRights(preferencesReference, GLOBAL_RIGHTS_CLASS_NAME, null, userReference,
+                            subwikiRights, true);
+                    }
+                });
+            } catch (Exception e) {
+                fail(String.format("Failed to grant the rights of the standard user [%s] on the wiki [%s]", username,
+                    wiki.getName()), e);
+            }
+        }
+
+        return credentials;
+    }
+
+    /**
+     * Returns the credentials of the given standard user as a user of the given wiki, without logging in, creating the
+     * user on that wiki with its rights there only if it doesn't exist yet: the first call creates it and later calls
+     * reuse it without changing anything. Use it when a test needs a user of a subwiki rather than a user of the main
+     * wiki having rights on the subwiki (see {@link #getOrCreateStandardUser(StandardUser, WikiReference, Object...)}).
+     * Its name is the one of the standard user prefixed with {@code Local}, for example {@code LocalTestScriptUser},
+     * since a user of a subwiki takes precedence over the user of the main wiki having the same name when logging in
+     * on that subwiki.
+     *
+     * @param user the standard user to get, created if it doesn't exist yet; {@link StandardUser#PROGRAMMING_ADMIN}
+     *     only on the main wiki, since the programming right can only be granted there
+     * @param wiki the wiki of the user, for example {@code wiki1}
+     * @param properties the properties of the variant of the standard user to get (name1, value1, name2, value2,
+     *     ...), for example {@code "usertype", "Advanced"}; none for the standard user itself
+     * @return the credentials of the user, whose name is {@code Local} followed by {@link StandardUser#getUserName()}
+     *     and by the settings, if any
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.2
+     * @since 19.0.0RC1
+     */
+    public XWikiCredentials getOrCreateLocalStandardUser(StandardUser user, WikiReference wiki, Object... properties)
+    {
+        if (user == StandardUser.PROGRAMMING_ADMIN && !MAIN_WIKI_NAME.equals(wiki.getName())) {
+            throw new IllegalArgumentException(String.format(
+                "The programming right can't be granted on the subwiki [%s], only on the main wiki", wiki.getName()));
+        }
+
+        XWikiCredentials credentials =
+            new XWikiCredentials(LOCAL_USER_PREFIX + getStandardUserName(user, properties), STANDARD_USER_PASSWORD);
+        setUpStandardUser(user, wiki.getName(), credentials, properties);
+
+        return credentials;
+    }
+
+    /**
+     * Creates the given standard user if it doesn't exist yet (see {@link #getOrCreateStandardUser(StandardUser,
+     * Object...)}) and logs in as that user, both in the browser and for the REST calls.
+     *
+     * @param user the standard user to log in as
+     * @param properties the properties of the variant of the standard user to log in as (name1, value1, name2,
+     *     value2, ...), for example {@code "editor", "Wysiwyg"}; none for the standard user itself
+     * @return the credentials of the user logged in
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.2
+     * @since 19.0.0RC1
+     */
+    public XWikiCredentials loginAs(StandardUser user, Object... properties)
+    {
+        return loginOnWiki(MAIN_WIKI_NAME, getOrCreateStandardUser(user, properties));
+    }
+
+    /**
+     * Same as {@link #loginAs(StandardUser, Object...)}, also granting the rights of the standard user on the given
+     * wiki: see {@link #getOrCreateStandardUser(StandardUser, WikiReference, Object...)}.
+     *
+     * @param user the standard user to log in as
+     * @param wiki the wiki on which the standard user must have its rights, for example {@code wiki1}; nothing more is
+     *     done for the main wiki
+     * @param properties the properties of the variant of the standard user to log in as (name1, value1, name2,
+     *     value2, ...), for example {@code "editor", "Wysiwyg"}; none for the standard user itself
+     * @return the credentials of the user logged in
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.2
+     * @since 19.0.0RC1
+     */
+    public XWikiCredentials loginAs(StandardUser user, WikiReference wiki, Object... properties)
+    {
+        return loginOnWiki(MAIN_WIKI_NAME, getOrCreateStandardUser(user, wiki, properties));
+    }
+
+    /**
+     * Creates the given standard user as a user of the given wiki if it doesn't exist yet (see
+     * {@link #getOrCreateLocalStandardUser(StandardUser, WikiReference, Object...)}) and logs in as that user on that
+     * wiki, both in the browser and for the REST calls.
+     *
+     * @param user the standard user to log in as; {@link StandardUser#PROGRAMMING_ADMIN} only on the main wiki
+     * @param wiki the wiki of the user, for example {@code wiki1}
+     * @param properties the properties of the variant of the standard user to log in as (name1, value1, name2,
+     *     value2, ...), for example {@code "editor", "Wysiwyg"}; none for the standard user itself
+     * @return the credentials of the user logged in
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.2
+     * @since 19.0.0RC1
+     */
+    public XWikiCredentials loginAsLocal(StandardUser user, WikiReference wiki, Object... properties)
+    {
+        return loginOnWiki(wiki.getName(), getOrCreateLocalStandardUser(user, wiki, properties));
+    }
+
+    private void setUpStandardUser(StandardUser user, String wiki, XWikiCredentials credentials,
+        Object... properties)
+    {
+        String username = credentials.getUserName();
+        // Ask the wiki rather than remember which users were created: a test module starts its own wiki, and a test
+        // may delete pages.
+        try {
+            runOnWiki(wiki, () -> rest().runAsPrivileged(rest -> {
+                if (!rest.exists(new LocalDocumentReference(XWIKI_SPACE, username))) {
+                    rest.createUser(credentials, properties);
+                    grantStandardUserRights(rest, user, username);
+                }
+            }));
+        } catch (Exception e) {
+            fail(String.format("Failed to set up the standard user [%s] on the wiki [%s]", username, wiki), e);
+        }
+    }
+
+    private XWikiCredentials loginOnWiki(String wiki, XWikiCredentials credentials)
+    {
+        try {
+            runOnWiki(wiki, () -> login(credentials.getUserName(), credentials.getPassword()));
+        } catch (Exception e) {
+            fail(String.format("Failed to log in as [%s] on the wiki [%s]", credentials.getUserName(), wiki), e);
+        }
+
+        return credentials;
+    }
+
+    /**
+     * Runs the given actions with the given wiki as current wiki, which the methods taking a reference without wiki
+     * use, then restores the current wiki, which {@link #gotoPage(EntityReference)} changes to the wiki of the page.
+     */
+    private void runOnWiki(String wiki, WikiActions actions) throws Exception
+    {
+        String previousWiki = this.currentWiki;
+        this.currentWiki = wiki;
+        try {
+            actions.run();
+        } finally {
+            this.currentWiki = previousWiki;
+        }
+    }
+
+    @FunctionalInterface
+    private interface WikiActions
+    {
+        void run() throws Exception;
+    }
+
+    private String getSubwikiRights(StandardUser user)
+    {
+        switch (user) {
+            case SCRIPT:
+                return "script";
+            case ADMIN:
+            case PROGRAMMING_ADMIN:
+                return "admin";
+            default:
+                // A simple user only gets the rights that the subwiki gives to every user.
+                return null;
+        }
+    }
+
+    private void allowGlobalRightToGroupIfMissing(RestTestUtils rest, DocumentReference preferencesReference,
+        String right) throws Exception
+    {
+        if (!hasGlobalRight(rest, preferencesReference, "groups", ADMIN_GROUP_NAME, right)) {
+            setRights(preferencesReference, GLOBAL_RIGHTS_CLASS_NAME, ADMIN_GROUP_NAME, null, right, true);
+        }
+    }
+
+    /**
+     * Checks whether a {@code XWiki.XWikiGlobalRights} object of the given preferences page allows the given right to
+     * exactly the given users or groups.
+     *
+     * @param rest the REST utilities to use
+     * @param preferencesReference the reference of the {@code XWiki.XWikiPreferences} page to look into
+     * @param property the property holding the entities the rule applies to, {@code users} or {@code groups}
+     * @param entities the expected value of that property, for example {@code XWiki.XWikiAdminGroup}
+     * @param right the right to look for, for example {@code admin}; a rule allowing it together with other rights
+     *     matches too
+     * @return {@code true} if such an allow rule exists
+     * @throws Exception if the preferences page or one of its objects can't be read
+     */
+    private boolean hasGlobalRight(RestTestUtils rest, DocumentReference preferencesReference, String property,
+        String entities, String right) throws Exception
+    {
+        Page preferences = rest.get(preferencesReference, Map.of("objects", new Object[] {true}), false);
+        if (preferences == null || preferences.getObjects() == null) {
+            return false;
+        }
+        for (ObjectSummary summary : preferences.getObjects().getObjectSummaries()) {
+            if (GLOBAL_RIGHTS_CLASS_NAME.equals(summary.getClassName())) {
+                org.xwiki.rest.model.jaxb.Object rightsObject = rest.get(new ObjectReference(
+                    GLOBAL_RIGHTS_CLASS_NAME + '[' + summary.getNumber() + ']', preferencesReference));
+                String levels = Objects.toString(getPropertyValue(rightsObject, "levels"), "");
+                if (entities.equals(getPropertyValue(rightsObject, property))
+                    && Arrays.asList(levels.split("[,|]")).contains(right)
+                    && "1".equals(getPropertyValue(rightsObject, "allow")))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private String getPropertyValue(org.xwiki.rest.model.jaxb.Object object, String propertyName)
+    {
+        return object.getProperties().stream().filter(property -> propertyName.equals(property.getName()))
+            .map(Property::getValue).findFirst().orElse(null);
+    }
+
+    private String getStandardUserName(StandardUser user, Object... properties)
+    {
+        if (properties.length % 2 != 0) {
+            throw new IllegalArgumentException(String.format(
+                "The properties of the standard user [%s] must be name/value pairs, got %s", user,
+                Arrays.toString(properties)));
+        }
+        for (int i = 0; i < properties.length; i += 2) {
+            String name = String.valueOf(properties[i]);
+            if (RESERVED_STANDARD_USER_PROPERTIES.contains(name)) {
+                throw new IllegalArgumentException(String.format(
+                    "The property [%s] of the standard user [%s] can't be set: all the standard users are active and"
+                        + " have the same password, so that the returned credentials can log in", name, user));
+            }
+        }
+
+        // Sort the settings so that the same settings passed in another order give the same user.
+        Map<String, String> settings = new TreeMap<>();
+        for (int i = 0; i < properties.length; i += 2) {
+            settings.put(String.valueOf(properties[i]), String.valueOf(properties[i + 1]));
+        }
+
+        StringBuilder username = new StringBuilder(user.getUserName());
+        // Keep only letters and digits from the settings: a dot would be taken as a space separator in the reference
+        // of the user's profile page.
+        settings.forEach((name, value) -> username.append('_').append(name.replaceAll("[^A-Za-z0-9]", ""))
+            .append('-').append(value.replaceAll("[^A-Za-z0-9]", "")));
+
+        return username.toString();
+    }
+
+    /**
+     * Grants a standard user its rights on the current wiki. {@link StandardUser#ADMIN} is denied the programming
+     * right at the user level, so it never has the programming right, even where {@code XWiki.XWikiAdminGroup} has it
+     * (for example in the flavor tests, since the standard flavor allows it to that group on the main wiki, or after
+     * {@link #createAdminUser(boolean)}): a rule for a user wins over a rule for one of its groups at the same level.
+     *
+     * @param rest the REST utilities to use
+     * @param user the standard user to grant the rights of
+     * @param username the name of the user, which differs from the standard user name for a variant
+     * @throws Exception if the user can't be added to a group
+     */
+    private void grantStandardUserRights(RestTestUtils rest, StandardUser user, String username) throws Exception
+    {
+        // Grant the rights to the user itself rather than to a group, so that they don't leak to the other members.
+        String userReference = XWIKI_SPACE + '.' + username;
+        switch (user) {
+            case SCRIPT:
+                setGlobalRights(null, userReference, "script", true);
+                break;
+            case ADMIN:
+                rest.addUserToGroup(ADMIN_GROUP_REFERENCE, username);
+                setGlobalRights(null, userReference, "admin", true);
+                // Deny the programming right at the user level so that it never has it, even where
+                // XWiki.XWikiAdminGroup has it (see the Javadoc of this method).
+                setGlobalRights(null, userReference, "programming", false);
+                break;
+            case PROGRAMMING_ADMIN:
+                rest.addUserToGroup(ADMIN_GROUP_REFERENCE, username);
+                setGlobalRights(null, userReference, "admin,programming", true);
+                break;
+            default:
+                // A simple user only gets the rights of XWiki.XWikiAllGroup, which it's added to when created.
+                break;
+        }
     }
 
     /**
@@ -857,7 +1266,7 @@ public class TestUtils
      */
     public void setGlobalRights(String groups, String users, String rights, boolean enabled)
     {
-        setRights(new LocalDocumentReference("XWiki", "XWikiPreferences"), "XWiki.XWikiGlobalRights", groups, users,
+        setRights(new LocalDocumentReference("XWiki", "XWikiPreferences"), GLOBAL_RIGHTS_CLASS_NAME, groups, users,
             rights, enabled);
     }
 
@@ -2864,6 +3273,8 @@ public class TestUtils
         /**
          * Some actions to perform on the REST API, which can throw a checked {@link Exception}.
          *
+         * @since 17.10.17
+         * @since 18.4.11
          * @since 18.8.0RC1
          */
         @FunctionalInterface
@@ -3259,6 +3670,8 @@ public class TestUtils
          * @param credentials the credentials of the user to perform the actions as
          * @param actions the actions to perform
          * @throws Exception if an error occurs while performing the actions
+         * @since 17.10.17
+         * @since 18.4.11
          * @since 18.8.0RC1
          */
         public void runAs(XWikiCredentials credentials, RestActions actions) throws Exception
@@ -3274,6 +3687,23 @@ public class TestUtils
                 // Restore initial credentials
                 this.testUtils.setDefaultCredentials(currentCredentials);
             }
+        }
+
+        /**
+         * Perform some actions on the REST API as the user with full rights on the wiki under test (see
+         * {@link TestUtils#getPrivilegedCredentials()}) and restore the previous credentials afterward, typically to
+         * create the fixture of a scenario that runs as a less privileged user. The browser stays logged in as it was.
+         *
+         * @param actions the actions to perform
+         * @throws Exception if an error occurs while performing the actions
+         * @since 17.10.17
+         * @since 18.4.11
+         * @since 18.10.2
+         * @since 19.0.0RC1
+         */
+        public void runAsPrivileged(RestActions actions) throws Exception
+        {
+            runAs(this.testUtils.getPrivilegedCredentials(), actions);
         }
 
         /**
@@ -3355,6 +3785,8 @@ public class TestUtils
          * @param properties the extra properties of the user to create (name1, value1, name2, value2, ...), which
          *            take precedence over the properties set by this method
          * @throws Exception if an error occurs while creating the user
+         * @since 17.10.17
+         * @since 18.4.11
          * @since 18.8.0RC1
          */
         public void createUser(XWikiCredentials credentials, Object... properties) throws Exception
@@ -3372,11 +3804,28 @@ public class TestUtils
 
         private void addUserToAllGroup(String userName) throws Exception
         {
-            String member = "XWiki." + userName;
+            addUserToGroup(ALL_GROUP_REFERENCE, userName);
+        }
+
+        /**
+         * Adds a user to a group of the current wiki, unless it's already a member of it.
+         *
+         * @param groupReference the reference of the group page, for example {@code XWiki.XWikiAdminGroup}
+         * @param userName the name of the user's profile page in the {@code XWiki} space of the current wiki, for
+         *     example {@code TestAdmin}
+         * @throws Exception if the group page can't be read or saved
+         * @since 17.10.17
+         * @since 18.4.11
+         * @since 18.10.2
+         * @since 19.0.0RC1
+         */
+        public void addUserToGroup(LocalDocumentReference groupReference, String userName) throws Exception
+        {
+            String member = XWIKI_SPACE + '.' + userName;
 
             // Don't add the user twice, like XWiki#addUserToGroup() does: the group document outlives the user
             // documents, so the membership can still be there when a user of the same name is created again.
-            org.xwiki.rest.model.jaxb.Objects objects = get(ObjectsResource.class, ALL_GROUP_REFERENCE, false);
+            org.xwiki.rest.model.jaxb.Objects objects = get(ObjectsResource.class, groupReference, false);
             // The headline of an object summary is the value of the first property of the object, which is the
             // member for XWiki.XWikiGroups as that's the only property of that class.
             boolean isMember = objects != null
@@ -3385,7 +3834,7 @@ public class TestUtils
                         && member.equals(object.getHeadline()));
 
             if (!isMember) {
-                addObject(ALL_GROUP_REFERENCE, GROUP_CLASS_NAME, "member", member);
+                addObject(groupReference, GROUP_CLASS_NAME, "member", member);
             }
         }
 

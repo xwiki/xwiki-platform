@@ -191,7 +191,9 @@ public class ObjectEditPage extends EditPage
         return getUtil().getURL(space, page, "edit", "editor=object");
     }
 
-    /** className will look something like "XWiki.XWikiRights" */
+    /**
+     * className will look something like "XWiki.XWikiRights"
+     */
     public List<ObjectEditPane> getObjectsOfClass(String className)
     {
         return getObjectsOfClass(className, true);

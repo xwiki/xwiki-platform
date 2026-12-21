@@ -46,6 +46,7 @@ import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax20ComponentList;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.velocity.tools.EscapeTool;
 
 import com.xpn.xwiki.XWikiException;
@@ -86,6 +87,7 @@ import static org.mockito.Mockito.when;
     ModelScriptService.class,
     SheetScriptService.class
 })
+@WCAG
 class ClassSheetPageTest extends PageTest
 {
     private static final DocumentReference CLASS_SHEET_BINDING_DOCUMENT_REFERENCE =

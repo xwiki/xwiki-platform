@@ -24,10 +24,12 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
+import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
+import org.xwiki.skinx.internal.SkinExtensionMinifier;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
@@ -46,30 +48,49 @@ import com.xpn.xwiki.web.sx.SxSource.CachePolicy;
  */
 public abstract class AbstractSxAction extends XWikiAction
 {
-    /** How many milliseconds a file should be cached for if it sets CachePolicy to LONG, hardcoded to 30 days. */
+    /**
+     * How many milliseconds a file should be cached for if it sets CachePolicy to LONG, hardcoded to 30 days.
+     */
     private static final long LONG_CACHE_DURATION = 30 * 24 * 3600 * 1000L;
 
-    /** How many milliseconds a file should be cached for if it sets CachePolicy to SHORT, hardcoded to 1 day. */
+    /**
+     * How many milliseconds a file should be cached for if it sets CachePolicy to SHORT, hardcoded to 1 day.
+     */
     private static final long SHORT_CACHE_DURATION = 1 * 24 * 3600 * 1000L;
 
-    /** What http header parameter is used to specify when a file was last modified. */
+    /**
+     * What http header parameter is used to specify when a file was last modified.
+     */
     private static final String LAST_MODIFIED_HEADER = "Last-Modified";
 
-    /** What http header parameter is used to specify cache control. */
+    /**
+     * What http header parameter is used to specify cache control.
+     */
     private static final String CACHE_CONTROL_HEADER = "Cache-Control";
 
-    /** What http header parameter is used to specify when the cache should expire. */
+    /**
+     * What http header parameter is used to specify when the cache should expire.
+     */
     private static final String CACHE_EXPIRES_HEADER = "Expires";
 
-    /** The response will be sent to the browser as a byte array in this character set. */
+    /**
+     * The response will be sent to the browser as a byte array in this character set.
+     */
     private static final Charset RESPONSE_CHARACTER_SET = StandardCharsets.UTF_8;
 
-    /** If the user passes this parameter in the URL, we will look for the script in the jar files. */
+    /**
+     * If the user passes this parameter in the URL, we will look for the script in the jar files.
+     */
     private static final String JAR_RESOURCE_REQUEST_PARAMETER = "resource";
+
+    @Inject
+    private SkinExtensionMinifier minifier;
 
     private DebugConfiguration debugConfiguration;
 
-    /** @return the logging object of the concrete subclass. */
+    /**
+     * @return the logging object of the concrete subclass.
+     */
     protected abstract Logger getLogger();
 
     /**
@@ -110,7 +131,7 @@ public abstract class AbstractSxAction extends XWikiAction
         }
 
         if (getDebugConfiguration().isMinify()) {
-            extensionContent = compress(extensionContent, sxType.getCompressor(), context);
+            extensionContent = compress(extensionContent, sxType, context);
         }
 
         try {
@@ -121,9 +142,33 @@ public abstract class AbstractSxAction extends XWikiAction
         }
     }
 
+    /**
+     * @param source the code to minify
+     * @param compressor the minifier to use
+     * @param context the XWiki context
+     * @return the minified code
+     * @deprecated {@link #renderExtension(SxSource, Extension, XWikiContext)} calls
+     *             {@link #compress(String, Extension, XWikiContext)} instead, which caches the minified code
+     */
+    @Deprecated(since = "18.10.1,19.0.0RC1")
     protected String compress(String source, SxCompressor compressor, XWikiContext context)
     {
         return compressor.compress(source);
+    }
+
+    /**
+     * Minifies the given skin extension code. The result is cached, so the same code is minified only once.
+     *
+     * @param source the code to minify
+     * @param sxType the type of skin extension, which provides the minifier
+     * @param context the XWiki context
+     * @return the minified code
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    protected String compress(String source, Extension sxType, XWikiContext context)
+    {
+        return this.minifier.minify(source, sxType).code();
     }
 
     @Override

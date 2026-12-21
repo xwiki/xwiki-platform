@@ -43,68 +43,110 @@ import org.xwiki.model.reference.WikiReference;
  */
 public class DefaultEvent implements Event
 {
-    /** The format of the {@link #toString()} result. */
+    /**
+     * The format of the {@link #toString()} result.
+     */
     private static final MessageFormat STRING_FORMAT =
         new MessageFormat("{0} at {1,time,yyyy-MM-dd HH:mm:ss} by {2} on {3} with id {4}");
 
-    /** @see #getId() */
+    /**
+     * @see #getId()
+     */
     private String id;
 
-    /** @see #getGroupId() */
+    /**
+     * @see #getGroupId()
+     */
     private String groupId;
 
-    /** @see #getType() */
+    /**
+     * @see #getType()
+     */
     private String type;
 
-    /** @see #getDate() */
+    /**
+     * @see #getDate()
+     */
     private Date date;
 
-    /** @see #getImportance() */
+    /**
+     * @see #getImportance()
+     */
     private Importance importance = Importance.MEDIUM;
 
-    /** @see #getApplication() */
+    /**
+     * @see #getApplication()
+     */
     private String application;
 
-    /** @see #getStream() */
+    /**
+     * @see #getStream()
+     */
     private String stream;
 
-    /** @see #getWiki() */
+    /**
+     * @see #getWiki()
+     */
     private WikiReference wiki;
 
-    /** @see #getSpace() */
+    /**
+     * @see #getSpace()
+     */
     private SpaceReference space;
 
-    /** @see #getDocument() */
+    /**
+     * @see #getDocument()
+     */
     private DocumentReference document;
 
-    /** @see #getRelatedEntity() */
+    /**
+     * @see #getRelatedEntity()
+     */
     private EntityReference relatedEntity;
 
-    /** @see #getDocumentVersion() */
+    /**
+     * @see #getDocumentVersion()
+     */
     private String documentVersion;
 
-    /** @see #getDocumentTitle() */
+    /**
+     * @see #getDocumentTitle()
+     */
     private String documentTitle;
 
-    /** @see #getUser() */
+    /**
+     * @see #getUser()
+     */
     private DocumentReference user;
 
-    /** @see #getUrl() */
+    /**
+     * @see #getUrl()
+     */
     private URL url;
 
-    /** @see #getTitle() */
+    /**
+     * @see #getTitle()
+     */
     private String title;
 
-    /** @see #getBody() */
+    /**
+     * @see #getBody()
+     */
     private String body;
 
-    /** @see #getParameters() */
+    /**
+     * @see #getParameters()
+     */
     private Map<String, String> parametersCache;
 
-    /** @see #getCustom() */
+    /**
+     * @see #getCustom()
+     */
     private Map<String, Object> custom;
 
-    /** @see #getTarget() */
+    /**
+     * @see #getTarget()
+     */
     private Set<String> target;
 
     private boolean hidden;

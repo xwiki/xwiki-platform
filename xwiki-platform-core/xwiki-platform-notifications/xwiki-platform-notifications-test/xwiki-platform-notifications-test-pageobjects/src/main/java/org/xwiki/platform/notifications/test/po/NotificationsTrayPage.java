@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 import javax.ws.rs.core.UriBuilder;
 
@@ -91,57 +92,75 @@ public class NotificationsTrayPage extends ViewPage
      */
     public static void waitOnNotificationCount(String userId, String wiki, int expectedUnread)
     {
-        URI baseNotificationResourcesURI = getUtil().rest().createUri(NotificationsResource.class, Map.of());
+        waitOnRestValue(UriBuilder.fromUri(getUtil().rest().createUri(NotificationsResource.class, Map.of()))
+            .segment("count")
+            .queryParam("userId", userId)
+            .queryParam("useUserPreferences", Boolean.TRUE.toString())
+            .queryParam("currentWiki", wiki), expectedUnread,
+            map -> getOptionalLong(String.valueOf(map.get("unread"))));
+        // Ensure to refresh the page after calling this wait, so the notification tray is updated.
+        getUtil().getDriver().navigate().refresh();
+    }
+
+    /**
+     * Wait until the REST notification endpoint returns the given number of notifications for the given query
+     * parameters (e.g. {@code userId}, {@code useUserPreferences}, {@code displayOwnEvents}, {@code wikis},
+     * {@code pages}). Unlike {@link #waitOnNotificationCount(String, String, int)}, this method does not reload
+     * the current page.
+     * Note that the {@code userId} parameter needs to be the logged-in user.
+     *
+     * @param parameters the query parameters of the request to the REST notification endpoint
+     * @param expectedCount the number of expected notifications to wait for
+     * @since 18.10.1
+     */
+    public static void waitOnNotifications(Map<String, String> parameters, int expectedCount)
+    {
+        UriBuilder uriBuilder = UriBuilder.fromUri(getUtil().rest().createUri(NotificationsResource.class, Map.of()));
+        parameters.forEach(uriBuilder::queryParam);
+        waitOnRestValue(uriBuilder, expectedCount,
+            map -> map.get("notifications") instanceof List<?> notifications
+                ? Optional.of((long) notifications.size()) : Optional.empty());
+    }
+
+    private static void waitOnRestValue(UriBuilder uriBuilder, long expectedValue,
+        Function<Map<?, ?>, Optional<Long>> valueExtractor)
+    {
+        uriBuilder.queryParam("media", "json").queryParam("async", Boolean.FALSE.toString());
         // Note: This number of attempts should be enough, with 10 seconds of delay between the first and the last
         // attempt.
         int maxAttempts = 10;
-        boolean success = false;
-        long lastCount = -1;
+        long lastValue = -1;
         for (int attempt = 0; attempt < maxAttempts; attempt++) {
-            Optional<Long> optionalCount = attemptCount(userId, wiki, baseNotificationResourcesURI, getUtil());
-            if (optionalCount.isPresent()) {
-                Long count = optionalCount.get();
-                lastCount = count;
-                if (count == expectedUnread) {
-                    success = true;
-                    break;
+            URI attemptURI = uriBuilder.clone().queryParam("_", System.currentTimeMillis()).build();
+            Optional<Long> optionalValue = attemptGet(attemptURI, getUtil()).flatMap(valueExtractor);
+            if (optionalValue.isPresent()) {
+                lastValue = optionalValue.get();
+                if (lastValue == expectedValue) {
+                    return;
                 }
             }
             try {
                 // A delay before the next attempt, to leave server-side processing the notifications asynchronously.
                 Thread.sleep(500);
             } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 throw new RuntimeException(e);
             }
         }
 
-        // Throw an exception if despite all attempts, the expected notifications count is never reached.
-        if (!success) {
-            throw new TimeoutException(
-                String.format("Failed after [%s] attempts. Expected: [%s] - Latest value received: [%s].", maxAttempts,
-                    expectedUnread, lastCount));
-        }
-        // Ensure to refresh the page after calling this wait, so the notification tray is updated.
-        getUtil().getDriver().navigate().refresh();
+        // Throw an exception if despite all attempts, the expected value is never reached.
+        throw new TimeoutException(
+            String.format("Failed after [%s] attempts. Expected: [%s] - Latest value received: [%s].", maxAttempts,
+                expectedValue, lastValue));
     }
 
-    private static Optional<Long> attemptCount(String userId, String wiki, URI uri, TestUtils testUtils)
+    private static Optional<Map<?, ?>> attemptGet(URI uri, TestUtils testUtils)
     {
-        URI attemptURI = UriBuilder.fromUri(uri)
-            .segment("count")
-            .queryParam("media", "json")
-            .queryParam("userId", userId)
-            .queryParam("useUserPreferences", Boolean.TRUE.toString())
-            .queryParam("currentWiki", wiki)
-            .queryParam("async", Boolean.FALSE.toString())
-            .queryParam("_", System.currentTimeMillis())
-            .build();
         try {
-            CloseableHttpResponse response = testUtils.rest().executeGet(attemptURI);
+            CloseableHttpResponse response = testUtils.rest().executeGet(uri);
             if (Set.of(200, 202).contains(response.getCode())) {
                 String responseBody = IOUtils.toString(response.getEntity().getContent(), UTF_8);
-                Map<?, ?> map = new ObjectMapper().readValue(responseBody, Map.class);
-                return getOptionalLong(String.valueOf(map.get("unread")));
+                return Optional.of(new ObjectMapper().readValue(responseBody, Map.class));
             } else {
                 return Optional.empty();
             }

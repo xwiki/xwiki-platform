@@ -69,13 +69,19 @@ import com.xpn.xwiki.web.XWikiURLFactory;
 
 public class XWiki extends Api
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     protected static final Logger LOGGER = LoggerFactory.getLogger(XWiki.class);
 
-    /** Value returned when Groovy parsing is denied because of missing programming rights. */
+    /**
+     * Value returned when Groovy parsing is denied because of missing programming rights.
+     */
     private static final String GROOVY_MISSINGRIGHTS = "groovy_missingrights";
 
-    /** The internal object wrapped by this API. */
+    /**
+     * The internal object wrapped by this API.
+     */
     private com.xpn.xwiki.XWiki xwiki;
 
     /**
@@ -342,7 +348,7 @@ public class XWiki extends Api
      */
     public Document getDocument(EntityReference reference) throws XWikiException
     {
-        return getDocument(this.xwiki.getDocumentReference(reference, getXWikiContext()));
+        return getDocument(this.xwiki.getDocumentReference(reference));
     }
 
     /**

@@ -136,6 +136,13 @@
     <property>
       <code>.docdoesnotexist-solr-container {
   margin-top: 1em;
+}
+
+/* Make each suggestion link at least as high as the minimum target size. */
+.docdoesnotexist-solr-container li &gt; a {
+  display: inline-block;
+  min-height: var(--target-size-minimum);
+  line-height: var(--target-size-minimum);
 }</code>
     </property>
     <property>

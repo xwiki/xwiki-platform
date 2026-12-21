@@ -38,7 +38,9 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 public class HomePageRedirectServlet extends HttpServlet
 {
-    /** The address to use as a home page where the users are redirected. */
+    /**
+     * The address to use as a home page where the users are redirected.
+     */
     private String home = "bin/view/Main/";
 
     @Override

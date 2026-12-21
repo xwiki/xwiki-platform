@@ -17,18 +17,22 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-import { dsComponentStubs } from "./dsStubs";
+import { XDialogStub, dsComponentStubs } from "./dsStubs";
 import { linkTargetTypeFormRole } from "../../linkTargetTypeForm";
 import LinkModal from "../LinkModal.vue";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import {
   linkTargetTypeManagerRole,
   unsupportedLinkTargetType,
 } from "@xwiki/platform-link-type-api";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { defineComponent, reactive } from "vue";
 import { createI18n } from "vue-i18n";
-import type { LinkData, LinkTargetType } from "@xwiki/platform-link-type-api";
+import type {
+  LinkContext,
+  LinkData,
+  LinkTargetType,
+} from "@xwiki/platform-link-type-api";
 import type { Container } from "inversify";
 import type { Component } from "vue";
 
@@ -92,6 +96,7 @@ function mountLinkModal(
   current: LinkData,
   targetTypes: FakeLinkTargetType[] = [],
   excludedLinkTargetTypes?: string[],
+  mode?: "createNew" | "editExisting",
 ) {
   const i18n = createI18n({ legacy: false, locale: "en", messages: {} });
 
@@ -100,10 +105,15 @@ function mountLinkModal(
       current,
       depsContainer: fakeDepsContainer(targetTypes),
       excludedLinkTargetTypes,
+      mode,
     },
     global: { plugins: [i18n], components: dsComponentStubs },
+    // The submit button designates its form by id, which requires them to be in the document.
+    attachTo: document.body,
   });
 }
+
+enableAutoUnmount(afterEach);
 
 /**
  * @returns a fake link target type with a form displaying its label
@@ -225,7 +235,9 @@ describe("LinkModal", () => {
 
     await wrapper.find("[data-test='linkSubmit']").trigger("click");
 
-    expect(wrapper.emitted("submit")).toEqual([[current]]);
+    expect(wrapper.emitted("submit")).toEqual([
+      [{ ...current, generatedDisplayText: false }],
+    ]);
   });
 
   it("edits the reference of a link to an unsupported resource as plain text, keeping its type", async () => {
@@ -243,6 +255,7 @@ describe("LinkModal", () => {
     expect(wrapper.text()).not.toContain("component-a");
     expect(wrapper.emitted("submit")?.[0]?.[0]).toEqual({
       displayText: "XWiki",
+      generatedDisplayText: false,
       target: {
         type: unsupportedLinkTargetType,
         config: {
@@ -321,7 +334,7 @@ describe("LinkModal", () => {
   it("edits a link target type registered without a form with a plain text field labelled with its label", async () => {
     const wrapper = mountLinkModal(
       {
-        displayText: "",
+        displayText: "Issue",
         target: { type: "jira", config: { location: "XWIKI-1" } },
       },
       [fakeLinkTargetType("jira", "Jira issue")],
@@ -365,27 +378,259 @@ describe("LinkModal", () => {
     expect(wrapper.text()).not.toContain("options-a");
   });
 
-  it("passes its container to the target and option fields, to resolve the services they need", async () => {
-    const targetField = defineComponent({
-      props: ["depsContainer"],
-      template: "<div>fields-a</div>",
+  describe("fields of the selected link target type", () => {
+    it("passes its container to the target and option fields, to resolve the services they need", async () => {
+      const targetField = defineComponent({
+        props: ["depsContainer"],
+        template: "<div>fields-a</div>",
+      });
+      const optionFields = defineComponent({
+        props: ["depsContainer"],
+        template: "<div>options-a</div>",
+      });
+      const wrapper = mountLinkModal(
+        { displayText: "", target: { type: "a", config: {} } },
+        [fakeLinkTargetType("a", "A", targetField, optionFields)],
+      );
+      await flushPromises();
+
+      const depsContainer = wrapper.props("depsContainer");
+      expect(wrapper.getComponent(targetField).props("depsContainer")).toBe(
+        depsContainer,
+      );
+      expect(wrapper.getComponent(optionFields).props("depsContainer")).toBe(
+        depsContainer,
+      );
     });
-    const optionFields = defineComponent({
-      props: ["depsContainer"],
-      template: "<div>options-a</div>",
+
+    it("asks the target field, not the option fields, to focus itself when the dialog opens", async () => {
+      const targetField = defineComponent({
+        props: { autofocus: Boolean },
+        template: "<div>fields-a</div>",
+      });
+      const optionFields = defineComponent({
+        props: { autofocus: Boolean },
+        template: "<div>options-a</div>",
+      });
+      const wrapper = mountLinkModal(
+        { displayText: "", target: { type: "a", config: {} } },
+        [fakeLinkTargetType("a", "A", targetField, optionFields)],
+      );
+      await flushPromises();
+
+      expect(wrapper.getComponent(targetField).props("autofocus")).toBe(true);
+      expect(wrapper.getComponent(optionFields).props("autofocus")).toBe(false);
     });
+
+    it("passes the link context to the target field, to display and parse the references relative to it", async () => {
+      const targetField = defineComponent({
+        props: ["linkContext"],
+        template: "<div>fields-a</div>",
+      });
+      const wrapper = mountLinkModal(
+        { displayText: "", target: { type: "a", config: {} } },
+        [fakeLinkTargetType("a", "A", targetField)],
+      );
+      const linkContext: LinkContext = {
+        sourceDocument: { name: "Source" } as LinkContext["sourceDocument"],
+      };
+      await wrapper.setProps({ linkContext });
+      await flushPromises();
+
+      expect(wrapper.getComponent(targetField).props("linkContext")).toEqual(
+        linkContext,
+      );
+    });
+  });
+});
+
+describe("LinkModal display text", () => {
+  /**
+   * @returns a link target type whose links are labelled with their configured name, or that doesn't compute labels
+   *   when the name is `undefined`
+   */
+  function labellingLinkTargetType(
+    getDefaultLabel?: (config: { name?: string }) => string,
+  ): FakeLinkTargetType {
+    return {
+      ...fakeLinkTargetTypeWithForm("a", "A"),
+      toURL: (config) =>
+        `https://example.org/${(config as { name: string }).name}`,
+      getDefaultLabel: getDefaultLabel as LinkTargetType["getDefaultLabel"],
+    };
+  }
+
+  async function submit(wrapper: ReturnType<typeof mountLinkModal>) {
+    await wrapper.find("[data-test='linkSubmit']").trigger("click");
+    return wrapper.emitted("submit")?.[0]?.[0];
+  }
+
+  it("is submitted as typed", async () => {
     const wrapper = mountLinkModal(
-      { displayText: "", target: { type: "a", config: {} } },
-      [fakeLinkTargetType("a", "A", targetField, optionFields)],
+      {
+        displayText: "Some text",
+        target: { type: "a", config: { name: "Page" } },
+      },
+      [labellingLinkTargetType(({ name }) => name ?? "")],
     );
+
+    expect(await submit(wrapper)).toMatchObject({
+      displayText: "Some text",
+      generatedDisplayText: false,
+    });
+  });
+
+  it("is replaced, when left empty or blank, by the default label of the link target, also used as placeholder", async () => {
+    const wrapper = mountLinkModal(
+      {
+        displayText: "Some text",
+        target: { type: "a", config: { name: "Page" } },
+      },
+      [labellingLinkTargetType(({ name }) => `Label of ${name}`)],
+    );
+
+    await wrapper.get("[data-test='linkDisplayText']").setValue("  ");
+
+    expect(
+      wrapper.get("[data-test='linkDisplayText']").attributes("placeholder"),
+    ).toBe("Label of Page");
+    expect(await submit(wrapper)).toEqual({
+      displayText: "Label of Page",
+      generatedDisplayText: true,
+      target: { type: "a", config: { name: "Page" } },
+    });
+  });
+
+  it("is left empty for a link whose text is generated from its target, so that the text follows the target", async () => {
+    const wrapper = mountLinkModal(
+      {
+        displayText: "Label of Page",
+        generatedDisplayText: true,
+        target: { type: "a", config: { name: "Page" } },
+      },
+      [labellingLinkTargetType(({ name }) => `Label of ${name}`)],
+    );
+
+    const displayText = wrapper.get<HTMLInputElement>(
+      "[data-test='linkDisplayText']",
+    );
+    expect(displayText.element.value).toBe("");
+    expect(displayText.attributes("placeholder")).toBe("Label of Page");
+    expect(await submit(wrapper)).toMatchObject({
+      displayText: "Label of Page",
+      generatedDisplayText: true,
+    });
+  });
+
+  it("is no longer generated once the user types it, even when it's the same as the generated one", async () => {
+    const wrapper = mountLinkModal(
+      {
+        displayText: "Label of Page",
+        generatedDisplayText: true,
+        target: { type: "a", config: { name: "Page" } },
+      },
+      [labellingLinkTargetType(({ name }) => `Label of ${name}`)],
+    );
+
+    await wrapper
+      .get("[data-test='linkDisplayText']")
+      .setValue("Label of Page");
+
+    expect(await submit(wrapper)).toMatchObject({
+      displayText: "Label of Page",
+      generatedDisplayText: false,
+    });
+  });
+
+  it("is replaced, when left empty, by the URL of the link for the link target types that don't compute labels", async () => {
+    const wrapper = mountLinkModal(
+      { displayText: "", target: { type: "a", config: { name: "Page" } } },
+      [labellingLinkTargetType()],
+    );
+
+    expect(await submit(wrapper)).toMatchObject({
+      displayText: "https://example.org/Page",
+    });
+  });
+});
+
+describe("LinkModal dialog", () => {
+  it("is displayed in a dialog that stays open when clicking outside of it", () => {
+    const wrapper = mountLinkModal({
+      displayText: "hello",
+      target: { type: "a", config: {} },
+    });
+
+    const dialog = wrapper.findComponent(XDialogStub);
+    expect(dialog.props("modelValue")).toBe(true);
+    expect(dialog.props("persistent")).toBe(true);
+  });
+
+  it("emits cancel when the dialog is closed otherwise than with its buttons", async () => {
+    const wrapper = mountLinkModal({
+      displayText: "hello",
+      target: { type: "a", config: {} },
+    });
+
+    // E.g. with the Escape key or the close button of the dialog.
+    wrapper.findComponent(XDialogStub).vm.$emit("update:modelValue", false);
     await flushPromises();
 
-    const depsContainer = wrapper.props("depsContainer");
-    expect(wrapper.getComponent(targetField).props("depsContainer")).toBe(
-      depsContainer,
+    expect(wrapper.emitted("cancel")).toEqual([[]]);
+    expect(wrapper.emitted("submit")).toBeUndefined();
+  });
+
+  it("titles itself and labels its submit button after the creation or the edition of a link", () => {
+    const current: LinkData = {
+      displayText: "hello",
+      target: { type: "a", config: {} },
+    };
+
+    const insertModal = mountLinkModal(current);
+    expect(insertModal.getComponent(XDialogStub).props("title")).toBe(
+      "Insert link",
     );
-    expect(wrapper.getComponent(optionFields).props("depsContainer")).toBe(
-      depsContainer,
+    expect(insertModal.get("[data-test='linkSubmit']").text()).toBe("Insert");
+
+    const editModal = mountLinkModal(current, [], undefined, "editExisting");
+    expect(editModal.getComponent(XDialogStub).props("title")).toBe(
+      "Edit link",
     );
+    expect(editModal.get("[data-test='linkSubmit']").text()).toBe("Update");
+  });
+
+  it("stays open, without emitting submit, while a required field is empty", async () => {
+    const wrapper = mountLinkModal(
+      { displayText: "hello", target: { type: "a", config: {} } },
+      [
+        fakeLinkTargetType(
+          "a",
+          "A",
+          defineComponent({
+            template: `<input data-test="requiredTarget" required />`,
+          }),
+        ),
+      ],
+    );
+
+    await wrapper.find("[data-test='linkSubmit']").trigger("click");
+    expect(wrapper.emitted("submit")).toBeUndefined();
+
+    await wrapper.get("[data-test='requiredTarget']").setValue("target");
+    await wrapper.find("[data-test='linkSubmit']").trigger("click");
+    expect(wrapper.emitted("submit")?.[0]?.[0]).toMatchObject({
+      displayText: "hello",
+    });
+  });
+
+  it("emits cancel when the cancel button is clicked", async () => {
+    const wrapper = mountLinkModal({
+      displayText: "hello",
+      target: { type: "a", config: {} },
+    });
+
+    await wrapper.find("[data-test='linkCancel']").trigger("click");
+
+    expect(wrapper.emitted("cancel")).toEqual([[]]);
   });
 });

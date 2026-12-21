@@ -27,6 +27,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -37,6 +38,7 @@ import javax.inject.Singleton;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
+import org.xwiki.component.util.ReflectionUtils;
 import org.xwiki.displayer.HTMLDisplayerException;
 import org.xwiki.displayer.HTMLDisplayerManager;
 import org.xwiki.localization.ContextualLocalizationManager;
@@ -70,14 +72,16 @@ public class MacroDescriptorUIFactory
 
     private static final String ENUM_OPTION_TEMPLATE_FALLBACK = "<option value=\"%s\">%s</option>";
 
-    private static final String TEXT_TEMPLATE_FALLBACK = "<input type=\"text\" name=\"%s\" />";
+    private static final String TEXT_TEMPLATE_FALLBACK = "<input type=\"text\" name=\"%s\"%s />";
 
-    private static final String CONTENT_TEMPLATE = "<textarea name=\"$content\" rows=\"7\"></textarea>";
+    private static final String CONTENT_TEMPLATE = "<textarea name=\"$content\" rows=\"7\"%s></textarea>";
 
     private static final String DEFAULT_GROUP_OPTIONALS_ID = "defaultOptionalGroup";
 
     private static final String DOT_NAME = ".name";
     private static final String DOT_DESCRIPTION = ".description";
+    private static final String DOT_CONTENT = ".content";
+    private static final String DOT_PLACEHOLDER = ".placeholder";
 
     @Inject
     private ContextualLocalizationManager localizationManager;
@@ -195,6 +199,7 @@ public class MacroDescriptorUIFactory
 
         String editTemplate = getEditTemplate(parameterDescriptor, parameterType, parameterTranslationKey);
         node.setDisplayType(parameterType.getTypeName())
+            .setCollection(isCollection(parameterType))
             .setDefaultValue(defaultValue)
             .setEditTemplate(editTemplate);
     }
@@ -248,9 +253,10 @@ public class MacroDescriptorUIFactory
             MacroUINodeParameter contentNode =
                 new MacroUINodeParameter("$content")
                     .setDisplayType(contentDescriptor.getType().getTypeName())
-                    .setEditTemplate(CONTENT_TEMPLATE.trim())
+                    .setEditTemplate(String.format(CONTENT_TEMPLATE,
+                        getPlaceholderAttribute(macroTranslationKey + DOT_CONTENT)))
                     .setName(getParameterTranslation("rendering.macroContent", "Content"))
-                    .setDescription(getParameterTranslation(macroTranslationKey + ".content.description",
+                    .setDescription(getParameterTranslation(macroTranslationKey + DOT_CONTENT + DOT_DESCRIPTION,
                         contentDescriptor.getDescription()))
                     .setMandatory(contentDescriptor.isMandatory())
                     .setOrder(contentDescriptor.getOrder());
@@ -322,6 +328,28 @@ public class MacroDescriptorUIFactory
         });
     }
 
+    /**
+     * @param translationKeyPrefix the translation key prefix of the parameter or of the content, for example
+     *     {@code rendering.macro.info.parameter.title} or {@code rendering.macro.info.content}
+     * @return the {@code <translationKeyPrefix>.placeholder} translation, or an empty optional when that translation
+     *     is missing
+     */
+    private Optional<String> getPlaceholder(String translationKeyPrefix)
+    {
+        return Optional.ofNullable(
+            this.localizationManager.getTranslationPlain(translationKeyPrefix + DOT_PLACEHOLDER));
+    }
+
+    private String getPlaceholderAttribute(String translationKeyPrefix)
+    {
+        Optional<String> placeholder = getPlaceholder(translationKeyPrefix);
+        if (placeholder.isPresent()) {
+            return String.format(" placeholder=\"%s\"", this.escapeTool.xml(placeholder.get()));
+        } else {
+            return "";
+        }
+    }
+
     private String getParameterTranslation(String translationKey, String fallback)
     {
         String result = this.localizationManager.getTranslationPlain(translationKey);
@@ -345,6 +373,8 @@ public class MacroDescriptorUIFactory
                 //  https://forum.xwiki.org/t/removal-of-data-property-group-mechansim/16976
                 displayerMap.put("data-property-group", StringUtils.join(groupDescriptor.getGroup(), "/"));
             }
+            getPlaceholder(parameterTranslationKey)
+                .ifPresent(placeholder -> displayerMap.put("placeholder", placeholder));
             result = this.htmlDisplayerManager
                 .display(parameterType, parameterDescriptor.getDefaultValue(), displayerMap, "edit");
         } catch (HTMLDisplayerException e) {
@@ -361,6 +391,15 @@ public class MacroDescriptorUIFactory
     private boolean isEnum(Type displayType)
     {
         return (displayType instanceof Class classType && classType.isEnum());
+    }
+
+    /**
+     * Same check as the converter manager uses to convert the value with the collection converter.
+     */
+    private boolean isCollection(Type displayType)
+    {
+        Class<?> typeClass = ReflectionUtils.getTypeClass(displayType);
+        return typeClass != null && (typeClass.isArray() || Collection.class.isAssignableFrom(typeClass));
     }
 
     private String getEditTemplateFallback(ParameterDescriptor parameterDescriptor, Type parameterType,
@@ -381,7 +420,8 @@ public class MacroDescriptorUIFactory
                 escapeTool.xml(parameterDescriptor.getId()),
                 options);
         } else {
-            result = String.format(TEXT_TEMPLATE_FALLBACK, escapeTool.xml(parameterDescriptor.getId()));
+            result = String.format(TEXT_TEMPLATE_FALLBACK, escapeTool.xml(parameterDescriptor.getId()),
+                getPlaceholderAttribute(parameterTranslationKey));
         }
         return result;
     }

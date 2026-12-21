@@ -57,7 +57,9 @@ public class TableElement extends BaseElement
         }
     }
 
-    /** @return true if there are no columns or no rows in the table. True if the table only contains headings. */
+    /**
+     * @return true if there are no columns or no rows in the table. True if the table only contains headings.
+     */
     public boolean isEmpty()
     {
         if (empty == -1) {
@@ -72,7 +74,9 @@ public class TableElement extends BaseElement
         return (empty == 1);
     }
 
-    /** @return the number of columns in the table. */
+    /**
+     * @return the number of columns in the table.
+     */
     public int numberOfColumns()
     {
         if (numberOfRows() == 0) {
@@ -84,7 +88,9 @@ public class TableElement extends BaseElement
         return numberOfColumns;
     }
 
-    /** @return The number of rows in the table. */
+    /**
+     * @return The number of rows in the table.
+     */
     public int numberOfRows()
     {
         if (numberOfRows == -1) {

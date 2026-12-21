@@ -24,7 +24,9 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.xwiki.test.ui.po.editor.EditPage;
 
-/** User profile, the profile information pane, edit mode. */
+/**
+ * User profile, the profile information pane, edit mode.
+ */
 public class ProfileEditPage extends EditPage
 {
     @FindBy(id = "XWiki.XWikiUsers_0_first_name")

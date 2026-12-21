@@ -31,6 +31,7 @@ import type {
   Link,
   LinkSuggestServiceProvider,
 } from "@xwiki/platform-link-suggest-api";
+import type { LinkContext } from "@xwiki/platform-link-type-api";
 import type { PageLinkTargetConfig } from "@xwiki/platform-link-type-default";
 import type { DocumentReference } from "@xwiki/platform-model-api";
 import type {
@@ -39,7 +40,19 @@ import type {
 } from "@xwiki/platform-model-reference-api";
 import type { Container } from "inversify";
 
-const { depsContainer } = defineProps<{ depsContainer: Container }>();
+const { depsContainer, autofocus, linkContext } = defineProps<{
+  depsContainer: Container;
+
+  /**
+   * Whether the search box is focused when the link modal opens.
+   */
+  autofocus?: boolean;
+
+  /**
+   * Where the link is: the page references are displayed and parsed relative to the document holding it.
+   */
+  linkContext?: LinkContext;
+}>();
 
 const model = defineModel<PageLinkTargetConfig>({
   required: true,
@@ -56,21 +69,52 @@ const linkSuggestService = depsContainer
   .get();
 
 /**
+ * A page selected in the search box: the title of the page is known only when the user picks a link suggestion.
+ */
+type PageSelection = { ref: DocumentReference; title?: string };
+
+/**
  * @param reference - a serialized page reference, typed by the user or held by a link suggestion
  * @returns the parsed page reference, or `null` when it doesn't designate a page
  */
-function parseReference(reference: string): DocumentReference | null {
-  const ref = tryFallible(() => modelReferenceParser.parse(reference));
-  return ref?.type === EntityType.DOCUMENT ? ref : null;
+function parseReference(reference: string): PageSelection | null {
+  const ref = tryFallible(() =>
+    modelReferenceParser.parse(reference, {
+      base: linkContext?.sourceDocument,
+    }),
+  );
+  return ref?.type === EntityType.DOCUMENT ? { ref } : null;
 }
 
-const getSuggestions: SearchBoxSource<DocumentReference, Link> = (query) =>
-  suggestLinks(linkSuggestService, query, LinkType.PAGE, (link) =>
-    parseReference(link.reference),
+/**
+ * @param ref - a page reference
+ * @returns the text of the search box designating the page, relative to the document holding the link
+ */
+function toQuery(ref: DocumentReference): string {
+  return (
+    modelReferenceSerializer.serialize(ref, linkContext?.sourceDocument) ?? ""
+  );
+}
+
+const getSuggestions: SearchBoxSource<PageSelection, Link> = (query) =>
+  suggestLinks(
+    linkSuggestService,
+    query,
+    LinkType.PAGE,
+    (link) => {
+      const selection = parseReference(link.reference);
+      return selection && { ...selection, title: link.label };
+    },
+    ({ ref }) => toQuery(ref),
   );
 
-function select(ref: DocumentReference) {
-  model.value = { ref, anchor: undefined, queryString: undefined };
+function select(selection: PageSelection | null) {
+  model.value = {
+    ref: selection?.ref ?? null,
+    title: selection?.title,
+    anchor: undefined,
+    queryString: undefined,
+  };
 }
 
 const { t } = useI18n({ messages: translations });
@@ -80,10 +124,10 @@ const { t } = useI18n({ messages: translations });
   <search-box
     v-bind="{ 'data-test': 'linkPageReference' }"
     :label="t('link-type.target-types.page.reference')"
-    :initial-value="
-      model.ref !== null ? modelReferenceSerializer.serialize(model.ref)! : null
-    "
+    :help="t('link-type.target-types.page.reference.hint')"
+    :initial-value="model.ref !== null ? toQuery(model.ref) : null"
     :get-suggestions
+    :autofocus
     :parse-query="parseReference"
     @select="select"
   >
@@ -98,7 +142,15 @@ const { t } = useI18n({ messages: translations });
 </template>
 
 <style scoped>
+.suggestion-label {
+  display: flex;
+  align-items: center;
+  /* About the width of a space, which separates the icons from the labels in the menus of the skin. */
+  gap: 0.25em;
+}
+
 .suggestion-hint {
   color: var(--cr-color-neutral-500);
+  font-size: var(--cr-font-size-small);
 }
 </style>

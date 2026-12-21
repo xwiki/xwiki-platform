@@ -31,6 +31,7 @@ import type {
   Link,
   LinkSuggestServiceProvider,
 } from "@xwiki/platform-link-suggest-api";
+import type { LinkContext } from "@xwiki/platform-link-type-api";
 import type { AttachmentLinkTargetConfig } from "@xwiki/platform-link-type-default";
 import type { AttachmentReference } from "@xwiki/platform-model-api";
 import type {
@@ -39,7 +40,19 @@ import type {
 } from "@xwiki/platform-model-reference-api";
 import type { Container } from "inversify";
 
-const { depsContainer } = defineProps<{ depsContainer: Container }>();
+const { depsContainer, autofocus, linkContext } = defineProps<{
+  depsContainer: Container;
+
+  /**
+   * Whether the search box is focused when the link modal opens.
+   */
+  autofocus?: boolean;
+
+  /**
+   * Where the link is: the attachment references are displayed and parsed relative to the document holding it.
+   */
+  linkContext?: LinkContext;
+}>();
 
 const model = defineModel<AttachmentLinkTargetConfig>({
   required: true,
@@ -61,17 +74,34 @@ const linkSuggestService = depsContainer
  */
 function parseReference(reference: string): AttachmentReference | null {
   const ref = tryFallible(() =>
-    modelReferenceParser.parse(reference, { type: EntityType.ATTACHMENT }),
+    modelReferenceParser.parse(reference, {
+      type: EntityType.ATTACHMENT,
+      base: linkContext?.sourceDocument,
+    }),
   );
   return ref?.type === EntityType.ATTACHMENT ? ref : null;
 }
 
+/**
+ * @param ref - an attachment reference
+ * @returns the text of the search box designating the attachment, relative to the document holding the link
+ */
+function toQuery(ref: AttachmentReference): string {
+  return (
+    modelReferenceSerializer.serialize(ref, linkContext?.sourceDocument) ?? ""
+  );
+}
+
 const getSuggestions: SearchBoxSource<AttachmentReference, Link> = (query) =>
-  suggestLinks(linkSuggestService, query, LinkType.ATTACHMENT, (link) =>
-    parseReference(link.reference),
+  suggestLinks(
+    linkSuggestService,
+    query,
+    LinkType.ATTACHMENT,
+    (link) => parseReference(link.reference),
+    toQuery,
   );
 
-function select(ref: AttachmentReference) {
+function select(ref: AttachmentReference | null) {
   model.value = { ref, queryString: undefined };
 }
 
@@ -82,16 +112,16 @@ const { t } = useI18n({ messages: translations });
   <search-box
     v-bind="{ 'data-test': 'linkAttachmentReference' }"
     :label="t('link-type.target-types.attachment.reference')"
-    :initial-value="
-      model.ref !== null ? modelReferenceSerializer.serialize(model.ref)! : null
-    "
+    :initial-value="model.ref !== null ? toQuery(model.ref) : null"
     :get-suggestions
+    :autofocus
+    required
     :parse-query="parseReference"
     @select="select"
   >
     <template #renderSuggestion="{ renderingData: { label, hint } }">
       <div class="suggestion-label">
-        <c-icon name="file-earmark" :size="Size.Small" />
+        <c-icon name="paperclip" :size="Size.Small" />
         <span class="suggestion-title">{{ label }}</span>
       </div>
       <div class="suggestion-hint" v-if="hint">{{ hint }}</div>
@@ -100,7 +130,15 @@ const { t } = useI18n({ messages: translations });
 </template>
 
 <style scoped>
+.suggestion-label {
+  display: flex;
+  align-items: center;
+  /* About the width of a space, which separates the icons from the labels in the menus of the skin. */
+  gap: 0.25em;
+}
+
 .suggestion-hint {
   color: var(--cr-color-neutral-500);
+  font-size: var(--cr-font-size-small);
 }
 </style>

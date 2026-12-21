@@ -216,6 +216,8 @@ public class ServletContainerExecutor extends AbstractContainerExecutor
                 // http://www.eclipse.org/jetty/documentation/9.4.x/embedding-jetty.html) but we decided against that
                 // as it would mean maintaining 2 Jetty configurations (one for the Jetty standalone packaging and
                 // one for Jetty in embedded mode).
+                // When the XWiki instance has been prepared outside of the test framework (see
+                // TestConfiguration#getInstanceDirectory()), it's started as is from where it has been prepared.
                 executor = this.jettyStandaloneExecutor.start();
                 break;
             default:
@@ -360,16 +362,27 @@ public class ServletContainerExecutor extends AbstractContainerExecutor
      * @param index the index of the XWiki instance
      * @return the network alias with which the XWiki instance can be reached by the other containers
      */
-    static String getNetworkAlias(int index)
+    public static String getNetworkAlias(int index)
     {
         return NETWORK_ALIAS_PREFIX + index;
     }
 
-    private void startContainer(String internalHost, int internalPort) throws Exception
+    private List<String> getNetworkAliases(String internalHost)
     {
         List<String> networkAliases = new ArrayList<>();
         networkAliases.add(internalHost);
-        networkAliases.addAll(this.testConfiguration.getServletEngineNetworkAliases());
+        // The additional aliases are given only to the first instance: when several instances run (cluster) Docker
+        // would otherwise resolve an alias shared by all of them to any of them, so the browser tabs using it would
+        // randomly target one cluster member or the other. The other instances are reached through their own alias.
+        if (this.index == 0) {
+            networkAliases.addAll(this.testConfiguration.getServletEngineNetworkAliases());
+        }
+        return networkAliases;
+    }
+
+    private void startContainer(String internalHost, int internalPort) throws Exception
+    {
+        List<String> networkAliases = getNetworkAliases(internalHost);
 
         // Note: TestContainers will wait for up to 60 seconds for the container's first mapped network port to
         // start listening.

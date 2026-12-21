@@ -19,93 +19,70 @@
  */
 package org.xwiki.test.escaping;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
-import org.junit.Assume;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.apache.commons.lang3.StringUtils;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.TestFactory;
 import org.xwiki.test.escaping.framework.AbstractEscapingTest;
 import org.xwiki.test.escaping.framework.AbstractVelocityEscapingTest;
+import org.xwiki.test.escaping.framework.ArchiveFiles;
 import org.xwiki.test.escaping.framework.EscapingError;
-import org.xwiki.test.escaping.framework.SingleXWikiExecutor;
 import org.xwiki.test.escaping.framework.XMLEscapingValidator;
-import org.xwiki.test.escaping.suite.ArchiveSuite;
 import org.xwiki.validator.ValidationError;
+
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
 
 /**
- * Runs automatically generated escaping tests for all XWiki documents found in XWiki Enterprise XAR file.
+ * Runs automatically generated escaping tests for all the XWiki documents of the flavor.
  * <p>
  * The following configuration properties are supported (set in maven):
  * <ul>
- * <li>localRepository: Path to maven repository, where XWiki files can be found</li>
- * <li>pathToXWikiXar: Used to read all documents</li>
+ * <li>pathToDocuments: the directory where the documents of the flavor are exported</li>
  * </ul></p>
  * 
  * @version $Id$
  * @since 2.5M1
  */
-@RunWith(ArchiveSuite.class)
-public class ApplicationTest extends AbstractVelocityEscapingTest
+class ApplicationTest extends AbstractVelocityEscapingTest
 {
-    /**
-     * Get the path to the archive from system properties defined in the maven build configuration.
-     * 
-     * @return local path to the XAR archive to use
-     */
-    @ArchiveSuite.ArchivePathGetter
-    public static String getArchivePath()
-    {
-        return System.getProperty("pathToDocuments");
-    }
-
-    /**
-     * Initialize the test.
-     * 
-     * @throws Exception on errors
-     */
-    @ArchiveSuite.BeforeSuite
-    public static void init() throws Exception
-    {
-        SingleXWikiExecutor.getExecutor().start();
-
-        // for tests using "language" parameter
-        AbstractEscapingTest.setMultiLanguageMode(true);
-    }
-
-    /**
-     * Clean up.
-     * 
-     * @throws Exception on errors
-     */
-    @ArchiveSuite.AfterSuite
-    public static void shutdown() throws Exception
-    {
-        // restore single language mode
-        AbstractEscapingTest.setMultiLanguageMode(false);
-
-        SingleXWikiExecutor.getExecutor().stop();
-    }
-
     /**
      * Create new ApplicationTest for all *.xml files in subdirectories.
      */
-    public ApplicationTest()
+    ApplicationTest()
     {
         super(Pattern.compile(".+/.+\\.xml"));
     }
 
-    /**
-     * Test escaping of all found parameters for flamingo.
-     */
-    @Test
-    public void testParametersInFlamingo()
+    @BeforeAll
+    static void init()
     {
-        // NOTE: results in other skins seem to be the same
-        testParameterEscaping("flamingo");
+        // for tests using "language" parameter
+        AbstractEscapingTest.setMultiLanguageMode(true);
+    }
+
+    @AfterAll
+    static void shutdown()
+    {
+        // restore single language mode
+        AbstractEscapingTest.setMultiLanguageMode(false);
+    }
+
+    @TestFactory
+    Stream<DynamicTest> documents() throws IOException
+    {
+        // NOTE: results in other skins seem to be the same as in flamingo
+        return ArchiveFiles.createTests(System.getProperty("pathToDocuments"), ApplicationTest::new).stream()
+            .map(test -> dynamicTest(test.toString(), () -> test.testParameterEscaping("flamingo")));
     }
 
     /**
@@ -116,16 +93,18 @@ public class ApplicationTest extends AbstractVelocityEscapingTest
     private void testParameterEscaping(String skin)
     {
         // skip the test if there are no parameters to test
-        Assume.assumeTrue(!this.userInput.isEmpty());
+        assumeTrue(!this.userInput.isEmpty());
 
-        String space = this.name.replaceAll("/.+$", "");
-        String page = this.name.replaceAll("^.+/", "").replaceAll("\\..+$", "");
+        // The documents are exported as <space>/.../<page>[.<language>].xml
+        List<String> spaces = List.of(StringUtils.split(StringUtils.substringBeforeLast(this.name, "/"), '/'));
+        String fileName = StringUtils.substringAfterLast(this.name, "/");
+        String page = fileName.replaceAll("(\\.[a-z]{2,3}(_\\w+)?)?\\.xml$", "");
 
         // all found parameters
         // TODO need to also consider parameters from page header templates bound to variables
         List<EscapingError> errors = new ArrayList<EscapingError>();
         for (String parameter : this.userInput) {
-            String url = createUrl(space, page, parameter, XMLEscapingValidator.getTestString(), skin);
+            String url = createUrl(spaces, page, parameter, XMLEscapingValidator.getTestString(), skin);
             List<ValidationError> val_errors = getUnderEscapingErrors(url);
             if (!val_errors.isEmpty()) {
                 errors.add(new EscapingError("* Parameter: \"" + parameter + "\"", this.name, url, val_errors));
@@ -139,15 +118,15 @@ public class ApplicationTest extends AbstractVelocityEscapingTest
     /**
      * Convenience method to create the target URL with one parameter.
      * 
-     * @param space space name to use
+     * @param spaces the names of the space and of its parent spaces, starting with the top level space
      * @param page page name to use
      * @param parameter parameter name to add, omitted if null or empty string
      * @param value parameter value, empty string is used if null
      * @param skin skin name to use
      * @return the resulting absolute URL
-     * @see #createUrl(String, String, String, java.util.Map)
+     * @see #createUrlWithSpaces(String, List, String, java.util.Map, boolean)
      */
-    protected String createUrl(String space, String page, String parameter, String value, String skin)
+    private String createUrl(List<String> spaces, String page, String parameter, String value, String skin)
     {
         HashMap<String, String> parameters = new HashMap<String, String>();
         if (skin != null) {
@@ -156,7 +135,7 @@ public class ApplicationTest extends AbstractVelocityEscapingTest
         if (parameter != null) {
             parameters.put(parameter, value);
         }
-        return createUrl(null, space, page, parameters);
+        return createUrlWithSpaces(null, spaces, page, parameters, true);
     }
 }
 

@@ -44,20 +44,12 @@ import static org.junit.jupiter.api.Assertions.fail;
         // The scheduler UI need programming right, and so does the job page holding the Groovy script executed by
         // verifyJobScriptModificationIsUsed()
         "xwikiPropertiesAdditionalProperties=test.prchecker.excludePattern="
-            + "xwiki:Scheduler\\.(WebHome|SchedulerScriptTestJob)",
-
-        // Override in order to add the Scheduler Plugin
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.skinx.JsSkinExtensionPlugin,"
-            + "com.xpn.xwiki.plugin.skinx.JsSkinFileExtensionPlugin,"
-            + "com.xpn.xwiki.plugin.skinx.CssSkinExtensionPlugin,"
-            + "com.xpn.xwiki.plugin.skinx.CssSkinFileExtensionPlugin,"
-            + "com.xpn.xwiki.plugin.skinx.LinkExtensionPlugin,"
-            + "com.xpn.xwiki.plugin.scheduler.SchedulerPlugin"
+            + "xwiki:Scheduler\\.(WebHome|SchedulerScriptTestJob)"
     },
     resolveExtraJARs = true,
     extraJARs = {
-        // The Scheduler plugin needs to be in WEB-INF/lib since it's defined in xwiki.cfg and plugins are loaded
-        // by XWiki at startup, i.e. before extensions are provisioned for the tests
+        // The Scheduler plugin needs to be available when XWiki starts, i.e. before extensions are provisioned
+        // for the tests
         "org.xwiki.platform:xwiki-platform-scheduler-api",
         // Because of https://jira.xwiki.org/browse/XWIKI-17972 we need to install the jython jar manually in
         // WEB-INF/lib.

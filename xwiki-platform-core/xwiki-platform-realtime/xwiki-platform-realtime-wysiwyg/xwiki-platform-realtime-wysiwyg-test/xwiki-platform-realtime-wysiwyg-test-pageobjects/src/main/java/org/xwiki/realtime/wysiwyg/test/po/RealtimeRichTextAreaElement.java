@@ -41,6 +41,8 @@ import org.xwiki.test.ui.po.BaseElement;
  */
 public class RealtimeRichTextAreaElement extends RichTextAreaElement
 {
+    private static final String COEDITOR_ID_PREFIX = "rt-user-";
+
     /**
      * Represents the position of a coeditor in the rich text area (displayed on the left side).
      */
@@ -48,11 +50,18 @@ public class RealtimeRichTextAreaElement extends RichTextAreaElement
     {
         private String id;
 
+        /**
+         * @param id the id of the element marking the coeditor position
+         */
         public CoeditorPosition(String id)
         {
             this(id, false);
         }
 
+        /**
+         * @param id the id of the element marking the coeditor position
+         * @param wait {@code true} to wait for the coeditor position to be available in the edited content
+         */
         public CoeditorPosition(String id, boolean wait)
         {
             this.id = id;
@@ -63,31 +72,49 @@ public class RealtimeRichTextAreaElement extends RichTextAreaElement
             }
         }
 
+        /**
+         * @return the id of the coeditor whose position this is
+         */
         public String getCoeditorId()
         {
-            return Strings.CS.removeStart(id, "rt-user-");
+            return Strings.CS.removeStart(id, COEDITOR_ID_PREFIX);
         }
 
+        /**
+         * @return the URL of the avatar displayed for the coeditor
+         */
         public String getAvatarURL()
         {
             return getFromEditedContent(() -> getContainer().getDomAttribute("src"));
         }
 
+        /**
+         * @return the hint (tooltip) of the avatar displayed for the coeditor
+         */
         public String getAvatarHint()
         {
             return getFromEditedContent(() -> getContainer().getDomAttribute("title"));
         }
 
+        /**
+         * @return the location of the coeditor position, relative to the root editable element
+         */
         public Point getLocation()
         {
-            return getFromEditedContent(() -> getContainer().getLocation());
+            return getFromEditedContent(this::getRelativeLocation);
         }
 
+        /**
+         * Waits for the coeditor position to be at the given location.
+         *
+         * @param point the expected location, relative to the root editable element
+         * @return this coeditor position
+         */
         public CoeditorPosition waitForLocation(Point point)
         {
             getDriver().waitUntilCondition(driver -> getFromEditedContent(() -> {
                 try {
-                    return getContainer().getLocation().equals(point);
+                    return getRelativeLocation().equals(point);
                 } catch (StaleElementReferenceException e) {
                     // The coeditor position (caret indicator) can be updated while we're waiting for it.
                     return false;
@@ -106,12 +133,24 @@ public class RealtimeRichTextAreaElement extends RichTextAreaElement
                 WebElement root = getDriver().findElementWithoutWaitingWithoutScrolling(By.tagName("html"));
                 int viewportHeight = Integer.parseInt(root.getDomProperty("clientHeight"));
                 int viewportWidth = Integer.parseInt(root.getDomProperty("clientWidth"));
-                Map<String, Long> position = (Map<String, Long>) getDriver()
+                // The values are fractional when the rich text area is not in an iframe.
+                Map<String, Number> position = (Map<String, Number>) getDriver()
                     .executeScript("return arguments[0].getBoundingClientRect()", getContainer());
-                return position.get("y") >= 0 && position.get("x") >= 0
-                    && (position.get("y") + position.get("height")) <= viewportHeight
-                    && (position.get("x") + position.get("width")) <= viewportWidth;
+                double y = position.get("y").doubleValue();
+                double x = position.get("x").doubleValue();
+                return y >= 0 && x >= 0 && (y + position.get("height").doubleValue()) <= viewportHeight
+                    && (x + position.get("width").doubleValue()) <= viewportWidth;
             });
+        }
+
+        private Point getRelativeLocation()
+        {
+            WebElement container = getContainer();
+            // The coeditor position is displayed after the root editable element.
+            WebElement rootEditable = (WebElement) getDriver().executeScript(
+                "return arguments[0].parentElement.querySelector(':scope > [contenteditable]');", container);
+            Point rootLocation = rootEditable.getLocation();
+            return container.getLocation().moveBy(-rootLocation.getX(), -rootLocation.getY());
         }
 
         private WebElement getContainer()
@@ -147,7 +186,7 @@ public class RealtimeRichTextAreaElement extends RichTextAreaElement
      */
     public CoeditorPosition getCoeditorPosition(String coeditorId)
     {
-        return new CoeditorPosition("rt-user-" + coeditorId, true);
+        return new CoeditorPosition(COEDITOR_ID_PREFIX + coeditorId, true);
     }
 
     @Override

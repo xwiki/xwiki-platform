@@ -20,8 +20,7 @@
 
 import XWikiPopoverDropdown from "./XWikiPopoverDropdown.vue";
 import { mount } from "@vue/test-utils";
-import { spy } from "sinon";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "vue";
 
 /**
@@ -50,7 +49,7 @@ function initAttachedWrapper() {
   const wrapper = initWrapper();
   document.body.appendChild(wrapper.element);
   const menu = wrapper.find(".dropdown-menu").element;
-  const showPopover = spy();
+  const showPopover = vi.fn();
   menu.showPopover = showPopover;
   // jsdom doesn't display a popover that isn't open and can't open it, so the menu is displayed for
   // its items to get the focus.
@@ -132,29 +131,29 @@ describe("XWikiPopoverDropdown.vue", () => {
 
   it("Closes the menu on a click inside it", async () => {
     const wrapper = initWrapper();
-    const hidePopover = spy();
+    const hidePopover = vi.fn();
     wrapper.find(".dropdown-menu").element.hidePopover = hidePopover;
 
     await wrapper.find(".first").trigger("click");
 
-    expect(hidePopover.callCount).toBe(1);
+    expect(hidePopover).toHaveBeenCalledTimes(1);
   });
 
   it("Keeps the menu open on a click inside it when asked to", async () => {
     const wrapper = initWrapper({ closeOnClick: false });
-    const hidePopover = spy();
+    const hidePopover = vi.fn();
     wrapper.find(".dropdown-menu").element.hidePopover = hidePopover;
 
     await wrapper.find(".first").trigger("click");
 
-    expect(hidePopover.callCount).toBe(0);
+    expect(hidePopover).toHaveBeenCalledTimes(0);
   });
 
   describe("Keyboard", () => {
     it("Keeps only Escape from the Bootstrap dropdown script", async () => {
       const wrapper = initWrapper();
       // The Bootstrap dropdown script listens to the keys reaching the document.
-      const parentKeydown = spy();
+      const parentKeydown = vi.fn();
       wrapper.element.addEventListener("keydown", parentKeydown);
       const menu = wrapper.find(".dropdown-menu");
 
@@ -162,7 +161,7 @@ describe("XWikiPopoverDropdown.vue", () => {
         await menu.trigger("keydown", { key });
       }
 
-      expect(parentKeydown.args.map(([event]) => event.key)).toEqual([
+      expect(parentKeydown.mock.calls.map(([event]) => event.key)).toEqual([
         "ArrowUp",
         "ArrowDown",
         " ",
@@ -176,7 +175,7 @@ describe("XWikiPopoverDropdown.vue", () => {
         .find(".dropdown-toggle")
         .trigger("keydown", { key: "ArrowDown" });
 
-      expect(showPopover.callCount).toBe(1);
+      expect(showPopover).toHaveBeenCalledTimes(1);
       expect(document.activeElement).toBe(wrapper.find(".first").element);
       wrapper.unmount();
     });
@@ -189,7 +188,7 @@ describe("XWikiPopoverDropdown.vue", () => {
         .find(".dropdown-toggle")
         .trigger("keydown", { key: "ArrowUp" });
 
-      expect(showPopover.callCount).toBe(0);
+      expect(showPopover).toHaveBeenCalledTimes(0);
       expect(document.activeElement).toBe(wrapper.find(".first").element);
       wrapper.unmount();
     });
@@ -197,7 +196,7 @@ describe("XWikiPopoverDropdown.vue", () => {
     it("Keeps Escape on its toggle from the page while the menu is open", async () => {
       const wrapper = initWrapper();
       // The page keyboard shortcuts listen to the keys reaching the document.
-      const parentKeydown = spy();
+      const parentKeydown = vi.fn();
       wrapper.element.addEventListener("keydown", parentKeydown);
       const toggle = wrapper.find(".dropdown-toggle");
 
@@ -205,7 +204,7 @@ describe("XWikiPopoverDropdown.vue", () => {
       await toggleMenu(wrapper, "open");
       await toggle.trigger("keydown", { key: "Escape" });
 
-      expect(parentKeydown.callCount).toBe(1);
+      expect(parentKeydown).toHaveBeenCalledTimes(1);
     });
   });
 });

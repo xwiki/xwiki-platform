@@ -27,28 +27,50 @@ package org.xwiki.chart.time;
  */
 public enum TimePeriodType
 {
-    /** Millisecond. */
+    /**
+     * Millisecond.
+     */
     MILLISECOND("millisecond"),
-    /** Second. */
+    /**
+     * Second.
+     */
     SECOND("second"),
-    /** Minute. */
+    /**
+     * Minute.
+     */
     MINUTE("minute"),
-    /** Hour. */
+    /**
+     * Hour.
+     */
     HOUR("hour"),
-    /** A day. */
+    /**
+     * A day.
+     */
     DAY("day"),
-    /** Week. */
+    /**
+     * Week.
+     */
     WEEK("week"),
-    /** Month. */
+    /**
+     * Month.
+     */
     MONTH("month"),
-    /** Qarter of a year. */
+    /**
+     * Qarter of a year.
+     */
     QUARTER("quarter"),
-    /** Year. */
+    /**
+     * Year.
+     */
     YEAR("year"),
-    /** A simple (irregular) time period. */
+    /**
+     * A simple (irregular) time period.
+     */
     SIMPLE("simple");
 
-    /** The name. */
+    /**
+     * The name.
+     */
     private final String name;
 
     /**
@@ -59,7 +81,9 @@ public enum TimePeriodType
         this.name = name;
     }
 
-    /** @return the name. */
+    /**
+     * @return the name.
+     */
     public String getName()
     {
         return name;

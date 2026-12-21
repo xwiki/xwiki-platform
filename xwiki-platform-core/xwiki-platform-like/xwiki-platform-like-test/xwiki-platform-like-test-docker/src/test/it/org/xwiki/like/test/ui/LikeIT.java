@@ -44,9 +44,7 @@ import static org.xwiki.like.test.po.UserProfileLikedPagesPage.TITLE_COLUMN_NAME
 @UITest(
     properties = {
         // Required for filters preferences
-        "xwikiDbHbmCommonExtraMappings=notification-filter-preferences.hbm.xml",
-        // The RightsManagerPlugin is needed to change rights in the UI
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.rightsmanager.RightsManagerPlugin"
+        "xwikiDbHbmCommonExtraMappings=notification-filter-preferences.hbm.xml"
     },
     extraJARs = {
         // It's currently not possible to install a JAR contributing a Hibernate mapping file as an Extension. Thus,

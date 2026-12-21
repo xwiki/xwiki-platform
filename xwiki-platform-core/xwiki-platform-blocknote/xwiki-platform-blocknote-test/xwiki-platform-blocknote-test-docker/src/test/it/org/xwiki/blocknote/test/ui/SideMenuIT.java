@@ -28,7 +28,6 @@ import org.xwiki.blocknote.test.po.BlockNoteRichTextArea;
 import org.xwiki.edit.test.po.InplaceEditablePage;
 import org.xwiki.test.docker.junit5.ScreenshotComparator;
 import org.xwiki.test.docker.junit5.TestReference;
-import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
 
 /**
@@ -43,11 +42,6 @@ import org.xwiki.test.ui.TestUtils;
  * @version $Id$
  * @since 18.9.0RC1
  */
-@UITest(
-    extraJARs = {
-        "org.xwiki.platform:xwiki-platform-websocket"
-    }
-)
 class SideMenuIT extends AbstractBlockNoteIT
 {
     /**

@@ -33,6 +33,7 @@ import org.xwiki.template.script.TemplateScriptService;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
@@ -57,6 +58,7 @@ import static org.mockito.Mockito.when;
     SkinExtensionAsync.class,
     TemplateScriptService.class
 })
+@WCAG
 class DocumentTagsTest extends PageTest
 {
     @BeforeEach

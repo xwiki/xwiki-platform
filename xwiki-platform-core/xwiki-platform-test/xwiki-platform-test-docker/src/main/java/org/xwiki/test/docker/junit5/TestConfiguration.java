@@ -25,7 +25,6 @@ import java.util.Properties;
 import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
-import org.xwiki.stability.Unstable;
 import org.xwiki.test.docker.internal.junit5.configuration.PropertiesMerger;
 import org.xwiki.test.docker.junit5.blobstore.BlobStore;
 import org.xwiki.test.docker.junit5.browser.Browser;
@@ -128,6 +127,8 @@ public class TestConfiguration
 
     private WikiDescriptorTarget wikiDescriptorTarget;
 
+    private String instanceDirectory;
+
     /**
      * @param testConfiguration the configuration to merge with the current one
      * @throws DockerTestException when a merge error occurs
@@ -171,6 +172,7 @@ public class TestConfiguration
         mergeRemoteSolrTag(testConfiguration.getRemoteSolrTag());
         mergeXWikiInstances(testConfiguration.getXWikiInstances());
         mergeWikiDescriptorTarget(testConfiguration.wikiDescriptorTarget);
+        mergeInstanceDirectory(testConfiguration.getInstanceDirectory());
     }
 
     private void mergeBrowser(Browser browser) throws DockerTestException
@@ -371,11 +373,15 @@ public class TestConfiguration
 
     private void mergeProfiles(List<String> profiles)
     {
-        List<String> mergedProfiles = getProfiles();
-        if (profiles != null) {
-            mergedProfiles.addAll(profiles);
+        this.profiles = mergeWithoutDuplicates(getProfiles(), profiles);
+    }
+
+    private List<String> mergeWithoutDuplicates(List<String> mergedValues, List<String> values)
+    {
+        if (values != null) {
+            values.stream().filter(value -> !mergedValues.contains(value)).forEach(mergedValues::add);
         }
-        this.profiles = mergedProfiles;
+        return mergedValues;
     }
 
     private void mergeForbiddenServletEngines(List<ServletEngine> forbiddenServletEngines)
@@ -410,11 +416,7 @@ public class TestConfiguration
 
     private void mergeServletEngineNetworkAliases(List<String> aliases)
     {
-        List<String> mergedAliases = getServletEngineNetworkAliases();
-        if (aliases != null) {
-            mergedAliases.addAll(aliases);
-        }
-        this.servletEngineNetworkAliases = mergedAliases;
+        this.servletEngineNetworkAliases = mergeWithoutDuplicates(getServletEngineNetworkAliases(), aliases);
     }
 
     private void mergeBlobStore(BlobStore blobStore) throws DockerTestException
@@ -464,6 +466,19 @@ public class TestConfiguration
             }
         } else {
             this.remoteSolrTag = remoteSolrTag;
+        }
+    }
+
+    private void mergeInstanceDirectory(String instanceDirectory) throws DockerTestException
+    {
+        if (getInstanceDirectory() != null) {
+            if (instanceDirectory != null && !getInstanceDirectory().equals(instanceDirectory)) {
+                throw new DockerTestException(
+                    String.format("Cannot merge instance directory [%s] since it was already specified as [%s]",
+                        instanceDirectory, getInstanceDirectory()));
+            }
+        } else {
+            this.instanceDirectory = instanceDirectory;
         }
     }
 
@@ -1203,6 +1218,29 @@ public class TestConfiguration
     }
 
     /**
+     * @return the directory holding an XWiki instance already prepared outside of the test framework (e.g. an unpacked
+     *         Jetty/HSQLDB distribution with existing data), to start as is instead of building a WAR and provisioning
+     *         it, or {@code null} if the test framework should build the instance. See
+     *         {@link UITest#instanceDirectory()}.
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public String getInstanceDirectory()
+    {
+        return this.instanceDirectory;
+    }
+
+    /**
+     * @param instanceDirectory see {@link #getInstanceDirectory()}
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public void setInstanceDirectory(String instanceDirectory)
+    {
+        this.instanceDirectory = instanceDirectory;
+    }
+
+    /**
      * @return true if the test configuration is for a cluster setup (i.e. more than 1 XWiki instance), false otherwise
      * @since 18.3.0RC1
      */
@@ -1217,7 +1255,6 @@ public class TestConfiguration
      * @since 18.10.0RC1
      * @since 18.4.8
      */
-    @Unstable
     public boolean isSharedFileSystemBlobStore()
     {
         return isCluster() && getBlobStore() == BlobStore.FILESYSTEM;

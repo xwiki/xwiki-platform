@@ -27,23 +27,35 @@ package org.xwiki.security.authorization;
  */
 public enum RuleState
 {
-    /** Right state undetermined. */
+    /**
+     * Right state undetermined.
+     */
     UNDETERMINED(0x0),
-    /** Right is denied. */
+    /**
+     * Right is denied.
+     */
     DENY(0x2),
-    /** Right is allowed. */
+    /**
+     * Right is allowed.
+     */
     ALLOW(0x3);
 
-    /** Value of this rule state. */
+    /**
+     * Value of this rule state.
+     */
     private final int value;
 
-    /** @param value state of a rule. */
+    /**
+     * @param value state of a rule.
+     */
     RuleState(int value)
     {
         this.value = value;
     }
 
-    /** @return state of a rule. */
+    /**
+     * @return state of a rule.
+     */
     public int getValue() 
     {
         return value;

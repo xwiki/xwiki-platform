@@ -40,6 +40,7 @@ import org.xwiki.template.TemplateManager;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.DefaultUserComponentList;
 import org.xwiki.user.internal.document.DocumentUserReference;
 import org.xwiki.user.script.UserScriptService;
@@ -70,6 +71,7 @@ import static org.mockito.Mockito.when;
 @DefaultUserComponentList
 @LikeScriptServiceComponentList
 @SecurityScriptServiceComponentList
+@WCAG
 class LikersPageTest extends PageTest
 {
     private static final String LIKERS = "likers.vm";

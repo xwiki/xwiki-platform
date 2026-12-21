@@ -76,7 +76,8 @@ public final class WikiDescriptorTargetUpdater
     /**
      * Updates the main wiki descriptor so that it points to the host/port expected by the currently executing test.
      * Since the XWiki instance is shared by all the tests, nothing is done when the descriptor already points to the
-     * expected target.
+     * expected target. Nothing is done either for an XWiki instance prepared outside of the test framework (see
+     * {@link TestConfiguration#getInstanceDirectory()}), since its data is what the test verifies.
      *
      * @param extensionContext the context of the currently executing test
      * @param testConfiguration the configuration of the XWiki instance shared by all the tests
@@ -86,6 +87,12 @@ public final class WikiDescriptorTargetUpdater
     public static void apply(ExtensionContext extensionContext, TestConfiguration testConfiguration, TestUtils setup)
         throws Exception
     {
+        // Don't modify the data of an XWiki instance prepared outside of the test framework (e.g. the data of an older
+        // version to upgrade): the test verifies it, and the credentials allowed to modify it are not known.
+        if (testConfiguration.getInstanceDirectory() != null) {
+            return;
+        }
+
         WikiDescriptorTarget target = resolve(extensionContext, testConfiguration);
         XWikiExecutor executor = DockerTestUtils.getCurrentXWikiExecutor(extensionContext);
         boolean isBrowser = target == WikiDescriptorTarget.BROWSER;

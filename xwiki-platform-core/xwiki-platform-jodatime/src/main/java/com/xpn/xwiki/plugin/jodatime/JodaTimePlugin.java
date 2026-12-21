@@ -22,6 +22,9 @@ package com.xpn.xwiki.plugin.jodatime;
 
 import java.util.Locale;
 
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.Duration;
@@ -30,10 +33,12 @@ import org.joda.time.ReadableInstant;
 import org.joda.time.format.DateTimeFormat;
 import org.joda.time.format.DateTimeFormatter;
 import org.joda.time.format.ISODateTimeFormat;
+import org.xwiki.component.annotation.Component;
+import org.xwiki.stability.Unstable;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.api.Api;
-import com.xpn.xwiki.plugin.XWikiDefaultPlugin;
+import com.xpn.xwiki.plugin.AbstractXWikiPlugin;
 import com.xpn.xwiki.plugin.XWikiPluginInterface;
 
 /**
@@ -44,8 +49,13 @@ import com.xpn.xwiki.plugin.XWikiPluginInterface;
  * @version $Id$
  * @see JodaTimePluginApi
  */
-public class JodaTimePlugin extends XWikiDefaultPlugin
+@Component
+@Named(JodaTimePlugin.PLUGIN_NAME)
+@Singleton
+public class JodaTimePlugin extends AbstractXWikiPlugin
 {
+    static final String PLUGIN_NAME = "jodatime";
+
     /**
      * ISO8601 date time formatter.
      */
@@ -57,20 +67,28 @@ public class JodaTimePlugin extends XWikiDefaultPlugin
     private static final String LOCALE = "locale";
 
     /**
+     * Create the plugin, used by the component manager.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    public JodaTimePlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
+
+    /**
      * @param name the plugin name, usually ignored, since plugins have a fixed name
      * @param className the name of this class, ignored
      * @param context the current request context
+     * @deprecated the plugin is a component, get it from the component manager instead of creating it
      */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     public JodaTimePlugin(String name, String className, XWikiContext context)
     {
-        super(name, className, context);
+        super(PLUGIN_NAME, className, context);
         init(context);
-    }
-
-    @Override
-    public String getName()
-    {
-        return "jodatime";
     }
 
     @Override

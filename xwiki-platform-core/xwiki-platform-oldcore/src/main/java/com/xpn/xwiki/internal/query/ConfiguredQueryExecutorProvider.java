@@ -43,11 +43,15 @@ import com.xpn.xwiki.XWikiContext;
 @Singleton
 public class ConfiguredQueryExecutorProvider implements Provider<QueryExecutor>
 {
-    /** A means of getting QueryExecutors. */
+    /**
+     * A means of getting QueryExecutors.
+     */
     @Inject
     private ComponentManager manager;
 
-    /** The execution, needed to get the main store hint which is used to choose the QueryExecutor. */
+    /**
+     * The execution, needed to get the main store hint which is used to choose the QueryExecutor.
+     */
     @Inject
     private Execution exec;
 
@@ -58,11 +62,15 @@ public class ConfiguredQueryExecutorProvider implements Provider<QueryExecutor>
     @Inject
     private QueryExecutor queryExecutor;
 
-    /** The man who cuts down trees. */
+    /**
+     * The man who cuts down trees.
+     */
     @Inject
     private Logger logger;
 
-    /** Set to true once the query executor has been initialized. */
+    /**
+     * Set to true once the query executor has been initialized.
+     */
     private boolean initialized;
 
     /**

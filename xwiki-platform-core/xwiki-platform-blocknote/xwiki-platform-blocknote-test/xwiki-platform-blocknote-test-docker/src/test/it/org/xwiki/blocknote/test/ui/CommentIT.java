@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.xwiki.blocknote.test.po.BlockNoteEditor;
 import org.xwiki.test.docker.junit5.TestReference;
-import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.CommentForm;
 import org.xwiki.test.ui.po.CommentsTab;
@@ -37,7 +36,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  *
  * @version $Id$
  */
-@UITest
 class CommentIT extends AbstractBlockNoteIT
 {
     @Test

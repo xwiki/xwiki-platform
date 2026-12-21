@@ -93,8 +93,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
         // Starting or stopping the Office server requires PR (for the current user, on the main wiki reference).
         // Enabling debug logs also requires PR.
         "xwikiPropertiesAdditionalProperties=test.prchecker.excludePattern="
-            + ".*:(XWiki\\.OfficeImporterAdmin|PDFExportIT\\.EnableDebugLogs)",
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.image.ImagePlugin",
+            + ".*:(XWiki\\.OfficeImporterAdmin|PDFExportIT\\.EnableDebugLogs)"
     }
 )
 @ExtendWith(PDFExportExecutionCondition.class)
@@ -1846,6 +1845,21 @@ class PDFExportIT
         // We should have 4 print pages: cover page, table of contents, one page for the parent document and one
         // page for the child document.
         assertEquals(4, printPreview.getPrintPageCount());
+    }
+
+    @Test
+    @Order(39)
+    void mediaQueryRangeSyntax(TestUtils setup) throws Exception
+    {
+        setup.login("John", "pass");
+        // The page has a style sheet using the range syntax of media queries, which Paged.js fails to parse.
+        ViewPage viewPage = setup.gotoPage(new LocalDocumentReference("PDFExportIT", "MediaQueryRangeSyntax"));
+        PDFExportOptionsModal exportOptions = PDFExportOptionsModal.open(viewPage);
+        try (PDFDocument pdf = export(exportOptions)) {
+            // We should have 2 pages: cover page and one content page.
+            assertEquals(2, pdf.getNumberOfPages());
+            assertEquals("MediaQueryRangeSyntax\n2 / 2\nSome content.\n", pdf.getTextFromPage(1));
+        }
     }
 
     private ViewPage gotoPageWithoutWCAG(TestUtils setup, LocalDocumentReference reference)

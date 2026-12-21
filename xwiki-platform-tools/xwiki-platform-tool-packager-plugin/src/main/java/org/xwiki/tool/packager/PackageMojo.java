@@ -817,12 +817,6 @@ public class PackageMojo extends AbstractOldCoreMojo
         props.put("xwikiDbHbmFeeds", "feeds.hbm.xml");
 
         // Default configuration data for xwiki.cfg
-        props.put("xwikiCfgPlugins",
-            "com.xpn.xwiki.plugin.skinx.JsSkinExtensionPlugin,\\"
-                + "        com.xpn.xwiki.plugin.skinx.JsSkinFileExtensionPlugin,\\"
-                + "        com.xpn.xwiki.plugin.skinx.CssSkinExtensionPlugin,\\"
-                + "        com.xpn.xwiki.plugin.skinx.CssSkinFileExtensionPlugin,\\"
-                + "        com.xpn.xwiki.plugin.skinx.LinkExtensionPlugin");
         props.put("xwikiCfgVirtualUsepath", "1");
         props.put("xwikiCfgEditCommentMandatory", "0");
         props.put("xwikiCfgDefaultSkin", "flamingo");

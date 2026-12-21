@@ -126,6 +126,11 @@ com.xpn.xwiki.internal.observation.remote.converter.DocumentEventConverter
 com.xpn.xwiki.internal.observation.remote.converter.WikiEventConverter
 com.xpn.xwiki.internal.parentchild.DefaultParentChildConfiguration
 com.xpn.xwiki.internal.pdf.FOPXSLFORenderer
+com.xpn.xwiki.internal.plugin.XWikiPluginComponentListener
+com.xpn.xwiki.monitor.api.MonitorPlugin
+com.xpn.xwiki.plugin.fileupload.FileUploadPlugin
+com.xpn.xwiki.plugin.packaging.PackagePlugin
+com.xpn.xwiki.plugin.rightsmanager.RightsManagerPlugin
 com.xpn.xwiki.internal.resource.DefaultEntityResourceActionLister
 com.xpn.xwiki.internal.resource.ResourceReferenceHandlerAuthenticatorListener
 com.xpn.xwiki.internal.security.authorization.DefaultAuthorExecutor
@@ -164,6 +169,7 @@ org.xwiki.internal.web.EffectiveAuthorSetterListener
 org.xwiki.internal.web.GetDocExistValidator
 org.xwiki.internal.web.ViewDocExistValidator
 org.xwiki.internal.web.PageTemplateRequiredRightsChecker
+org.xwiki.internal.wiki.WikiOwnerUpdater
 com.xpn.xwiki.objects.meta.BooleanMetaClass
 com.xpn.xwiki.objects.meta.ComputedFieldMetaClass
 com.xpn.xwiki.objects.meta.DateMetaClass
@@ -278,6 +284,7 @@ org.xwiki.internal.objects.ListPropertyParser
 org.xwiki.internal.objects.NumberPropertyParser
 org.xwiki.internal.objects.PasswordPropertyParser
 org.xwiki.internal.objects.StringPropertyParser
+org.xwiki.internal.objects.classes.DBListAllowedValueResolver
 500:org.xwiki.internal.velocity.XWikiVelocityManager
 org.xwiki.internal.script.XWikiScriptContextInitializer
 org.xwiki.security.authservice.internal.AuthServiceConfiguration

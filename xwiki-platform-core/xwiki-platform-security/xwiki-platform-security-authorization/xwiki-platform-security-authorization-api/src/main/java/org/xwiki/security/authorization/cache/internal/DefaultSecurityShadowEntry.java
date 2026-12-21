@@ -36,10 +36,14 @@ import org.xwiki.text.XWikiToStringBuilder;
  */
 public class DefaultSecurityShadowEntry implements SecurityShadowEntry, GroupSecurityEntry
 {
-    /** The wiki where the user is shadowed. */
+    /**
+     * The wiki where the user is shadowed.
+     */
     private SecurityReference wikiReference;
 
-    /** The user/group shadowed by this entry. */
+    /**
+     * The user/group shadowed by this entry.
+     */
     private UserSecurityReference user;
 
     /**

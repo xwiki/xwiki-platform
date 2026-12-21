@@ -72,8 +72,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
     properties = {
         // The Mail module contributes a Hibernate mapping that needs to be added to hibernate.cfg.xml
         "xwikiDbHbmCommonExtraMappings=mailsender.hbm.xml",
-        // Add the MailSender plugin used to send mails
-        "xwikiCfgPlugins=com.xpn.xwiki.plugin.mailsender.MailSenderPlugin",
         // The invitation app requires that InvitationGuestActions is saved with PR or a warning message will be
         // displayed and will fail acceptInvitationToClosedWiki
         "xwikiPropertiesAdditionalProperties=test.prchecker.excludePattern=.*:Invitation\\.InvitationGuestActions"

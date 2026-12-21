@@ -37,10 +37,25 @@ import org.xwiki.component.annotation.Role;
 public interface TagsSelector
 {
     /**
-     * @return all the tags of the current wiki
+     * @return all the tags of the current wiki, sorted by name ignoring their case
      * @throws TagException in case of issue when retrieving the tags
      */
     List<String> getAllTags() throws TagException;
+
+    /**
+     * Return a page of the tags of the current wiki, in the order of {@link #getAllTags()}.
+     *
+     * @param offset the number of tags to skip
+     * @param limit the maximum number of tags to return, a negative value meaning no limit
+     * @return the requested page of the tags of the current wiki
+     * @throws TagException in case of issue when retrieving the tags
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     * @since 18.4.9
+     * @since 17.10.16
+     * @since 16.10.20
+     */
+    List<String> getAllTags(int offset, int limit) throws TagException;
 
     /**
      * Return a map of tags and their respective count according to the provided query parts.

@@ -38,7 +38,8 @@
     "@xwiki/platform-model-remote-url-xwiki": "workspace:*",
     "@xwiki/platform-model-xwiki": "workspace:*",
     "@xwiki/platform-rendering-api": "workspace:*",
-    "@xwiki/platform-syntaxes-config": "workspace:*",
+    "@xwiki/platform-user-suggest-api": "workspace:*",
+    "@xwiki/platform-user-suggest-xwiki": "workspace:*",
     "@xwiki/platform-xwiki-model-api": "workspace:*",
     "@xwiki/platform-xwiki-syntax-config": "workspace:*",
     "@xwiki/platform-xwiki-utils": "workspace:*",
@@ -54,7 +55,7 @@
     "vue": "3.x"
   },
   "devDependencies": {
-    "@tsconfig/node24": "catalog:",
+    "@tsconfig/node26": "catalog:",
     "@types/jsdom": "catalog:",
     "@types/node": "catalog:",
     "@vitejs/plugin-react": "catalog:",

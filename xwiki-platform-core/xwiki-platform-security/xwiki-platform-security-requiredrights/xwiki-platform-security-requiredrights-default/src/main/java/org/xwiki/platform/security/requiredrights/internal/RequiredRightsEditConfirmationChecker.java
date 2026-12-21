@@ -28,6 +28,8 @@ import javax.inject.Named;
 import javax.inject.Provider;
 import javax.inject.Singleton;
 
+import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.model.validation.edit.EditConfirmationChecker;
 import org.xwiki.model.validation.edit.EditConfirmationCheckerResult;
@@ -50,7 +52,7 @@ import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.doc.XWikiDocument;
 
 import static com.xpn.xwiki.doc.XWikiDocument.CKEY_TDOC;
-import static javax.script.ScriptContext.GLOBAL_SCOPE;
+import static javax.script.ScriptContext.ENGINE_SCOPE;
 import static org.xwiki.platform.security.requiredrights.internal.configuration.RequiredRightsConfiguration.RequiredRightDocumentProtection.NONE;
 import static org.xwiki.security.authorization.Right.EDIT;
 
@@ -90,6 +92,9 @@ public class RequiredRightsEditConfirmationChecker implements EditConfirmationCh
     @Named("html/5.0")
     private BlockRenderer htmlBlockRender;
 
+    @Inject
+    private Logger logger;
+
     @Override
     public Optional<EditConfirmationCheckerResult> check()
     {
@@ -113,15 +118,17 @@ public class RequiredRightsEditConfirmationChecker implements EditConfirmationCh
                         checkResult = Optional.empty();
                     } else {
                         this.scriptContextManager.getCurrentScriptContext()
-                            .setAttribute("analysisResults", analysisResults, GLOBAL_SCOPE);
+                            .setAttribute("analysisResults", analysisResults, ENGINE_SCOPE);
                         XDOM message = this.templateManager
                             .executeNoException("security/requiredrights/requiredRightsEditConfirmationChecker.vm");
                         checkResult = Optional.of(new EditConfirmationCheckerResult(message, false,
                             getRequiredRightsChangedSkipValue(analysisResults)));
                     }
                 } catch (RequiredRightsException e) {
-                    this.scriptContextManager.getCurrentScriptContext().setAttribute("exception", e, GLOBAL_SCOPE);
-                    // Display an error message in case of exception.
+                    this.logger.warn("Failed to analyze the required rights of [{}]. Root cause is [{}].",
+                        tdoc.getDocumentReference(), ExceptionUtils.getRootCauseMessage(e));
+                    this.logger.debug("Full stack trace of the required rights analysis failure:", e);
+                    // Display a generic error message, the details of the failure are only logged.
                     XDOM message = this.templateManager
                         .executeNoException("security/requiredrights/requiredRightsEditConfirmationCheckerError.vm");
                     checkResult = Optional.of(new EditConfirmationCheckerResult(message, false));

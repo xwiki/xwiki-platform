@@ -22,7 +22,6 @@ package org.xwiki.livedata.internal.livetable;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -37,8 +36,6 @@ import org.apache.commons.lang3.Strings;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.component.annotation.InstantiationStrategy;
 import org.xwiki.component.descriptor.ComponentInstantiationStrategy;
-import org.xwiki.component.manager.ComponentLookupException;
-import org.xwiki.component.manager.ComponentManager;
 import org.xwiki.livedata.LiveData;
 import org.xwiki.livedata.LiveDataConfiguration;
 import org.xwiki.livedata.LiveDataEntryStore;
@@ -46,7 +43,7 @@ import org.xwiki.livedata.LiveDataException;
 import org.xwiki.livedata.LiveDataQuery;
 import org.xwiki.livedata.LiveDataQuery.Source;
 import org.xwiki.livedata.WithParameters;
-import org.xwiki.livedata.livetable.LiveTableNewRowNamingStrategy;
+import org.xwiki.livedata.internal.livetable.LiveTableNewEntryResolver.NewEntry;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.DocumentReferenceResolver;
 import org.xwiki.model.reference.EntityReferenceSerializer;
@@ -86,6 +83,8 @@ public class LiveTableLiveDataEntryStore extends WithParameters implements LiveD
 
     private static final String CLASS_SUFFIX = "_class";
 
+    private static final String EQUALS_OPERATOR = "equals";
+
     @Inject
     private LiveTableLiveDataResultsRenderer resultsRenderer;
 
@@ -97,7 +96,7 @@ public class LiveTableLiveDataEntryStore extends WithParameters implements LiveD
     private ModelBridge modelBridge;
 
     @Inject
-    private ComponentManager componentManager;
+    private LiveTableNewEntryResolver newEntryResolver;
 
     @Inject
     @Named(ROLE_HINT)
@@ -121,7 +120,8 @@ public class LiveTableLiveDataEntryStore extends WithParameters implements LiveD
         String idProperty = this.liveDataConfigurationProvider.get().getMeta().getEntryDescriptor().getIdProperty();
         query.setProperties(Stream.concat(Stream.of(idProperty), properties.stream())
             .filter(StringUtils::isNotEmpty).distinct().toList());
-        query.setFilters(List.of(new LiveDataQuery.Filter(idProperty, entryId)));
+        // Match the id exactly: a partial match could return the entry of another id that contains this one.
+        query.setFilters(List.of(new LiveDataQuery.Filter(idProperty, EQUALS_OPERATOR, entryId)));
         query.setLimit(1);
         return this.get(query).getEntries().stream().findFirst();
     }
@@ -247,15 +247,19 @@ public class LiveTableLiveDataEntryStore extends WithParameters implements LiveD
 
         DocumentReference documentReference;
         boolean create = false;
+        DocumentReference templateReference = null;
         if (fullName == null) {
-            documentReference = generateNewEntryReference(entry);
+            NewEntry newEntry = this.newEntryResolver.resolve(getParameters(), entry);
+            documentReference = newEntry.reference();
             create = true;
+            templateReference = newEntry.template();
         } else {
             documentReference = this.currentDocumentReferenceResolver.resolve(fullName);
         }
 
         try {
-            this.modelBridge.updateAll(entry, documentReference, classReference, propertyClassReferences, 0, create);
+            this.modelBridge.updateAll(entry, documentReference, classReference, propertyClassReferences, 0, create,
+                templateReference);
         } catch (AccessDeniedException | XWikiException e) {
             throw new LiveDataException(e);
         }
@@ -317,37 +321,5 @@ public class LiveTableLiveDataEntryStore extends WithParameters implements LiveD
     private boolean isDocumentProperty(String property)
     {
         return StringUtils.defaultIfEmpty(property, "").startsWith(DOC_PREFIX);
-    }
-
-    private DocumentReference generateNewEntryReference(Map<String, Object> entry) throws LiveDataException
-    {
-        String namingStrategy = (String) getParameters().get("newRowNamingStrategy");
-        if (!this.componentManager.hasComponent(LiveTableNewRowNamingStrategy.class, namingStrategy)) {
-            throw new LiveDataException(String.format("Unsupported row naming strategy [%s].", namingStrategy));
-        }
-        try {
-            LiveTableNewRowNamingStrategy strategy =
-                this.componentManager.getInstance(LiveTableNewRowNamingStrategy.class, namingStrategy);
-            checkMandatoryProperties(strategy.getMandatoryProperties(getParameters()), entry);
-            return strategy.generate(getParameters(), entry);
-        } catch (ComponentLookupException e) {
-            throw new LiveDataException(
-                String.format("Failed to instantiate the row naming strategy [%s].", namingStrategy), e);
-        } catch (XWikiException e) {
-            throw new LiveDataException("An error occurred while generating the new entry reference.", e);
-        }
-    }
-
-    private void checkMandatoryProperties(Set<String> mandatoryProperties, Map<String, Object> entry)
-        throws LiveDataException
-    {
-        List<String> missingProperties = mandatoryProperties.stream()
-            .filter(property -> StringUtils.isBlank(Objects.toString(entry.get(property), null)))
-            .sorted()
-            .toList();
-        if (!missingProperties.isEmpty()) {
-            throw new LiveDataException(
-                String.format("Cannot create an entry without a value for %s.", missingProperties));
-        }
     }
 }

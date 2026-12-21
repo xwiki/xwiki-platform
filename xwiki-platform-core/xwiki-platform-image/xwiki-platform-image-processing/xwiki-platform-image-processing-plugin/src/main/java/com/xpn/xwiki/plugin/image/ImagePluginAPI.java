@@ -36,7 +36,9 @@ import com.xpn.xwiki.web.Utils;
  */
 public class ImagePluginAPI extends PluginApi<ImagePlugin>
 {
-    /** Logging helper object. */
+    /**
+     * Logging helper object.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(ImagePluginAPI.class);
 
     /**

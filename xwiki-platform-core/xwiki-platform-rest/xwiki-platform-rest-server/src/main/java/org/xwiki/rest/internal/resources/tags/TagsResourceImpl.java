@@ -19,14 +19,12 @@
  */
 package org.xwiki.rest.internal.resources.tags;
 
-import java.util.Collections;
 import java.util.List;
 
+import javax.inject.Inject;
 import javax.inject.Named;
 
 import org.xwiki.component.annotation.Component;
-import org.xwiki.query.Query;
-import org.xwiki.query.QueryException;
 import org.xwiki.rest.Relations;
 import org.xwiki.rest.XWikiResource;
 import org.xwiki.rest.XWikiRestException;
@@ -36,6 +34,8 @@ import org.xwiki.rest.model.jaxb.Tag;
 import org.xwiki.rest.model.jaxb.Tags;
 import org.xwiki.rest.resources.tags.PagesForTagsResource;
 import org.xwiki.rest.resources.tags.TagsResource;
+import org.xwiki.tag.internal.TagException;
+import org.xwiki.tag.internal.TagsSelector;
 
 /**
  * @version $Id$
@@ -44,9 +44,14 @@ import org.xwiki.rest.resources.tags.TagsResource;
 @Named("org.xwiki.rest.internal.resources.tags.TagsResourceImpl")
 public class TagsResourceImpl extends XWikiResource implements TagsResource
 {
+    @Inject
+    private TagsSelector tagsSelector;
+
     @Override
-    public Tags getTags(String wikiName) throws XWikiRestException
+    public Tags getTags(String wikiName, Integer start, Integer number) throws XWikiRestException
     {
+        int limit = validateAndGetLimit(number);
+
         String database = Utils.getXWikiContext(componentManager).getWikiId();
 
         try {
@@ -54,7 +59,8 @@ public class TagsResourceImpl extends XWikiResource implements TagsResource
 
             Utils.getXWikiContext(componentManager).setWikiId(wikiName);
 
-            List<String> tagNames = getAllTags();
+            // The tags selector only returns the tags of the documents that the current user can view.
+            List<String> tagNames = this.tagsSelector.getAllTags(start != null ? start : 0, limit);
 
             for (String tagName : tagNames) {
                 Tag tag = objectFactory.createTag();
@@ -71,23 +77,10 @@ public class TagsResourceImpl extends XWikiResource implements TagsResource
             }
 
             return tags;
-        } catch (QueryException e) {
+        } catch (TagException e) {
             throw new XWikiRestException(e);
         } finally {
             Utils.getXWikiContext(componentManager).setWikiId(database);
         }
-    }
-
-    private List<String> getAllTags() throws QueryException
-    {
-        String query =
-                "select distinct elements(prop.list) from BaseObject as obj, "
-                        + "DBStringListProperty as prop where obj.className='XWiki.TagClass' "
-                        + "and obj.id=prop.id.id and prop.id.name='tags'";
-
-        List<String> tags = queryManager.createQuery(query, Query.HQL).execute();
-        Collections.sort(tags, String.CASE_INSENSITIVE_ORDER);
-
-        return tags;
     }
 }

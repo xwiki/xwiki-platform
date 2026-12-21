@@ -59,6 +59,7 @@ import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
+import com.xpn.xwiki.user.api.XWikiRightService;
 
 /**
  * The default implementation of the security rules reader, which reads rules from documents in a wiki.
@@ -70,19 +71,29 @@ import com.xpn.xwiki.objects.BaseObject;
 @Singleton
 public class DefaultSecurityEntryReader implements SecurityEntryReader
 {
-    /** A security rules to deny everyone the edit right by allowing edit to no one. */
+    /**
+     * A security rules to deny everyone the edit right by allowing edit to no one.
+     */
     private static final SecurityRule DENY_EDIT = new AllowEditToNoOneRule();
 
-    /** Right set allowed for main wiki owner. */
+    /**
+     * Right set allowed for main wiki owner.
+     */
     private static final Set<Right> MAINWIKIOWNER_RIGHTS = new RightSet(Right.PROGRAM);
 
-    /** Right set allowed for wiki owner. */
+    /**
+     * Right set allowed for wiki owner.
+     */
     private static final Set<Right> OWNER_RIGHTS = new RightSet(Right.ADMIN);
 
-    /** Right set allowed for document creators. */
+    /**
+     * Right set allowed for document creators.
+     */
     private static final Set<Right> CREATOR_RIGHTS = new RightSet(Right.CREATOR);
 
-    /** Resolver for user and group names. */
+    /**
+     * Resolver for user and group names.
+     */
     @Inject
     @Named("user")
     private DocumentReferenceResolver<String> resolver;
@@ -102,10 +113,14 @@ public class DefaultSecurityEntryReader implements SecurityEntryReader
      */
     private final class InternalSecurityRuleEntry extends AbstractSecurityRuleEntry implements GroupSecurityEntry
     {
-        /** Reference of the related entity. */
+        /**
+         * Reference of the related entity.
+         */
         private SecurityReference reference;
 
-        /** The list of objects. */
+        /**
+         * The list of objects.
+         */
         private final Collection<SecurityRule> rules;
 
         /**
@@ -339,7 +354,13 @@ public class DefaultSecurityEntryReader implements SecurityEntryReader
 
         if (isGlobalRightsReference) {
             if (isGlobalRightRequested) {
-                addImpliedGlobalRule(documentReference, rules);
+                // The wiki owner rule belongs to the wiki only: an admin or programming right allowed on the wiki
+                // can't be denied on a lower level, so repeating the rule in the global rights of each space
+                // (WebPreferences) wouldn't change any access, but would make the rules of every space depend on the
+                // wiki descriptor.
+                if (XWikiConstants.WIKI_DOC.equals(documentReference.getName())) {
+                    addImpliedGlobalRule(documentReference, rules);
+                }
             } else {
                 // Deny local edit right on documents hosting global rights for anyone but admins.
                 rules.add(DENY_EDIT);
@@ -350,7 +371,7 @@ public class DefaultSecurityEntryReader implements SecurityEntryReader
             DocumentReference creator = document.getCreatorReference();
 
             // Allow local rights to document creator (unless it is a public creator)
-            if (creator != null && !XWikiConstants.GUEST_USER.equals(creator.getName())) {
+            if (!XWikiRightService.isGuest(creator)) {
                 rules.add(new XWikiSecurityRule(CREATOR_RIGHTS, RuleState.ALLOW, Collections.singleton(creator), null));
             }
         }

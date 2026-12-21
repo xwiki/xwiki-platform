@@ -44,7 +44,9 @@ import com.xpn.xwiki.XWikiContext;
 @Singleton
 public class DefaultXWikiBridge implements XWikiBridge
 {
-    /** Document reference resolver for user and group. */
+    /**
+     * Document reference resolver for user and group.
+     */
     @Inject
     @Named("current")
     private EntityReferenceResolver<EntityReference> currentResolver;
@@ -55,7 +57,9 @@ public class DefaultXWikiBridge implements XWikiBridge
     @Inject
     private Provider<XWikiContext> xcontextProvider;
 
-    /** Cached main wiki reference. */
+    /**
+     * Cached main wiki reference.
+     */
     private WikiReference mainWikiReference;
 
     @Override
@@ -130,7 +134,7 @@ public class DefaultXWikiBridge implements XWikiBridge
         if (compatibleReference.getType() == EntityType.PAGE
             || compatibleReference.getType().isAllowedAncestor(EntityType.PAGE)) {
             XWikiContext xcontext = this.xcontextProvider.get();
-            compatibleReference = xcontext.getWiki().getDocumentReference(reference, xcontext);
+            compatibleReference = xcontext.getWiki().getDocumentReference(reference);
         }
 
         return compatibleReference;

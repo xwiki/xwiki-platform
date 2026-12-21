@@ -27,9 +27,11 @@ import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Provider;
 import javax.script.ScriptContext;
+import javax.script.SimpleScriptContext;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.Mock;
 import org.xwiki.model.document.DocumentAuthors;
 import org.xwiki.model.reference.DocumentReference;
@@ -49,6 +51,8 @@ import org.xwiki.script.ScriptContextManager;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.template.TemplateManager;
+import org.xwiki.test.LogLevel;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
@@ -58,6 +62,7 @@ import com.xpn.xwiki.doc.XWikiDocument;
 
 import static com.xpn.xwiki.doc.XWikiDocument.CKEY_TDOC;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
@@ -79,6 +84,9 @@ class RequiredRightsEditConfirmationCheckerTest
     private static final DocumentReference DOCUMENT_REFERENCE = new DocumentReference("xwiki", "Space", "Page");
 
     private static final XDOM XDOM = new XDOM(List.of());
+
+    @RegisterExtension
+    private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
 
     @InjectMockComponents
     private RequiredRightsEditConfirmationChecker editConfirmationChecker;
@@ -113,8 +121,7 @@ class RequiredRightsEditConfirmationCheckerTest
     @Mock
     private DocumentAuthors authors;
 
-    @Mock
-    private ScriptContext scriptContext;
+    private final ScriptContext scriptContext = new SimpleScriptContext();
 
     @Inject
     @Named("html/5.0")
@@ -176,6 +183,8 @@ class RequiredRightsEditConfirmationCheckerTest
             this.editConfirmationChecker.check());
         verify(this.templateManager)
             .executeNoException("security/requiredrights/requiredRightsEditConfirmationCheckerError.vm");
+        assertEquals("Failed to analyze the required rights of [xwiki:Space.Page]. "
+            + "Root cause is [RequiredRightsException: error message].", this.logCapture.getMessage(0));
     }
 
     @Test
@@ -209,5 +218,6 @@ class RequiredRightsEditConfirmationCheckerTest
         assertEquals(expected, check);
         verify(this.templateManager)
             .executeNoException("security/requiredrights/requiredRightsEditConfirmationChecker.vm");
+        assertSame(result, this.scriptContext.getAttribute("analysisResults", ScriptContext.ENGINE_SCOPE));
     }
 }

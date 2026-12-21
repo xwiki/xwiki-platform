@@ -29,7 +29,9 @@ import org.xwiki.model.EntityType;
  */
 public class EntityTypeNotSupportedException extends AuthorizationException
 {
-    /** Serialization identifier. */
+    /**
+     * Serialization identifier.
+     */
     private static final long serialVersionUID = 1L;
 
     /**

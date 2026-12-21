@@ -27,15 +27,23 @@ package com.xpn.xwiki.plugin.tag;
  */
 public enum TagOperationResult
 {
-    /** The operation was successful, and data changes occurred. */
+    /**
+     * The operation was successful, and data changes occurred.
+     */
     OK,
 
-    /** The operation did not change any data. */
+    /**
+     * The operation did not change any data.
+     */
     NO_EFFECT,
 
-    /** The current user does not have permission to perform the operation. */
+    /**
+     * The current user does not have permission to perform the operation.
+     */
     NOT_ALLOWED,
 
-    /** The operation failed with an exception. */
+    /**
+     * The operation failed with an exception.
+     */
     FAILED
 }

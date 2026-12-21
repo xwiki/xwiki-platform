@@ -19,7 +19,9 @@
  */
 package org.xwiki.wiki.user.internal;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 import javax.inject.Provider;
 
@@ -27,10 +29,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.EntityReferenceSerializer;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
+import org.xwiki.wiki.descriptor.WikiDescriptor;
 import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 import org.xwiki.wiki.user.MemberCandidacy;
 
@@ -42,7 +46,12 @@ import com.xpn.xwiki.objects.BaseObject;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -138,5 +147,52 @@ class DefaultWikiUserManagerTest
         when(this.groupDocument.getXObject(WikiCandidateMemberClassInitializer.REFERENCE, 42)).thenReturn(null);
 
         assertNull(this.wikiUserManager.getCandidacy(WIKI_ID, 42));
+    }
+
+    private void setUpMembers(String... members) throws Exception
+    {
+        WikiDescriptor descriptor = mock();
+        when(descriptor.getOwnerId()).thenReturn("XWiki:XWiki.Owner");
+        when(this.wikiDescriptorManager.getById(WIKI_ID)).thenReturn(descriptor);
+        when(this.groupDocument.clone()).thenReturn(this.groupDocument);
+
+        List<BaseObject> objects = new ArrayList<>();
+        for (String member : members) {
+            BaseObject object = mock();
+            when(object.getStringValue("member")).thenReturn(member);
+            objects.add(object);
+        }
+        when(this.groupDocument.getXObjects(any(EntityReference.class)))
+            .thenReturn(objects);
+        BaseObject newObject = mock();
+        when(this.groupDocument.createXObject(any(EntityReference.class), any()))
+            .thenReturn(0);
+        when(this.groupDocument.getXObject(any(EntityReference.class), any(int.class)))
+            .thenReturn(newObject);
+    }
+
+    @Test
+    void addMembersWhenAllAreAlreadyMembers() throws Exception
+    {
+        setUpMembers("XWiki:XWiki.U", "XWiki:XWiki.V");
+
+        this.wikiUserManager.addMembers(List.of("XWiki:XWiki.U", "XWiki:XWiki.V", "XWiki:XWiki.Owner"), WIKI_ID);
+
+        verify(this.xwiki, never()).saveDocument(any(XWikiDocument.class), anyString(), any(XWikiContext.class));
+        verify(this.groupDocument, never()).createXObject(any(EntityReference.class),
+            any());
+    }
+
+    @Test
+    void addMembersWithDuplicates() throws Exception
+    {
+        setUpMembers("XWiki:XWiki.U");
+
+        this.wikiUserManager.addMembers(List.of("XWiki:XWiki.U", "XWiki:XWiki.V", "XWiki:XWiki.V"), WIKI_ID);
+
+        // One object for V only, the group already has a member so no empty member is added.
+        verify(this.groupDocument, times(1)).createXObject(any(EntityReference.class),
+            any());
+        verify(this.xwiki, times(1)).saveDocument(this.groupDocument, "Add members to the group.", this.xcontext);
     }
 }

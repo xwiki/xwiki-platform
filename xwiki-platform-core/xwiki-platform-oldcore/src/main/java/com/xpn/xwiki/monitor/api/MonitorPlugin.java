@@ -24,14 +24,24 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
 import org.apache.commons.collections4.queue.CircularFifoQueue;
 import org.slf4j.Logger;
+import org.xwiki.component.annotation.Component;
+import org.xwiki.stability.Unstable;
 
 import com.xpn.xwiki.XWikiContext;
-import com.xpn.xwiki.plugin.XWikiDefaultPlugin;
+import com.xpn.xwiki.plugin.AbstractXWikiPlugin;
 
-public class MonitorPlugin extends XWikiDefaultPlugin
+@Component
+@Named(MonitorPlugin.PLUGIN_NAME)
+@Singleton
+public class MonitorPlugin extends AbstractXWikiPlugin
 {
+    static final String PLUGIN_NAME = "monitor";
+
     private static final Logger LOGGER = org.slf4j.LoggerFactory.getLogger(MonitorPlugin.class);
 
     private boolean bActive;
@@ -48,9 +58,30 @@ public class MonitorPlugin extends XWikiDefaultPlugin
 
     private Map<Thread, MonitorData> activeTimerDataList = new HashMap<>();
 
+    /**
+     * Create the plugin, used by the component manager.
+     *
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    @Unstable
+    public MonitorPlugin()
+    {
+        // The plugin name is the component hint, see AbstractXWikiPlugin#getName()
+    }
+
+    /**
+     * Plugin constructor, used when the plugin is not created by the component manager.
+     *
+     * @param name the plugin name, ignored
+     * @param className the plugin class name, ignored
+     * @param context the XWiki context
+     * @deprecated the plugin is a component, get it from the component manager instead of creating it
+     */
+    @Deprecated(since = "19.0.0RC1,18.10.1")
     public MonitorPlugin(String name, String className, XWikiContext context)
     {
-        super(name, className, context);
+        super(PLUGIN_NAME, className, context);
     }
 
     @Override
@@ -71,12 +102,6 @@ public class MonitorPlugin extends XWikiDefaultPlugin
         long size = context.getWiki().ParamAsLong("xwiki.monitor.lastlistsize", 20);
         this.lastTimerDataList = new CircularFifoQueue<>((int) size);
         this.lastUnfinishedTimerDataList = new CircularFifoQueue<>((int) size);
-    }
-
-    @Override
-    public String getName()
-    {
-        return "monitor";
     }
 
     public void startRequest(String page, String action, URL url)

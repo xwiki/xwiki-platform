@@ -60,22 +60,30 @@ public class DefaultMessageStream implements MessageStream
 {
     private static final String EVENT_APPLICATION = "MessageStream";
 
-    /** Needed for obtaining the current wiki name. */
+    /**
+     * Needed for obtaining the current wiki name.
+     */
     @Inject
     private ModelContext context;
 
-    /** Entity serializer, used for converting references to strings suitable for storing in the "stream" field. */
+    /**
+     * Entity serializer, used for converting references to strings suitable for storing in the "stream" field.
+     */
     @Inject
     private EntityReferenceSerializer<String> serializer;
 
     @Inject
     private EventStore eventStore;
 
-    /** The default factory for creating event objects. */
+    /**
+     * The default factory for creating event objects.
+     */
     @Inject
     private EventFactory factory;
 
-    /** Needed for retrieving the current user. */
+    /**
+     * Needed for retrieving the current user.
+     */
     @Inject
     private DocumentAccessBridge bridge;
 

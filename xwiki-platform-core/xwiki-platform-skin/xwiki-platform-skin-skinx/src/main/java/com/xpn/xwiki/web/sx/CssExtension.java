@@ -36,7 +36,9 @@ import com.yahoo.platform.yui.compressor.CssCompressor;
  */
 public class CssExtension implements Extension
 {
-    /** Logging helper. */
+    /**
+     * Logging helper.
+     */
     private static final Logger LOGGER = LoggerFactory.getLogger(CssExtension.class);
 
     @Override

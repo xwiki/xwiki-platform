@@ -30,10 +30,14 @@ import java.util.ResourceBundle;
  */
 public final class Messages
 {
-    /** The name of the resource bundle holding the translations. */
+    /**
+     * The name of the resource bundle holding the translations.
+     */
     private static final String BUNDLE_NAME = "org.xwiki.tools.jetty.listener.messages";
 
-    /** The resource bundle. */
+    /**
+     * The resource bundle.
+     */
     private static final ResourceBundle RESOURCE_BUNDLE = ResourceBundle.getBundle(BUNDLE_NAME);
 
     /**

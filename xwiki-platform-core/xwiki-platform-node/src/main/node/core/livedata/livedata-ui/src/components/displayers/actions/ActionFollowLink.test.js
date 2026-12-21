@@ -20,8 +20,7 @@
 import ActionFollowLink from "./ActionFollowLink.vue";
 import { config, mount } from "@vue/test-utils";
 import _ from "lodash-es";
-import { stub } from "sinon";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 config.global.mocks = {
   $t: (tKey) => tKey,
@@ -34,8 +33,7 @@ function initWrapper() {
   });
 
   // Mock fetch.
-  global.fetch = stub(global, "fetch");
-  global.fetch.resolves({
+  vi.spyOn(global, "fetch").mockResolvedValue({
     json: async () => {
       return { icons: [] };
     },

@@ -21,10 +21,9 @@
 import DisplayerXObjectProperty from "./DisplayerXObjectProperty.vue";
 import { initWrapper } from "./displayerTestsHelper";
 import { edit, view } from "../displayerXObjectPropertyHelper.js";
+import { flushPromises } from "@vue/test-utils";
 import { mockRequireJS } from "@xwiki/platform-test-requirejs";
-import flushPromises from "flush-promises";
 import $ from "jquery";
-import { restore } from "sinon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 global.$ = global.jQuery = $;
@@ -70,7 +69,7 @@ describe("DisplayerXObjectProperty.vue", () => {
   afterEach(function () {
     requireJS.restore();
     // completely restore all fakes created through the sandbox
-    restore();
+    vi.restoreAllMocks();
   });
 
   it("Renders an entry in view mode", () => {
@@ -204,9 +203,67 @@ describe("DisplayerXObjectProperty.vue", () => {
         "XWiki.TestClass",
         "color",
         { color: "red" },
+        undefined,
       );
       expect(wrapper.find(".html-wrapper").html()).toContain(
         "<strong>Red</strong>",
+      );
+    });
+
+    it("renders the value its template gives to an empty cell", async () => {
+      vi.mocked(view).mockResolvedValue("<strong>Blue</strong>");
+
+      const wrapper = initWrapper(DisplayerXObjectProperty, {
+        props: {
+          entry: { _new: true, _displayReference: "NewRows.placeholder" },
+        },
+        logic: {
+          ...draftLogic,
+          getActionDescriptor: (id) =>
+            id === "addEntry"
+              ? { id, template: "Code.ColorTemplate" }
+              : undefined,
+        },
+      });
+      await flushPromises();
+
+      expect(vi.mocked(view)).toHaveBeenCalledWith(
+        "NewRows.placeholder",
+        "XWiki.TestClass",
+        "color",
+        {},
+        "Code.ColorTemplate",
+      );
+      expect(wrapper.find(".html-wrapper").html()).toContain(
+        "<strong>Blue</strong>",
+      );
+    });
+
+    it("loads its edit field from its template", async () => {
+      vi.mocked(edit).mockResolvedValue(EDIT_FORM);
+      vi.mocked(view).mockResolvedValue("<strong>Red</strong>");
+
+      const wrapper = initWrapper(DisplayerXObjectProperty, {
+        props: { entry: draftEntry },
+        logic: {
+          ...draftLogic,
+          getActionDescriptor: (id) =>
+            id === "addEntry"
+              ? { id, template: "Code.ColorTemplate" }
+              : undefined,
+        },
+      });
+      await wrapper.setProps({ isView: false });
+      await wrapper.setData({ isView: false });
+      await flushPromises();
+
+      expect(vi.mocked(edit)).toHaveBeenCalledWith(
+        "NewRows.placeholder",
+        "XWiki.TestClass",
+        "color",
+        undefined,
+        { color: "red" },
+        "Code.ColorTemplate",
       );
     });
 
@@ -230,6 +287,7 @@ describe("DisplayerXObjectProperty.vue", () => {
         "color",
         undefined,
         { color: "red" },
+        undefined,
       );
     });
 
@@ -329,6 +387,7 @@ describe("DisplayerXObjectProperty.vue", () => {
         "NewRows.My first entry",
         "XWiki.TestClass",
         "color",
+        undefined,
         undefined,
         undefined,
       );

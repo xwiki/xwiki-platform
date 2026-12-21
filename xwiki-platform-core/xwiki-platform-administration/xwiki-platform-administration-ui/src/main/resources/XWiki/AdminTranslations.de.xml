@@ -160,7 +160,7 @@ administration.section.analytics.status=Status
 administration.section.analytics.status.hint=Bestimmen Sie, ob das Tracking in Google Analytics™ aktiv ist oder nicht
 
 # Social category
-### Missing: admin.social=Social
+admin.social=Nutzerinteraktionen
 admin.social.description=Konfiguration für soziale Funktionen.
 
 # Network category
@@ -170,7 +170,7 @@ admin.network.description=Netzwerkbezogene Funktionen.
 # Configurable Class
 XWiki.ConfigurableClass_displayInSection=Anzeigen in Sektion
 XWiki.ConfigurableClass_heading=Überschriften (Heading)
-XWiki.ConfigurableClass_configurationClass=Configuration class
+XWiki.ConfigurableClass_configurationClass=Konfigurationsklasse
 XWiki.ConfigurableClass_linkPrefix=Link-Präfix
 XWiki.ConfigurableClass_propertiesToShow=Eigenschaften zum Anzeigen
 XWiki.ConfigurableClass_codeToExecute=Code zum Ausführen

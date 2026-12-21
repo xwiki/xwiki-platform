@@ -28,6 +28,7 @@ import javax.inject.Named;
 import javax.inject.Provider;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -36,6 +37,7 @@ import org.xwiki.model.reference.DocumentReferenceResolver;
 import org.xwiki.query.Query;
 import org.xwiki.query.QueryManager;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
+import org.xwiki.security.internal.XWikiBridge;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
@@ -46,10 +48,12 @@ import com.xpn.xwiki.store.XWikiStoreInterface;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.xwiki.security.authorization.Right.VIEW;
 
 /**
  * Test of {@link UnsafeTagsSelector}.
@@ -75,6 +79,9 @@ class UnsafeTagsSelectorTest
     @Named("current")
     protected DocumentReferenceResolver<String> stringDocumentReferenceResolver;
 
+    @MockComponent
+    private XWikiBridge xwikiBridge;
+
     @Mock
     private XWikiContext context;
 
@@ -99,13 +106,15 @@ class UnsafeTagsSelectorTest
         when(this.store.getQueryManager()).thenReturn(this.queryManager);
         when(this.queryManager.createQuery(anyString(), anyString())).thenReturn(this.query);
         when(this.query.addFilter(any())).thenReturn(this.query);
+        when(this.query.setOffset(anyInt())).thenReturn(this.query);
+        when(this.query.setLimit(anyInt())).thenReturn(this.query);
     }
 
     /**
      * The stream of arguments contains two {@link Arguments}
      * <ol>
      *     <li>The first one is a {@link List} of {@link String}. The elements represent tags returned from the
-     *     database
+     *     database, sorted ignoring their case
      *     <li>The second one is a {@link List} of {@link String} of the expected tags
      * </ol>
      *
@@ -126,7 +135,7 @@ class UnsafeTagsSelectorTest
             ),
             // Two pages, both are viewable
             Arguments.of(
-                List.of("Page0", "All", "Page1", "all"),
+                List.of("All", "all", "Page0", "Page1"),
                 List.of("All", "all", "Page0", "Page1")
             )
         );
@@ -137,10 +146,50 @@ class UnsafeTagsSelectorTest
     void getAllTags(List<String> values, List<String> expectedTags)
         throws Exception
     {
-        when(this.query.<String>execute()).thenReturn(new ArrayList<>(values));
+        when(this.query.<Object[]>execute()).thenReturn(
+            values.stream().map(tag -> new Object[] { tag.toLowerCase(), tag }).toList());
         assertEquals(expectedTags, this.tagsSelector.getAllTags());
+        verify(this.queryManager).createQuery("select distinct lower(item), item "
+            + "from XWikiDocument as doc, BaseObject as obj, DBStringListProperty as prop join prop.list item "
+            + "where obj.name=doc.fullName "
+            + "and obj.className='XWiki.TagClass' "
+            + "and obj.id=prop.id.id "
+            + "and prop.id.name='tags' "
+            + "order by lower(item), item", Query.HQL);
+        verify(this.query).setOffset(0);
+        verify(this.query).setLimit(-1);
         verifyNoInteractions(this.stringDocumentReferenceResolver);
         verifyNoInteractions(this.contextualAuthorizationManager);
+    }
+
+    @Test
+    void getAllTagsWithOffsetAndLimit() throws Exception
+    {
+        when(this.query.<Object[]>execute()).thenReturn(List.<Object[]>of(new Object[] { "tag5", "Tag5" }));
+
+        assertEquals(List.of("Tag5"), this.tagsSelector.getAllTags(5, 10));
+        verify(this.query).setOffset(5);
+        verify(this.query).setLimit(10);
+    }
+
+    @Test
+    void getAllTagsWithZeroLimit() throws Exception
+    {
+        assertEquals(List.of(), this.tagsSelector.getAllTags(0, 0));
+        verifyNoInteractions(this.queryManager);
+    }
+
+    @Test
+    void guestWhenViewRequiresAuthentication() throws Exception
+    {
+        when(this.xwikiBridge.needsAuthentication(VIEW)).thenReturn(true);
+
+        assertEquals(List.of(), this.tagsSelector.getAllTags());
+        assertEquals(List.of(), this.tagsSelector.getAllTags(0, 10));
+        assertEquals(Map.of(), this.tagsSelector.getTagCountForQuery(null, null, (List<Object>) null));
+        assertEquals(Map.of(), this.tagsSelector.getTagCountForQuery(null, null, (Map<String, Object>) null));
+        assertEquals(List.of(), this.tagsSelector.getDocumentsWithTag("Tag0", false, false));
+        verifyNoInteractions(this.queryManager);
     }
 
     /**

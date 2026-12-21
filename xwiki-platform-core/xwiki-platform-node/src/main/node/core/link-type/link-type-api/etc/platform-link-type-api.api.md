@@ -5,6 +5,7 @@
 ```ts
 
 import { Container } from 'inversify';
+import { DocumentReference } from '@xwiki/platform-model-api';
 import { ResourceReference } from '@xwiki/platform-rendering-api';
 
 // @beta
@@ -15,6 +16,8 @@ export abstract class AbstractPlainTextLinkTargetType implements LinkTargetType<
     fromReference(reference: ResourceReference): PlainTextLinkTargetConfig | null;
     // (undocumented)
     fromURL(url: string): PlainTextLinkTargetConfig | null;
+    // (undocumented)
+    getDefaultLabel(input: PlainTextLinkTargetConfig): string;
     // (undocumented)
     abstract getLabel(locale: string): Promise<string>;
     // (undocumented)
@@ -35,9 +38,14 @@ export class ComponentInit {
 }
 
 // @beta
+export type LinkContext = {
+    sourceDocument?: DocumentReference;
+};
+
+// @beta
 export type LinkData = {
     displayText: string;
-    newTab?: boolean;
+    generatedDisplayText?: boolean;
     target: LinkTarget;
 };
 
@@ -51,22 +59,23 @@ export type LinkTarget = {
 export interface LinkTargetType<TConfig = unknown> {
     // (undocumented)
     createDefaultConfig(): TConfig;
-    fromReference?(reference: ResourceReference): TConfig | null;
+    fromReference?(reference: ResourceReference, context?: LinkContext): TConfig | null;
     fromURL(url: string): TConfig | null;
+    getDefaultLabel?(config: TConfig, context?: LinkContext): string;
     getLabel(locale: string): Promise<string>;
     readonly order?: number;
-    toReference?(config: TConfig): ResourceReference | undefined;
-    toURL(config: TConfig): string;
+    toReference?(config: TConfig, context?: LinkContext): ResourceReference | undefined;
+    toURL(config: TConfig, context?: LinkContext): string;
     readonly type: string;
 }
 
 // @beta
 export interface LinkTargetTypeManager {
-    fromReference(reference: ResourceReference): LinkTarget;
+    fromReference(reference: ResourceReference, context?: LinkContext): LinkTarget;
     fromURL(url: string): LinkTarget;
     list(): LinkTargetType[];
-    toReference(target: LinkTarget): ResourceReference | undefined;
-    toURL(target: LinkTarget): string;
+    toReference(target: LinkTarget, context?: LinkContext): ResourceReference | undefined;
+    toURL(target: LinkTarget, context?: LinkContext): string;
 }
 
 // @beta

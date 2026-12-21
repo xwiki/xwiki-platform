@@ -20,13 +20,19 @@
 import { translateLabel } from "./labels";
 import {
   entityResourceReference,
+  linkURLPartsFromReference,
+  linkURLPartsFromURL,
+  linkURLSuffix,
   parseEntityReference,
 } from "./referenceHelpers";
 import { tryFallible } from "@xwiki/platform-fn-utils";
 import { EntityType } from "@xwiki/platform-model-api";
 import { ResourceType } from "@xwiki/platform-rendering-api";
 import { inject, injectable } from "inversify";
-import type { LinkTargetType } from "@xwiki/platform-link-type-api";
+import type {
+  LinkContext,
+  LinkTargetType,
+} from "@xwiki/platform-link-type-api";
 import type { AttachmentReference } from "@xwiki/platform-model-api";
 import type {
   ModelReferenceParserProvider,
@@ -46,6 +52,10 @@ import type { ResourceReference } from "@xwiki/platform-rendering-api";
  */
 type AttachmentLinkTargetConfig = {
   ref: AttachmentReference | null;
+
+  /**
+   * The query string of the link, without the "?" URL separator (e.g. "key1=value1&key2=value2")
+   */
   queryString?: string;
 };
 
@@ -87,12 +97,7 @@ class AttachmentLinkTargetType
       return null;
     }
 
-    const parsedURL = tryFallible(() => new URL(url));
-
-    return {
-      ref,
-      queryString: parsedURL?.search,
-    };
+    return { ref, queryString: linkURLPartsFromURL(url).queryString };
   }
 
   toURL({ ref, queryString }: AttachmentLinkTargetConfig): string {
@@ -100,11 +105,19 @@ class AttachmentLinkTargetType
       .get()
       ?.serialize(ref ?? undefined);
 
-    return `${base ?? ""}${queryString ?? ""}`;
+    return `${base ?? ""}${linkURLSuffix({ queryString })}`;
+  }
+
+  /**
+   * @returns the name of the attached file
+   */
+  getDefaultLabel({ ref }: AttachmentLinkTargetConfig): string {
+    return ref?.name ?? "";
   }
 
   fromReference(
     reference: ResourceReference,
+    context?: LinkContext,
   ): AttachmentLinkTargetConfig | null {
     if (reference.type !== ResourceType.ATTACHMENT) {
       return null;
@@ -114,18 +127,24 @@ class AttachmentLinkTargetType
       reference.reference,
       EntityType.ATTACHMENT,
       this.modelReferenceParserProvider,
+      context,
     );
 
-    return ref?.type === EntityType.ATTACHMENT ? { ref } : null;
+    return ref?.type === EntityType.ATTACHMENT
+      ? { ref, queryString: linkURLPartsFromReference(reference).queryString }
+      : null;
   }
 
-  toReference({
-    ref,
-  }: AttachmentLinkTargetConfig): ResourceReference | undefined {
+  toReference(
+    { ref, queryString }: AttachmentLinkTargetConfig,
+    context?: LinkContext,
+  ): ResourceReference | undefined {
     return entityResourceReference(
       ResourceType.ATTACHMENT,
       ref,
       this.modelReferenceSerializerProvider,
+      { queryString },
+      context,
     );
   }
 }

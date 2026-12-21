@@ -36,6 +36,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.environment.Environment;
 import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
 import org.xwiki.model.EntityType;
@@ -77,18 +78,26 @@ import com.xpn.xwiki.util.Util;
 public class SkinAction extends XWikiAction
 {
 
-    /** Path delimiter. */
+    /**
+     * Path delimiter.
+     */
     private static final String DELIMITER = "/";
 
-    /** The directory where the skins are placed in the webapp. */
+    /**
+     * The directory where the skins are placed in the webapp.
+     */
     private static final String SKINS_DIRECTORY = "skins";
 
-    /** The directory where resources are placed in the webapp. */
+    /**
+     * The directory where resources are placed in the webapp.
+     */
     private static final String RESOURCES_DIRECTORY = "resources";
 
     private static final String DOCDOESNOTEXIST = "docdoesnotexist";
 
-    /** Logging helper. */
+    /**
+     * Logging helper.
+     */
     @Inject
     private Logger logger;
 
@@ -97,6 +106,9 @@ public class SkinAction extends XWikiAction
 
     @Inject
     private XWikiAttachmentSecurityManager attachmentSecurityManager;
+
+    @Inject
+    private CrossOriginFontManager crossOriginFontManager;
 
     @Inject
     private DocumentAuthorizationManager documentAuthorizationManager;
@@ -383,6 +395,11 @@ public class SkinAction extends XWikiAction
 
                     // Write the content to the response's output stream.
                     setupHeaders(response, mimetype, modified, data.length);
+                    // Files of the file system are public, and fonts must be readable from other origins (for example
+                    // by a wiki of a farm on another domain).
+                    if (this.crossOriginFontManager.isFont(filename)) {
+                        this.crossOriginFontManager.allowCrossOriginAccess(this.container.getResponse());
+                    }
                     try {
                         response.getOutputStream().write(data);
                     } catch (IOException e) {
@@ -561,6 +578,9 @@ public class SkinAction extends XWikiAction
             } else {
                 // Otherwise, return the raw content.
                 setupHeaders(response, mimetype, attachment.getDate(), attachment.getContentLongSize(context));
+                if (this.attachmentSecurityManager.isCrossOriginAllowed(attachment)) {
+                    this.crossOriginFontManager.allowCrossOriginAccess(this.container.getResponse());
+                }
                 boolean shouldBeDownloaded = attachmentSecurityManager.shouldBeDownloaded(attachment);
 
                 response.setHeader("Content-Disposition",

@@ -19,16 +19,20 @@
  */
 package org.xwiki.ckeditor.test.ui;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.Keys;
-import org.xwiki.ckeditor.test.po.CKEditorConfigurationPane;
+import org.xwiki.flamingo.skin.test.po.CompactLocationPickerElement;
+import org.xwiki.http.internal.XWikiCredentials;
+import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.LocalDocumentReference;
+import org.xwiki.model.reference.SpaceReference;
 import org.xwiki.test.docker.junit5.TestConfiguration;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
@@ -73,9 +77,6 @@ class MacroIT extends AbstractCKEditorIT
     @BeforeAll
     void beforeAll(TestUtils setup, TestConfiguration testConfiguration)
     {
-        setup.loginAsSuperAdmin();
-        CKEditorConfigurationPane.open().setLoadJavaScriptSkinExtensions(true).clickSave();
-
         createAndLoginStandardUser(setup);
     }
 
@@ -83,13 +84,6 @@ class MacroIT extends AbstractCKEditorIT
     void afterEach(TestUtils setup)
     {
         setup.maybeLeaveEditMode();
-    }
-
-    @AfterAll
-    void afterAll(TestUtils setup)
-    {
-        setup.loginAsSuperAdmin();
-        CKEditorConfigurationPane.open().setLoadJavaScriptSkinExtensions(false).clickSave();
     }
 
     @Test
@@ -244,8 +238,13 @@ class MacroIT extends AbstractCKEditorIT
         WYSIWYGEditPage editPage = edit(setup, testReference, true);
         this.textArea.sendKeys("before", Keys.ENTER);
 
+        // The Page Tree macro is found by its id.
         MacroDialogEditModal macroEditModal =
-            this.editor.getToolBar().insertOtherMacro().filterByText("Info Message", 1).clickSelect();
+            this.editor.getToolBar().insertOtherMacro().filterByText("documentTree", 1).clickSelect();
+        assertEquals("Page Tree", macroEditModal.getMacroName());
+        macroEditModal.clickCancel();
+
+        macroEditModal = this.editor.getToolBar().insertOtherMacro().filterByText("Info Message", 1).clickSelect();
         macroEditModal.setMacroParameter("title", "This is a title!");
         macroEditModal.setMacroContent("This is an info macro!");
         macroEditModal.clickSubmit();
@@ -305,5 +304,206 @@ class MacroIT extends AbstractCKEditorIT
 
         ViewPage viewPage = editPage.clickSaveAndView();
         assertEquals("Displayed page content", viewPage.getContent());
+    }
+
+    /**
+     * Verify that a macro parameter whose type has a dedicated picker (e.g. a list of space references) is edited with
+     * that picker rather than with a plain text input, and that its value is properly loaded and saved. Also verify that
+     * the default value of a mandatory parameter or feature is kept in the macro call.
+     */
+    @Test
+    @Order(8)
+    void editTypedParametersWithPickers(TestUtils setup, TestReference testReference) throws Exception
+    {
+        // One parameter per type that has a picker, in order to check that each type selects the expected displayer
+        // template.
+        Map<String, String> parameterTypes = new LinkedHashMap<>();
+        parameterTypes.put("wikis", "java.util.List<org.xwiki.model.reference.WikiReference>");
+        parameterTypes.put("spaces", "java.util.List<org.xwiki.model.reference.SpaceReference>");
+        parameterTypes.put("pages", "java.util.List<org.xwiki.model.reference.DocumentReference>");
+        parameterTypes.put("users", "java.util.List<org.xwiki.user.UserReference>");
+        parameterTypes.put("tags", "java.util.List<org.xwiki.tag.Tag>");
+
+        // Only a user with script rights can define a wiki macro.
+        setup.loginAsSuperAdmin();
+        String macroId = "typedParameters";
+        DocumentReference macroReference =
+            new DocumentReference("TypedParametersMacro", testReference.getLastSpaceReference());
+        setup.deletePage(macroReference);
+        setup.createPage(macroReference, "", "Typed Parameters Macro");
+        setup.addObject(macroReference, "XWiki.WikiMacroClass",
+            "id", macroId,
+            "name", "Typed Parameters",
+            "description", "One parameter per type that has a picker.",
+            "contentType", "No content",
+            "visibility", "Current Wiki",
+            "code", "{{velocity}}ok{{/velocity}}");
+        for (Map.Entry<String, String> parameterType : parameterTypes.entrySet()) {
+            setup.addObject(macroReference, "XWiki.WikiMacroParameterClass",
+                "name", parameterType.getKey(),
+                "type", parameterType.getValue());
+        }
+        // A mandatory parameter and the parameter of a mandatory feature, both with a default value and missing from
+        // the macro call we edit below.
+        setup.addObject(macroReference, "XWiki.WikiMacroParameterClass",
+            "name", "mode",
+            "mandatory", "1",
+            "defaultValue", "all");
+        setup.addObject(macroReference, "XWiki.WikiMacroParameterClass",
+            "name", "level",
+            "feature", "level",
+            "featureMandatory", "1",
+            "defaultValue", "1");
+        // The space, page, tag and user we're going to select with the pickers.
+        SpaceReference targetSpace = new SpaceReference("Target", testReference.getLastSpaceReference());
+        String targetSpaceValue = setup.serializeLocalReference(targetSpace);
+        setup.createPage(new DocumentReference("WebHome", targetSpace), "", "Target Space");
+        DocumentReference targetPage = new DocumentReference("TargetPage", testReference.getLastSpaceReference());
+        String targetPageValue = setup.serializeLocalReference(targetPage);
+        setup.createPage(targetPage, "", "Target Page");
+        String targetTag = "MacroITPickerTag";
+        setup.addObject(targetPage, "XWiki.TagClass", "tags", targetTag);
+        String targetUser = "MacroITPickerUser";
+        setup.deletePage(new DocumentReference("xwiki", "XWiki", targetUser));
+        setup.rest().createUser(new XWikiCredentials(targetUser, targetUser));
+
+        loginStandardUser(setup);
+        edit(setup, testReference, true);
+        setSource(String.format(
+            "before\n\n{{%s spaces=\"Main\" pages=\"Main.WebHome\" users=\"XWiki.alice\"/}}\n\nafter", macroId));
+
+        this.textArea.sendKeys(Keys.HOME, Keys.LEFT);
+        MacroDialogEditModal macroEditModal = this.textArea.editSelectedMacro();
+
+        // Every typed parameter is edited with a picker. Note that looking up the picker already asserts that the
+        // suggestion widget has been applied to the parameter field.
+        for (String parameterName : parameterTypes.keySet()) {
+            macroEditModal.getMacroParameterSuggestInput(parameterName);
+        }
+        // The spaces are edited with the compact location picker, which also allows browsing for them in a tree.
+        assertEquals("Browse for locations", CompactLocationPickerElement.get("spaces").getBrowseLabel());
+
+        // The values of the macro call are loaded in the pickers.
+        assertEquals(List.of("Main"), macroEditModal.getMacroParameterSuggestInput("spaces").getValues());
+        assertEquals(List.of("Main.WebHome"), macroEditModal.getMacroParameterSuggestInput("pages").getValues());
+        assertEquals(List.of("XWiki.alice"), macroEditModal.getMacroParameterSuggestInput("users").getValues());
+        assertEquals(List.of(), macroEditModal.getMacroParameterSuggestInput("tags").getValues());
+
+        // Select a wiki, an additional space, an additional page, a tag and an additional user with their pickers and
+        // check that they end up in the macro call, so that the save round-trip is verified for every picker.
+        macroEditModal.getMacroParameterSuggestInput("wikis").sendKeys("xwiki").waitForNonTypedSuggestions()
+            .selectByValue("xwiki");
+        macroEditModal.getMacroParameterSuggestInput("spaces").sendKeys("Target Space").waitForNonTypedSuggestions()
+            .selectByValue(targetSpaceValue);
+        macroEditModal.getMacroParameterSuggestInput("pages").sendKeys("Target Page").waitForNonTypedSuggestions()
+            .selectByValue(targetPageValue);
+        // The tags are suggested from part of their name.
+        macroEditModal.getMacroParameterSuggestInput("tags").sendKeys("PickerT").waitForNonTypedSuggestions()
+            .selectByValue(targetTag);
+        macroEditModal.getMacroParameterSuggestInput("users").sendKeys(targetUser).waitForNonTypedSuggestions()
+            .selectByValue("XWiki." + targetUser);
+        macroEditModal.clickSubmit();
+
+        assertSourceContains("wikis=\"xwiki\"");
+        assertSourceContains(String.format("spaces=\"Main,%s\"", targetSpaceValue));
+        assertSourceContains(String.format("pages=\"Main.WebHome,%s\"", targetPageValue));
+        assertSourceContains(String.format("tags=\"%s\"", targetTag));
+        assertSourceContains(String.format("users=\"XWiki.alice,XWiki.%s\"", targetUser));
+        // The pre-filled default values of the mandatory parameter and of the mandatory feature are written in the
+        // macro call.
+        assertSourceContains("mode=\"all\"");
+        assertSourceContains("level=\"1\"");
+    }
+
+    @Test
+    @Order(9)
+    void collectionParameterWithSeparators(TestUtils setup, TestReference testReference)
+    {
+        // A wiki macro listing the locations it gets from a parameter converted into a list.
+        setup.loginAsSuperAdmin();
+        LocalDocumentReference macroReference =
+            new LocalDocumentReference("LocationsMacro", testReference.getLastSpaceReference());
+        setup.deletePage(macroReference);
+        setup.createPage(macroReference, "");
+        setup.addObject(macroReference, "XWiki.WikiMacroClass",
+            "id", "locations",
+            "contentType", "No content",
+            "visibility", "Current Wiki",
+            "code", """
+                {{velocity}}
+                #foreach ($location in $wikimacro.parameters.locations)
+                * $services.rendering.escape($services.model.serialize($location, 'local'), 'xwiki/2.1')
+                #end
+                {{/velocity}}""");
+        setup.addObject(macroReference, "XWiki.WikiMacroParameterClass",
+            "name", "locations",
+            "type", "java.util.List<org.xwiki.model.reference.SpaceReference>");
+        loginStandardUser(setup);
+
+        // The test page isn't deleted because the macro page is one of its children.
+        WYSIWYGEditPage editPage = edit(setup, testReference, false);
+        setSource("before\n\n{{locations/}}\n\nafter");
+
+        // A single location wrapped in braces, which the macro removes from the whole value unless it is quoted.
+        this.textArea.sendKeys(Keys.HOME, Keys.LEFT);
+        MacroDialogEditModal macroEditModal = this.textArea.editSelectedMacro();
+        macroEditModal.getMacroParameterSuggestInput("locations").sendKeys("{Draft}").selectTypedText();
+        macroEditModal.clickSubmit();
+
+        // The double quotes are escaped with a tilde by the wiki syntax.
+        String draftMacroCall = "{{locations locations=\"~\"{Draft}~\"\"/}}";
+        assertSourceEquals("before\n\n" + draftMacroCall + "\n\nafter");
+
+        // Locations written by hand inside braces, which the macro removes: one in single quotes because it holds a
+        // comma, one holding a whitespace without quotes and one in double quotes, holding double quotes escaped with a
+        // backslash. The dialog reads them as the macro does, and puts them all in double quotes when submitted.
+        setSource("before\n\n" + draftMacroCall
+            + "\n\n{{locations locations=\"{'Space.My, Page',My Space,~\"Say \\~\"Hi\\~\"~\"}\"/}}\n\nafter");
+        this.textArea.sendKeys(Keys.HOME, Keys.LEFT);
+        macroEditModal = this.textArea.editSelectedMacro();
+        assertEquals(List.of("Space.My, Page", "My Space", "Say \"Hi\""),
+            macroEditModal.getMacroParameterSuggestInput("locations").getValues());
+        macroEditModal.clickSubmit();
+        assertSourceEquals("before\n\n" + draftMacroCall
+            + "\n\n{{locations locations=\"~\"Space.My, Page~\",~\"My Space~\",~\"Say \\~\"Hi\\~\"~\"\"/}}\n\nafter");
+
+        ViewPage viewPage = editPage.clickSaveAndView();
+        assertEquals("before\n{Draft}\nSpace.My, Page\nMy Space\nSay \"Hi\"\nafter", viewPage.getContent());
+    }
+
+    @Test
+    @Order(10)
+    void javaScriptMacroOutput(TestUtils setup, TestReference testReference)
+    {
+        // Creating a JavaScript skin extension requires script right.
+        setup.loginAsSuperAdmin();
+
+        LocalDocumentReference scriptReference =
+            new LocalDocumentReference("Script", testReference.getLastSpaceReference());
+        setup.createPage(scriptReference, "");
+        setup.addObject(scriptReference, "XWiki.JavaScriptExtension", "use", "onDemand", "code",
+            "require(['jquery'], function($) {\n"
+            + "  var update = function(container) {\n"
+            + "    $(container).find('.clientSideOutput').text('Output set by JavaScript');\n"
+            + "  };\n"
+            + "  $(document).on('xwiki:dom:updated', function(event, data) {\n"
+            + "    data.elements.forEach(update);\n"
+            + "  });\n"
+            + "  $(function() {\n"
+            + "    update(document.body);\n"
+            + "  });\n"
+            + "});");
+        String scriptName = setup.serializeLocalReference(scriptReference);
+        String macroCall = String.format("{{velocity}}\n$xwiki.jsx.use('%s')\n"
+            + "{{html}}<p class=\"clientSideOutput\">Output set by Velocity</p>{{/html}}\n{{/velocity}}", scriptName);
+        setup.createPage(testReference, macroCall + "\n\nafter");
+
+        WYSIWYGEditPage editPage = edit(setup, testReference, false);
+        this.textArea.waitUntilContentContains("Output set by JavaScript");
+
+        // The changes made by the JavaScript code to the macro output are not saved.
+        this.textArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.END));
+        this.textArea.sendKeys(" end");
+        assertEquals(macroCall + "\n\nafter end", editPage.clickSaveAndView().editWiki().getContent());
     }
 }

@@ -17,10 +17,11 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-import { DepsContainerContext } from "../contexts";
+import { EditorInstanceContext } from "../contexts";
 import { toResourceReference } from "../misc/resourceReference";
 import { Combobox, InputBase, Paper, useCombobox } from "@mantine/core";
 import { debounceAsync } from "@xwiki/platform-fn-utils";
+import { EntityType } from "@xwiki/platform-model-api";
 import { ResourceType } from "@xwiki/platform-rendering-api";
 import { t } from "i18next";
 import {
@@ -32,7 +33,7 @@ import {
   useState,
 } from "react";
 import { RiLink } from "react-icons/ri";
-import type { LinkType } from "../misc/linkEditionCtx";
+import type { LinkType } from "@xwiki/platform-link-suggest-api";
 import type { ModelReferenceParserProvider } from "@xwiki/platform-model-reference-api";
 import type { RemoteURLSerializerProvider } from "@xwiki/platform-model-remote-url-api";
 import type {
@@ -51,6 +52,12 @@ type SearchBoxProps = {
    * The search box's placeholder (when empty)
    */
   placeholder: string;
+
+  /**
+   * The type of the entities designated by the search box (e.g. attachments for an image), used to parse the entity
+   * reference typed by the user: an entity reference doesn't hold the type of the entity.
+   */
+  entityType: EntityType.DOCUMENT | EntityType.ATTACHMENT;
 
   /**
    * Perform a search
@@ -115,27 +122,24 @@ type LinkSuggestion = {
 export const SearchBox: React.FC<SearchBoxProps> = ({
   initialValue,
   placeholder,
+  entityType,
   getSuggestions,
   renderSuggestion,
   onSelect,
   onSubmit,
   // eslint-disable-next-line max-statements
 }) => {
-  const depsContainer = useContext(DepsContainerContext);
+  const { serviceContainer } = useContext(EditorInstanceContext)!;
 
-  if (!depsContainer) {
-    throw new Error("Missing dependencies container in React context");
-  }
-
-  const modelReferenceParser = depsContainer
+  const modelReferenceParser = serviceContainer
     .get<ModelReferenceParserProvider>("ModelReferenceParserProvider")
     .get()!;
 
-  const remoteURLSerializer = depsContainer
+  const remoteURLSerializer = serviceContainer
     .get<RemoteURLSerializerProvider>("RemoteURLSerializerProvider")
     .get()!;
 
-  const resourceReferenceParser = depsContainer.get<ResourceReferenceParser>(
+  const resourceReferenceParser = serviceContainer.get<ResourceReferenceParser>(
     "ResourceReferenceParser",
   );
 
@@ -197,7 +201,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({
       }
 
       const reference = await modelReferenceParser
-        .parseAsync(value)
+        .parseAsync(value, { type: entityType })
         .catch(() => null);
 
       if (!reference) {
@@ -212,17 +216,17 @@ export const SearchBox: React.FC<SearchBoxProps> = ({
 
       // Build the resource reference directly from the typed entity reference, rather than parsing it
       // back from the URL we just serialized.
-      onSubmit(
-        url,
-        resourceReferenceParser.parse(value, { type: ResourceType.DOCUMENT }),
-      );
+      onSubmit(url, {
+        type:
+          reference.type === EntityType.ATTACHMENT
+            ? ResourceType.ATTACHMENT
+            : ResourceType.DOCUMENT,
+        typed: true,
+        reference: value,
+        parameters: {},
+      });
     },
-    [
-      onSubmit,
-      modelReferenceParser,
-      remoteURLSerializer,
-      resourceReferenceParser,
-    ],
+    [entityType, onSubmit, modelReferenceParser, remoteURLSerializer],
   );
 
   const isFirstSearch = useRef(true);

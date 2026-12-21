@@ -19,15 +19,13 @@
  */
 // @vitest-environment jsdom
 
-import { createBlockNoteSchema } from "../../blocknote";
-import { MacroOutput } from "../../blocknote/macroOutput";
-import { MacrosContext } from "../../contexts";
-import { BlockNoteEditor } from "@blocknote/core";
+import { MacroOutput } from "../../features/macros/macroOutput";
+import { MacroOutputCache } from "../../features/macros/macroOutputCache";
 import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { beforeAll, describe, expect, test } from "vitest";
-import type { ContextForMacros, MacroCall } from "../../blocknote/utils";
+import { describe, expect, test } from "vitest";
+import type { MacroCall } from "../../misc/macroInvocation";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Nodes = any[];
@@ -37,18 +35,12 @@ function render(
   nodes: Nodes,
   call: MacroCall,
   inline = false,
-  macros: ContextForMacros | null = null,
+  outputs = new MacroOutputCache(),
 ): HTMLElement {
   const container = document.createElement("div");
   const root = createRoot(container);
   flushSync(() => {
-    root.render(
-      createElement(
-        MacrosContext.Provider,
-        { value: macros },
-        createElement(MacroOutput, { nodes, call, inline }),
-      ),
-    );
+    root.render(createElement(MacroOutput, { nodes, call, inline, outputs }));
   });
   return container;
 }
@@ -143,6 +135,37 @@ describe("MacroOutput (mixed inline/block group content)", () => {
     const span = container.querySelector<HTMLElement>("span.sr-only");
     expect(span).not.toBeNull();
     expect(span!.textContent).toBe("label");
+  });
+
+  test("prefixes the xwikiParameters that the HTML sanitizer rejects inside macro output", () => {
+    const output = [
+      {
+        type: "xwikiGroup",
+        props: { xwikiParameters: { class: "box", onclick: "alert(1)" } },
+        children: [
+          {
+            type: "text",
+            text: "label",
+            styles: {
+              xwikiParameters: { class: "label", onmouseover: "alert(2)" },
+            },
+          },
+        ],
+      },
+    ];
+
+    const container = render(output, { name: "info", parameters: {} });
+
+    const box = container.querySelector<HTMLElement>("div.box")!;
+    expect(box.hasAttribute("onclick")).toBe(false);
+    expect(box.getAttribute("data-xwiki-translated-attribute-onclick")).toBe(
+      "alert(1)",
+    );
+    const span = container.querySelector<HTMLElement>("span.label")!;
+    expect(span.hasAttribute("onmouseover")).toBe(false);
+    expect(
+      span.getAttribute("data-xwiki-translated-attribute-onmouseover"),
+    ).toBe("alert(2)");
   });
 
   test("substitutes an editable parameter marker matched case-insensitively", () => {
@@ -338,12 +361,9 @@ describe("MacroOutput (nested macro output lookup)", () => {
     },
   ];
   const editableOutput = [{ type: "xwikiEditable" }];
-  const outputLookup: ContextForMacros = {
-    getMacroOutput: (id, macroCall) =>
-      id === "nested-1" && macroCall === JSON.stringify(errorCall)
-        ? errorOutput
-        : undefined,
-  };
+  const outputs = new MacroOutputCache({
+    "nested-1": { call: JSON.stringify(errorCall), output: errorOutput },
+  });
 
   /** @returns an info macro call whose content holds an error macro call, without its output */
   function infoCallWithNestedError(nestedCall: MacroCall): MacroCall {
@@ -359,12 +379,12 @@ describe("MacroOutput (nested macro output lookup)", () => {
     };
   }
 
-  test("retrieves the output of a macro nested in the macro content through the macro context", () => {
+  test("retrieves the output of a macro nested in the macro content from the macro outputs", () => {
     const container = render(
       editableOutput,
       infoCallWithNestedError(errorCall),
       false,
-      outputLookup,
+      outputs,
     );
 
     const nested = container.querySelector<HTMLElement>(
@@ -374,7 +394,7 @@ describe("MacroOutput (nested macro output lookup)", () => {
     expect(nested!.textContent).toBe("test");
   });
 
-  test("displays a placeholder for a nested macro without output when there is no macro context", () => {
+  test("displays a placeholder for a nested macro without output when its output is not in the macro outputs", () => {
     const container = render(
       editableOutput,
       infoCallWithNestedError(errorCall),
@@ -390,46 +410,31 @@ describe("MacroOutput (nested macro output lookup)", () => {
       editableOutput,
       infoCallWithNestedError({ ...errorCall, content: "changed" }),
       false,
-      outputLookup,
+      outputs,
     );
 
     expect(
       container.querySelector('[data-macro-name="error"]')!.textContent,
     ).toBe("macro:error");
   });
-});
 
-describe("XWikiParametersStyle", () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let editor: BlockNoteEditor<any, any, any>;
+  test("displays the output of a nested macro once it is rendered", () => {
+    const freshOutputs = new MacroOutputCache();
+    const container = render(
+      editableOutput,
+      infoCallWithNestedError(errorCall),
+      false,
+      freshOutputs,
+    );
+    const nested = () =>
+      container.querySelector<HTMLElement>('[data-macro-name="error"]')!;
+    expect(nested().textContent).toBe("macro:error");
 
-  beforeAll(() => {
-    editor = BlockNoteEditor.create({
-      schema: createBlockNoteSchema([]),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    }) as BlockNoteEditor<any, any, any>;
-  });
+    flushSync(() =>
+      freshOutputs.set("nested-1", JSON.stringify(errorCall), errorOutput),
+    );
 
-  test("applies xwikiParameters (JSON string form) as span attributes on export", () => {
-    const html = editor.blocksToHTMLLossy([
-      {
-        type: "paragraph",
-        content: [
-          {
-            type: "text",
-            text: "x",
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            styles: { xwikiParameters: '{"class":"foo"}' } as any,
-          },
-        ],
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      } as any,
-    ]);
-
-    const container = document.createElement("div");
-    container.innerHTML = html;
-    const span = container.querySelector<HTMLElement>("span.foo");
-    expect(span).not.toBeNull();
-    expect(span!.textContent).toBe("x");
+    expect(nested().querySelector("div.box.errormessage")).not.toBeNull();
+    expect(nested().textContent).toBe("test");
   });
 });

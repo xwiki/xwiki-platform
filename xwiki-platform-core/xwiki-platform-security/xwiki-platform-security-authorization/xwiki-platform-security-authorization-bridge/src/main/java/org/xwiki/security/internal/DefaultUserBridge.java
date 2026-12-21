@@ -49,11 +49,15 @@ import com.xpn.xwiki.user.api.XWikiGroupService;
 @Singleton
 public class DefaultUserBridge implements UserBridge
 {
-    /** Security reference factory. */
+    /**
+     * Security reference factory.
+     */
     @Inject
     private SecurityReferenceFactory factory;
 
-    /** Execution object. */
+    /**
+     * Execution object.
+     */
     @Inject
     private Execution execution;
 

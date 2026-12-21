@@ -41,6 +41,7 @@ import org.apache.commons.lang3.math.NumberUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
 import org.xwiki.component.annotation.Component;
+import org.xwiki.container.servlet.internal.CrossOriginFontManager;
 import org.xwiki.context.Execution;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.internal.attachment.XWikiAttachmentSecurityManager;
@@ -70,13 +71,19 @@ import com.xpn.xwiki.util.Util;
 @Singleton
 public class DownloadAction extends XWikiAction
 {
-    /** The identifier of the download action. */
+    /**
+     * The identifier of the download action.
+     */
     public static final String ACTION_NAME = "download";
 
-    /** The identifier of the attachment disposition. */
+    /**
+     * The identifier of the attachment disposition.
+     */
     public static final String ATTACHMENT = "attachment";
 
-    /** List of authorized attachment mimetypes. */
+    /**
+     * List of authorized attachment mimetypes.
+     */
     public static final List<String> MIMETYPE_WHITELIST =
         List.of("audio/basic", "audio/L24", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/vorbis",
             "audio/vnd.rn-realaudio", "audio/vnd.wave", "audio/webm", "image/avif", "image/gif", "image/jpeg",
@@ -84,10 +91,14 @@ public class DownloadAction extends XWikiAction
             "text/rtf", "video/mpeg", "video/ogg", "video/quicktime", "video/webm", "video/x-matroska",
             "video/x-ms-wmv", "video/x-flv");
 
-    /** Key of the whitelist in xwiki.properties. */
+    /**
+     * Key of the whitelist in xwiki.properties.
+     */
     public static final String WHITELIST_PROPERTY = "attachment.download.whitelist";
 
-    /** Key of the blacklist in xwiki.properties. */
+    /**
+     * Key of the blacklist in xwiki.properties.
+     */
     public static final String BLACKLIST_PROPERTY = "attachment.download.blacklist";
 
     /**
@@ -96,13 +107,19 @@ public class DownloadAction extends XWikiAction
      */
     public static final String FORCE_DOWNLOAD_PROPERTY = "attachment.download.forceDownload";
 
-    /** The URL part separator. */
+    /**
+     * The URL part separator.
+     */
     private static final String SEPARATOR = "/";
 
-    /** The name of the HTTP Header that signals a byte-range request. */
+    /**
+     * The name of the HTTP Header that signals a byte-range request.
+     */
     private static final String RANGE_HEADER_NAME = "Range";
 
-    /** The format of a valid range header. */
+    /**
+     * The format of a valid range header.
+     */
     private static final Pattern RANGE_HEADER_PATTERN = Pattern.compile("bytes=(\\d+)?-(\\d+)?");
 
     @Inject
@@ -110,6 +127,9 @@ public class DownloadAction extends XWikiAction
 
     @Inject
     private XWikiAttachmentSecurityManager attachmentSecurityManager;
+
+    @Inject
+    private CrossOriginFontManager crossOriginFontManager;
 
     @Override
     public String render(XWikiContext context) throws XWikiException
@@ -485,6 +505,11 @@ public class DownloadAction extends XWikiAction
         // Make sure browsers honor the declared content type, from which the content disposition is also computed.
         response.setHeader(XWikiAttachmentSecurityManager.CONTENT_TYPE_OPTIONS_HEADER,
             XWikiAttachmentSecurityManager.CONTENT_TYPE_OPTIONS_NOSNIFF);
+        // Allow fonts that are public anyway to be used by pages of other origins (for example by a wiki of a farm on
+        // another domain).
+        if (this.attachmentSecurityManager.isCrossOriginAllowed(attachment)) {
+            this.crossOriginFontManager.allowCrossOriginAccess(this.container.getResponse());
+        }
 
         response.setDateHeader("Last-Modified", attachment.getDate().getTime());
         // Advertise that downloads can be resumed

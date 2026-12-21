@@ -22,6 +22,7 @@ import { useLinkTargetTypeLabels } from "./linkTargetTypeLabels";
 import { defineComponent, h } from "vue";
 import { useI18n } from "vue-i18n";
 import type {
+  LinkContext,
   LinkTargetType,
   PlainTextLinkTargetConfig,
 } from "@xwiki/platform-link-type-api";
@@ -44,6 +45,9 @@ function plainTextFallbackField(targetType: LinkTargetType): Component {
         type: Object as PropType<PlainTextLinkTargetConfig>,
         required: true,
       },
+      autofocus: Boolean,
+      // Declared although unused, like the container.
+      linkContext: Object as PropType<LinkContext>,
     },
     emits: ["update:modelValue"],
     setup(props, { emit }) {
@@ -54,6 +58,7 @@ function plainTextFallbackField(targetType: LinkTargetType): Component {
           modelValue: props.modelValue,
           "onUpdate:modelValue": (config: PlainTextLinkTargetConfig) =>
             emit("update:modelValue", config),
+          autofocus: props.autofocus,
           fieldLabel: labels.value[targetType.type],
           "data-test": "linkLocation",
         });

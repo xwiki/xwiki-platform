@@ -27,6 +27,13 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.xwiki.test.ui.po.BaseElement;
 
+/**
+ * Represents the quick search field displayed in the page header, along with its search suggestions.
+ *
+ * @version $Id$
+ * @since 16.5.0RC1
+ * @since 16.4.0
+ */
 public class QuickSearchElement extends BaseElement
 {
     private static final By SOURCE_NAME_SELECTOR = By.cssSelector(".searchSuggest .results .sourceName");
@@ -89,6 +96,18 @@ public class QuickSearchElement extends BaseElement
             getDriver().findElementsWithoutWaiting(By.cssSelector(".searchSuggest li.xitem"));
         return !suggestItems.isEmpty()
             && suggestItems.get(suggestItems.size() - 1).getAttribute("class").contains("showAllResults");
+    }
+
+    /**
+     * @return the URL the "Go to search page..." suggestion links to, or {@code null} if that suggestion is not a link
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public String getShowAllResultsURL()
+    {
+        List<WebElement> links =
+            getDriver().findElementsWithoutWaiting(By.cssSelector(".searchSuggest li.showAllResults a"));
+        return links.isEmpty() ? null : links.getFirst().getAttribute("href");
     }
 
     /**

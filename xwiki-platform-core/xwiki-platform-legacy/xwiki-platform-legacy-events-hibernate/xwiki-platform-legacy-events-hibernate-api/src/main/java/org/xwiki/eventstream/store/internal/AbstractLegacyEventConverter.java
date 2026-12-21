@@ -46,24 +46,34 @@ import org.xwiki.model.reference.WikiReference;
  */
 public abstract class AbstractLegacyEventConverter implements LegacyEventConverter
 {
-    /** Needed for creating raw events. */
+    /**
+     * Needed for creating raw events.
+     */
     @Inject
     private EventFactory eventFactory;
 
-    /** Needed for serializing document names. */
+    /**
+     * Needed for serializing document names.
+     */
     @Inject
     private EntityReferenceSerializer<String> serializer;
 
-    /** Needed for serializing the wiki and space references. */
+    /**
+     * Needed for serializing the wiki and space references.
+     */
     @Inject
     @Named("compactwiki")
     private EntityReferenceSerializer<String> compactSerializer;
 
-    /** Needed for deserializing document names. */
+    /**
+     * Needed for deserializing document names.
+     */
     @Inject
     private EntityReferenceResolver<String> resolver;
 
-    /** Needed for deserializing related entities. */
+    /**
+     * Needed for deserializing related entities.
+     */
     @Inject
     @Named("explicit")
     private EntityReferenceResolver<String> explicitResolver;

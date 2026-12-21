@@ -1,6 +1,6 @@
 {
   "name": "@xwiki/platform-component-manager-api",
-  "version": "18.10.0-SNAPSHOT",
+  "version": "19.0.0-SNAPSHOT",
   "license": "LGPL-2.1-or-later",
   "author": "XWiki Org Community <contact@xwiki.org>",
   "homepage": "https://xwiki.org/",
@@ -45,8 +45,7 @@
     "eslint": "catalog:",
     "rimraf": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:",
-    "vitest": "catalog:"
+    "vite": "catalog:"
   },
   "publishConfig": {
     "exports": {

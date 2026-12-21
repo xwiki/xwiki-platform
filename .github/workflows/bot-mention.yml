@@ -1,0 +1,45 @@
+## ---------------------------------------------------------------------------
+## See the NOTICE file distributed with this work for additional
+## information regarding copyright ownership.
+##
+## This is free software; you can redistribute it and/or modify it
+## under the terms of the GNU Lesser General Public License as
+## published by the Free Software Foundation; either version 2.1 of
+## the License, or (at your option) any later version.
+##
+## This software is distributed in the hope that it will be useful,
+## but WITHOUT ANY WARRANTY; without even the implied warranty of
+## MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+## Lesser General Public License for more details.
+##
+## You should have received a copy of the GNU Lesser General Public
+## License along with this software; if not, write to the Free
+## Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+## 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+## ---------------------------------------------------------------------------
+## Let a committer ask the bot about one of its pull requests: mentioning @xwikiorg-llm-bot in a
+## comment or a review starts the routine that answers. Everything but the trigger lives in the shared
+## workflow of xwiki-dev-llm, which decides who may start it (only people with write access, on a pull
+## request the bot opened) and never checks out or runs the pull request's code. The routine's id and
+## token are the organization's XWIKI_MENTION_ROUTINE_ID variable and XWIKI_MENTION_ROUTINE_TOKEN
+## secret. See https://github.com/xwiki/xwiki-dev-llm/blob/master/scripts/mention-routine.md
+name: Bot mention
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  mention:
+    uses: xwiki/xwiki-dev-llm/.github/workflows/routine-mention.yml@master
+    with:
+      routine_id: ${{ vars.XWIKI_MENTION_ROUTINE_ID }}
+    secrets:
+      routine_token: ${{ secrets.XWIKI_MENTION_ROUTINE_TOKEN }}

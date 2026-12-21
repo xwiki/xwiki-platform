@@ -64,34 +64,67 @@ public class BlockNoteInplaceEditPage extends RealtimeInplaceEditablePage
     }
 
     /**
+     * Intercepts the connections to the collaboration server opened from now on by the current page (until another page
+     * is loaded), so that {@link #simulateUnreachableCollaborationServer()} can close them. Call this before editing
+     * in-place in order to be able to simulate the loss of the network connection while editing.
+     *
+     * @return this instance
+     * @since 19.0.0RC1
+     * @since 18.10.1
+     */
+    public BlockNoteInplaceEditPage interceptCollaborationServerConnections()
+    {
+        // Redirect the WebSocket connections to the Yjs end-point to a port where nothing listens, while blocked, which
+        // fails like an unreachable server. The WebSocket constructor is looked up each time a connection is attempted,
+        // so we can restore the access to the collaboration server later, without reloading the page.
+        getDriver().executeScript("""
+            if (!window.collaborationServerAccess) {
+              const NativeWebSocket = window.WebSocket;
+              const access = window.collaborationServerAccess = {blocked: false, openConnections: new Set()};
+              window.WebSocket = class extends NativeWebSocket {
+                constructor(url, protocols) {
+                  url = String(url);
+                  const isCollaborationServer = /\\/websocket\\/.+\\/yjs(\\?|$)/.test(url);
+                  if (isCollaborationServer && access.blocked) {
+                    url = url.replace(/^(wss?:\\/\\/)[^\\/]+/, '$1localhost:1');
+                  }
+                  super(url, protocols);
+                  if (isCollaborationServer) {
+                    access.openConnections.add(this);
+                    this.addEventListener('close', () => access.openConnections.delete(this));
+                  }
+                }
+              };
+            }
+            """);
+        return this;
+    }
+
+    /**
      * Makes the collaboration server unreachable from the current page, until {@link #restoreCollaborationServer()} is
      * called or another page is loaded. Call this before editing in-place, so that the editor fails to connect to the
-     * realtime editing session.
+     * realtime editing session, or while editing in-place, after {@link #interceptCollaborationServerConnections()},
+     * so that the editor loses its connection to the realtime editing session (as when the network connection is lost)
+     * and fails to reconnect. In the latter case this method waits for the editor to show that it's disconnected.
      *
      * @return this instance
      * @since 18.9.0
      */
     public BlockNoteInplaceEditPage simulateUnreachableCollaborationServer()
     {
-        // Redirect the WebSocket connections to the Yjs end-point to a port where nothing listens, which fails like an
-        // unreachable server. The WebSocket constructor is looked up each time a connection is attempted, so we can
-        // restore the access to the collaboration server later, without reloading the page.
-        getDriver().executeScript("""
-            if (!window.collaborationServerAccess) {
-              const NativeWebSocket = window.WebSocket;
-              const access = window.collaborationServerAccess = {blocked: true};
-              window.WebSocket = class extends NativeWebSocket {
-                constructor(url, protocols) {
-                  url = String(url);
-                  if (access.blocked && /\\/websocket\\/.+\\/yjs(\\?|$)/.test(url)) {
-                    url = url.replace(/^(wss?:\\/\\/)[^\\/]+/, '$1localhost:1');
-                  }
-                  super(url, protocols);
-                }
-              };
-            }
-            window.collaborationServerAccess.blocked = true;
+        interceptCollaborationServerConnections();
+        // Closing the open connections is handled by the editor like a network failure: it tries to reconnect.
+        long closedConnectionCount = (Long) getDriver().executeScript("""
+            const access = window.collaborationServerAccess;
+            access.blocked = true;
+            const openConnections = [...access.openConnections].filter(
+              connection => connection.readyState === WebSocket.OPEN);
+            openConnections.forEach(connection => connection.close());
+            return openConnections.length;
             """);
+        if (closedConnectionCount > 0) {
+            getDriver().waitUntilCondition(driver -> !getToolbar().isConnected());
+        }
         return this;
     }
 

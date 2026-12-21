@@ -41,16 +41,24 @@ public class MessageBoxElement extends BaseElement
      */
     public enum Type
     {
-        /** An information message. */
+        /**
+         * An information message.
+         */
         INFO("infomessage"),
 
-        /** A warning message. */
+        /**
+         * A warning message.
+         */
         WARNING("warningmessage"),
 
-        /** An error message. */
+        /**
+         * An error message.
+         */
         ERROR("errormessage"),
 
-        /** A success message. */
+        /**
+         * A success message.
+         */
         SUCCESS("successmessage");
 
         private final String cssClass;

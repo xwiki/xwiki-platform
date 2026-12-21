@@ -20,14 +20,14 @@
 
 import { createXWikiToolbarEnvironment } from "./environment";
 import { loadXWikiToolbarTranslations } from "./translations";
-import { Toolbar } from "../ui/Toolbar";
+import { Toolbar } from "../vue/Toolbar";
 import { watch } from "vue";
 import type {
   ToolbarStatus,
   ToolbarUser,
   ToolbarVersion,
   ToolbarWarning,
-} from "../ui/types";
+} from "../vue/types";
 import type { Saver } from "@xwiki/platform-autosave-api";
 import type {
   DocumentVersion,
@@ -218,11 +218,22 @@ function connectToolbar(
   const stopWatchers = [
     watch(
       collaboration.connectionStatus,
-      (status) =>
+      (status) => {
+        // The connection status values match the toolbar status values (disconnected, connecting, connected).
+        const toolbarStatus = status as ToolbarStatus;
         toolbar.onConnectionStatusChange(
-          status as ToolbarStatus,
+          toolbarStatus,
           collaboration.collaborator.id,
-        ),
+        );
+        // The toolbar clears its user list while not connected, so we have to give it back the collaborators once
+        // connected. The collaborators don't necessarily change when reconnecting (e.g. when the user is alone in the
+        // collaboration session), in which case the collaborators watcher below isn't triggered.
+        if (toolbarStatus === 2) {
+          toolbar.onUserListChange(
+            collaboration.collaborators.value.map(toToolbarUser),
+          );
+        }
+      },
       { immediate: true },
     ),
     watch(

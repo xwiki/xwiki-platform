@@ -38,6 +38,7 @@ import javax.inject.Singleton;
 import javax.script.ScriptContext;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 import org.apache.hc.core5.http.HttpStatus;
 import org.slf4j.Logger;
 import org.suigeneris.jrcs.diff.DifferentiationFailedException;
@@ -45,6 +46,7 @@ import org.suigeneris.jrcs.diff.delta.Delta;
 import org.suigeneris.jrcs.rcs.Version;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.configuration.ConfigurationSource;
+import org.xwiki.container.Request;
 import org.xwiki.diff.ConflictDecision;
 import org.xwiki.job.Job;
 import org.xwiki.model.reference.DocumentReference;
@@ -83,12 +85,16 @@ import com.xpn.xwiki.objects.ObjectDiff;
 @Singleton
 public class SaveAction extends EditAction
 {
-    /** The identifier of the save action. */
+    /**
+     * The identifier of the save action.
+     */
     public static final String ACTION_NAME = "save";
 
     protected static final String ASYNC_PARAM = "async";
 
-    /** Logger. */
+    /**
+     * Logger.
+     */
     @Inject
     private Logger logger;
 
@@ -98,19 +104,38 @@ public class SaveAction extends EditAction
     static final String JSON_ANSWER_KEY = "SaveAction.jsonAnswer";
 
     /**
-     * Parameter value used with forceSave to specify that the merge should be performed even if there is conflicts.
+     * The value of {@value #CONFLICT_RESOLUTION_PARAMETER} specifying that the merge should be performed even if there
+     * are conflicts.
      */
-    private static final String FORCE_SAVE_MERGE = "merge";
+    private static final String CONFLICT_RESOLUTION_MERGE = "merge";
 
     /**
-     * Parameter value used with forceSave to specify that no merge should be done but the current document should
-     * override the previous one.
+     * The value of {@value #CONFLICT_RESOLUTION_PARAMETER} specifying that no merge should be done but the current
+     * document should override the previous one.
      */
-    private static final String FORCE_SAVE_OVERRIDE = "override";
+    private static final String CONFLICT_RESOLUTION_OVERRIDE = "override";
 
     private static final String EXCEPTION = "exception";
 
     private static final String PREVIOUS_VERSION = "previousVersion";
+
+    private static final String EDITING_VERSION_DATE_PARAMETER = "editingVersionDate";
+
+    /**
+     * The request parameter holding how the user decided to solve the merge conflicts in the conflict modal:
+     * {@value #CONFLICT_RESOLUTION_MERGE}, {@value #CONFLICT_RESOLUTION_OVERRIDE} or {@code custom}. With
+     * {@code custom} (or any other value), the conflict decisions sent with the request must solve all the conflicts,
+     * otherwise the conflicts are reported again. It is sent by the edit form (actionButtons.js) only after a conflict
+     * was reported.
+     */
+    private static final String CONFLICT_RESOLUTION_PARAMETER = "forceSave";
+
+    /**
+     * The request parameter holding the latest version of the document when the user decided how to solve the merge
+     * conflicts, i.e. the version the conflict resolution (sent with {@value #CONFLICT_RESOLUTION_PARAMETER}) was
+     * chosen against.
+     */
+    private static final String CONFLICT_VERSION_PARAMETER = "conflictVersion";
 
     @Inject
     private DocumentRevisionProvider documentRevisionProvider;
@@ -145,7 +170,8 @@ public class SaveAction extends EditAction
     {
         XWiki xwiki = context.getWiki();
         XWikiRequest request = context.getRequest();
-        XWikiDocument doc = context.getDoc();
+        // The document is set on the context before the action is executed.
+        XWikiDocument doc = Objects.requireNonNull(context.getDoc());
         EditForm form = (EditForm) context.getForm();
 
         // Check save session
@@ -432,9 +458,15 @@ public class SaveAction extends EditAction
         throws XWikiException
     {
         XWikiRequest request = context.getRequest();
+        String conflictResolution = request.getParameter(CONFLICT_RESOLUTION_PARAMETER);
 
-        // in case of force save we skip the check.
-        if (FORCE_SAVE_OVERRIDE.equals(request.getParameter("forceSave"))) {
+        // The user decided how to solve the merge conflicts with a version that isn't the latest anymore.
+        if (conflictResolution != null && isConflictVersionOutdated(originalDoc)) {
+            return isConflictingWithNewerVersion(context, originalDoc, modifiedDoc, conflictResolution);
+        }
+
+        // The user chose to override the other changes, so there is nothing to check.
+        if (CONFLICT_RESOLUTION_OVERRIDE.equals(conflictResolution)) {
             return false;
         }
 
@@ -448,7 +480,7 @@ public class SaveAction extends EditAction
         Version previousVersion = new Version(request.getParameter(PREVIOUS_VERSION));
         Version latestVersion = originalDoc.getRCSVersion();
 
-        Date editingVersionDate = new Date(Long.parseLong(request.getParameter("editingVersionDate")));
+        Date editingVersionDate = new Date(Long.parseLong(request.getParameter(EDITING_VERSION_DATE_PARAMETER)));
         Date latestVersionDate = originalDoc.getDate();
 
         // we ensure that nobody edited the document between the moment the user started to edit and now
@@ -489,22 +521,11 @@ public class SaveAction extends EditAction
                     if (contentDiff.isEmpty() && objectDiff.isEmpty() && filteredMetaDataDiff.isEmpty()) {
                         return false;
                     } else {
-                        MergeConfiguration mergeConfiguration = new MergeConfiguration();
-
-                        // We need the reference of the user and the document in the config to retrieve
-                        // the conflict decision in the MergeManager.
-                        mergeConfiguration.setUserReference(context.getUserReference());
-                        mergeConfiguration.setConcernedDocument(modifiedDoc.getDocumentReferenceWithLocale());
-
-                        // The modified doc is actually the one we should save, so it's ok to modify it directly
-                        // and better for performance.
-                        mergeConfiguration.setProvidedVersionsModifiables(true);
-
                         // We need to retrieve the conflict decisions that might have occurred from the request.
                         recordConflictDecisions(context, modifiedDoc.getDocumentReferenceWithLocale());
 
                         MergeDocumentResult mergeDocumentResult =
-                            this.mergeManager.mergeDocument(previousDoc, originalDoc, modifiedDoc, mergeConfiguration);
+                            mergeDocument(previousDoc, originalDoc, modifiedDoc, context);
 
                         // Be sure to not keep the conflict decisions we might have made if new conflicts occurred
                         // we don't want to pollute the list of decisions.
@@ -513,8 +534,9 @@ public class SaveAction extends EditAction
 
                         // If we don't get any conflict, or if we want to force the merge even with conflicts,
                         // then we pursue to save the document.
-                        if (FORCE_SAVE_MERGE.equals(request.getParameter("forceSave"))
-                            || !mergeDocumentResult.hasConflicts()) {
+                        if (CONFLICT_RESOLUTION_MERGE.equals(conflictResolution)
+                            || !mergeDocumentResult.hasConflicts())
+                        {
                             getJSONAnswer(context).put("mergedDocument", "true");
                             return false;
 
@@ -531,18 +553,122 @@ public class SaveAction extends EditAction
                 // if the revision has been deleted or if the content/object diff is not empty
                 // we have a conflict.
                 // TODO: Improve it to return the diff between the current version and the latest recorder
-                Map<String, String> jsonObject = new LinkedHashMap<>();
-                jsonObject.put(PREVIOUS_VERSION, previousVersion.toString());
-                jsonObject.put("previousVersionDate", editingVersionDate.toString());
-                jsonObject.put("latestVersion", latestVersion.toString());
-                jsonObject.put("latestVersionDate", latestVersionDate.toString());
-                this.answerJSON(context, HttpStatus.SC_CONFLICT, jsonObject);
+                answerConflict(context, previousVersion.toString(), editingVersionDate, latestVersion.toString(),
+                    latestVersionDate);
                 return true;
             } catch (DifferentiationFailedException e) {
                 throw new XWikiException("Error while loading the diff", e);
             }
         }
         return false;
+    }
+
+    private boolean isConflictVersionOutdated(XWikiDocument latestDoc)
+    {
+        String conflictVersion = getParameter(CONFLICT_VERSION_PARAMETER);
+        return StringUtils.isNotEmpty(conflictVersion) && !latestDoc.isNew()
+            && !conflictVersion.equals(latestDoc.getVersion());
+    }
+
+    /**
+     * Applies the merge conflict decisions taken by the user against a version of the document that isn't the latest
+     * anymore, because the document was saved again while the user was solving the conflicts. The decisions are
+     * applied on the version the user saw when taking them, then the changes saved since then are merged. The user
+     * has to solve the conflicts again if this second merge has conflicts, because the decisions don't cover them.
+     *
+     * @param context the current context of the request
+     * @param latestDoc the latest version of the document being modified, before applying the user changes
+     * @param modifiedDoc the document to save, with the user changes, that is merged with the other changes
+     * @param conflictResolution how the user decided to solve the conflicts, i.e. the value of
+     *            {@value #CONFLICT_RESOLUTION_PARAMETER}
+     * @return true in case of conflict, in which case the answer is immediately sent to the client
+     */
+    private boolean isConflictingWithNewerVersion(XWikiContext context, XWikiDocument latestDoc,
+        XWikiDocument modifiedDoc, String conflictResolution) throws XWikiException
+    {
+        DocumentReference documentReference = modifiedDoc.getDocumentReferenceWithLocale();
+        String previousVersion = getParameter(PREVIOUS_VERSION);
+        // Keep the user changes, to compute the conflicts again if the decisions can't be applied.
+        XWikiDocument unmergedDoc = modifiedDoc.clone();
+
+        XWikiDocument previousDoc = this.documentRevisionProvider.getRevision(latestDoc, previousVersion);
+        XWikiDocument conflictDoc =
+            this.documentRevisionProvider.getRevision(latestDoc, getParameter(CONFLICT_VERSION_PARAMETER));
+
+        boolean conflicting;
+        if (CONFLICT_RESOLUTION_OVERRIDE.equals(conflictResolution)) {
+            // The user changes override the version the user saw, so there is nothing to merge with it.
+            conflicting = conflictDoc == null;
+        } else if (previousDoc != null && conflictDoc != null) {
+            // Apply the decisions on the version the user saw when taking them, which has the conflicts they solve.
+            recordConflictDecisions(context, documentReference);
+            MergeDocumentResult mergeDocumentResult = mergeDocument(previousDoc, conflictDoc, modifiedDoc, context);
+            this.conflictDecisionsManager.removeConflictDecisionList(documentReference, context.getUserReference());
+            conflicting = mergeDocumentResult.hasConflicts() && !CONFLICT_RESOLUTION_MERGE.equals(conflictResolution);
+        } else {
+            conflicting = true;
+        }
+
+        // Merge the changes saved since the user took the decisions, which the decisions don't cover.
+        if (conflicting || mergeDocument(conflictDoc, latestDoc, modifiedDoc, context).hasConflicts()) {
+            if (previousDoc != null) {
+                // Record the new conflicts so that the user can solve them.
+                MergeDocumentResult mergeDocumentResult = mergeDocument(previousDoc, latestDoc, unmergedDoc, context);
+                this.conflictDecisionsManager.recordConflicts(documentReference, context.getUserReference(),
+                    mergeDocumentResult.getConflicts(MergeDocumentResult.DocumentPart.CONTENT));
+            }
+            answerConflict(context, previousVersion, getEditingVersionDate(latestDoc), latestDoc.getVersion(),
+                latestDoc.getDate());
+            return true;
+        }
+
+        getJSONAnswer(context).put("mergedDocument", "true");
+        return false;
+    }
+
+    /**
+     * Merges the changes from the previous to the next document into the current document.
+     */
+    private MergeDocumentResult mergeDocument(XWikiDocument previousDoc, XWikiDocument nextDoc,
+        XWikiDocument currentDoc, XWikiContext context)
+    {
+        MergeConfiguration mergeConfiguration = new MergeConfiguration();
+
+        // We need the reference of the user and the document in the config to retrieve the conflict decision in the
+        // MergeManager.
+        mergeConfiguration.setUserReference(context.getUserReference());
+        mergeConfiguration.setConcernedDocument(currentDoc.getDocumentReferenceWithLocale());
+
+        // The current doc is actually the one we should save, so it's ok to modify it directly and better for
+        // performance.
+        mergeConfiguration.setProvidedVersionsModifiables(true);
+
+        return this.mergeManager.mergeDocument(previousDoc, nextDoc, currentDoc, mergeConfiguration);
+    }
+
+    private String getParameter(String name)
+    {
+        // The request is set on the container before the action is executed.
+        Request request = Objects.requireNonNull(this.container.getRequest());
+        return Objects.toString(request.getParameter(name), null);
+    }
+
+    private Date getEditingVersionDate(XWikiDocument loadedDoc)
+    {
+        String editingVersionDate = getParameter(EDITING_VERSION_DATE_PARAMETER);
+        return NumberUtils.isDigits(editingVersionDate) ? new Date(Long.parseLong(editingVersionDate))
+            : loadedDoc.getDate();
+    }
+
+    private void answerConflict(XWikiContext context, String previousVersion, Date previousVersionDate,
+        String latestVersion, Date latestVersionDate) throws XWikiException
+    {
+        Map<String, String> jsonObject = new LinkedHashMap<>();
+        jsonObject.put(PREVIOUS_VERSION, previousVersion);
+        jsonObject.put("previousVersionDate", previousVersionDate.toString());
+        jsonObject.put("latestVersion", latestVersion);
+        jsonObject.put("latestVersionDate", latestVersionDate.toString());
+        this.answerJSON(context, HttpStatus.SC_CONFLICT, jsonObject);
     }
 
     @SuppressWarnings("unchecked")

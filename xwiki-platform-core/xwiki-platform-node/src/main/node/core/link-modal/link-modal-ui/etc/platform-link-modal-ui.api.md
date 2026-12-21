@@ -9,6 +9,7 @@ import { ComponentOptionsMixin } from 'vue';
 import { ComponentProvideOptions } from 'vue';
 import { Container } from 'inversify';
 import { DefineComponent } from 'vue';
+import { LinkContext } from '@xwiki/platform-link-type-api';
 import { LinkData } from '@xwiki/platform-link-type-api';
 import { PlainTextLinkTargetConfig } from '@xwiki/platform-link-type-api';
 import { PublicProps } from 'vue';
@@ -21,6 +22,8 @@ export const LinkModal: DefineComponent<    {
 current: LinkData;
 depsContainer: Container;
 excludedLinkTargetTypes?: string[];
+mode?: "createNew" | "editExisting";
+linkContext?: LinkContext;
 }, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {
 submit: (args_0: LinkData) => any;
 cancel: () => any;
@@ -28,10 +31,12 @@ cancel: () => any;
 current: LinkData;
 depsContainer: Container;
 excludedLinkTargetTypes?: string[];
+mode?: "createNew" | "editExisting";
+linkContext?: LinkContext;
 }> & Readonly<{
 onSubmit?: ((args_0: LinkData) => any) | undefined;
 onCancel?: (() => any) | undefined;
-}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, HTMLDivElement>;
+}>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>;
 
 // @beta
 export interface LinkTargetTypeForm {
@@ -49,6 +54,7 @@ modelValue: PlainTextLinkTargetConfig;
 } & {
 fieldLabel: string;
 inputType?: TextFieldProps["type"];
+autofocus?: boolean;
 }, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {
 "update:modelValue": (value: PlainTextLinkTargetConfig) => any;
 }, string, PublicProps, Readonly<{
@@ -56,6 +62,7 @@ modelValue: PlainTextLinkTargetConfig;
 } & {
 fieldLabel: string;
 inputType?: TextFieldProps["type"];
+autofocus?: boolean;
 }> & Readonly<{
 "onUpdate:modelValue"?: ((value: PlainTextLinkTargetConfig) => any) | undefined;
 }>, {}, {}, {}, {}, string, ComponentProvideOptions, false, {}, any>;
@@ -68,13 +75,16 @@ export const SearchBox: <T, U>(__VLS_props: NonNullable<Awaited<typeof __VLS_set
         renderSuggestion(suggestion: SearchBoxItem<T, U>): unknown;
     };
     attrs: any;
-    emit: (evt: "select", value: T) => void;
+    emit: (evt: "select", value: T | null) => void;
 }, __VLS_expose?: NonNullable<Awaited<typeof __VLS_setup>>["expose"], __VLS_setup?: Promise<{
     props: {
-        readonly onSelect?: ((value: T) => any) | undefined;
+        readonly onSelect?: ((value: T | null) => any) | undefined;
         label: string;
         initialValue: string | null;
         placeholder?: string | undefined;
+        help?: string | undefined;
+        autofocus?: boolean | undefined;
+        required?: boolean | undefined;
         getSuggestions: SearchBoxSource<T, U>;
         parseQuery?: ((query: string) => T | null) | undefined;
     } & PublicProps;
@@ -85,7 +95,7 @@ export const SearchBox: <T, U>(__VLS_props: NonNullable<Awaited<typeof __VLS_set
     }> & {
         renderSuggestion(suggestion: SearchBoxItem<T, U>): unknown;
     };
-    emit: (evt: "select", value: T) => void;
+    emit: (evt: "select", value: T | null) => void;
 }>) => VNode & {
     __ctx?: Awaited<typeof __VLS_setup>;
 };

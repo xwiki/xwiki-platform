@@ -54,7 +54,9 @@ public class BaseElement
 
     private static PersistentTestContext context;
 
-    /** Used so that AllTests can set the persistent test context. */
+    /**
+     * Used by the test framework to set the persistent test context.
+     */
     public static void setContext(PersistentTestContext context)
     {
         BaseElement.context = context;

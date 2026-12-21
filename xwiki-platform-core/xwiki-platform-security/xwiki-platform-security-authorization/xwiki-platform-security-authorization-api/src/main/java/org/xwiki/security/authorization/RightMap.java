@@ -43,28 +43,44 @@ import java.util.Set;
  */
 public class RightMap<V> extends AbstractMap<Right, V> implements Serializable, Cloneable
 {
-    /** Serialization identifier. */
+    /**
+     * Serialization identifier.
+     */
     private static final long serialVersionUID = 1L;
 
-    /** Need to distinct null and NULL. */
+    /**
+     * Need to distinct null and NULL.
+     */
     private static final Object NULL = new Object();
 
-    /** Array list to store values. */
+    /**
+     * Array list to store values.
+     */
     private transient List<Object> rights;
 
-    /** Cached key set. */
+    /**
+     * Cached key set.
+     */
     private transient Set<Right> cachedKeySet;
 
-    /** Cached value collection. */
+    /**
+     * Cached value collection.
+     */
     private transient Collection<V> cachedValues;
 
-    /** Cached entry set. */
+    /**
+     * Cached entry set.
+     */
     private transient Set<Entry<Right, V>> entrySet;
 
-    /** Cached size. */
+    /**
+     * Cached size.
+     */
     private transient int size;
 
-    /** Default constructor. */
+    /**
+     * Default constructor.
+     */
     public RightMap()
     {
         rights = new ArrayList<>(Right.size());
@@ -452,10 +468,14 @@ public class RightMap<V> extends AbstractMap<Right, V> implements Serializable, 
      */
     private abstract class AbstractRightMapIterator<T> implements Iterator<T>
     {
-        /** Current index. */
+        /**
+         * Current index.
+         */
         protected int index;
 
-        /** Last returned index. */
+        /**
+         * Last returned index.
+         */
         protected int lastIndex = -1;
 
         @Override

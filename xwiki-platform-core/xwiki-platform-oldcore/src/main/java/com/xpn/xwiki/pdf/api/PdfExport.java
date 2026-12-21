@@ -32,19 +32,29 @@ import com.xpn.xwiki.doc.XWikiDocument;
  */
 public interface PdfExport
 {
-    /** Describes export types. */
+    /**
+     * Describes export types.
+     */
     class ExportType
     {
-        /** Export type: PDF. */
+        /**
+         * Export type: PDF.
+         */
         public static final ExportType PDF = new ExportType("application/pdf", "pdf");
 
-        /** Export type: RTF. */
+        /**
+         * Export type: RTF.
+         */
         public static final ExportType RTF = new ExportType("application/rtf", "rtf");
 
-        /** The MIME type corresponding to this export type. */
+        /**
+         * The MIME type corresponding to this export type.
+         */
         private final String mimeType;
 
-        /** The file extension corresponding to this export type. */
+        /**
+         * The file extension corresponding to this export type.
+         */
         private final String extension;
 
         /**

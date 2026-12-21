@@ -56,7 +56,12 @@ interface LegacyXWikiDocument {
  * @beta
  */
 interface LegacyXWikiAttachment {
-  getURL(): string;
+  /**
+   * @param parameters - the query string parameters to add to the URL
+   * @param fragment - the fragment identifier to add to the URL, without the leading `#`
+   * @returns the URL that downloads this attachment
+   */
+  getURL(parameters?: URLSearchParams, fragment?: string): string;
 }
 
 /**

@@ -188,8 +188,8 @@
   <script>
     //<![CDATA[
     let form = document.forms[$jsontool.serialize($formname)];
-    if (form && $('tmEditWysiwyg')) {
-      var switchEditor = function(editor, event) {
+    if (form && $('tmEditWiki')) {
+      var switchEditor = function(editorQueryString, event) {
         // We switch the editor by submitting the edit form to the new editor (in order to preserve the unsaved changes
         // made to the edited content). We don't submit the edit form using one of the existing action buttons (e.g.
         // Preview) because it would trigger the form validation which can prevent the switch (e.g. if the page title is
@@ -202,24 +202,28 @@
         form.fire('xwiki:actions:beforePreview');
         // This is needed in order to silence the leave confirmation (we're not going to loose unsaved changes).
         form.fire('xwiki:actions:preview');
-        form.action = XWiki.currentDocument.getURL('edit', 'editor=' + editor + '&$languageparams');
+        form.action = XWiki.currentDocument.getURL('edit', editorQueryString + '&$languageparams');
         form.submit();
         Event.stop(event);
       };
 
-      // Manage switch from wiki to wysiwyg, content must be preserved between those editors.
-      Event.observe($('tmEditWysiwyg'), "click", function(event) {
-        #if($doc.syntax.toIdString() == "xwiki/1.0")
-        if (checkAdvancedContent("$services.localization.render('checkadvancedcontent')") == false) {
-          Event.stop(event);
-          return;
-        }
-        #end
-        switchEditor('wysiwyg', event);
+      // Manage switch from wiki to wysiwyg, or between WYSIWYG editors, content must be preserved between those
+      // editors.
+      document.querySelectorAll('#tmEdit a[data-wysiwyg-editor]').forEach(function(wysiwygEditLink) {
+        Event.observe(wysiwygEditLink, "click", function(event) {
+          #if($doc.syntax.toIdString() == "xwiki/1.0")
+          if (checkAdvancedContent("$services.localization.render('checkadvancedcontent')") == false) {
+            Event.stop(event);
+            return;
+          }
+          #end
+          switchEditor('editor=wysiwyg&SyntaxContent.wysiwyg.editor=' +
+            encodeURIComponent(wysiwygEditLink.dataset.wysiwygEditor), event);
+        });
       });
 
       // Manage switch from wysiwyg to wiki, content must be preserved between those editors.
-      Event.observe($('tmEditWiki'), "click", switchEditor.curry('wiki'));
+      Event.observe($('tmEditWiki'), "click", switchEditor.curry('editor=wiki'));
     }
     //]]>
   </script>

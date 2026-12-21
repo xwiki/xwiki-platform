@@ -52,7 +52,7 @@
 }
 
 /*
- * The placeholders are drawn on the empty inline content instead, by InlinePlaceholderExtension.
+ * Hides BlockNote's placeholder, since InlinePlaceholderExtension draws it on the empty inline content instead.
  */
 .bn-block-content:has(.ProseMirror-trailingBreak:only-child)::after {
   display: none;
@@ -62,7 +62,7 @@
  * A float with no height takes no room on the line, so the caret stays at its start, under the placeholder.
  */
 .bn-inline-content:has(> .ProseMirror-trailingBreak:only-child)::before {
-  float: left;
+  float: inline-start;
   height: 0;
   pointer-events: none;
   font-style: italic;

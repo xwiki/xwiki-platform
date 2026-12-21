@@ -221,11 +221,11 @@ class SideMenuIT extends AbstractBlockNoteIT
         setup.deletePage(testReference);
         setup.createPage(testReference, EMPTY_HEADING_CONTENT);
 
-        InplaceEditablePage page = new InplaceEditablePage().editInplace();
-        BlockNoteRichTextArea textArea = new BlockNoteEditor("content").getRichTextArea();
+        BlockNoteRichTextArea textArea = editInplace();
         // Empty the heading in the editor, the way a user gets an empty heading.
         textArea.clickBlock(0).select(0, HEADING_TEXT.length()).sendKeys(Keys.BACK_SPACE);
-        page.focusDocumentTitle();
+        // Clicking the block brought the caret back into the screenshot, so move it out again.
+        new InplaceEditablePage().focusDocumentTitle();
         assertSideMenuIsAligned(textArea, screenshots, new String[] {"emptyHeading"});
     }
 

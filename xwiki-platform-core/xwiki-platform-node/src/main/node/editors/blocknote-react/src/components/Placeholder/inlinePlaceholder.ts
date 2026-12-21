@@ -84,11 +84,16 @@ const InlinePlaceholderExtension = createExtension(({ editor }) => {
           } else {
             root.head.append(style);
           }
-          for (const rule of createPlaceholderRules(
-            editorClass,
-            editor.dictionary.placeholders,
-          )) {
-            style.sheet!.insertRule(rule, style.sheet!.cssRules.length);
+          // A rule the browser rejects, e.g. for lack of :has(), must not stop the editor from loading.
+          try {
+            for (const rule of createPlaceholderRules(
+              editorClass,
+              editor.dictionary.placeholders,
+            )) {
+              style.sheet!.insertRule(rule, style.sheet!.cssRules.length);
+            }
+          } catch (error) {
+            console.warn("Failed to insert the placeholder CSS rules.", error);
           }
           return { destroy: () => style.remove() };
         },

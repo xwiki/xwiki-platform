@@ -138,9 +138,10 @@ public class AttachmentsPane extends BaseElement
         // RequireJS. Wait for the marker that the uploader sets on the form when it is initialized, otherwise the
         // change event triggered below can be fired before the listener exists, in which case it is lost and no upload
         // happens at all.
-        getDriver().waitUntilElementIsVisible(this.pane, By.cssSelector("form.html5upload-initialized #attachform"));
+        WebElement container = getUploadContainer();
+        getDriver().waitUntilElementIsVisible(container, By.cssSelector("form.html5upload-initialized #attachform"));
 
-        final List<WebElement> inputs = this.pane.findElements(By.className("uploadFileInput"));
+        final List<WebElement> inputs = container.findElements(By.className("uploadFileInput"));
         WebElement input = inputs.get(inputs.size() - 1);
         if (local) {
             ((RemoteWebElement) input).setFileDetector(new LocalFileDetector());
@@ -158,7 +159,7 @@ public class AttachmentsPane extends BaseElement
      */
     public void setUploadComment(final String comment)
     {
-        final List<WebElement> inputs = this.pane.findElements(By.id("xwikiuploadcomment"));
+        final List<WebElement> inputs = getUploadContainer().findElements(By.id("xwikiuploadcomment"));
         WebElement input = inputs.get(inputs.size() - 1);
         // Clean the field before setting the value in case of successive uploads.
         input.clear();
@@ -210,7 +211,17 @@ public class AttachmentsPane extends BaseElement
      */
     public void clickHideProgress()
     {
-        this.pane.findElement(By.xpath("//button[text()='Hide upload status']")).click();
+        getUploadContainer().findElement(By.xpath(".//button[text()='Hide upload status']")).click();
+    }
+
+    /**
+     * @return the element holding the upload form: the Attachments tab when it is open, otherwise the content of the
+     *     attachments viewer (i.e. the page displayed with {@code viewer=attachments})
+     */
+    private WebElement getUploadContainer()
+    {
+        List<WebElement> panes = getDriver().findElementsWithoutWaiting(By.id("Attachmentspane"));
+        return panes.isEmpty() ? getDriver().findElement(By.id("attachmentscontent")) : panes.get(0);
     }
 
     /**

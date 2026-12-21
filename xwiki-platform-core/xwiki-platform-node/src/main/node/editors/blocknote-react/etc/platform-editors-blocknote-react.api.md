@@ -117,6 +117,9 @@ export type CodeBlocksFeatureOptions = {
 };
 
 // @beta
+export const colorsFeature: EditorFeature;
+
+// @beta
 export class ComponentInit {
     constructor(container: Container);
 }
@@ -142,6 +145,11 @@ export class DefaultBlockNoteIterator implements BlockNoteIterator {
 }
 
 // @beta
+export type DragHandleMenuContribution = {
+    items?: ReactElement[];
+};
+
+// @beta
 export type EditorAppearance = {
     theme?: "light" | "dark";
     contentStyles?: "editor" | "host";
@@ -153,6 +161,7 @@ export type EditorBlockSchema = EditorSchema extends BlockNoteSchema<infer Block
 // @beta
 export interface EditorFeature {
     contribute(context: FeatureContext): FeatureContribution | undefined;
+    readonly enabledByDefault?: boolean;
     readonly id: string;
 }
 
@@ -162,6 +171,7 @@ export const editorFeatureName = "EditorFeature";
 // @beta
 export interface EditorFeatures {
     codeBlocks?: CodeBlocksFeatureOptions | false;
+    colors?: boolean;
     images?: false;
     links?: object | false;
     macros?: MacroFeatureOptions | false;
@@ -239,6 +249,7 @@ export type FeatureContribution = {
     blockNoteOptions?: ContributedBlockNoteOptions;
     slashMenuItems?: () => SlashMenuItem[];
     formattingToolbar?: FormattingToolbarContribution;
+    dragHandleMenu?: DragHandleMenuContribution;
     components?: ReactNode;
 };
 

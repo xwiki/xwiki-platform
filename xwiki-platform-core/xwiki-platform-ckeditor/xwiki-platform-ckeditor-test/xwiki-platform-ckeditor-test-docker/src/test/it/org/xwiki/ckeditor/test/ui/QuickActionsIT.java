@@ -113,6 +113,18 @@ class QuickActionsIT extends AbstractCKEditorIT
             "visibility", "Current Wiki",
             "code", "categories");
 
+        // Its counterpart that supports inline mode, so it has no such badge.
+        setup.deletePage("QuickActionsIT", "InlineMacro");
+        setup.createPage("QuickActionsIT", "InlineMacro", "", "Inline Macro");
+        setup.addObject("QuickActionsIT", "InlineMacro", "XWiki.WikiMacroClass",
+            "id", "inlinemacro",
+            "name", "Inline Macro",
+            "defaultCategories", List.of("Content"),
+            "contentType", "No content",
+            "supportsInlineMode", "1",
+            "visibility", "Current Wiki",
+            "code", "inline");
+
         createAndLoginStandardUser(setup);
     }
 
@@ -586,12 +598,12 @@ class QuickActionsIT extends AbstractCKEditorIT
         assertEquals(List.of("Development", "Formatting", "Layout", "Navigation"), qa.getSelectedItem().getBadges());
 
         // A macro whose quick action is generated from the list of macros, that supports inline mode.
-        textArea.sendKeys(Keys.BACK_SPACE.toString().repeat("categories".length()), "velo");
-        qa.waitForItemSelected("/velo", "Velocity");
+        textArea.sendKeys(Keys.BACK_SPACE.toString().repeat("categories".length()), "inline macro");
+        qa.waitForItemSelected("/inline macro", "Inline Macro");
         assertEquals(List.of(), qa.getSelectedItem().getTitleRowBadges());
 
         // A macro with a dedicated quick action, that doesn't support inline mode.
-        textArea.sendKeys(Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, "toc");
+        textArea.sendKeys(Keys.BACK_SPACE.toString().repeat("inline macro".length()), "toc");
         qa.waitForItemSelected("/toc", "Table of contents");
         assertEquals(paragraphBadge, qa.getSelectedItem().getTitleRowBadges());
 

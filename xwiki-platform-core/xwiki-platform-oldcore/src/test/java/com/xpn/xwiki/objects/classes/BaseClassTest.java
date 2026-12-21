@@ -34,7 +34,9 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import com.xpn.xwiki.doc.merge.MergeConfiguration;
 import com.xpn.xwiki.doc.merge.MergeResult;
 import com.xpn.xwiki.objects.classes.TextAreaClass.EditorType;
+import com.xpn.xwiki.objects.meta.PasswordMetaClass;
 import com.xpn.xwiki.test.MockitoOldcore;
+import com.xpn.xwiki.test.component.XWikiDocumentFilterUtilsComponentList;
 import com.xpn.xwiki.test.junit5.mockito.InjectMockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.OldcoreTest;
 import com.xpn.xwiki.test.reference.ReferenceComponentList;
@@ -59,6 +61,7 @@ import static org.mockito.Mockito.when;
 })
 // @formatter:on
 @ReferenceComponentList
+@XWikiDocumentFilterUtilsComponentList
 class BaseClassTest
 {
     @InjectMockitoOldcore
@@ -258,5 +261,69 @@ class BaseClassTest
         assertNotNull(slc.getObject());
         assertNotNull(baseClass.get("field"));
         assertEquals("Custom Field", ((StaticListClass) baseClass.get("field")).getPrettyName());
+    }
+
+    @Test
+    void addPasswordField()
+    {
+        BaseClass baseClass = new BaseClass();
+
+        assertTrue(baseClass.addPasswordField("hashed", "Hashed", 30));
+        assertTrue(baseClass.addPasswordField("clear", "Clear", 30, PasswordMetaClass.CLEAR));
+
+        PasswordClass hashed = (PasswordClass) baseClass.get("hashed");
+        assertEquals("", hashed.getStringValue(PasswordMetaClass.STORAGE_TYPE));
+        assertEquals(PasswordMetaClass.HASH, hashed.getStorageType());
+        assertEquals("", hashed.getStringValue(PasswordMetaClass.ALGORITHM_KEY));
+        assertEquals(PasswordClass.DEFAULT_HASH_ALGORITHM, hashed.getHashAlgorithm());
+
+        PasswordClass clear = (PasswordClass) baseClass.get("clear");
+        assertEquals(PasswordMetaClass.CLEAR, clear.getStringValue(PasswordMetaClass.STORAGE_TYPE));
+
+        assertFalse(baseClass.addPasswordField("hashed", "Hashed", 30, PasswordMetaClass.CLEAR));
+        assertEquals(PasswordMetaClass.HASH, hashed.getStorageType());
+    }
+
+    @Test
+    void applyPasswordFieldWithoutStorageTypeOnExistingClearField()
+    {
+        BaseClass existingClass = new BaseClass();
+        existingClass.addPasswordField("password", "Password", 30, PasswordMetaClass.CLEAR);
+        ((PasswordClass) existingClass.get("password")).setStringValue(PasswordMetaClass.ALGORITHM_KEY,
+            PasswordClass.SHA_1_ALGORITHM);
+
+        BaseClass newClass = new BaseClass();
+        newClass.addPasswordField("password", "Password", 30);
+
+        assertTrue(existingClass.apply(newClass, false));
+
+        PasswordClass password = (PasswordClass) existingClass.get("password");
+        assertEquals(PasswordMetaClass.HASH, password.getStorageType());
+        assertEquals(PasswordClass.DEFAULT_HASH_ALGORITHM, password.getHashAlgorithm());
+
+        // Applying the same definition again doesn't modify anything
+        assertFalse(existingClass.apply(newClass, false));
+    }
+
+    @Test
+    void addPasswordFieldDefaultValuesSurviveXMLSerialization() throws Exception
+    {
+        BaseClass baseClass = new BaseClass();
+        baseClass.addPasswordField("password", "Password", 30);
+
+        // The way the class is stored in the database
+        BaseClass loadedClass = new BaseClass();
+        loadedClass.fromXML(baseClass.toXMLString(false));
+
+        PasswordClass password = (PasswordClass) loadedClass.get("password");
+        assertEquals("", password.getStringValue(PasswordMetaClass.STORAGE_TYPE));
+        assertEquals(PasswordMetaClass.HASH, password.getStorageType());
+        assertEquals("", password.getStringValue(PasswordMetaClass.ALGORITHM_KEY));
+        assertEquals(PasswordClass.DEFAULT_HASH_ALGORITHM, password.getHashAlgorithm());
+
+        // The loaded definition is identical to the code one, so applying the code one doesn't modify anything
+        BaseClass newClass = new BaseClass();
+        newClass.addPasswordField("password", "Password", 30);
+        assertFalse(loadedClass.apply(newClass, false));
     }
 }

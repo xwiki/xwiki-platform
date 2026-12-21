@@ -19,10 +19,14 @@
  */
 package org.xwiki.ckeditor.test.ui;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Keys;
 import org.xwiki.ckeditor.test.po.AutocompleteDropdown;
@@ -30,10 +34,13 @@ import org.xwiki.ckeditor.test.po.LinkDialog;
 import org.xwiki.ckeditor.test.po.LinkPickerModal;
 import org.xwiki.ckeditor.test.po.LinkTreeElement;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.model.reference.SpaceReference;
+import org.xwiki.model.reference.WikiReference;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
+import org.xwiki.test.docker.junit5.WikisSource;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.ViewPage;
 import org.xwiki.test.ui.po.editor.WYSIWYGEditPage;
@@ -68,6 +75,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 )
 class LinkIT extends AbstractCKEditorIT
 {
+    private static final String MAIN_WIKI = "xwiki";
+
     @BeforeAll
     void beforeAll(TestUtils setup) throws Exception
     {
@@ -387,5 +396,123 @@ class LinkIT extends AbstractCKEditorIT
         linkDialog.submit();
 
         assertSourceEquals("[[Foo>>doc:.Foo.WebHome]]");
+    }
+
+    /**
+     * Verify that links entered in XWiki syntax from the Source mode are kept when switching back to WYSIWYG and,
+     * once saved, point to the right pages, attachments and URLs.
+     * <ol>
+     * <li>Create the nested pages {@code a} and {@code a.b}, the terminal page {@code a.b.c}, an attachment on
+     * {@code a} and one on {@code a.b}, and {@code Main.WebHome} if it doesn't exist.</li>
+     * <li>Create the home page of a subwiki.</li>
+     * <li>Edit the page of the test with CKEditor.</li>
+     * <li>In Source mode, enter links in XWiki syntax: to pages (with and without label, bold label, space), to the
+     * subwiki, opening in a new window, to URLs, to an email address, image links and links to attachments.</li>
+     * <li>Switch back to WYSIWYG and to Source again: the links are kept.</li>
+     * <li>Save and view the page, then check its text and the target of every link, in order.</li>
+     * <li>Check that the link that opens in a new window keeps its {@code rel} parameter.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/CKEditor/Use%20XWiki%20link%20syntax%20in%20CKEditor">
+     *      Manual test: Use XWiki link syntax in CKEditor</a>
+     */
+    @ParameterizedTest
+    @WikisSource(mainWiki = false)
+    @Order(10)
+    void useXWikiLinkSyntax(WikiReference subwiki, TestUtils setup, TestReference testReference) throws Exception
+    {
+        // The edited page is the page of the test (instead of the nested page "test"). The links to Main.WebHome need
+        // that page too.
+        DocumentReference mainPage = new DocumentReference(MAIN_WIKI, "Main", "WebHome");
+        if (!setup.rest().exists(mainPage)) {
+            setup.createPage(mainPage, "", "Main Home");
+        }
+        DocumentReference pageA = new DocumentReference(MAIN_WIKI, "a", "WebHome");
+        setup.createPage(pageA, "", "Page A");
+        setup.attachFile(pageA, "1.png", getClass().getResourceAsStream("/image.gif"), false);
+        DocumentReference pageB = new DocumentReference(MAIN_WIKI, List.of("a", "b"), "WebHome");
+        setup.createPage(pageB, "", "Page B");
+        setup.attachFile(pageB, "2.png", getClass().getResourceAsStream("/otherImage.gif"), false);
+        setup.createPage(new DocumentReference(MAIN_WIKI, List.of("a", "b"), "c"), "", "Page C");
+        // The test framework provides the subwiki, since creating a wiki needs wiki creation rights.
+        setup.createPage(new DocumentReference(subwiki.getName(), "Main", "WebHome"), "", "Subwiki Home");
+        // Creating the page above navigated to the subwiki, which TestUtils now considers as the current wiki, while
+        // the edited page is in the main wiki.
+        setup.setCurrentWiki(MAIN_WIKI);
+
+        WYSIWYGEditPage editPage = edit(setup, testReference, false);
+
+        String content = String.join("\n",
+            "Link to a page in the current Space [[Main.WebHome]]",
+            "Link with a label [[Click here>>a.b.WebHome]]",
+            "Link with bold label [[**Bold label**>>Main.WebHome]]",
+            "Link to a page with the space specified [[a.WebHome]]",
+            "Link to a subwiki [[" + subwiki.getName() + ":Main.WebHome]]",
+            "Link that opens in a new window [[New window>>Main.WebHome||rel=\"__blank\"]]",
+            "Link to a URL directly in the text This is a URL: http://xwiki.org",
+            "Link to a URL [[http://xwiki.org]]",
+            "Link to a URL with a label [[XWiki>>http://xwiki.org]]",
+            "Link to an email address [[john.doe@example.com>>mailto:john.doe@example.com]]",
+            "Image Link [[image:a.b@2.png>>Main.WebHome]]",
+            "Image Link with image parameters [[[[image:a@1.png||queryString=\"width=26&height=26\" height=\"26\" "
+                + "width=\"26\"]]>>Main.WebHome]]",
+            "Link to an attachment on the current page [[Link attachment a>>attach:a@1.png]]",
+            "Link to an attachment in a different page [[Link attachment b>>attach:a.b@2.png]]",
+            "Link in wysiwyg [[GOOGLE>>url:http://WWW.GOOGLE.RO]]",
+            "[[label to a >>a.WebHome]]",
+            "[[label to page a>>.a]]",
+            "[[a.b.c]]");
+        setSource(content);
+
+        // The links are kept when switching back from WYSIWYG to Source.
+        assertSourceEquals(content);
+
+        // The targets of all the links are checked in order, since several links have the same label (for example
+        // "Main").
+        ViewPage viewPage = editPage.clickSaveAndView();
+        assertEquals(String.join("\n",
+            "Link to a page in the current Space Main",
+            "Link with a label Click here",
+            "Link with bold label Bold label",
+            "Link to a page with the space specified a",
+            "Link to a subwiki Main",
+            "Link that opens in a new window New window",
+            "Link to a URL directly in the text This is a URL: http://xwiki.org",
+            "Link to a URL http://xwiki.org",
+            "Link to a URL with a label XWiki",
+            "Link to an email address john.doe@example.com",
+            "Image Link",
+            "Image Link with image parameters",
+            "Link to an attachment on the current page Link attachment a",
+            "Link to an attachment in a different page Link attachment b",
+            "Link in wysiwyg GOOGLE",
+            "label to a ",
+            "label to page a",
+            "c"), viewPage.getContent());
+        String testPagePath = testReference.getSpaceReferences().stream().map(EntityReference::getName)
+            .collect(Collectors.joining("/"));
+        assertEquals(List.of(
+            "/xwiki/bin/view/Main/",
+            "/xwiki/bin/view/a/b/",
+            "/xwiki/bin/view/Main/",
+            "/xwiki/bin/view/a/",
+            "/xwiki/wiki/" + subwiki.getName() + "/view/Main/",
+            "/xwiki/bin/view/Main/",
+            "http://xwiki.org",
+            "http://xwiki.org",
+            "http://xwiki.org",
+            "mailto:john.doe@example.com",
+            "/xwiki/bin/view/Main/",
+            "/xwiki/bin/view/Main/",
+            "/xwiki/bin/download/" + testPagePath + "/a/WebHome/1.png",
+            "/xwiki/bin/download/a/b/WebHome/2.png?rev=1.1",
+            "http://WWW.GOOGLE.RO",
+            "/xwiki/bin/view/a/",
+            // The page "a" under the edited page doesn't exist: wanted link.
+            "/xwiki/bin/create/" + testPagePath + "/a/WebHome?parent=" + String.join(".", testPagePath.split("/"))
+                + ".WebHome",
+            "/xwiki/bin/view/a/b/c"), viewPage.getContentLinkTargets());
+        // The link that opens in a new window keeps its rel parameter, completed by the rendering.
+        assertEquals("__blank noopener noreferrer", viewPage.getContentLinkAttribute("New window", "rel"));
     }
 }

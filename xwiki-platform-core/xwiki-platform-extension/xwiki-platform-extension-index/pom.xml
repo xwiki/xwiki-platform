@@ -62,6 +62,13 @@
       <groupId>org.metaeffekt.core</groupId>
       <artifactId>ae-security</artifactId>
       <version>${metaeffekt.version}</version>
+      <exclusions>
+        <!-- We use Commons Logging (which delegates to SLF4J) -->
+        <exclusion>
+          <groupId>org.slf4j</groupId>
+          <artifactId>jcl-over-slf4j</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
 
     <!-- Test dependencies -->

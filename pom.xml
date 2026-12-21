@@ -1163,7 +1163,7 @@
       <dependency>
         <groupId>org.webjars.npm</groupId>
         <artifactId>vue</artifactId>
-        <version>3.5.47</version>
+        <version>3.5.48</version>
       </dependency>
       <dependency>
         <groupId>org.webjars.npm</groupId>

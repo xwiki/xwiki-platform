@@ -398,26 +398,48 @@ public class PDFDocument implements AutoCloseable
      */
     public List<String> getImageAlternativeTextsFromPage(int pageNumber)
     {
-        List<String> alternativeTexts = new ArrayList<>();
-        PDStructureTreeRoot structureTreeRoot = this.document.getDocumentCatalog().getStructureTreeRoot();
-        if (structureTreeRoot != null) {
-            collectImageAlternativeTexts(structureTreeRoot, null, this.document.getPage(pageNumber),
-                alternativeTexts);
-        }
-        return alternativeTexts;
+        return getStructureElementsFromPage(pageNumber, StandardStructureTypes.Figure).stream()
+            .map(PDStructureElement::getAlternateDescription).toList();
     }
 
-    private void collectImageAlternativeTexts(PDStructureNode node, PDPage inheritedPage, PDPage page,
-        List<String> alternativeTexts)
+    /**
+     * Counts the form fields (for example text inputs, check boxes, buttons) from the specified page, as they are
+     * tagged in the structure tree of this tagged PDF document. The form fields are not interactive in the PDF; the
+     * structure tree only tells that the content comes from a form field.
+     *
+     * @param pageNumber the 0-based page number, for example {@code 1} for the page after the cover page
+     * @return the number of elements tagged as form fields on the specified page, {@code 0} if this PDF document is not
+     *         tagged
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public int getFormFieldCountFromPage(int pageNumber)
+    {
+        return getStructureElementsFromPage(pageNumber, StandardStructureTypes.FORM).size();
+    }
+
+    private List<PDStructureElement> getStructureElementsFromPage(int pageNumber, String structureType)
+    {
+        List<PDStructureElement> elements = new ArrayList<>();
+        PDStructureTreeRoot structureTreeRoot = this.document.getDocumentCatalog().getStructureTreeRoot();
+        if (structureTreeRoot != null) {
+            collectStructureElements(structureTreeRoot, null, this.document.getPage(pageNumber), structureType,
+                elements);
+        }
+        return elements;
+    }
+
+    private void collectStructureElements(PDStructureNode node, PDPage inheritedPage, PDPage page,
+        String structureType, List<PDStructureElement> elements)
     {
         for (Object kid : node.getKids()) {
             if (kid instanceof PDStructureElement element) {
                 // The page can be specified on an ancestor rather than on the element itself.
                 PDPage elementPage = element.getPage() != null ? element.getPage() : inheritedPage;
-                if (StandardStructureTypes.Figure.equals(element.getStructureType()) && page.equals(elementPage)) {
-                    alternativeTexts.add(element.getAlternateDescription());
+                if (structureType.equals(element.getStructureType()) && page.equals(elementPage)) {
+                    elements.add(element);
                 }
-                collectImageAlternativeTexts(element, elementPage, page, alternativeTexts);
+                collectStructureElements(element, elementPage, page, structureType, elements);
             }
         }
     }

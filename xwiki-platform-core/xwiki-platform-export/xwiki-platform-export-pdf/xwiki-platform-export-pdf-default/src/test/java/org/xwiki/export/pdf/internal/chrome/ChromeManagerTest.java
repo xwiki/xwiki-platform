@@ -138,7 +138,7 @@ class ChromeManagerTest
         when(this.browserDevToolsService.getTarget()).thenReturn(browserTarget);
         when(browserTarget.createBrowserContext(true, null, null, List.of())).thenReturn("browserContextId");
         when(browserTarget.createTarget("", null, null, null, null, WindowState.NORMAL, "browserContextId", false,
-            null, false, false, false)).thenReturn("second");
+            null, false, false, false, null)).thenReturn("second");
 
         ChromeTab firstTab = new ChromeTab();
         ReflectionUtils.setFieldValue(firstTab, "id", "first");

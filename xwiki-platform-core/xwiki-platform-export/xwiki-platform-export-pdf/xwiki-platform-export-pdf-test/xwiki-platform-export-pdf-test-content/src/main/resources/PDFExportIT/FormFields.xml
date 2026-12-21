@@ -46,6 +46,18 @@
       &lt;input type="text" id="testTitle" name="title" value="Form fields" /&gt;
     &lt;/dd&gt;
     &lt;dt&gt;
+      &lt;label for="testSearch"&gt;Search&lt;/label&gt;
+    &lt;/dt&gt;
+    &lt;dd&gt;
+      &lt;input type="search" id="testSearch" name="search" placeholder="Search the wiki" /&gt;
+    &lt;/dd&gt;
+    &lt;dt&gt;
+      &lt;label for="testOwner"&gt;Owner&lt;/label&gt;
+    &lt;/dt&gt;
+    &lt;dd&gt;
+      &lt;input type="email" id="testOwner" name="owner" value="owner@example.com" disabled /&gt;
+    &lt;/dd&gt;
+    &lt;dt&gt;
       &lt;label&gt;
         &lt;input type="checkbox" name="enabled" /&gt;
         Enabled

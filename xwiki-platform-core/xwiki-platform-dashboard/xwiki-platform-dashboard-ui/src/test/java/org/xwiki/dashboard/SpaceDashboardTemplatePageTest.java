@@ -30,6 +30,7 @@ import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.model.reference.SpaceReference;
 import org.xwiki.properties.ConverterManager;
+import org.xwiki.properties.internal.converter.ArrayListConverter;
 import org.xwiki.properties.internal.converter.ListConverter;
 import org.xwiki.rendering.RenderingScriptServiceComponentList;
 import org.xwiki.rendering.block.Block;
@@ -38,6 +39,7 @@ import org.xwiki.rendering.block.match.ClassBlockMatcher;
 import org.xwiki.rendering.internal.configuration.DefaultRenderingConfigurationComponentList;
 import org.xwiki.rendering.parser.Parser;
 import org.xwiki.rendering.syntax.Syntax;
+import org.xwiki.tag.script.TagScriptService;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
@@ -57,7 +59,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  */
 @ComponentList({
     ListConverter.class,
-    SpaceReferenceConverter.class
+    ArrayListConverter.class,
+    SpaceReferenceConverter.class,
+    TagScriptService.class
 })
 @RenderingScriptServiceComponentList
 @DefaultRenderingConfigurationComponentList

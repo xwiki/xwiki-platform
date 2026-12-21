@@ -209,10 +209,8 @@
       <content>{{velocity}}
 #set($tagLocation = $NULL)
 #if ($doc.space != "Main")
-  ## Put the location in double quotes, since its name could contain a comma or a whitespace.
-  #set($quotedSpace = $doc.space.replace('\', '\\').replace('"', '\"'))
-  #set($quote = '"')
-  #set($tagLocation = $services.rendering.escape("$quote$quotedSpace$quote", 'xwiki/2.1'))
+  #set($tagLocations = $services.tag.serializeLocations([$doc.documentReference.lastSpaceReference]))
+  #set($tagLocation = $services.rendering.escape($tagLocations, 'xwiki/2.1'))
 #end
 
 {{tagcloud locations="$!tagLocation" /}}

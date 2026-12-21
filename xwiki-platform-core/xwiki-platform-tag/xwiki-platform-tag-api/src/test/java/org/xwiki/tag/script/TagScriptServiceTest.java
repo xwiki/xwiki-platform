@@ -19,6 +19,7 @@
  */
 package org.xwiki.tag.script;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -30,8 +31,11 @@ import org.junit.jupiter.api.Test;
 import org.xwiki.model.reference.EntityReferenceSerializer;
 import org.xwiki.model.reference.SpaceReference;
 import org.xwiki.model.reference.WikiReference;
+import org.xwiki.properties.ConverterManager;
 import org.xwiki.query.Query;
 import org.xwiki.query.QueryManager;
+import org.xwiki.security.authorization.ContextualAuthorizationManager;
+import org.xwiki.security.authorization.Right;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
@@ -44,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -78,6 +83,12 @@ class TagScriptServiceTest
     @Named("tag")
     private Provider<XWikiPluginInterface> tagPluginProvider;
 
+    @MockComponent
+    private ContextualAuthorizationManager authorization;
+
+    @MockComponent
+    private ConverterManager converterManager;
+
     private final XWikiContext context = mock(XWikiContext.class);
 
     private final Query query = mock(Query.class);
@@ -90,6 +101,7 @@ class TagScriptServiceTest
         when(this.contextProvider.get()).thenReturn(this.context);
         when(this.context.getWikiId()).thenReturn("xwiki");
         when(this.tagPluginProvider.get()).thenReturn(this.tagPlugin);
+        when(this.authorization.hasAccess(same(Right.VIEW), any())).thenReturn(true);
         when(this.localSerializer.serialize(SANDBOX)).thenReturn("Sandbox");
         when(this.localSerializer.serialize(APOSTROPHE)).thenReturn("O'Brien");
         when(this.queryManager.createQuery("select space.reference from XWikiSpace space where space.reference = :space",
@@ -113,6 +125,24 @@ class TagScriptServiceTest
         when(this.tagPlugin.getTagCountForSpaces("", this.context)).thenReturn(tagCount);
 
         assertEquals(tagCount, this.tagScriptService.getTagCount(List.of()));
+    }
+
+    @Test
+    void getTagCountWithNullLocations() throws Exception
+    {
+        Map<String, Integer> tagCount = Map.of("tag1", 3);
+        when(this.tagPlugin.getTagCountForSpaces("", this.context)).thenReturn(tagCount);
+
+        assertEquals(tagCount, this.tagScriptService.getTagCount(null));
+    }
+
+    @Test
+    void getTagCountWithNullLocation() throws Exception
+    {
+        Map<String, Integer> tagCount = Map.of("tag1", 2);
+        when(this.tagPlugin.getTagCountForSpaces("'Sandbox'", this.context)).thenReturn(tagCount);
+
+        assertEquals(tagCount, this.tagScriptService.getTagCount(Arrays.asList(SANDBOX, null)));
     }
 
     @Test
@@ -147,6 +177,31 @@ class TagScriptServiceTest
     {
         assertFalse(this.tagScriptService.exists(new SpaceReference("subwiki", "Sandbox")));
         verify(this.queryManager, never()).createQuery(any(), any());
+    }
+
+    @Test
+    void existsWithoutViewRight() throws Exception
+    {
+        when(this.authorization.hasAccess(Right.VIEW, SANDBOX)).thenReturn(false);
+
+        assertFalse(this.tagScriptService.exists(SANDBOX));
+        verify(this.queryManager, never()).createQuery(any(), any());
+    }
+
+    @Test
+    void existsWithNullLocation() throws Exception
+    {
+        assertFalse(this.tagScriptService.exists(null));
+        verify(this.queryManager, never()).createQuery(any(), any());
+    }
+
+    @Test
+    void serializeLocations()
+    {
+        List<SpaceReference> locations = List.of(SANDBOX, APOSTROPHE);
+        when(this.converterManager.convert(String.class, locations)).thenReturn("xwiki:Sandbox,\"xwiki:O\\'Brien\"");
+
+        assertEquals("xwiki:Sandbox,\"xwiki:O\\'Brien\"", this.tagScriptService.serializeLocations(locations));
     }
 
     @Test

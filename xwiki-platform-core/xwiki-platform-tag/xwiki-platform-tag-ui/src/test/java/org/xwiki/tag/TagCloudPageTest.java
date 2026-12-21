@@ -39,6 +39,7 @@ import org.xwiki.localization.macro.internal.TranslationMacro;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.SpaceReference;
 import org.xwiki.model.script.ModelScriptService;
+import org.xwiki.properties.internal.converter.ArrayListConverter;
 import org.xwiki.properties.internal.converter.ListConverter;
 import org.xwiki.query.Query;
 import org.xwiki.query.internal.HiddenDocumentFilter;
@@ -99,6 +100,7 @@ import static org.xwiki.test.page.WikiMacroSetup.loadWikiMacro;
     TagScriptService.class,
     TagPlugin.class,
     ListConverter.class,
+    ArrayListConverter.class,
     SpaceReferenceConverter.class,
     ModelScriptService.class
 })

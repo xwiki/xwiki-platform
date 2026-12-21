@@ -43,11 +43,8 @@
 ## @param tagCloudSpace - the space to display the tag cloud for. If blank, display cloud for the whole wiki. Default is blank.
 ##
 #if($tagCloudSpace &amp;&amp; "$!tagCloudSpace" != "")
-  ## Put the location in double quotes, since its name could contain a comma or a whitespace.
-  #set ($quotedTagCloudSpace = $tagCloudSpace.replace('\', '\\').replace('"', '\"'))
-  #set ($quote = '"')
-  #set ($tagCloudLocation = $services.rendering.escape("$quote$quotedTagCloudSpace$quote", 'xwiki/2.1'))
-  {{tagcloud locations="$tagCloudLocation"/}}
+  #set ($tagCloudLocation = $services.tag.serializeLocations([$services.model.resolveSpace($tagCloudSpace)]))
+  {{tagcloud locations="$services.rendering.escape($tagCloudLocation, 'xwiki/2.1')"/}}
 #else
   {{tagcloud/}}
 #end

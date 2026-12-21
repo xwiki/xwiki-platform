@@ -21,6 +21,7 @@ package org.xwiki.tag.script;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import javax.inject.Inject;
@@ -31,10 +32,13 @@ import javax.inject.Singleton;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.model.reference.EntityReferenceSerializer;
 import org.xwiki.model.reference.SpaceReference;
+import org.xwiki.properties.ConverterManager;
 import org.xwiki.query.Query;
 import org.xwiki.query.QueryException;
 import org.xwiki.query.QueryManager;
 import org.xwiki.script.service.ScriptService;
+import org.xwiki.security.authorization.ContextualAuthorizationManager;
+import org.xwiki.security.authorization.Right;
 import org.xwiki.stability.Unstable;
 
 import com.xpn.xwiki.XWikiContext;
@@ -71,21 +75,29 @@ public class TagScriptService implements ScriptService
     @Named(TagPlugin.PLUGIN_NAME)
     private Provider<XWikiPluginInterface> tagPluginProvider;
 
+    @Inject
+    private ContextualAuthorizationManager authorization;
+
+    @Inject
+    private ConverterManager converterManager;
+
     /**
      * Counts the tags of the pages of the current wiki in the given locations, including their child locations.
      *
-     * @param locations the locations to count the tags of, all the locations of the current wiki when empty; the
-     *     locations of other wikis hold no page of the current wiki, so they add no tag
+     * @param locations the locations to count the tags of, all the locations of the current wiki when {@code null} or
+     *     empty; the locations of other wikis hold no page of the current wiki, so they add no tag
      * @return the number of pages having each tag
      * @throws XWikiException if the tags can't be counted
      */
     public Map<String, Integer> getTagCount(List<SpaceReference> locations) throws XWikiException
     {
         XWikiContext context = this.contextProvider.get();
-        List<SpaceReference> currentWikiLocations = locations.stream()
+        List<SpaceReference> givenLocations =
+            locations == null ? List.of() : locations.stream().filter(Objects::nonNull).toList();
+        List<SpaceReference> currentWikiLocations = givenLocations.stream()
             .filter(location -> isInCurrentWiki(location, context))
             .toList();
-        if (currentWikiLocations.isEmpty() && !locations.isEmpty()) {
+        if (currentWikiLocations.isEmpty() && !givenLocations.isEmpty()) {
             return Map.of();
         }
         // The tag plugin expects the locations in single quotes, with the single quotes inside a name doubled.
@@ -96,17 +108,19 @@ public class TagScriptService implements ScriptService
     }
 
     /**
-     * Checks whether the given location exists in the current wiki, that is whether it holds at least one page of the
-     * current wiki.
+     * Checks whether the given location exists in the current wiki and can be viewed by the current user, that is
+     * whether it holds at least one page of the current wiki.
      *
      * @param location a location
-     * @return whether the given location holds at least one page of the current wiki, so {@code false} for a location
-     *     of another wiki
+     * @return whether the given location holds at least one page of the current wiki and the current user can view
+     *     it, so {@code false} for a location of another wiki or a location the current user can't view
      * @throws QueryException if the location can't be looked up
      */
     public boolean exists(SpaceReference location) throws QueryException
     {
-        if (!isInCurrentWiki(location, this.contextProvider.get())) {
+        if (location == null || !isInCurrentWiki(location, this.contextProvider.get())
+            || !this.authorization.hasAccess(Right.VIEW, location))
+        {
             return false;
         }
         Query query = this.queryManager.createQuery(
@@ -114,6 +128,18 @@ public class TagScriptService implements ScriptService
         query.bindValue("space", this.localSerializer.serialize(location));
         query.setLimit(1);
         return !query.execute().isEmpty();
+    }
+
+    /**
+     * Serializes the given locations into a value of the {@code locations} parameter of the tag cloud macro, putting
+     * in double quotes the locations whose name holds a comma, a whitespace or a quote.
+     *
+     * @param locations the locations to serialize
+     * @return the value of the {@code locations} parameter, not escaped for any wiki syntax
+     */
+    public String serializeLocations(List<SpaceReference> locations)
+    {
+        return this.converterManager.convert(String.class, locations);
     }
 
     private boolean isInCurrentWiki(SpaceReference location, XWikiContext context)

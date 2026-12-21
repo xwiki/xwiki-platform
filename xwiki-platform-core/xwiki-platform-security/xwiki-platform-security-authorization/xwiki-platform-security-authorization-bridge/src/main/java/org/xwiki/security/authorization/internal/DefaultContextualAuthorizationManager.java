@@ -41,10 +41,10 @@ import org.xwiki.security.authorization.AuthorizationManager;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.DocumentAuthorizationManager;
 import org.xwiki.security.authorization.Right;
-import org.xwiki.security.internal.XWikiConstants;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.user.api.XWikiRightService;
 
 /**
  * Default implementation of the {@link ContextualAuthorizationManager}.
@@ -228,7 +228,7 @@ public class DefaultContextualAuthorizationManager implements ContextualAuthoriz
     {
         DocumentReference user = doc.getContentAuthorReference();
 
-        if (user != null && XWikiConstants.GUEST_USER.equals(user.getName())) {
+        if (XWikiRightService.isGuest(user)) {
             // Public users (not logged in) should be passed as null in the new API. It may happen that badly
             // design code, and poorly written API does not take care, so we prevent security issue here.
             user = null;

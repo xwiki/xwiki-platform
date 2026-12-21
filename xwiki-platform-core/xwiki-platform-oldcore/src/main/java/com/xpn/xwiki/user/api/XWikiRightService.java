@@ -74,7 +74,7 @@ public interface XWikiRightService
 
     /**
      * @param userReference the user reference
-     * @return true if the passed reference belong to superadmin
+     * @return true if the passed reference belongs to the guest user
      * @since 9.2RC1
      */
     static boolean isGuest(EntityReference userReference)

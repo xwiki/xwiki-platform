@@ -26,6 +26,8 @@ import java.util.NoSuchElementException;
 
 import org.apache.commons.collections.IteratorUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.context.Execution;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.model.EntityType;
@@ -112,17 +114,19 @@ class ReferenceUserIteratorTest
         assertFalse(iterator.hasNext());
     }
 
-    @Test
-    void getMembersWhenGuest()
+    @ParameterizedTest
+    @ValueSource(strings = { "XWikiGuest", "xwikiguest", "XWIKIGUEST" })
+    void getMembersWhenGuest(String guestName)
     {
         setUpBaseMocks();
-        DocumentReference userReference = new DocumentReference("userwiki", "XWiki", "XWikiGuest");
+        DocumentReference userReference = new DocumentReference("userwiki", "XWiki", guestName);
 
         Iterator<DocumentReference> iterator = new ReferenceUserIterator(userReference, null, this.execution);
 
         assertTrue(iterator.hasNext());
         assertEquals(userReference, iterator.next());
         assertFalse(iterator.hasNext());
+        verifyNoInteractions(this.xwiki);
     }
 
     @Test

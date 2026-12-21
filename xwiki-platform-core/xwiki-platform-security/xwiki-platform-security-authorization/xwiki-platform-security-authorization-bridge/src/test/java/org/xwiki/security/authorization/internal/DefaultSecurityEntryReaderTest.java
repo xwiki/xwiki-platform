@@ -25,6 +25,8 @@ import javax.inject.Inject;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.component.manager.ComponentManager;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.SpaceReference;
@@ -32,12 +34,15 @@ import org.xwiki.model.reference.WikiReference;
 import org.xwiki.security.DefaultSecurityReferenceFactory;
 import org.xwiki.security.SecurityReference;
 import org.xwiki.security.SecurityReferenceFactory;
+import org.xwiki.security.UserSecurityReference;
 import org.xwiki.security.authorization.AuthorizationException;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.security.authorization.RightSet;
 import org.xwiki.security.authorization.RuleState;
+import org.xwiki.security.authorization.SecurityRule;
 import org.xwiki.security.authorization.SecurityRuleEntry;
 import org.xwiki.security.internal.DefaultXWikiBridge;
+import org.xwiki.security.internal.XWikiConstants;
 import org.xwiki.test.annotation.BeforeComponent;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.ComponentTest;
@@ -48,6 +53,8 @@ import org.xwiki.test.mockito.MockitoComponentManager;
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
+import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.test.reference.ReferenceComponentList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -139,5 +146,55 @@ class DefaultSecurityEntryReaderTest
                     .getRules()));
         }
         verify(this.wiki).getWikiOwner("sub", this.context);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "XWikiGuest", "xwikiguest", "XWIKIGUEST" })
+    void readGuestRuleCaseInsensitive(String guestName) throws Exception
+    {
+        DocumentReference documentReference = new DocumentReference("sub", "Space", "Page");
+        DocumentReference rightsClassReference = new DocumentReference("sub", "XWiki", "XWikiRights");
+        XWikiDocument document = mock(XWikiDocument.class);
+        BaseObject rightObject = mock(BaseObject.class);
+
+        when(this.context.getMainXWiki()).thenReturn("xwiki");
+        when(this.context.getWikiReference()).thenReturn(SUB_WIKI);
+        when(this.wiki.getDocument(documentReference, this.context)).thenReturn(document);
+        when(document.isNew()).thenReturn(false);
+        when(document.getCreatorReference()).thenReturn(null);
+        when(document.getXObjects(rightsClassReference)).thenReturn(List.of(rightObject));
+        when(rightObject.getIntValue(XWikiConstants.ALLOW_FIELD_NAME)).thenReturn(0);
+        when(rightObject.getStringValue(XWikiConstants.LEVELS_FIELD_NAME)).thenReturn("view");
+        when(rightObject.getStringValue(XWikiConstants.USERS_FIELD_NAME)).thenReturn("XWiki." + guestName);
+        when(rightObject.getStringValue(XWikiConstants.GROUPS_FIELD_NAME)).thenReturn("");
+
+        SecurityRuleEntry ruleEntry =
+            this.defaultSecurityEntryReader.read(this.securityReferenceFactory.newEntityReference(documentReference));
+
+        assertEquals(1, ruleEntry.getRules().size());
+        SecurityRule rule = ruleEntry.getRules().iterator().next();
+        UserSecurityReference guestReference = this.securityReferenceFactory.newUserReference(null);
+        assertEquals(RuleState.DENY, rule.getState());
+        assertTrue(rule.match(Right.VIEW));
+        assertTrue(rule.match(guestReference));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "XWikiGuest", "xwikiguest", "XWIKIGUEST" })
+    void readGuestCreatorCaseInsensitive(String guestName) throws Exception
+    {
+        DocumentReference documentReference = new DocumentReference("sub", "Space", "Page");
+        XWikiDocument document = mock(XWikiDocument.class);
+
+        when(this.context.getMainXWiki()).thenReturn("xwiki");
+        when(this.context.getWikiReference()).thenReturn(SUB_WIKI);
+        when(this.wiki.getDocument(documentReference, this.context)).thenReturn(document);
+        when(document.isNew()).thenReturn(false);
+        when(document.getCreatorReference()).thenReturn(new DocumentReference("sub", "XWiki", guestName));
+
+        SecurityRuleEntry ruleEntry =
+            this.defaultSecurityEntryReader.read(this.securityReferenceFactory.newEntityReference(documentReference));
+
+        assertTrue(ruleEntry.getRules().isEmpty());
     }
 }

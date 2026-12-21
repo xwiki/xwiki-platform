@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.io.FileUtils;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -168,6 +169,7 @@ class RepositoryIT
         addExtension();
         validateDependenciesOfOldRevision();
         validateDeprecation();
+        validateManualDownloadsNotAccepted();
         ExtensionPage importedExtensionPage = importExtension();
         enableProxying(importedExtensionPage);
         validateSupport();
@@ -538,6 +540,48 @@ class RepositoryIT
         assertFalse(extensionPage.isNotInstallableWarningDisplayed());
         repositoryTestUtils.waitUntilReady();
         assertNotNull(searchExtension(extensionId));
+    }
+
+    /**
+     * When the repository doesn't accept manually published downloads, an extension whose versions are attached files
+     * or download URLs isn't installable, its files aren't served, and the UI only offers to import extensions.
+     */
+    private void validateManualDownloadsNotAccepted() throws Exception
+    {
+        String extensionId = this.baseExtension.getId().getId();
+
+        setManualDownloadsAllowed(false);
+
+        ExtensionPage extensionPage = ExtensionPage.gotoPage(this.baseExtension.getName());
+        assertFalse(extensionPage.isValidExtension());
+        repositoryTestUtils.waitUntilReady();
+        assertNull(searchExtension(extensionId));
+        assertTrue(extensionPage.isManualDownloadNotAcceptedDisplayed());
+        assertFalse(extensionPage.hasDownloadButton());
+        try (CloseableHttpResponse response =
+            this.setup.rest().executeGet(Resources.EXTENSION_VERSION_FILE, extensionId, "1.0")) {
+            assertEquals(404, response.getCode());
+        }
+        assertFalse(ExtensionsPage.gotoPage().canAddExtension());
+
+        // Restore the default for the following steps.
+        setManualDownloadsAllowed(true);
+
+        extensionPage = ExtensionPage.gotoPage(this.baseExtension.getName());
+        assertTrue(extensionPage.isValidExtension());
+        assertTrue(extensionPage.hasDownloadButton());
+        repositoryTestUtils.waitUntilReady();
+        assertNotNull(searchExtension(extensionId));
+        assertTrue(ExtensionsPage.gotoPage().canAddExtension());
+    }
+
+    private void setManualDownloadsAllowed(boolean allowed)
+    {
+        this.setup.loginAsSuperAdmin();
+        RepositoryAdminPage repositoryAdminPage = RepositoryAdminPage.gotoPage();
+        repositoryAdminPage.setManualDownloadsAllowed(allowed);
+        repositoryAdminPage.clickUpdateButtonAndWait().validateExtensions();
+        this.setup.login(USER_NAME, USER_PASSWORD);
     }
 
     private ExtensionPage setDeprecated(boolean deprecated)

@@ -19,6 +19,7 @@
  */
 package org.xwiki.repository.test.po;
 
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.xwiki.repository.test.po.edit.ExtensionInlinePage;
@@ -88,5 +89,14 @@ public class ExtensionsPage extends ViewPage
         this.browseSubmit.click();
 
         return new ExtensionsPage();
+    }
+
+    /**
+     * @return {@code true} if the page offers to add an extension page by hand, rather than only importing one
+     * @since 19.0.0RC1
+     */
+    public boolean canAddExtension()
+    {
+        return !getDriver().findElementsWithoutWaiting(By.id("contributeNameInput")).isEmpty();
     }
 }

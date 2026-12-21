@@ -39,9 +39,9 @@ import org.xwiki.repository.internal.ExtensionStore;
 import org.xwiki.repository.internal.RepositoryConfiguration;
 import org.xwiki.repository.internal.RepositoryManager;
 import org.xwiki.script.service.ScriptService;
-import org.xwiki.stability.Unstable;
 import org.xwiki.security.authorization.AuthorizationManager;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.stability.Unstable;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
@@ -189,6 +189,8 @@ public class RepositoryScriptService implements ScriptService
     @Unstable
     public boolean isManualDownloadAllowed()
     {
+        setError(null);
+
         try {
             return this.repositoryConfiguration.isManualDownloadAllowed();
         } catch (XWikiException e) {

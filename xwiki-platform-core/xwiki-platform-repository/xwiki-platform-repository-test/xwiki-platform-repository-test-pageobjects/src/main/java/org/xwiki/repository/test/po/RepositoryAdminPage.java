@@ -19,6 +19,7 @@
  */
 package org.xwiki.repository.test.po;
 
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.xwiki.administration.test.po.AdministrationSectionPage;
@@ -36,6 +37,12 @@ public class RepositoryAdminPage extends AdministrationSectionPage
 
     @FindBy(xpath = "//input[@type='submit'][@name='action_saveandcontinue']")
     private WebElement updateButton;
+
+    @FindBy(id = "ExtensionCode.RepositoryConfigClass_0_allowManualDownloads")
+    private WebElement allowManualDownloads;
+
+    @FindBy(xpath = "//input[@type='submit'][@name='actionvalidateextenions']")
+    private WebElement validateExtensionsButton;
 
     public static RepositoryAdminPage gotoPage()
     {
@@ -62,5 +69,43 @@ public class RepositoryAdminPage extends AdministrationSectionPage
     public void clickUpdateButton()
     {
         this.updateButton.click();
+    }
+
+    /**
+     * @param allowed {@code true} to accept extension downloads published by hand (attached file or download URL)
+     * @since 19.0.0RC1
+     */
+    public void setManualDownloadsAllowed(boolean allowed)
+    {
+        if (this.allowManualDownloads.isSelected() != allowed) {
+            this.allowManualDownloads.click();
+        }
+    }
+
+    /**
+     * Save the configuration and wait until it's saved.
+     *
+     * @since 19.0.0RC1
+     */
+    public RepositoryAdminPage clickUpdateButtonAndWait()
+    {
+        clickUpdateButton();
+        waitForNotificationSuccessMessage("Saved");
+
+        return this;
+    }
+
+    /**
+     * Validate all the extensions of the repository and wait until it's done.
+     *
+     * @since 19.0.0RC1
+     */
+    public RepositoryAdminPage validateExtensions()
+    {
+        this.validateExtensionsButton.click();
+        getDriver().waitUntilElementIsVisible(By.xpath("//div[contains(@class, 'successmessage')"
+            + " and contains(., 'Successfully validated extensions')]"));
+
+        return new RepositoryAdminPage();
     }
 }

@@ -1047,7 +1047,7 @@ public class FeedPluginApi extends PluginApi<FeedPlugin>
             // The category comes from the request, so it's bound as a query parameter and never put in the statement.
             query = ", BaseObject as obj, DBStringListProperty as prop join prop.list list"
                 + " where obj.name=doc.fullName and obj.className='" + BLOG_POST_CLASS_NAME + "' and obj.name<>'"
-                + BLOG_POST_TEMPLATE_NAME + "' and obj.id=prop.id.id and prop.id.name='category' and list = ?1"
+                + BLOG_POST_TEMPLATE_NAME + "' and obj.id=prop.id and prop.name='category' and list = ?1"
                 + " order by doc.creationDate desc";
             queryParameters = List.of(category);
         }

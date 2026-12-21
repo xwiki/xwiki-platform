@@ -48,7 +48,7 @@
 
     <property name="startingDate" type="timestamp" column="nfp_date" />
 
-    <property name="allEventTypes" type="text" column="nfp_event_types" />
+    <property name="allEventTypes" type="text" column="nfp_event_types" length="2147483647" />
 
     <property name="user" type="string" column="nfp_user" length="768"/>
 

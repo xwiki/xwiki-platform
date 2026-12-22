@@ -36,6 +36,7 @@ import org.xwiki.extension.repository.ExtensionRepository;
 import org.xwiki.extension.repository.result.CollectionIterableResult;
 import org.xwiki.extension.version.Version;
 import org.xwiki.extension.version.internal.DefaultVersion;
+import org.xwiki.model.document.DocumentAuthors;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.PageReference;
 import org.xwiki.query.QueryException;
@@ -48,6 +49,9 @@ import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
+import org.xwiki.user.CurrentUserReference;
+import org.xwiki.user.UserReference;
+import org.xwiki.user.UserReferenceResolver;
 
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
@@ -87,6 +91,9 @@ class RepositoryManagerTest
 
     @MockComponent
     private ContextualAuthorizationManager authorization;
+
+    @MockComponent
+    private UserReferenceResolver<CurrentUserReference> currentUserReferenceResolver;
 
     @MockComponent
     private Provider<XWikiContext> xcontextProvider;
@@ -316,6 +323,10 @@ class RepositoryManagerTest
             false)).thenReturn(extensionDeprecated);
         when(this.authorization.hasAccess(Right.EDIT, extensionReference)).thenReturn(editable);
         when(xcontext.getUserReference()).thenReturn(new DocumentReference("wiki", "XWiki", "User"));
+        UserReference currentUser = mock();
+        when(this.currentUserReferenceResolver.resolve(CurrentUserReference.INSTANCE)).thenReturn(currentUser);
+        DocumentAuthors extensionAuthors = mock();
+        when(extensionDocument.getAuthors()).thenReturn(extensionAuthors);
 
         this.repositoryManager.updateDeprecatedExtensions(projectDocument);
 
@@ -326,6 +337,9 @@ class RepositoryManagerTest
         }
         if (expected != null) {
             verify(extensionObject).set(XWikiRepositoryModel.PROP_EXTENSION_DEPRECATED, expected, xcontext);
+            verify(extensionAuthors).setOriginalMetadataAuthor(currentUser);
+            // The rights of the extension page must not change
+            verify(extensionAuthors, never()).setEffectiveMetadataAuthor(any());
             verify(xwiki).saveDocument(extensionDocument,
                 "Updated the deprecated status from the one of the project", true, xcontext);
         } else {

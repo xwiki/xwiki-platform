@@ -95,6 +95,8 @@ import org.xwiki.security.authorization.AccessDeniedException;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.sheet.SheetBinder;
+import org.xwiki.user.CurrentUserReference;
+import org.xwiki.user.UserReferenceResolver;
 
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
@@ -203,6 +205,9 @@ public class RepositoryManager
 
     @Inject
     private ContextualAuthorizationManager authorization;
+
+    @Inject
+    private UserReferenceResolver<CurrentUserReference> currentUserReferenceResolver;
 
     @Inject
     private ObservationManager observation;
@@ -350,6 +355,11 @@ public class RepositoryManager
             }
 
             extensionObject.set(XWikiRepositoryModel.PROP_EXTENSION_DEPRECATED, deprecated ? "1" : "0", xcontext);
+
+            // Indicate in the history who is behind the change, but keep the effective author since it's the one which
+            // gives its rights to the page
+            extensionDocument.getAuthors().setOriginalMetadataAuthor(
+                this.currentUserReferenceResolver.resolve(CurrentUserReference.INSTANCE));
 
             // The rest of the metadata (especially the validity) is updated by the listener called during the save
             xcontext.getWiki().saveDocument(extensionDocument,

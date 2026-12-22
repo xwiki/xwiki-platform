@@ -36,7 +36,10 @@ import org.xwiki.extension.repository.ExtensionRepository;
 import org.xwiki.extension.repository.result.CollectionIterableResult;
 import org.xwiki.extension.version.Version;
 import org.xwiki.extension.version.internal.DefaultVersion;
+import org.xwiki.model.reference.AttachmentReference;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.DocumentReferenceResolver;
+import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.PageReference;
 import org.xwiki.query.QueryException;
 import org.xwiki.query.QueryManager;
@@ -52,9 +55,11 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.doc.XWikiAttachment;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -97,6 +102,10 @@ class RepositoryManagerTest
     @MockComponent
     @Named("link")
     private ResourceReferenceParser resourceReferenceParser;
+
+    @MockComponent
+    @Named("default")
+    private DocumentReferenceResolver<EntityReference> referenceResolver;
 
     @Test
     void importExtensionChecksEditRightBeforeAnySideEffect() throws Exception
@@ -225,6 +234,7 @@ class RepositoryManagerTest
         when(this.extensionStore.isVersionPageEnabled(extensionDocument)).thenReturn(true);
         when(this.extensionStore.isVersionPageEnabled(extensionObject)).thenReturn(true);
         when(this.extensionStore.getExtensionLastVersion("my-ext")).thenReturn("1.0");
+        when(this.extensionStore.getExtensionVersionsLatestFirst("my-ext")).thenReturn(List.of("1.0"));
         when(extensionDocument.getStringValue(XWikiRepositoryModel.PROP_LASTVERSION)).thenReturn("1.0");
         when(this.configuration.isValidType(any())).thenReturn(true);
 
@@ -248,37 +258,32 @@ class RepositoryManagerTest
 
     @ParameterizedTest
     @CsvSource({
-        // download reference types of the extension versions, manual downloads accepted, installable
-        "url, true, true",
-        "url, false, false",
-        "attach, false, false",
-        "extension, false, true",
-        "url extension, false, true"
+        // download reference types of the extension versions (1.0, 2.0...), manual downloads accepted, installable,
+        // last version
+        "url, true, true, 1.0",
+        "url, false, false, 1.0",
+        "attach, false, false, 1.0",
+        "extension, false, true, 1.0",
+        "url extension, false, true, 2.0",
+        "extension url, true, true, 2.0",
+        "extension url, false, true, 1.0"
     })
-    void validateExtensionWithManualDownloads(String downloadTypes, boolean manualDownloadAllowed, boolean valid)
-        throws Exception
+    void validateExtensionWithManualDownloads(String downloadTypes, boolean manualDownloadAllowed, boolean valid,
+        String lastVersion) throws Exception
     {
         XWikiContext xcontext = mock(XWikiContext.class);
         XWiki xwiki = mock(XWiki.class);
         when(this.xcontextProvider.get()).thenReturn(xcontext);
         when(xcontext.getWiki()).thenReturn(xwiki);
 
+        // An extension whose versions are stored on its own page
         XWikiDocument extensionDocument = mock(XWikiDocument.class);
-        BaseObject extensionObject = mock(BaseObject.class);
-        when(extensionDocument.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE)).thenReturn(extensionObject);
-        when(this.extensionStore.resolveExtensionSupportPlans(any()))
-            .thenReturn(new DefaultExtensionSupportPlans(List.of()));
-        when(this.extensionStore.getExtensionId(extensionDocument)).thenReturn("my-ext");
-        when(this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_ID))
-            .thenReturn("my-ext");
-        when(this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_TYPE))
-            .thenReturn("xar");
-        when(this.configuration.isValidType(any())).thenReturn(true);
-        when(this.configuration.isManualDownloadAllowed()).thenReturn(manualDownloadAllowed);
-        when(this.extensionStore.isVersionPageEnabled(extensionDocument)).thenReturn(true);
-        when(this.extensionStore.getExtensionLastVersion("my-ext")).thenReturn("1.0");
+        when(extensionDocument.getDocumentReference()).thenReturn(new DocumentReference("wiki", "Extension", "Ext"));
+        DocumentReference versionClassReference = new DocumentReference("wiki", "ExtensionCode", "VersionClass");
+        when(this.referenceResolver.resolve(eq(XWikiRepositoryModel.EXTENSIONVERSION_CLASSREFERENCE), any()))
+            .thenReturn(versionClassReference);
+        BaseObject extensionObject = mockExtension(extensionDocument, manualDownloadAllowed);
 
-        // One version stored on the extension page per download type: 1.0, 2.0...
         List<BaseObject> versionObjects = new ArrayList<>();
         String[] types = downloadTypes.split(" ");
         for (int i = 0; i < types.length; i++) {
@@ -297,21 +302,141 @@ class RepositoryManagerTest
             when(this.resourceReferenceParser.parse(download))
                 .thenReturn(new ResourceReference(download, new ResourceType(types[i])));
         }
+        when(extensionDocument.getXObjects(versionClassReference)).thenReturn(versionObjects);
         when(extensionDocument.getXObjects(XWikiRepositoryModel.EXTENSIONVERSION_CLASSREFERENCE))
             .thenReturn(versionObjects);
 
-        // The extension used to be installable
-        when(this.extensionStore.getBooleanValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION,
-            false)).thenReturn(true);
-
         this.repositoryManager.validateExtension(extensionDocument, true);
 
+        verify(extensionObject).set(XWikiRepositoryModel.PROP_LASTVERSION, lastVersion, xcontext);
         if (valid) {
             verify(extensionObject, never()).set(eq(XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION), any(),
                 any());
         } else {
             verify(extensionObject).set(XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION, "0", xcontext);
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        // manual downloads accepted, last version
+        "true, 2.0",
+        "false, 1.0"
+    })
+    void validateExtensionWithVersionPagesAndNewerManualVersion(boolean manualDownloadAllowed, String lastVersion)
+        throws Exception
+    {
+        XWikiContext xcontext = mock(XWikiContext.class);
+        XWiki xwiki = mock(XWiki.class);
+        when(this.xcontextProvider.get()).thenReturn(xcontext);
+        when(xcontext.getWiki()).thenReturn(xwiki);
+
+        // An extension whose versions are stored on their own pages: 1.0 imported, then 2.0 published by hand
+        XWikiDocument extensionDocument = mock(XWikiDocument.class);
+        BaseObject extensionObject = mockExtension(extensionDocument, manualDownloadAllowed);
+        when(this.extensionStore.isVersionPageEnabled(extensionDocument)).thenReturn(true);
+        when(this.extensionStore.isVersionPageEnabled(extensionObject)).thenReturn(true);
+        when(this.extensionStore.getExtensionLastVersion("my-ext")).thenReturn("2.0");
+        when(this.extensionStore.getExtensionVersionsLatestFirst("my-ext")).thenReturn(List.of("2.0", "1.0"));
+        mockVersionPage(extensionDocument, "1.0", "extension", xcontext);
+        mockVersionPage(extensionDocument, "2.0", "url", xcontext);
+        // The last version as the validation stores it before checking the extension
+        when(extensionDocument.getStringValue(XWikiRepositoryModel.PROP_LASTVERSION)).thenReturn(lastVersion);
+
+        this.repositoryManager.validateExtension(extensionDocument, true);
+
+        verify(extensionObject).set(XWikiRepositoryModel.PROP_LASTVERSION, lastVersion, xcontext);
+        // Still installable
+        verify(extensionObject, never()).set(eq(XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION), any(), any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        // download reference type (empty when none), name of the file attached to the extension page,
+        // manual downloads accepted, download allowed
+        "url, , true, true",
+        "url, , false, false",
+        "extension, , false, true",
+        ", org.example:ext-1.0.xar, true, true",
+        ", org.example:ext-1.0.xar, false, false",
+        // An attachment named without the groupId prefix is also a manual download
+        ", ext-1.0.xar, false, false",
+        ", , false, true"
+    })
+    void isDownloadAllowed(String downloadType, String attachmentName, boolean manualDownloadAllowed,
+        boolean downloadAllowed) throws Exception
+    {
+        XWikiContext xcontext = mock(XWikiContext.class);
+        when(this.xcontextProvider.get()).thenReturn(xcontext);
+        when(this.configuration.isManualDownloadAllowed()).thenReturn(manualDownloadAllowed);
+
+        // An extension of type xar with the identifier org.example:ext, whose versions are stored on its own page
+        XWikiDocument extensionDocument = mock(XWikiDocument.class);
+        BaseObject extensionObject = mock(BaseObject.class);
+        when(extensionDocument.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE)).thenReturn(extensionObject);
+        when(this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_ID))
+            .thenReturn("org.example:ext");
+        when(this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_TYPE))
+            .thenReturn("xar");
+        BaseObject versionObject = mock(BaseObject.class);
+        when(this.extensionStore.getExtensionVersionDocument(extensionDocument, "1.0", xcontext))
+            .thenReturn(extensionDocument);
+        when(extensionDocument.getXObject(XWikiRepositoryModel.EXTENSIONVERSION_CLASSREFERENCE,
+            XWikiRepositoryModel.PROP_VERSION_VERSION, "1.0", false)).thenReturn(versionObject);
+
+        if (downloadType != null) {
+            String download = "download-1.0";
+            when(this.extensionStore.getValue(versionObject, XWikiRepositoryModel.PROP_VERSION_DOWNLOAD))
+                .thenReturn(download);
+            when(this.resourceReferenceParser.parse(download))
+                .thenReturn(new ResourceReference(download, new ResourceType(downloadType)));
+        }
+        if (attachmentName != null) {
+            XWikiAttachment attachment = mock(XWikiAttachment.class);
+            when(attachment.getReference()).thenReturn(
+                new AttachmentReference(attachmentName, new DocumentReference("wiki", "Extension", "Ext")));
+            when(extensionDocument.getAttachment(attachmentName)).thenReturn(attachment);
+        }
+
+        assertEquals(downloadAllowed, this.repositoryManager.isDownloadAllowed(extensionDocument, "1.0"));
+    }
+
+    /**
+     * Mock an installable extension of type xar with the identifier {@code my-ext}.
+     */
+    private BaseObject mockExtension(XWikiDocument extensionDocument, boolean manualDownloadAllowed) throws Exception
+    {
+        BaseObject extensionObject = mock(BaseObject.class);
+        when(extensionDocument.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE)).thenReturn(extensionObject);
+        when(this.extensionStore.resolveExtensionSupportPlans(any()))
+            .thenReturn(new DefaultExtensionSupportPlans(List.of()));
+        when(this.extensionStore.getExtensionId(extensionDocument)).thenReturn("my-ext");
+        when(this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_ID))
+            .thenReturn("my-ext");
+        when(this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_TYPE))
+            .thenReturn("xar");
+        when(this.configuration.isValidType(any())).thenReturn(true);
+        when(this.configuration.isManualDownloadAllowed()).thenReturn(manualDownloadAllowed);
+        when(this.extensionStore.getBooleanValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION,
+            false)).thenReturn(true);
+
+        return extensionObject;
+    }
+
+    private void mockVersionPage(XWikiDocument extensionDocument, String version, String downloadType,
+        XWikiContext xcontext) throws Exception
+    {
+        XWikiDocument versionDocument = mock(XWikiDocument.class);
+        BaseObject versionObject = mock(BaseObject.class);
+        when(this.extensionStore.getExtensionVersionDocument(extensionDocument, version, xcontext))
+            .thenReturn(versionDocument);
+        when(versionDocument.getXObject(XWikiRepositoryModel.EXTENSIONVERSION_CLASSREFERENCE,
+            XWikiRepositoryModel.PROP_VERSION_VERSION, version, false)).thenReturn(versionObject);
+        String download = "download-" + version;
+        when(this.extensionStore.getValue(versionObject, XWikiRepositoryModel.PROP_VERSION_DOWNLOAD))
+            .thenReturn(download);
+        when(this.resourceReferenceParser.parse(download))
+            .thenReturn(new ResourceReference(download, new ResourceType(downloadType)));
     }
 
     @ParameterizedTest
@@ -343,6 +468,7 @@ class RepositoryManagerTest
         when(this.extensionStore.isVersionPageEnabled(extensionDocument)).thenReturn(true);
         when(this.extensionStore.isVersionPageEnabled(extensionObject)).thenReturn(true);
         when(this.extensionStore.getExtensionLastVersion("my-ext")).thenReturn("1.0");
+        when(this.extensionStore.getExtensionVersionsLatestFirst("my-ext")).thenReturn(List.of("1.0"));
         when(extensionDocument.getStringValue(XWikiRepositoryModel.PROP_LASTVERSION)).thenReturn("1.0");
         XWikiDocument versionDocument = mock(XWikiDocument.class);
         BaseObject versionObject = mock(BaseObject.class);

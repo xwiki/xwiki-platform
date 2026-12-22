@@ -184,21 +184,45 @@ public class RepositoryScriptService implements ScriptService
     /**
      * @return true if extension versions can be downloaded from a file attached to their page or from a download URL
      *         entered by hand, false if they can only be downloaded from the Maven repository they were imported from
+     * @throws XWikiException when failing to read the repository configuration
      * @since 19.0.0RC1
      * @since 18.10.2
      */
     @Unstable
-    public boolean isManualDownloadAllowed()
+    public boolean isManualDownloadAllowed() throws XWikiException
     {
-        setError(null);
+        return this.repositoryConfiguration.isManualDownloadAllowed();
+    }
 
-        try {
-            return this.repositoryConfiguration.isManualDownloadAllowed();
-        } catch (XWikiException e) {
-            setError(e);
-
+    /**
+     * @param extensionId the identifier of the extension
+     * @param version the version of the extension
+     * @return true if the version can be downloaded from this repository, false if its download was published by hand
+     *         (a file attached to the extension page or a URL) and the repository doesn't accept such downloads, or if
+     *         the repository doesn't accept them and the extension can't be found or viewed
+     * @throws QueryException when failing to find the extension
+     * @throws XWikiException when failing to get the extension or to read the repository configuration
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    @Unstable
+    public boolean isDownloadAllowed(String extensionId, String version) throws QueryException, XWikiException
+    {
+        if (this.repositoryConfiguration.isManualDownloadAllowed()) {
             return true;
         }
+
+        DocumentReference extensionDocumentReference =
+            this.extensionStore.getExistingExtensionDocumentReferenceById(extensionId);
+
+        if (extensionDocumentReference == null || !canView(extensionDocumentReference)) {
+            return false;
+        }
+
+        XWikiContext xcontext = this.contextProvider.get();
+        XWikiDocument extensionDocument = xcontext.getWiki().getDocument(extensionDocumentReference, xcontext);
+
+        return this.repositoryManager.isDownloadAllowed(extensionDocument, version);
     }
 
     /**

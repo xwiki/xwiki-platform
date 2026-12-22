@@ -168,11 +168,10 @@
       #end
       ##-------------------------------------------
       ##------- Last version download -------------
-      #set ($manualDownloadAllowed = $services.repository.isManualDownloadAllowed())
       #set ($downloadVersion = $NULL)
       #set ($download = $NULL)
       #set ($downloadAttachment = $NULL)
-      #set ($manualDownload = false)
+      #set ($downloadAllowed = true)
       ## Not $id, which the macros displaying the rating above reuse.
       #set ($extensionId = $extension.getProperty('id').value)
       #set($lastVersion = $doc.getValue("lastVersion"))
@@ -185,15 +184,11 @@
         #end
         #set ($downloadVersion = $lastVersionObject.getProperty('version').value)
         #set ($download = $lastVersionObject.getProperty("download").value)
-        #if ("$!download" == '')
-          #if ($doc.getAttachment("${extensionId}-${downloadVersion}.${type}"))
-            #set ($downloadAttachment = "${extensionId}-${downloadVersion}.${type}")
-            #set ($manualDownload = true)
-          #end
-        #else
-          ## Imported extensions are downloaded through an extension: reference; anything else was entered by hand.
-          #set ($manualDownload = !$download.startsWith('extension:'))
+        #if ("$!download" == '' &amp;&amp; $doc.getAttachment("${extensionId}-${downloadVersion}.${type}"))
+          #set ($downloadAttachment = "${extensionId}-${downloadVersion}.${type}")
         #end
+        ## A manually published download isn't served when the repository doesn't accept them.
+        #set ($downloadAllowed = $services.repository.isDownloadAllowed($extensionId, $lastVersion))
       #end
       ##-------------------------------------------
       ##------- Extension Manager -----------------
@@ -202,7 +197,7 @@
         {{success}}**{{translation key="repository.extension.sheet.installable"/}}**{{/success}}
       #else
 
-        {{warning cssClass="extensionNotInstallable"}}**{{translation key="repository.extension.sheet.notInstallable"/}}**#if (!$manualDownloadAllowed &amp;&amp; $manualDownload) {{translation key="repository.extension.sheet.notInstallableManualDownload"/}}#end{{/warning}}
+        {{warning cssClass="extensionNotInstallable"}}**{{translation key="repository.extension.sheet.notInstallable"/}}**#if (!$downloadAllowed) {{translation key="repository.extension.sheet.notInstallableManualDownload"/}}#end{{/warning}}
       #end
       ##------------------------
       (%class="btn-group pull-right"%)(((
@@ -222,8 +217,7 @@
           [[$services.icon.render('bug') {{translation key="repository.extension.sheet.issues"/}}&gt;&gt;$services.rendering.escape($issues, 'xwiki/2.1')||class="btn btn-default"]]##
         #end
         ##------- Download button ------
-        ## A manually published download isn't served when the repository doesn't accept them.
-        #if ($manualDownloadAllowed || !$manualDownload)
+        #if ($downloadAllowed)
           #if ($downloadAttachment)
             [[$services.icon.render('download') #wikiTranslation('repository.extension.sheet.download', [$downloadVersion])&gt;&gt;$services.rendering.escape("attach:$downloadAttachment", 'xwiki/2.1')||class="btn btn-default"]]##
           #elseif ("$!download" != '')

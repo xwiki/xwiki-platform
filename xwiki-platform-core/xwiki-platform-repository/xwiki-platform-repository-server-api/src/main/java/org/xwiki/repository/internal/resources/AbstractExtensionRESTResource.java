@@ -177,11 +177,21 @@ public abstract class AbstractExtensionRESTResource extends XWikiResource implem
         this.extensionObjectFactory = new ObjectFactory();
     }
 
+    /**
+     * @param extensionId the identifier of the extension
+     * @return the document holding the extension metadata, never null
+     * @throws QueryException when failing to search for the extension document
+     * @throws XWikiException when failing to get the extension document
+     * @throws WebApplicationException with the status 404 when the extension does not exist or is not valid (not
+     *             installable with the Extension Manager)
+     */
     public XWikiDocument getExistingExtensionDocumentById(String extensionId) throws QueryException, XWikiException
     {
         XWikiDocument document = this.extensionStore.getExistingExtensionDocumentById(extensionId);
 
-        if (document == null) {
+        // An invalid extension is not exposed to the Extension Manager, whatever the way it's requested
+        if (document == null || !this.extensionStore.getBooleanValue(getExtensionObject(document),
+            XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION, false)) {
             throw new WebApplicationException(Status.NOT_FOUND);
         }
 

@@ -50,6 +50,7 @@
 
 #set($erDefaultIdPrefixPropertyClass = $repositoryConfigClass.defaultIdPrefix)
 #set($erValidTypesPropertyClass = $repositoryConfigClass.validTypes)
+#set($erAllowManualDownloadsPropertyClass = $repositoryConfigClass.allowManualDownloads)
 
 ## Form submission depends on this.
 $xwiki.jsfx.use('js/xwiki/actionbuttons/actionButtons.js', true)
@@ -74,6 +75,12 @@ $repositoryConfigDoc.displayEdit($erDefaultIdPrefixPropertyClass, "${repositoryC
 &lt;p&gt;
 &lt;label for="${repositoryConfigClassName}_0_validTypes"&gt;$erValidTypesPropertyClass.prettyName&lt;/label&gt;
 $repositoryConfigDoc.displayEdit($erValidTypesPropertyClass, "${repositoryConfigClassName}_0_", $repositoryConfigObj)
+&lt;/p&gt;
+
+&lt;p&gt;
+$repositoryConfigDoc.displayEdit($erAllowManualDownloadsPropertyClass, "${repositoryConfigClassName}_0_", $repositoryConfigObj)
+&lt;label for="${repositoryConfigClassName}_0_allowManualDownloads"&gt;$erAllowManualDownloadsPropertyClass.prettyName&lt;/label&gt;
+&lt;span class="xHint"&gt;$escapetool.xml($services.localization.render('repository.admin.allowManualDownloads.hint'))&lt;/span&gt;
 &lt;/p&gt;
 
 &lt;span class="buttonwrapper"&gt;&lt;input name="action_saveandcontinue" value="Update" class="button" type="submit"&gt;&lt;/span&gt;

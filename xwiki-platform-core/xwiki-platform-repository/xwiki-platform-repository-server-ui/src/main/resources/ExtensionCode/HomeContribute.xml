@@ -43,7 +43,7 @@
 {{html}}
 #if ($isGuest)
   You need first to &lt;a href="${escapetool.xml($xwiki.getURL('Main.WebHome', 'login', "xredirect=$doc.externalURL"))}"&gt;log in&lt;/a&gt; or &lt;a href="${escapetool.xml($xwiki.getURL($services.model.resolveDocument('', 'default'), "register", "xredirect=$doc.externalURL"))}"&gt;register&lt;/a&gt;.
-#else
+#elseif ($services.repository.isManualDownloadAllowed())
 &lt;form action="$doc.getURL()" id="createextension"&gt;
   &lt;input type="hidden" name="parent" value="Extension.WebHome" /&gt;
   &lt;input type="hidden" name="template" value="ExtensionCode.ExtensionTemplate" /&gt;
@@ -53,8 +53,12 @@
     &lt;input class="btn btn-success" type="submit" value="Add" id="contributeSubmit"/&gt;
   &lt;/span&gt;
 &lt;/form&gt;
+#else
+&lt;p&gt;$escapetool.xml($services.localization.render('repository.home.contribute.importOnly'))&lt;/p&gt;
+#end
 {{/html}}
 
+#if (!$isGuest)
 [[Import&gt;&gt;ExtensionCode.ImportExtension]]
 #end
 {{/velocity}}

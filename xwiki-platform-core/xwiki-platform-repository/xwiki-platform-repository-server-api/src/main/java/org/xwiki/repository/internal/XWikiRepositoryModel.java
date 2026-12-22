@@ -335,6 +335,12 @@ public final class XWikiRepositoryModel
 
     public static final String PROP_CONFIGURATION_VALIDTYPES = "validTypes";
 
+    /**
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public static final String PROP_CONFIGURATION_ALLOWMANUALDOWNLOADS = "allowManualDownloads";
+
     public static final String PROP_RATING_TOTALVOTES = "nbvotes";
 
     public static final String PROP_RATING_AVERAGEVOTE = "averagevote";

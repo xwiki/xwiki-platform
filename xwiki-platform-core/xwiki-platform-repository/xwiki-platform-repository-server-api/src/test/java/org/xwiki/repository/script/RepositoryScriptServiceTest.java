@@ -27,6 +27,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.repository.internal.ExtensionStore;
+import org.xwiki.repository.internal.RepositoryConfiguration;
+import org.xwiki.repository.internal.RepositoryManager;
 import org.xwiki.security.authorization.AuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.test.junit5.mockito.ComponentTest;
@@ -40,7 +42,9 @@ import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -76,6 +80,12 @@ class RepositoryScriptServiceTest
 
     @MockComponent
     private AuthorizationManager authorization;
+
+    @MockComponent
+    private RepositoryManager repositoryManager;
+
+    @MockComponent
+    private RepositoryConfiguration repositoryConfiguration;
 
     @MockComponent
     private Provider<XWikiContext> contextProvider;
@@ -252,5 +262,41 @@ class RepositoryScriptServiceTest
         when(this.extensionStore.getProjectVersionObject(this.versionDocument, VERSION)).thenReturn(null);
 
         assertNull(this.scriptService.getProjectVersionObject(PROJECT_ID, VERSION));
+    }
+
+    @Test
+    void isDownloadAllowedWhenManualDownloadsAccepted() throws Exception
+    {
+        when(this.repositoryConfiguration.isManualDownloadAllowed()).thenReturn(true);
+
+        assertTrue(this.scriptService.isDownloadAllowed(EXTENSION_ID, VERSION));
+
+        // No need to look at the version's download
+        verify(this.extensionStore, never()).getExistingExtensionDocumentReferenceById(EXTENSION_ID);
+    }
+
+    @Test
+    void isDownloadAllowedWhenManualDownloadsRefused() throws Exception
+    {
+        when(this.extensionStore.getExistingExtensionDocumentReferenceById(EXTENSION_ID))
+            .thenReturn(MAIN_DOCUMENT_REFERENCE);
+        setViewRight(MAIN_DOCUMENT_REFERENCE, true);
+        when(this.repositoryManager.isDownloadAllowed(this.mainDocument, VERSION)).thenReturn(false);
+        when(this.repositoryManager.isDownloadAllowed(this.mainDocument, "2.0")).thenReturn(true);
+
+        assertFalse(this.scriptService.isDownloadAllowed(EXTENSION_ID, VERSION));
+        assertTrue(this.scriptService.isDownloadAllowed(EXTENSION_ID, "2.0"));
+    }
+
+    @Test
+    void isDownloadAllowedWhenManualDownloadsRefusedAndAuthorCannotViewExtension() throws Exception
+    {
+        when(this.extensionStore.getExistingExtensionDocumentReferenceById(EXTENSION_ID))
+            .thenReturn(MAIN_DOCUMENT_REFERENCE);
+        setViewRight(MAIN_DOCUMENT_REFERENCE, false);
+
+        assertFalse(this.scriptService.isDownloadAllowed(EXTENSION_ID, VERSION));
+
+        verify(this.xwiki, never()).getDocument(MAIN_DOCUMENT_REFERENCE, this.xcontext);
     }
 }

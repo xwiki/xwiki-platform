@@ -129,12 +129,10 @@
         ##------- Download button ------
         #set ($version = $extensionVersion.getProperty('version').value)
         #set ($download = $extensionVersion.getProperty('download').value)
-        #if ("$!download" == '')
-        #if ($doc.getAttachment("${id}-${version}.${type}"))
-        [[$services.icon.render('download')  Download v$services.rendering.escape($services.rendering.escape($version, 'xwiki/2.1'), 'xwiki/2.1')&gt;&gt;$services.rendering.escape("attach:${id}-${version}.${type}")||class="btn btn-primary"]]##
-        #end
-        #else
-        [[$services.icon.render('download')  Download v$services.rendering.escape($services.rendering.escape($version, 'xwiki/2.1'), 'xwiki/2.1')&gt;&gt;$services.rendering.escape($download, 'xwiki/2.1')||class="btn btn-primary"]]##
+        ## Only the download URL is offered here: a file attached by hand is stored on the extension page, not on the
+        ## version page. A manually published download isn't served when the repository doesn't accept them.
+        #if ("$!download" != '' &amp;&amp; $services.repository.isDownloadAllowed($extensionVersion.getProperty('id').value, $version))
+          [[$services.icon.render('download')  Download v$services.rendering.escape($services.rendering.escape($version, 'xwiki/2.1'), 'xwiki/2.1')&gt;&gt;$services.rendering.escape($download, 'xwiki/2.1')||class="btn btn-primary"]]##
         #end
         ##------- Source --------
         #set($source = $extensionVersion.getProperty("source").value)

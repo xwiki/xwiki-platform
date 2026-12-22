@@ -57,6 +57,17 @@ public interface SolrIndexer
     void delete(EntityReference reference, boolean recurse);
 
     /**
+     * Add an index entry to the queue of entries to index again: its entity is indexed again (without its children) if
+     * it still exists, otherwise the entry is deleted.
+     *
+     * @param reference the reference of the entity of the entry
+     * @param id the identifier of the entry, deleted when the entity doesn't exist anymore or when it is now indexed
+     *            under another identifier
+     * @since 19.0.0RC1
+     */
+    void refresh(EntityReference reference, String id);
+
+    /**
      * @return the number of element in the index/delete queue
      */
     int getQueueSize();

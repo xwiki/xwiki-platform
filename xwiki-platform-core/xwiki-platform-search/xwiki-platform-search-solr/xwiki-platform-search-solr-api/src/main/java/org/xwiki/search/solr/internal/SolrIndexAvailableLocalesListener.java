@@ -19,45 +19,45 @@
  */
 package org.xwiki.search.solr.internal;
 
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Objects;
 
-import javax.inject.Inject;
-import javax.inject.Named;
-import javax.inject.Provider;
-import javax.inject.Singleton;
+import javax.annotation.Priority;
 
-import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.LocaleUtils;
-import org.apache.solr.client.solrj.SolrQuery;
-import org.apache.solr.client.solrj.StreamingResponseCallback;
-import org.apache.solr.common.SolrDocument;
-import org.slf4j.Logger;
-import org.xwiki.bridge.event.AbstractDocumentEvent;
-import org.xwiki.bridge.event.ApplicationReadyEvent;
-import org.xwiki.bridge.event.DocumentCreatedEvent;
-import org.xwiki.bridge.event.DocumentUpdatedEvent;
-import org.xwiki.bridge.event.WikiReadyEvent;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
 import org.xwiki.component.annotation.Component;
+import org.xwiki.component.descriptor.ComponentDescriptor;
 import org.xwiki.model.EntityType;
-import org.xwiki.model.reference.DocumentReferenceResolver;
+import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.EntityReference;
+import org.xwiki.model.reference.PartialEntityReference;
 import org.xwiki.observation.EventListener;
+import org.xwiki.observation.ObservationManager;
 import org.xwiki.observation.event.Event;
-import org.xwiki.observation.event.filter.RegexEventFilter;
-import org.xwiki.search.solr.internal.api.FieldUtils;
-import org.xwiki.search.solr.internal.api.SolrIndexer;
-import org.xwiki.search.solr.internal.api.SolrInstance;
+import org.xwiki.search.solr.SolrIndexVersionChangedEvent;
 
-import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.XWiki;
+import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.internal.event.XObjectAddedEvent;
+import com.xpn.xwiki.internal.event.XObjectDeletedEvent;
+import com.xpn.xwiki.internal.event.XObjectUpdatedEvent;
+import com.xpn.xwiki.internal.mandatory.XWikiPreferencesDocumentInitializer;
+import com.xpn.xwiki.objects.BaseObject;
+import com.xpn.xwiki.objects.BaseObjectReference;
 
 /**
- * Update already indexed entries when new available locales are added.
+ * Update the indexed entries when the locales of a wiki change.
+ * <p>
+ * The locales are part of the index version (see {@code LocalesSolrIndexVersionContributor}), so this listener only
+ * notifies that the index version of the wiki changed when its locale preferences change: the entries are then indexed
+ * again in the background.
+ * <p>
+ * The index version is computed from the wiki preferences configuration source, which clears its cache on the same
+ * events with the default priority. This listener has a later priority: otherwise, the index version could be computed,
+ * and cached, with the previous locales.
  * 
  * @version $Id$
  * @since 5.1RC1
@@ -65,53 +65,41 @@ import com.xpn.xwiki.XWikiContext;
 @Component
 @Named("solr.availablelocales")
 @Singleton
+@Priority(SolrIndexAvailableLocalesListener.PRIORITY)
 public class SolrIndexAvailableLocalesListener implements EventListener
 {
     /**
-     * The regex used to match preferences documents.
+     * The priority of this listener, after the listeners with the default priority.
+     *
+     * @since 19.0.0RC1
      */
-    private static final String PREFERENCEDOCUMENT_REGEX = ".*:XWiki.XWikiPreferences";
+    public static final int PRIORITY = ComponentDescriptor.DEFAULT_PRIORITY + 1000;
+
+    /**
+     * Matches the xobjects holding the preferences of a wiki, but not those holding the preferences of a space.
+     */
+    private static final EntityReference PREFERENCES_OBJECT = BaseObjectReference.any(
+        XWikiPreferencesDocumentInitializer.LOCAL_REFERENCE_STRING,
+        new PartialEntityReference(XWikiPreferencesDocumentInitializer.LOCAL_REFERENCE.getName(), EntityType.DOCUMENT,
+            new PartialEntityReference(XWiki.SYSTEM_SPACE, EntityType.SPACE)));
 
     /**
      * The events to listen to that trigger the index update.
      */
-    private static final List<Event> EVENTS = Arrays.asList(
-        new DocumentUpdatedEvent(new RegexEventFilter(PREFERENCEDOCUMENT_REGEX)),
-        new DocumentCreatedEvent(new RegexEventFilter(PREFERENCEDOCUMENT_REGEX)),
-        new ApplicationReadyEvent(),
-        new WikiReadyEvent()
+    private static final List<Event> EVENTS = List.of(
+        new XObjectAddedEvent(PREFERENCES_OBJECT),
+        new XObjectUpdatedEvent(PREFERENCES_OBJECT),
+        new XObjectDeletedEvent(PREFERENCES_OBJECT)
     );
 
     /**
-     * The currently available locales for each running wiki.
+     * The preferences that {@link XWiki#getDefaultLocale(com.xpn.xwiki.XWikiContext)} and
+     * {@link XWiki#getAvailableLocales(com.xpn.xwiki.XWikiContext)} read.
      */
-    private Map<String, Set<Locale>> localesCache = new ConcurrentHashMap<>();
+    private static final List<String> LOCALE_PROPERTIES = List.of("default_language", "languages");
 
-    /**
-     * Logging framework.
-     */
     @Inject
-    private Logger logger;
-
-    /**
-     * Provider for the {@link SolrInstance} that allows communication with the Solr server.
-     */
-    @Inject
-    private SolrInstance solrInstance;
-
-    /**
-     * The solr index.
-     * <p>
-     * Lazily initialize the {@link SolrIndexer} to not initialize it too early.
-     */
-    @Inject
-    private Provider<SolrIndexer> solrIndexer;
-
-    /**
-     * Used to extract a document reference from a {@link SolrDocument}.
-     */
-    @Inject
-    private DocumentReferenceResolver<SolrDocument> solrDocumentReferenceResolver;
+    private ObservationManager observationManager;
 
     @Override
     public List<Event> getEvents()
@@ -128,78 +116,26 @@ public class SolrIndexAvailableLocalesListener implements EventListener
     @Override
     public void onEvent(Event event, Object source, Object data)
     {
-        XWikiContext xcontext = (XWikiContext) data;
+        XWikiDocument document = (XWikiDocument) source;
 
-        String wiki = xcontext.getWikiId();
-
-        Set<Locale> oldLocales = this.localesCache.get(wiki);
-        List<Locale> availableLocales = xcontext.getWiki().getAvailableLocales(xcontext);
-
-        // Update the cache
-        this.localesCache.put(wiki, new HashSet<>(availableLocales));
-
-        try {
-            // oldLocales may be null in case the XWikiPreferences has been modified as part of a mandatory document
-            // initialization
-            if (oldLocales != null && event instanceof AbstractDocumentEvent) {
-                Collection<Locale> newLocales = CollectionUtils.subtract(availableLocales, oldLocales);
-
-                if (!newLocales.isEmpty()) {
-                    StringBuilder builder = new StringBuilder();
-
-                    for (Locale newLocale : newLocales) {
-                        for (Locale locale : getParentLocales(newLocale)) {
-                            if (!builder.isEmpty()) {
-                                builder.append(" OR ");
-                            }
-                            builder.append(FieldUtils.DOCUMENT_LOCALE);
-                            builder.append(':');
-                            builder.append('"');
-                            builder.append(locale.toString());
-                            builder.append('"');
-                        }
-                    }
-
-                    SolrQuery solrQuery = new SolrQuery(builder.toString());
-                    solrQuery
-                        .setFields(FieldUtils.WIKI, FieldUtils.SPACES, FieldUtils.NAME, FieldUtils.DOCUMENT_LOCALE);
-                    solrQuery.addFilterQuery(FieldUtils.TYPE + ':' + EntityType.DOCUMENT.name());
-
-                    StreamingResponseCallback callback = new StreamingResponseCallback()
-                    {
-                        @Override
-                        public void streamSolrDocument(SolrDocument doc)
-                        {
-                            solrIndexer.get().index(solrDocumentReferenceResolver.resolve(doc), true);
-                        }
-
-                        @Override
-                        public void streamDocListInfo(long numFound, long start, Float maxScore)
-                        {
-                            // Do nothing.
-                        }
-                    };
-                    this.solrInstance.queryAndStreamResponse(solrQuery, callback);
-                }
-            }
-        } catch (Exception e) {
-            // Build the String on purpose: log arguments are kept as objects in the captured LogEvent and
-            // XStream-serialized into the job log (see SafeMessageConverter in xwiki-commons), and the source is
-            // an arbitrary object whose graph would be written out and read back as null if it cannot be resolved.
-            this.logger.error("Failed to handle event [{}] with source [{}]", event, String.valueOf(source), e);
+        if (localesChanged(document, document.getOriginalDocument())) {
+            DocumentReference documentReference = document.getDocumentReference();
+            this.observationManager.notify(
+                new SolrIndexVersionChangedEvent(documentReference.getWikiReference().getName()), null);
         }
     }
 
-    /**
-     * @param locale the locale
-     * @return the parents of the locale
-     */
-    private Set<Locale> getParentLocales(Locale locale)
+    private boolean localesChanged(XWikiDocument document, XWikiDocument originalDocument)
     {
-        Set<Locale> parentLocales = new HashSet<>(LocaleUtils.localeLookupList(locale, Locale.ROOT));
+        return LOCALE_PROPERTIES.stream().anyMatch(
+            property -> !Objects.equals(getPreference(document, property), getPreference(originalDocument, property)));
+    }
 
-        parentLocales.remove(locale);
+    private String getPreference(XWikiDocument document, String property)
+    {
+        BaseObject preferences =
+            document != null ? document.getXObject(XWikiPreferencesDocumentInitializer.LOCAL_REFERENCE) : null;
 
-        return parentLocales;
+        return preferences != null ? preferences.getStringValue(property) : null;
     }
 }

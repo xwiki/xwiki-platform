@@ -188,6 +188,11 @@ public class TestUtils
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TestUtils.class);
 
+    /**
+     * The end of the version of a snapshot deployed on a Maven repository, for example {@code -20261222.134618-1}.
+     */
+    private static final Pattern SNAPSHOT_TIMESTAMP_PATTERN = Pattern.compile("-\\d{8}\\.\\d{6}-\\d+$");
+
     private static final String MAIN_WIKI_NAME = "xwiki";
 
     private static final String USER_CLASS_NAME = "XWiki.XWikiUsers";
@@ -2585,16 +2590,15 @@ public class TestUtils
         return xwiki.getVersion();
     }
 
+    /**
+     * @return the version of the running XWiki instance as set in the Maven modules it was built from: the timestamp of
+     *         a deployed snapshot is replaced by {@code SNAPSHOT}, and any other qualifier (release candidate, name of a
+     *         {@code feature-deploy-*} branch) is kept
+     * @throws Exception when failing to get the version of the running instance
+     */
     public String getMavenVersion() throws Exception
     {
-        String version = getVersion();
-
-        int index = version.indexOf('-');
-        if (index > 0) {
-            version = version.substring(0, index) + "-SNAPSHOT";
-        }
-
-        return version;
+        return SNAPSHOT_TIMESTAMP_PATTERN.matcher(getVersion()).replaceFirst("-SNAPSHOT");
     }
 
     public void attachFile(String space, String page, String name, File file, boolean failIfExists) throws Exception

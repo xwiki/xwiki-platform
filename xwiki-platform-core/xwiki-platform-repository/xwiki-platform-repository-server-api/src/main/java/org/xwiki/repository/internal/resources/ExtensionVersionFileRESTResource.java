@@ -62,6 +62,7 @@ import org.xwiki.rendering.listener.reference.ResourceReference;
 import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.repository.Resources;
 import org.xwiki.repository.internal.RepositoryConfiguration;
+import org.xwiki.repository.internal.RepositoryManager;
 import org.xwiki.repository.internal.XWikiRepositoryModel;
 import org.xwiki.repository.internal.reference.ExtensionResourceReference;
 
@@ -149,6 +150,14 @@ public class ExtensionVersionFileRESTResource extends AbstractExtensionRESTResou
 
         ResourceReference resourceReference =
             this.repositoryManager.getDownloadReference(extensionDocument, extensionVersion);
+
+        if (resourceReference != null && RepositoryManager.isManualDownload(resourceReference)
+            && !this.repositoryConfiguration.isManualDownloadAllowed()) {
+            getLogger().debug("Manually published downloads are not accepted, not serving extension [{}] version [{}]",
+                extensionId, extensionVersion);
+
+            throw new WebApplicationException(Status.NOT_FOUND);
+        }
 
         ResponseBuilder response = null;
 

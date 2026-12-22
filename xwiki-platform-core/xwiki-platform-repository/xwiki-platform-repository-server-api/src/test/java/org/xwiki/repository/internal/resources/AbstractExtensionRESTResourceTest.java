@@ -213,6 +213,8 @@ class AbstractExtensionRESTResourceTest
         XWikiDocument versionDocument = mock();
         when(this.extensionStore.getExtensionVersionDocument(eq(extensionDocument), eq("1.0"), any()))
             .thenReturn(versionDocument);
+        // Only the validity of the extension can lead to a 404
+        when(this.repositoryManager.isDownloadAllowed(extensionDocument, "1.0")).thenReturn(true);
     }
 
     private XWikiDocument mockExtensionDocument() throws Exception

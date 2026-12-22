@@ -76,8 +76,6 @@ class ExtensionStoreTest
     private static final DocumentReference PROJECT_REFERENCE =
         new DocumentReference("wiki", List.of("Extension", "Project"), "WebHome");
 
-    private static final String PROJECT = "Extension.Project.WebHome";
-
     private static final DocumentReference MODULE_REFERENCE =
         new DocumentReference("wiki", List.of("Extension", "Module"), "WebHome");
 
@@ -175,7 +173,7 @@ class ExtensionStoreTest
     @Test
     void getProjectExtensionReferences() throws Exception
     {
-        when(this.localSerializer.serialize(PROJECT_REFERENCE)).thenReturn(PROJECT);
+        when(this.localSerializer.serialize(PROJECT_REFERENCE)).thenReturn(PROJECT_FULLNAME);
         when(this.extensionQuery.execute()).thenReturn(List.of("Extension.Module.WebHome"));
         when(this.currentStringResolver.resolve("Extension.Module.WebHome", PROJECT_REFERENCE))
             .thenReturn(MODULE_REFERENCE);
@@ -183,7 +181,7 @@ class ExtensionStoreTest
         assertEquals(List.of(MODULE_REFERENCE),
             this.extensionStore.getProjectExtensionReferences(PROJECT_REFERENCE));
 
-        verify(this.extensionQuery).bindValue("project", PROJECT);
+        verify(this.extensionQuery).bindValue("project", PROJECT_FULLNAME);
         verify(this.extensionQuery).setWiki("wiki");
     }
 
@@ -209,10 +207,10 @@ class ExtensionStoreTest
             when(projectDocument.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE))
                 .thenReturn(projectExtensionObject);
         }
-        when(this.currentStringResolver.resolve(PROJECT, MODULE_REFERENCE)).thenReturn(PROJECT_REFERENCE);
+        when(this.currentStringResolver.resolve(PROJECT_FULLNAME, MODULE_REFERENCE)).thenReturn(PROJECT_REFERENCE);
         when(xwiki.getDocument(PROJECT_REFERENCE, xcontext)).thenReturn(projectDocument);
 
-        assertEquals(expected, this.extensionStore.isInDeprecatedProject(mockModuleDocument(PROJECT)));
+        assertEquals(expected, this.extensionStore.isInDeprecatedProject(mockModuleDocument(PROJECT_FULLNAME)));
     }
 
     @Test

@@ -95,9 +95,8 @@ public class ProjectUpdaterListener extends AbstractLocalEventListener
                     beforeProjectSave(document);
                 }
             } else if (isProjectPage(document)) {
-                if (!(event instanceof DocumentDeletedEvent)) {
-                    afterProjectSave(document);
-                }
+                // Never the case of a deleted project, for which the source of the event is an empty document
+                afterProjectSave(document);
             } else if (isProjectVersionPage(document)) {
                 afterProjectVersionChange(document);
             }

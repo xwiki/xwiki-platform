@@ -300,7 +300,8 @@ public class RepositoryManager
     }
 
     /**
-     * Apply the deprecated status of a project to all its extensions, if it was just modified.
+     * Apply the deprecated status of a project to all its extensions, if it was just modified. The extensions that the
+     * current user is not allowed to edit are skipped.
      *
      * @param projectDocument the project document which was just saved
      * @throws QueryException when failing to search for the extensions of the project
@@ -340,6 +341,14 @@ public class RepositoryManager
 
         if (extensionObject != null && this.extensionStore.getBooleanValue(extensionObject,
             XWikiRepositoryModel.PROP_EXTENSION_DEPRECATED, false) != deprecated) {
+            // Being allowed to edit the project does not imply being allowed to edit its extensions
+            if (!this.authorization.hasAccess(Right.EDIT, extensionReference)) {
+                this.logger.warn("The deprecated status of the extension [{}] was not updated from its project because "
+                    + "the user [{}] is not allowed to edit it", extensionReference, xcontext.getUserReference());
+
+                return;
+            }
+
             extensionObject.set(XWikiRepositoryModel.PROP_EXTENSION_DEPRECATED, deprecated ? "1" : "0", xcontext);
 
             // The rest of the metadata (especially the validity) is updated by the listener called during the save

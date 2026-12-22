@@ -23,6 +23,8 @@ package org.xwiki.test.ui;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.LocalDocumentReference;
@@ -72,5 +74,28 @@ class TestUtilsTest
 
         myReference = new LocalDocumentReference("MySpace", "MyPage");
         assertEquals("http://localhost:8080/xwiki/bin/view/MySpace/MyPage", testUtils.getURL(myReference));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "19.0.0, 19.0.0",
+        "19.0.0-rc-1, 19.0.0-rc-1",
+        "19.0.0-SNAPSHOT, 19.0.0-SNAPSHOT",
+        "19.0.0-20261222.134618-1, 19.0.0-SNAPSHOT",
+        "19.0.0-feature-deploy-foo-SNAPSHOT, 19.0.0-feature-deploy-foo-SNAPSHOT",
+        "19.0.0-feature-deploy-foo-20261222.134618-12, 19.0.0-feature-deploy-foo-SNAPSHOT"
+    })
+    void getMavenVersion(String version, String expectedMavenVersion) throws Exception
+    {
+        TestUtils testUtils = new TestUtils()
+        {
+            @Override
+            public String getVersion()
+            {
+                return version;
+            }
+        };
+
+        assertEquals(expectedMavenVersion, testUtils.getMavenVersion());
     }
 }

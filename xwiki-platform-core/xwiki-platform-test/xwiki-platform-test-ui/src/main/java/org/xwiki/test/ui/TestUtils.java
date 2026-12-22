@@ -79,6 +79,7 @@ import org.apache.hc.core5.http.io.entity.InputStreamEntity;
 import org.apache.hc.core5.http.message.BasicNameValuePair;
 import org.apache.hc.core5.net.URIBuilder;
 import org.apache.hc.core5.util.Timeout;
+import org.apache.maven.artifact.ArtifactUtils;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Cookie;
 import org.openqa.selenium.Dimension;
@@ -2585,16 +2586,15 @@ public class TestUtils
         return xwiki.getVersion();
     }
 
+    /**
+     * @return the version of the running XWiki instance as set in the Maven modules it was built from: the timestamp of
+     *         a deployed snapshot is replaced by {@code SNAPSHOT}, and any other qualifier (release candidate, name of a
+     *         {@code feature-deploy-*} branch) is kept
+     * @throws Exception when failing to get the version of the running instance
+     */
     public String getMavenVersion() throws Exception
     {
-        String version = getVersion();
-
-        int index = version.indexOf('-');
-        if (index > 0) {
-            version = version.substring(0, index) + "-SNAPSHOT";
-        }
-
-        return version;
+        return ArtifactUtils.toSnapshotVersion(getVersion());
     }
 
     public void attachFile(String space, String page, String name, File file, boolean failIfExists) throws Exception

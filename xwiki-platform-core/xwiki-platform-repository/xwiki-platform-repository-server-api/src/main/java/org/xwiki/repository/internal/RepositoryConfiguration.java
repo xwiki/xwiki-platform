@@ -68,6 +68,7 @@ public interface RepositoryConfiguration
      * @return true if manually published downloads are accepted (the default), false otherwise
      * @throws XWikiException when failing to access the configuration
      * @since 19.0.0RC1
+     * @since 18.10.2
      */
     boolean isManualDownloadAllowed() throws XWikiException;
 }

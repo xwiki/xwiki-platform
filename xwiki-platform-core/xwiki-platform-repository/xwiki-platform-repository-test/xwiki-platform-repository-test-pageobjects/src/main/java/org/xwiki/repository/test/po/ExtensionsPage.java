@@ -94,6 +94,7 @@ public class ExtensionsPage extends ViewPage
     /**
      * @return {@code true} if the page offers to add an extension page by hand, rather than only importing one
      * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public boolean canAddExtension()
     {

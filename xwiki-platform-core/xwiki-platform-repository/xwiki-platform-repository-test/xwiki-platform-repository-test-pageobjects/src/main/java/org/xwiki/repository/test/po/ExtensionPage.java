@@ -68,6 +68,7 @@ public class ExtensionPage extends ViewPage
     /**
      * @return {@code true} if the page explains that the extension isn't installable because it was published by hand
      * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public boolean isManualDownloadNotAcceptedDisplayed()
     {
@@ -78,6 +79,7 @@ public class ExtensionPage extends ViewPage
     /**
      * @return {@code true} if the page offers to download the last version of the extension
      * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public boolean hasDownloadButton()
     {

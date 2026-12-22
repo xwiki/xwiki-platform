@@ -331,6 +331,7 @@ public final class XWikiRepositoryModel
 
     /**
      * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public static final String PROP_CONFIGURATION_ALLOWMANUALDOWNLOADS = "allowManualDownloads";
 

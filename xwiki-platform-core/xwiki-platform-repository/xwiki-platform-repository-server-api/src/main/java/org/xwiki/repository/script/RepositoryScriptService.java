@@ -185,6 +185,7 @@ public class RepositoryScriptService implements ScriptService
      * @return true if extension versions can be downloaded from a file attached to their page or from a download URL
      *         entered by hand, false if they can only be downloaded from the Maven repository they were imported from
      * @since 19.0.0RC1
+     * @since 18.10.2
      */
     @Unstable
     public boolean isManualDownloadAllowed()

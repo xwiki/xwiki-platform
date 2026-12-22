@@ -74,6 +74,7 @@ public class RepositoryAdminPage extends AdministrationSectionPage
     /**
      * @param allowed {@code true} to accept extension downloads published by hand (attached file or download URL)
      * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public void setManualDownloadsAllowed(boolean allowed)
     {
@@ -86,6 +87,7 @@ public class RepositoryAdminPage extends AdministrationSectionPage
      * Save the configuration and wait until it's saved.
      *
      * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public RepositoryAdminPage clickUpdateButtonAndWait()
     {
@@ -99,6 +101,7 @@ public class RepositoryAdminPage extends AdministrationSectionPage
      * Validate all the extensions of the repository and wait until it's done.
      *
      * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public RepositoryAdminPage validateExtensions()
     {

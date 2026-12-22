@@ -507,6 +507,7 @@ public class RepositoryManager
      * @return true if the download was published by hand on the extension page (an attached file or a URL), rather
      *         than imported from a Maven repository
      * @since 19.0.0RC1
+     * @since 18.10.2
      */
     public static boolean isManualDownload(ResourceReference resourceReference)
     {

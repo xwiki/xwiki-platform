@@ -79,6 +79,7 @@ import org.apache.hc.core5.http.io.entity.InputStreamEntity;
 import org.apache.hc.core5.http.message.BasicNameValuePair;
 import org.apache.hc.core5.net.URIBuilder;
 import org.apache.hc.core5.util.Timeout;
+import org.apache.maven.artifact.ArtifactUtils;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Cookie;
 import org.openqa.selenium.Dimension;
@@ -187,11 +188,6 @@ public class TestUtils
     public static final int[] STATUS_ACCEPTED = new int[] { Status.ACCEPTED.getStatusCode() };
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TestUtils.class);
-
-    /**
-     * The end of the version of a snapshot deployed on a Maven repository, for example {@code -20261222.134618-1}.
-     */
-    private static final Pattern SNAPSHOT_TIMESTAMP_PATTERN = Pattern.compile("-\\d{8}\\.\\d{6}-\\d+$");
 
     private static final String MAIN_WIKI_NAME = "xwiki";
 
@@ -2598,7 +2594,7 @@ public class TestUtils
      */
     public String getMavenVersion() throws Exception
     {
-        return SNAPSHOT_TIMESTAMP_PATTERN.matcher(getVersion()).replaceFirst("-SNAPSHOT");
+        return ArtifactUtils.toSnapshotVersion(getVersion());
     }
 
     public void attachFile(String space, String page, String name, File file, boolean failIfExists) throws Exception

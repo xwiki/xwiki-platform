@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -381,49 +382,42 @@ public class RepositoryManager
     {
         String extensionId = this.extensionStore.getExtensionId(extensionDocument);
         boolean manualDownloadAllowed = this.configuration.isManualDownloadAllowed();
-        String type = getExtensionType(extensionDocument);
+        boolean versionPageEnabled = this.extensionStore.isVersionPageEnabled(extensionDocument);
 
-        if (this.extensionStore.isVersionPageEnabled(extensionDocument)) {
-            if (manualDownloadAllowed) {
-                return this.extensionStore.getExtensionLastVersion(extensionId);
-            }
+        if (versionPageEnabled && manualDownloadAllowed) {
+            return this.extensionStore.getExtensionLastVersion(extensionId);
+        }
 
-            List<String> versions = this.extensionStore.getExtensionVersionsLatestFirst(extensionId);
+        List<String> versions = versionPageEnabled ? this.extensionStore.getExtensionVersionsLatestFirst(extensionId)
+            : getEmbeddedVersionsLatestFirst(extensionDocument, extensionId);
+
+        if (!manualDownloadAllowed) {
+            String type = getExtensionType(extensionDocument);
             for (String version : versions) {
                 if (!isManualVersion(extensionDocument, type, version)) {
                     return version;
                 }
             }
-
-            return versions.isEmpty() ? null : versions.get(0);
-        } else {
-            DocumentReference versionClassReference =
-                getClassReference(extensionDocument, XWikiRepositoryModel.EXTENSIONVERSION_CLASSREFERENCE);
-
-            List<BaseObject> versionObjects = extensionDocument.getXObjects(versionClassReference);
-
-            DefaultVersion lastVersion = null;
-            DefaultVersion lastDownloadableVersion = null;
-            if (versionObjects != null) {
-                for (BaseObject versionObject : versionObjects) {
-                    DefaultVersion version = getVersion(versionObject, extensionId);
-                    if (version != null) {
-                        if (lastVersion == null || version.compareTo(lastVersion) > 0) {
-                            lastVersion = version;
-                        }
-                        if ((lastDownloadableVersion == null || version.compareTo(lastDownloadableVersion) > 0)
-                            && (manualDownloadAllowed
-                                || !isManualVersion(extensionDocument, type, version.getValue()))) {
-                            lastDownloadableVersion = version;
-                        }
-                    }
-                }
-            }
-
-            DefaultVersion result = lastDownloadableVersion != null ? lastDownloadableVersion : lastVersion;
-
-            return result != null ? result.getValue() : null;
         }
+
+        return versions.isEmpty() ? null : versions.get(0);
+    }
+
+    /**
+     * @return the versions of the extension stored in the extension page itself, the latest first
+     */
+    private List<String> getEmbeddedVersionsLatestFirst(XWikiDocument extensionDocument, String extensionId)
+    {
+        DocumentReference versionClassReference =
+            getClassReference(extensionDocument, XWikiRepositoryModel.EXTENSIONVERSION_CLASSREFERENCE);
+        List<BaseObject> versionObjects = extensionDocument.getXObjects(versionClassReference);
+
+        if (versionObjects == null) {
+            return List.of();
+        }
+
+        return versionObjects.stream().map(versionObject -> getVersion(versionObject, extensionId))
+            .filter(Objects::nonNull).sorted(Comparator.reverseOrder()).map(Version::getValue).toList();
     }
 
     /**
@@ -506,7 +500,6 @@ public class RepositoryManager
      *         version
      */
     private List<String> getVersionsToValidate(XWikiDocument extensionDocument, BaseObject extensionObject)
-        throws XWikiException
     {
         List<String> versions = new ArrayList<>();
 

@@ -324,7 +324,7 @@ class RepositoryManagerTest
             // The rights of the extension page must not change
             verify(extensionAuthors, never()).setEffectiveMetadataAuthor(any());
             verify(xwiki).saveDocument(extensionDocument,
-                "Updated the deprecated status from the one of the project", true, xcontext);
+                "Updated the deprecated status to match the project", true, xcontext);
         } else {
             verify(extensionObject, never()).set(any(), any(), any());
             verify(xwiki, never()).saveDocument(any(), anyString(), anyBoolean(), any());

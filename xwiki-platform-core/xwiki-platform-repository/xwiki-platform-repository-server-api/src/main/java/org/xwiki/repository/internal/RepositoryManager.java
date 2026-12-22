@@ -357,7 +357,7 @@ public class RepositoryManager
 
             // The rest of the metadata (especially the validity) is updated by the listener called during the save
             xcontext.getWiki().saveDocument(extensionDocument,
-                "Updated the deprecated status from the one of the project", true, xcontext);
+                "Updated the deprecated status to match the project", true, xcontext);
         }
     }
 

@@ -173,9 +173,11 @@
       #set ($download = $NULL)
       #set ($downloadAttachment = $NULL)
       #set ($manualDownload = false)
+      ## Not $id, which the macros displaying the rating above reuse.
+      #set ($extensionId = $extension.getProperty('id').value)
       #set($lastVersion = $doc.getValue("lastVersion"))
       #if ("$!lastVersion" != '')
-        #set ($lastVersionObject = $services.repository.getVersionObject($extension.getProperty('id').value, $lastVersion))
+        #set ($lastVersionObject = $services.repository.getVersionObject($extensionId, $lastVersion))
         ## The displayed document can be an old revision whose last version is unknown to the current version
         ## storage, but which still holds the version objects on the extension page itself.
         #if (!$lastVersionObject)
@@ -184,8 +186,8 @@
         #set ($downloadVersion = $lastVersionObject.getProperty('version').value)
         #set ($download = $lastVersionObject.getProperty("download").value)
         #if ("$!download" == '')
-          #if ($doc.getAttachment("${id}-${downloadVersion}.${type}"))
-            #set ($downloadAttachment = "${id}-${downloadVersion}.${type}")
+          #if ($doc.getAttachment("${extensionId}-${downloadVersion}.${type}"))
+            #set ($downloadAttachment = "${extensionId}-${downloadVersion}.${type}")
             #set ($manualDownload = true)
           #end
         #else
@@ -223,7 +225,7 @@
         ## A manually published download isn't served when the repository doesn't accept them.
         #if ($manualDownloadAllowed || !$manualDownload)
           #if ($downloadAttachment)
-            [[$services.icon.render('download') #wikiTranslation('repository.extension.sheet.download', [$downloadVersion])&gt;&gt;$services.rendering.escape("attach:$downloadAttachment")||class="btn btn-default"]]##
+            [[$services.icon.render('download') #wikiTranslation('repository.extension.sheet.download', [$downloadVersion])&gt;&gt;$services.rendering.escape("attach:$downloadAttachment", 'xwiki/2.1')||class="btn btn-default"]]##
           #elseif ("$!download" != '')
             [[$services.icon.render('download') #wikiTranslation('repository.extension.sheet.download', [$downloadVersion])&gt;&gt;$services.rendering.escape($download, 'xwiki/2.1')||class="btn btn-default"]]##
           #end

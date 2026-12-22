@@ -22,12 +22,16 @@ package org.xwiki.tag.script;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import javax.inject.Named;
 import javax.inject.Provider;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.xwiki.model.reference.EntityReferenceSerializer;
 import org.xwiki.model.reference.SpaceReference;
 import org.xwiki.model.reference.WikiReference;
@@ -108,51 +112,25 @@ class TagScriptServiceTest
             Query.HQL)).thenReturn(this.query);
     }
 
-    @Test
-    void getTagCount() throws Exception
+    static Stream<Arguments> getTagCountSource()
+    {
+        return Stream.of(
+            Arguments.of(List.of(SANDBOX, APOSTROPHE), "'Sandbox','O''Brien'"),
+            Arguments.of(List.of(), ""),
+            Arguments.of(null, ""),
+            Arguments.of(Arrays.asList(SANDBOX, null), "'Sandbox'"),
+            Arguments.of(List.of(SANDBOX, new SpaceReference("subwiki", "Sandbox")), "'Sandbox'")
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("getTagCountSource")
+    void getTagCount(List<SpaceReference> locations, String spaces) throws Exception
     {
         Map<String, Integer> tagCount = Map.of("tag1", 2);
-        when(this.tagPlugin.getTagCountForSpaces("'Sandbox','O''Brien'", this.context))
-            .thenReturn(tagCount);
+        when(this.tagPlugin.getTagCountForSpaces(spaces, this.context)).thenReturn(tagCount);
 
-        assertEquals(tagCount, this.tagScriptService.getTagCount(List.of(SANDBOX, APOSTROPHE)));
-    }
-
-    @Test
-    void getTagCountWithoutLocation() throws Exception
-    {
-        Map<String, Integer> tagCount = Map.of("tag1", 3);
-        when(this.tagPlugin.getTagCountForSpaces("", this.context)).thenReturn(tagCount);
-
-        assertEquals(tagCount, this.tagScriptService.getTagCount(List.of()));
-    }
-
-    @Test
-    void getTagCountWithNullLocations() throws Exception
-    {
-        Map<String, Integer> tagCount = Map.of("tag1", 3);
-        when(this.tagPlugin.getTagCountForSpaces("", this.context)).thenReturn(tagCount);
-
-        assertEquals(tagCount, this.tagScriptService.getTagCount(null));
-    }
-
-    @Test
-    void getTagCountWithNullLocation() throws Exception
-    {
-        Map<String, Integer> tagCount = Map.of("tag1", 2);
-        when(this.tagPlugin.getTagCountForSpaces("'Sandbox'", this.context)).thenReturn(tagCount);
-
-        assertEquals(tagCount, this.tagScriptService.getTagCount(Arrays.asList(SANDBOX, null)));
-    }
-
-    @Test
-    void getTagCountWithLocationOfAnotherWiki() throws Exception
-    {
-        Map<String, Integer> tagCount = Map.of("tag1", 2);
-        when(this.tagPlugin.getTagCountForSpaces("'Sandbox'", this.context)).thenReturn(tagCount);
-
-        assertEquals(tagCount,
-            this.tagScriptService.getTagCount(List.of(SANDBOX, new SpaceReference("subwiki", "Sandbox"))));
+        assertEquals(tagCount, this.tagScriptService.getTagCount(locations));
     }
 
     @Test

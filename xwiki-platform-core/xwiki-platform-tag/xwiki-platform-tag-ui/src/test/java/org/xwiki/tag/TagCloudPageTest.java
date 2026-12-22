@@ -238,14 +238,15 @@ class TagCloudPageTest extends PageTest
         }
     }
 
-    @Test
-    void withSpaceAndNoTags() throws Exception
+    @ParameterizedTest
+    @ValueSource(strings = { "space", "locations" })
+    void withSpaceAndNoTags(String parameter) throws Exception
     {
         when(this.query.execute()).thenReturn(List.of());
         XWikiDocument xwikiDocument =
             this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Page"), this.context);
         xwikiDocument.setSyntax(Syntax.XWIKI_2_1);
-        xwikiDocument.setContent("{{tagcloud space=\"My_Space\"/}}");
+        xwikiDocument.setContent(String.format("{{tagcloud %s=\"My_Space\"/}}", parameter));
         this.xwiki.saveDocument(xwikiDocument, this.context);
 
         Document document = renderHTMLPage(xwikiDocument);
@@ -300,13 +301,7 @@ class TagCloudPageTest extends PageTest
     void withSpacesKeepingTheirSyntax() throws Exception
     {
         when(this.query.execute()).thenReturn(List.of());
-        XWikiDocument xwikiDocument =
-            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Page"), this.context);
-        xwikiDocument.setSyntax(Syntax.XWIKI_2_1);
-        xwikiDocument.setContent("{{tagcloud spaces=\"'O''Brien','Par\\.ent'\"/}}");
-        this.xwiki.saveDocument(xwikiDocument, this.context);
-
-        renderHTMLPage(xwikiDocument);
+        renderContent("{{tagcloud spaces=\"'O''Brien','Par\\.ent'\"/}}");
 
         verify(this.query).bindValues(List.of("O'Brien", "O'Brien.%", "Par\\.ent", "Par\\\\.ent.%"));
         // The macro editor shows spaces as a text field, which keeps the value as typed.
@@ -322,15 +317,9 @@ class TagCloudPageTest extends PageTest
             new Object[] { "xwiki:Sandbox.TaggedPage1", "tag1" },
             new Object[] { "xwiki:My, Space.TaggedPage2", "tag1" }
         ));
-        XWikiDocument xwikiDocument =
-            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Page"), this.context);
-        xwikiDocument.setSyntax(Syntax.XWIKI_2_1);
         // The macro editor puts in double quotes the names containing a comma, a whitespace, a quote or a backslash.
-        xwikiDocument.setContent("{{tagcloud locations=\"Sandbox,~\"My, Space~\",~\"O'Brien~\",~\"Say \\~\"hi\\~\"~\","
-            + "~\"Par\\\\.ent~\"\"/}}");
-        this.xwiki.saveDocument(xwikiDocument, this.context);
-
-        Document document = renderHTMLPage(xwikiDocument);
+        Document document = renderContent("{{tagcloud locations=\"Sandbox,~\"My, Space~\",~\"O'Brien~\","
+            + "~\"Say \\~\"hi\\~\"~\",~\"Par\\\\.ent~\"\"/}}");
 
         assertEquals(List.of("tag1"), document.select("ol.tagCloud li a").eachText());
         assertNull(document.selectFirst(".warningmessage"));
@@ -338,33 +327,11 @@ class TagCloudPageTest extends PageTest
             "O'Brien.%", "Say \"hi\"", "Say \"hi\".%", "Par\\.ent", "Par\\\\.ent.%"));
     }
 
-    @Test
-    void withLocationsAndNoTags() throws Exception
-    {
-        when(this.query.execute()).thenReturn(List.of());
-        XWikiDocument xwikiDocument =
-            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Page"), this.context);
-        xwikiDocument.setSyntax(Syntax.XWIKI_2_1);
-        xwikiDocument.setContent("{{tagcloud locations=\"My_Space\"/}}");
-        this.xwiki.saveDocument(xwikiDocument, this.context);
-
-        Document document = renderHTMLPage(xwikiDocument);
-
-        assertEquals("xe.tag.notagsforspace", document.selectFirst("p.noitems").text());
-        verify(this.query).bindValues(List.of("My_Space", "My\\_Space.%"));
-    }
-
     @ParameterizedTest
     @ValueSource(strings = { "space=\"Space1\"", "spaces=\"'Space1'\"" })
     void withLocationsAndAnotherLocationParameter(String otherParameter) throws Exception
     {
-        XWikiDocument xwikiDocument =
-            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Page"), this.context);
-        xwikiDocument.setSyntax(Syntax.XWIKI_2_1);
-        xwikiDocument.setContent(String.format("{{tagcloud locations=\"Space2\" %s/}}", otherParameter));
-        this.xwiki.saveDocument(xwikiDocument, this.context);
-
-        Document document = renderHTMLPage(xwikiDocument);
+        Document document = renderContent(String.format("{{tagcloud locations=\"Space2\" %s/}}", otherParameter));
 
         assertEquals("tag.cloud.locationParameterConflict", document.selectFirst(".errormessage").text());
         verify(this.query, never()).execute();
@@ -378,13 +345,7 @@ class TagCloudPageTest extends PageTest
             new Object[] { "xwiki:Sandbox.TaggedPage2", "tag1" }
         ));
         when(this.locationQuery.execute()).thenReturn(List.of("Sandbox"), List.of());
-        XWikiDocument xwikiDocument =
-            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Page"), this.context);
-        xwikiDocument.setSyntax(Syntax.XWIKI_2_1);
-        xwikiDocument.setContent("{{tagcloud locations=\"Sandbox,No**Such**\"/}}");
-        this.xwiki.saveDocument(xwikiDocument, this.context);
-
-        Document document = renderHTMLPage(xwikiDocument);
+        Document document = renderContent("{{tagcloud locations=\"Sandbox,No**Such**\"/}}");
 
         Elements warnings = document.select(".warningmessage");
         assertEquals(1, warnings.size());
@@ -403,13 +364,7 @@ class TagCloudPageTest extends PageTest
     {
         when(this.query.execute())
             .thenReturn(List.of((Object) new Object[] { "xwiki:Sandbox.TaggedPage1", "tag1" }));
-        XWikiDocument xwikiDocument =
-            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Page"), this.context);
-        xwikiDocument.setSyntax(Syntax.XWIKI_2_1);
-        xwikiDocument.setContent("{{tagcloud locations=\"Sandbox,subwiki:Sandbox\"/}}");
-        this.xwiki.saveDocument(xwikiDocument, this.context);
-
-        Document document = renderHTMLPage(xwikiDocument);
+        Document document = renderContent("{{tagcloud locations=\"Sandbox,subwiki:Sandbox\"/}}");
 
         Elements warnings = document.select(".warningmessage");
         assertEquals(1, warnings.size());
@@ -417,6 +372,16 @@ class TagCloudPageTest extends PageTest
         assertEquals(List.of("tag1"), document.select("ol.tagCloud li a").eachText());
         verify(this.query).bindValues(List.of("Sandbox", "Sandbox.%"));
         verify(this.locationQuery).bindValue("space", "Sandbox");
+    }
+
+    private Document renderContent(String content) throws Exception
+    {
+        XWikiDocument xwikiDocument =
+            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Page"), this.context);
+        xwikiDocument.setSyntax(Syntax.XWIKI_2_1);
+        xwikiDocument.setContent(content);
+        this.xwiki.saveDocument(xwikiDocument, this.context);
+        return renderHTMLPage(xwikiDocument);
     }
 
     private Type getParameterType(String parameter) throws Exception

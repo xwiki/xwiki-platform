@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import javax.ws.rs.WebApplicationException;
+
 import jakarta.inject.Provider;
 
 import org.junit.jupiter.api.Test;
@@ -37,6 +39,8 @@ import org.xwiki.ratings.RatingsManagerFactory;
 import org.xwiki.repository.internal.ExtensionStore;
 import org.xwiki.repository.internal.RepositoryManager;
 import org.xwiki.repository.internal.XWikiRepositoryModel;
+import org.xwiki.security.authorization.ContextualAuthorizationManager;
+import org.xwiki.security.authorization.Right;
 import org.xwiki.test.annotation.BeforeComponent;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.ComponentTest;
@@ -49,6 +53,7 @@ import com.xpn.xwiki.objects.BaseObject;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -80,6 +85,9 @@ class AbstractExtensionRESTResourceTest
 
     @MockComponent
     private RatingsManagerFactory ratingsManagerFactory;
+
+    @MockComponent
+    private ContextualAuthorizationManager authorization;
 
     @InjectMockComponents
     private ExtensionVersionRESTResource resource;
@@ -159,6 +167,52 @@ class AbstractExtensionRESTResourceTest
         assertEquals("1.0", extension.getVersion());
         assertEquals(1, extension.getDependencies().size());
         assertEquals("dependency-id", extension.getDependencies().get(0).getId());
+    }
+
+    @Test
+    void getValidExtensionVersion() throws Exception
+    {
+        mockExtensionVersion(true);
+        when(this.authorization.hasAccess(Right.VIEW, EXTENSION_DOCUMENT_REFERENCE)).thenReturn(true);
+
+        assertEquals("1.0", this.resource.getExtensionVersion("extension-id", "1.0").getVersion());
+    }
+
+    @Test
+    void getInvalidExtensionVersion() throws Exception
+    {
+        mockExtensionVersion(false);
+
+        WebApplicationException exception = assertThrows(WebApplicationException.class,
+            () -> this.resource.getExtensionVersion("extension-id", "1.0"));
+
+        assertEquals(404, exception.getResponse().getStatus());
+    }
+
+    @Test
+    void getUnknownExtensionVersion()
+    {
+        WebApplicationException exception = assertThrows(WebApplicationException.class,
+            () -> this.resource.getExtensionVersion("unknown", "1.0"));
+
+        assertEquals(404, exception.getResponse().getStatus());
+    }
+
+    private void mockExtensionVersion(boolean valid) throws Exception
+    {
+        XWikiDocument extensionDocument = mockExtensionDocument();
+        when(this.extensionStore.getExistingExtensionDocumentById("extension-id")).thenReturn(extensionDocument);
+        when(this.extensionStore.getBooleanValue(
+            extensionDocument.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE),
+            XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION, false)).thenReturn(valid);
+        BaseObject extensionVersionObject = new BaseObject();
+        when(this.repositoryManager.getExtensionVersionObject(eq(extensionDocument), eq("1.0"), any()))
+            .thenReturn(extensionVersionObject);
+        when(this.extensionStore.getValue(extensionVersionObject, XWikiRepositoryModel.PROP_VERSION_VERSION))
+            .thenReturn("1.0");
+        XWikiDocument versionDocument = mock();
+        when(this.extensionStore.getExtensionVersionDocument(eq(extensionDocument), eq("1.0"), any()))
+            .thenReturn(versionDocument);
     }
 
     private XWikiDocument mockExtensionDocument() throws Exception

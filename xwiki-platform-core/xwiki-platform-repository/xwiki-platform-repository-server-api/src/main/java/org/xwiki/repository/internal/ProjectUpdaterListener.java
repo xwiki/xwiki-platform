@@ -42,7 +42,7 @@ import org.xwiki.observation.event.Event;
 import com.xpn.xwiki.doc.XWikiDocument;
 
 /**
- * Keep the project page up to date.
+ * Keep the project page up to date, and apply the deprecated status of the project to its extensions.
  * <p>
  * Only local events are handled: the cluster member where the change happened takes care of it, while a remote
  * member could save the project page from an outdated cached version, losing the most recent modifications.
@@ -92,30 +92,52 @@ public class ProjectUpdaterListener extends AbstractLocalEventListener
         if (!this.observationContext.isIn(IMPORT_PROCESS)) {
             if (event instanceof DocumentCreatingEvent || event instanceof DocumentUpdatingEvent) {
                 if (isProjectPage(document)) {
-                    // Make sure the last version of the project is up to date when creating/updating a project page
-                    try {
-                        this.repositoryManagerProvider.get().updateLastProjectVersion(document);
-                    } catch (Exception e) {
-                        this.logger.error("Failed to update last version for project [{}]",
-                            document.getDocumentReference(), e);
-                    }
+                    beforeProjectSave(document);
                 }
+            } else if (isProjectPage(document)) {
+                // Never the case of a deleted project, for which the source of the event is an empty document
+                afterProjectSave(document);
             } else if (isProjectVersionPage(document)) {
-                // Update the last version of the project after modifying a version page, but only if not in the
-                // middle of a project import (in which case it will be done at the end of the import)
-                try {
-                    // Get project page reference from the project version page
-                    DocumentReference projectReference = getProjectReferenceFromVersionPage(document);
-
-                    if (projectReference != null) {
-                        // Update the last version of the project
-                        this.repositoryManagerProvider.get().updateLastProjectVersion(projectReference);
-                    }
-                } catch (Exception e) {
-                    this.logger.error("Failed to update project for version page [{}]", document.getDocumentReference(),
-                        e);
-                }
+                afterProjectVersionChange(document);
             }
+        }
+    }
+
+    private void beforeProjectSave(XWikiDocument document)
+    {
+        // Make sure the last version of the project is up to date when creating/updating a project page
+        try {
+            this.repositoryManagerProvider.get().updateLastProjectVersion(document);
+        } catch (Exception e) {
+            this.logger.error("Failed to update last version for project [{}]", document.getDocumentReference(), e);
+        }
+    }
+
+    private void afterProjectSave(XWikiDocument document)
+    {
+        // Apply the deprecated status of the project to its extensions
+        try {
+            this.repositoryManagerProvider.get().updateDeprecatedExtensions(document);
+        } catch (Exception e) {
+            this.logger.error("Failed to update the extensions of the project [{}]", document.getDocumentReference(),
+                e);
+        }
+    }
+
+    private void afterProjectVersionChange(XWikiDocument document)
+    {
+        // Update the last version of the project after modifying a version page, but only if not in the
+        // middle of a project import (in which case it will be done at the end of the import)
+        try {
+            // Get project page reference from the project version page
+            DocumentReference projectReference = getProjectReferenceFromVersionPage(document);
+
+            if (projectReference != null) {
+                // Update the last version of the project
+                this.repositoryManagerProvider.get().updateLastProjectVersion(projectReference);
+            }
+        } catch (Exception e) {
+            this.logger.error("Failed to update project for version page [{}]", document.getDocumentReference(), e);
         }
     }
 

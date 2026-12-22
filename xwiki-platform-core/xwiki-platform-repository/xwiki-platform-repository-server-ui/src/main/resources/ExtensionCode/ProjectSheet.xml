@@ -56,6 +56,11 @@
   $doc.use("ExtensionCode.ProjectClass")
   #set($proxyExtensionObject = $doc.getObject('ExtensionCode.ExtensionProxyClass'))
   #if ($isViewMode)
+    ##------- Deprecated -----------------------
+    #if ($doc.getValue('deprecated') == 1)
+      {{warning cssClass="projectDeprecated"}}{{translation key="repository.project.sheet.deprecated"/}}{{/warning}}
+
+    #end
     ##------- Icon &amp; Summary -----------------
     (% class="extensionSummary" %)
     #set($icon = $doc.getValue("icon"))
@@ -180,6 +185,8 @@
 
     |Display Icon Location
 (Syntax: #set($comment = '##')${comment}icon:{{html}}&lt;a href="http://www.famfamfam.com/lab/icons/silk/previews/index_abc.png" target="_blank"&gt;icon name&lt;/a&gt;{{/html}}${comment})|$doc.display("icon")
+
+    |{{translation key="repository.project.sheet.deprecatedLabel"/}}|$doc.display('deprecated') {{translation key="repository.project.sheet.deprecatedHint"/}}
 
   #end
 

@@ -242,7 +242,11 @@ public class RepositoryManager
         // Update last version field
 
         String lastVersion = StringUtils.defaultString(findExtensionLastVersion(document));
-        updateLastVersion(lastVersion, extensionObject, xcontext);
+        // The last version can change while the extension stays valid, e.g. when the repository stops accepting
+        // manually published downloads
+        if (updateLastVersion(lastVersion, extensionObject, xcontext)) {
+            needSave = true;
+        }
 
         // Update valid extension field
 
@@ -716,8 +720,9 @@ public class RepositoryManager
     {
         boolean needSave = false;
 
-        if (!Strings.CS.equals(lastVersion,
-            this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_LASTVERSION, (String) null))) {
+        // No last version is stored as an empty value, which getValue returns as the passed default
+        if (!Strings.CS.equals(StringUtils.defaultString(lastVersion),
+            this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_LASTVERSION, ""))) {
             extensionObject.set(XWikiRepositoryModel.PROP_LASTVERSION, lastVersion, xcontext);
 
             needSave = true;

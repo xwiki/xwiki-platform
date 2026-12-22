@@ -236,6 +236,8 @@ class RepositoryManagerTest
         when(this.extensionStore.getExtensionLastVersion("my-ext")).thenReturn("1.0");
         when(this.extensionStore.getExtensionVersionsLatestFirst("my-ext")).thenReturn(List.of("1.0"));
         when(extensionDocument.getStringValue(XWikiRepositoryModel.PROP_LASTVERSION)).thenReturn("1.0");
+        when(this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_LASTVERSION, ""))
+            .thenReturn("1.0");
         when(this.configuration.isValidType(any())).thenReturn(true);
 
         // The extension used to be installable
@@ -319,12 +321,12 @@ class RepositoryManagerTest
 
     @ParameterizedTest
     @CsvSource({
-        // manual downloads accepted, last version
-        "true, 2.0",
-        "false, 1.0"
+        // manual downloads accepted, last version, saved
+        "true, 2.0, false",
+        "false, 1.0, true"
     })
-    void validateExtensionWithVersionPagesAndNewerManualVersion(boolean manualDownloadAllowed, String lastVersion)
-        throws Exception
+    void validateExtensionWithVersionPagesAndNewerManualVersion(boolean manualDownloadAllowed, String lastVersion,
+        boolean saved) throws Exception
     {
         XWikiContext xcontext = mock(XWikiContext.class);
         XWiki xwiki = mock(XWiki.class);
@@ -340,14 +342,48 @@ class RepositoryManagerTest
         when(this.extensionStore.getExtensionVersionsLatestFirst("my-ext")).thenReturn(List.of("2.0", "1.0"));
         mockVersionPage(extensionDocument, "1.0", "extension", xcontext);
         mockVersionPage(extensionDocument, "2.0", "url", xcontext);
+        // The last version stored while the repository accepted manual downloads
+        when(this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_LASTVERSION, ""))
+            .thenReturn("2.0");
         // The last version as the validation stores it before checking the extension
         when(extensionDocument.getStringValue(XWikiRepositoryModel.PROP_LASTVERSION)).thenReturn(lastVersion);
 
         this.repositoryManager.validateExtension(extensionDocument, true);
 
-        verify(extensionObject).set(XWikiRepositoryModel.PROP_LASTVERSION, lastVersion, xcontext);
         // Still installable
         verify(extensionObject, never()).set(eq(XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION), any(), any());
+        // The last version is saved only when it changes, even though the extension stays installable
+        if (saved) {
+            verify(extensionObject).set(XWikiRepositoryModel.PROP_LASTVERSION, lastVersion, xcontext);
+            verify(xwiki).saveDocument(extensionDocument, "Validated extension", true, xcontext);
+        } else {
+            verify(extensionObject, never()).set(eq(XWikiRepositoryModel.PROP_LASTVERSION), any(), any());
+            verify(xwiki, never()).saveDocument(any(), anyString(), anyBoolean(), any());
+        }
+    }
+
+    @Test
+    void validateExtensionWithoutVersionIsNotSavedAgain() throws Exception
+    {
+        XWikiContext xcontext = mock(XWikiContext.class);
+        XWiki xwiki = mock(XWiki.class);
+        when(this.xcontextProvider.get()).thenReturn(xcontext);
+        when(xcontext.getWiki()).thenReturn(xwiki);
+
+        // An extension without any version page, already validated: no last version and not installable
+        XWikiDocument extensionDocument = mock(XWikiDocument.class);
+        BaseObject extensionObject = mockExtension(extensionDocument, true);
+        when(this.extensionStore.isVersionPageEnabled(extensionDocument)).thenReturn(true);
+        when(this.extensionStore.getBooleanValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION,
+            false)).thenReturn(false);
+        // An empty stored value is returned as the passed default
+        when(this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_LASTVERSION, ""))
+            .thenReturn("");
+
+        this.repositoryManager.validateExtension(extensionDocument, true);
+
+        verify(extensionObject, never()).set(eq(XWikiRepositoryModel.PROP_LASTVERSION), any(), any());
+        verify(xwiki, never()).saveDocument(any(), anyString(), anyBoolean(), any());
     }
 
     @ParameterizedTest

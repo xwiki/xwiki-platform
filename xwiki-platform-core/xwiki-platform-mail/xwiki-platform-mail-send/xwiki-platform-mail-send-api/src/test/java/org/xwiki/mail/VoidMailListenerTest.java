@@ -21,6 +21,7 @@ package org.xwiki.mail;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
@@ -45,5 +46,6 @@ class VoidMailListenerTest
         listener.onSendMessageFatalError(null, null, null);
 
         assertSame(EmptyMailStatusResult.INSTANCE, listener.getMailStatusResult());
+        assertFalse(listener.shouldKeepMailContentOnError());
     }
 }

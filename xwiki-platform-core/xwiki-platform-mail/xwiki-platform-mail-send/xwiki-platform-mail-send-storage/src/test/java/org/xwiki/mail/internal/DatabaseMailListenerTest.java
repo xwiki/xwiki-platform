@@ -32,7 +32,6 @@ import org.mockito.ArgumentMatcher;
 import org.xwiki.context.Execution;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.mail.ExtendedMimeMessage;
-import org.xwiki.mail.MailContentStore;
 import org.xwiki.mail.MailState;
 import org.xwiki.mail.MailStatus;
 import org.xwiki.mail.MailStatusStore;
@@ -46,6 +45,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import com.xpn.xwiki.XWikiContext;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -75,10 +75,6 @@ class DatabaseMailListenerTest
     @MockComponent
     @Named("database")
     private MailStatusStore mailStatusStore;
-
-    @MockComponent
-    @Named("filesystem")
-    private MailContentStore mailContentStore;
 
     private ExtendedMimeMessage message;
 
@@ -150,8 +146,6 @@ class DatabaseMailListenerTest
 
         verify(this.mailStatusStore).load(this.messageId);
         verify(this.mailStatusStore).save(argThat(new isSameMailStatus(MailState.SEND_SUCCESS, "otherwiki")), anyMap());
-
-        verify(this.mailContentStore).delete(this.batchId, this.messageId);
     }
 
     @Test
@@ -167,26 +161,14 @@ class DatabaseMailListenerTest
         assertEquals("Forcing a new mail status for message [" + this.messageId + "] of batch [" + this.batchId
             + "] to send_success state.", logCapture.getMessage(1));
 
-        // Verify that save and delete happened
+        // Verify that save happened
         verify(this.mailStatusStore).save(any(MailStatus.class), anyMap());
-        verify(this.mailContentStore).delete(any(), any());
     }
 
     @Test
-    void onSuccessWhenMailContentDeletionFails() throws Exception
+    void shouldKeepMailContentOnError()
     {
-        MailStatus status = new MailStatus(this.batchId, this.message, MailState.PREPARE_SUCCESS);
-        status.setWiki("otherwiki");
-        when(this.mailStatusStore.load(this.messageId)).thenReturn(status);
-
-        doThrow(new MailStoreException("error")).when(this.mailContentStore).delete(this.batchId, this.messageId);
-
-        this.listener.onPrepareBegin(this.batchId, Collections.emptyMap());
-        this.listener.onSendMessageSuccess(this.message, Collections.emptyMap());
-
-        assertEquals("Failed to remove previously failing message [" + this.messageId + "] (batch id ["
-            + this.batchId + "]) from the file system. Reason [MailStoreException: error].",
-            logCapture.getMessage(0));
+        assertTrue(this.listener.shouldKeepMailContentOnError());
     }
 
     @Test

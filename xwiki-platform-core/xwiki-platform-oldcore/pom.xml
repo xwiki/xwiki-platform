@@ -154,16 +154,6 @@
       <artifactId>xwiki-commons-javax-jaxb-runtime</artifactId>
       <version>${commons.version}</version>
     </dependency>
-    <!-- Hibernate 5 seems to require (but don't declare) javax validation-->
-    <dependency>
-      <groupId>javax.validation</groupId>
-      <artifactId>validation-api</artifactId>
-    </dependency>
-    <!-- Replace the one from Hibernate -->
-    <dependency>
-      <groupId>javax.xml.bind</groupId>
-      <artifactId>jaxb-api</artifactId>
-    </dependency>
     <!-- Replace the one from DBCP -->
     <dependency>
       <groupId>javax.transaction</groupId>

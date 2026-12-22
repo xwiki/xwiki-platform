@@ -70,6 +70,8 @@ public class BlockNoteEditor extends AbstractTemplateEditor<SyntaxContent> imple
     @Override
     public void initialize() throws InitializationException
     {
-        this.editorDescriptorBuilder.setId(BlockNoteEditor.ROLE_HINT).setName("BlockNote").setCategory("wysiwyg");
+        // The name is not set because it's taken from the edit.editor.blocknote.name translation key, which marks the
+        // editor as experimental.
+        this.editorDescriptorBuilder.setId(BlockNoteEditor.ROLE_HINT).setCategory("wysiwyg");
     }
 }

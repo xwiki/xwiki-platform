@@ -123,16 +123,20 @@ public class DefaultEditorDescriptorBuilder implements EditorDescriptorBuilder
         if (StringUtils.isEmpty(this.id)) {
             throw new RuntimeException("The editor id is mandatory.");
         }
-        if (StringUtils.isEmpty(this.name)) {
-            this.name = this.localization.getTranslationPlain(String.format("edit.editor.%s.name", this.id));
-            if (StringUtils.isEmpty(this.name)) {
-                this.name = this.id;
+        // Don't store the translations in the builder, because it can be reused to build the descriptor for a different
+        // localization context.
+        String localizedName = this.name;
+        if (StringUtils.isEmpty(localizedName)) {
+            localizedName = this.localization.getTranslationPlain(String.format("edit.editor.%s.name", this.id));
+            if (StringUtils.isEmpty(localizedName)) {
+                localizedName = this.id;
             }
         }
-        if (this.description == null) {
-            this.description =
+        String localizedDescription = this.description;
+        if (localizedDescription == null) {
+            localizedDescription =
                 this.localization.getTranslationPlain(String.format("edit.editor.%s.description", this.id));
         }
-        return new DefaultEditorDescriptor(this.id, this.name, this.description, this.icon, this.category);
+        return new DefaultEditorDescriptor(this.id, localizedName, localizedDescription, this.icon, this.category);
     }
 }

@@ -20,22 +20,40 @@
 package org.xwiki.blocknote.internal;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.ResourceBundle;
 
 import org.junit.jupiter.api.Test;
 import org.xwiki.component.annotation.ComponentDescriptorFactory;
 import org.xwiki.component.descriptor.ComponentDescriptor;
 import org.xwiki.edit.Editor;
+import org.xwiki.edit.EditorDescriptor;
+import org.xwiki.edit.internal.DefaultEditorDescriptorBuilder;
+import org.xwiki.localization.ContextualLocalizationManager;
+import org.xwiki.test.annotation.ComponentList;
+import org.xwiki.test.junit5.mockito.ComponentTest;
+import org.xwiki.test.junit5.mockito.InjectMockComponents;
+import org.xwiki.test.junit5.mockito.MockComponent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.when;
 
 /**
  * Unit tests for {@link BlockNoteEditor}.
  *
  * @version $Id$
  */
+@ComponentTest
+@ComponentList(DefaultEditorDescriptorBuilder.class)
 class BlockNoteEditorTest
 {
+    @InjectMockComponents
+    private BlockNoteEditor editor;
+
+    @MockComponent
+    private ContextualLocalizationManager localization;
+
     @Test
     void hasLowerPriorityThanTheDefault()
     {
@@ -49,5 +67,19 @@ class BlockNoteEditorTest
         // BlockNote must rank after the editors registered with the default priority, such as CKEditor.
         assertTrue(descriptor.getRoleTypePriority() > ComponentDescriptor.DEFAULT_PRIORITY,
             "BlockNote must not win the implicit default WYSIWYG editor");
+    }
+
+    @Test
+    void nameMarksTheEditorAsExperimental()
+    {
+        when(this.localization.getTranslationPlain("edit.editor.blocknote.name"))
+            .thenReturn(ResourceBundle.getBundle("ApplicationResources", Locale.ROOT)
+                .getString("edit.editor.blocknote.name"));
+
+        EditorDescriptor descriptor = this.editor.getDescriptor();
+
+        assertEquals("blocknote", descriptor.getId());
+        assertEquals("BlockNote \u2013 experimental", descriptor.getName());
+        assertEquals("wysiwyg", descriptor.getCategory());
     }
 }

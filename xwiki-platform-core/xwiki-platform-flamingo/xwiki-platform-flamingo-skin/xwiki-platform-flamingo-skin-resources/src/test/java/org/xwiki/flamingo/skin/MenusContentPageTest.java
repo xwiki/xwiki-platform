@@ -26,12 +26,15 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.inject.Named;
+
 import org.apache.velocity.VelocityContext;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
 import org.xwiki.edit.Editor;
 import org.xwiki.edit.EditorDescriptor;
 import org.xwiki.edit.script.DocumentEditScriptService;
@@ -42,6 +45,7 @@ import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.rendering.syntax.SyntaxContent;
 import org.xwiki.script.service.ScriptService;
 import org.xwiki.template.TemplateManager;
+import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
@@ -88,13 +92,27 @@ class MenusContentPageTest extends PageTest
 
     private static final String CLASS_ENTRY = "tmEditClass: core.menu.edit.class";
 
+    @MockComponent(classToMock = EditScriptService.class)
+    @Named("edit")
+    private ScriptService editScriptService;
+
+    @MockComponent(classToMock = SheetScriptService.class)
+    @Named("sheet")
+    private ScriptService sheetScriptService;
+
+    @MockComponent(classToMock = WysiwygEditorScriptService.class)
+    @Named(WYSIWYG)
+    private ScriptService wysiwygScriptService;
+
+    @MockComponent(classToMock = IconManagerScriptService.class)
+    @Named("icon")
+    private ScriptService iconScriptService;
+
+    @Mock
     private SyntaxContentEditScriptService syntaxContentEditScriptService;
 
+    @Mock
     private DocumentEditScriptService documentEditScriptService;
-
-    private SheetScriptService sheetScriptService;
-
-    private WysiwygEditorScriptService wysiwygScriptService;
 
     private TemplateManager templateManager;
 
@@ -103,24 +121,13 @@ class MenusContentPageTest extends PageTest
     {
         this.templateManager = this.oldcore.getMocker().getInstance(TemplateManager.class);
 
-        EditScriptService editScriptService = mock(EditScriptService.class);
-        this.componentManager.registerComponent(ScriptService.class, "edit", editScriptService);
-        this.syntaxContentEditScriptService = mock(SyntaxContentEditScriptService.class);
-        when(editScriptService.get("syntaxContent")).thenReturn(this.syntaxContentEditScriptService);
-        this.documentEditScriptService = mock(DocumentEditScriptService.class);
-        when(editScriptService.get("document")).thenReturn(this.documentEditScriptService);
+        when(((EditScriptService) this.editScriptService).get("syntaxContent"))
+            .thenReturn(this.syntaxContentEditScriptService);
+        when(((EditScriptService) this.editScriptService).get("document")).thenReturn(this.documentEditScriptService);
         when(this.documentEditScriptService.inPlaceEditingEnabled()).thenReturn(true);
 
-        this.sheetScriptService = mock(SheetScriptService.class);
-        this.componentManager.registerComponent(ScriptService.class, "sheet", this.sheetScriptService);
-
-        this.wysiwygScriptService = mock(WysiwygEditorScriptService.class);
-        this.componentManager.registerComponent(ScriptService.class, WYSIWYG, this.wysiwygScriptService);
-        when(this.wysiwygScriptService.isSyntaxSupported(anyString())).thenReturn(true);
-
-        IconManagerScriptService iconScriptService = mock(IconManagerScriptService.class);
-        this.componentManager.registerComponent(ScriptService.class, "icon", iconScriptService);
-        when(iconScriptService.renderHTML(anyString())).thenReturn("");
+        when(((WysiwygEditorScriptService) this.wysiwygScriptService).isSyntaxSupported(anyString())).thenReturn(true);
+        when(((IconManagerScriptService) this.iconScriptService).renderHTML(anyString())).thenReturn("");
 
         // The user prefers the WYSIWYG edit mode.
         doReturn(WYSIWYG).when(this.xwiki).getEditorPreference(any());
@@ -232,7 +239,7 @@ class MenusContentPageTest extends PageTest
     void wysiwygEditorsNotSupportingPageSyntax() throws Exception
     {
         setWysiwygEditors(CKEDITOR, editor(CKEDITOR, "CKEditor"));
-        when(this.wysiwygScriptService.isSyntaxSupported(anyString())).thenReturn(false);
+        when(((WysiwygEditorScriptService) this.wysiwygScriptService).isSyntaxSupported(anyString())).thenReturn(false);
 
         assertEquals(List.of(WIKI_ENTRY), getEditMenuEntries(renderEditMenu()).get(0));
     }
@@ -263,7 +270,7 @@ class MenusContentPageTest extends PageTest
 
     private void setSheets(DocumentReference... sheets)
     {
-        when(this.sheetScriptService.getSheets(any(), anyString())).thenReturn(List.of(sheets));
+        when(((SheetScriptService) this.sheetScriptService).getSheets(any(), anyString())).thenReturn(List.of(sheets));
     }
 
     private Document renderEditMenu() throws Exception

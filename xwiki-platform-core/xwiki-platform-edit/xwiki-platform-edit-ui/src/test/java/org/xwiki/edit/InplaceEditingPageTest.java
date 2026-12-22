@@ -21,10 +21,13 @@ package org.xwiki.edit;
 
 import java.util.List;
 
+import jakarta.inject.Named;
+
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
 import org.xwiki.edit.script.DocumentEditScriptService;
 import org.xwiki.edit.script.EditScriptService;
 import org.xwiki.edit.script.SyntaxContentEditScriptService;
@@ -33,6 +36,7 @@ import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.rendering.syntax.SyntaxContent;
 import org.xwiki.script.service.ScriptService;
+import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
@@ -74,30 +78,34 @@ class InplaceEditingPageTest extends PageTest
 
     private static final String WYSIWYG_EDIT_MODE = "\"editMode\":\"wysiwyg\"";
 
-    private SheetScriptService sheetScriptService;
+    @MockComponent(classToMock = EditScriptService.class)
+    @Named("edit")
+    private ScriptService editScriptService;
 
-    private WysiwygEditorScriptService wysiwygScriptService;
+    @MockComponent(classToMock = SheetScriptService.class)
+    @Named("sheet")
+    private ScriptService sheetScriptService;
 
+    @MockComponent(classToMock = WysiwygEditorScriptService.class)
+    @Named("wysiwyg")
+    private ScriptService wysiwygScriptService;
+
+    @Mock
     private SyntaxContentEditScriptService syntaxContentEditScriptService;
 
+    @Mock
+    private DocumentEditScriptService documentEditScriptService;
+
     @BeforeEach
-    void setUp() throws Exception
+    void setUp()
     {
-        EditScriptService editScriptService = mock(EditScriptService.class);
-        this.componentManager.registerComponent(ScriptService.class, "edit", editScriptService);
-        DocumentEditScriptService documentEditScriptService = mock(DocumentEditScriptService.class);
-        when(editScriptService.get("document")).thenReturn(documentEditScriptService);
-        when(documentEditScriptService.inPlaceEditingEnabled()).thenReturn(true);
-        this.syntaxContentEditScriptService = mock(SyntaxContentEditScriptService.class);
-        when(editScriptService.get("syntaxContent")).thenReturn(this.syntaxContentEditScriptService);
+        when(((EditScriptService) this.editScriptService).get("syntaxContent"))
+            .thenReturn(this.syntaxContentEditScriptService);
+        when(((EditScriptService) this.editScriptService).get("document")).thenReturn(this.documentEditScriptService);
+        when(this.documentEditScriptService.inPlaceEditingEnabled()).thenReturn(true);
         setDefaultWysiwygEditor("ckeditor");
 
-        this.sheetScriptService = mock(SheetScriptService.class);
-        this.componentManager.registerComponent(ScriptService.class, "sheet", this.sheetScriptService);
-
-        this.wysiwygScriptService = mock(WysiwygEditorScriptService.class);
-        this.componentManager.registerComponent(ScriptService.class, "wysiwyg", this.wysiwygScriptService);
-        when(this.wysiwygScriptService.isSyntaxSupported(anyString())).thenReturn(true);
+        when(((WysiwygEditorScriptService) this.wysiwygScriptService).isSyntaxSupported(anyString())).thenReturn(true);
 
         // The skin files used by the in-place editing are not available in this test.
         doReturn("/skin/file").when(this.xwiki).getSkinFile(anyString(), anyBoolean(), any());
@@ -144,7 +152,7 @@ class InplaceEditingPageTest extends PageTest
     {
         setEditorPreference("wiki");
         this.request.put(WYSIWYG_EDITOR_PARAMETER, BLOCKNOTE);
-        when(this.wysiwygScriptService.isSyntaxSupported(anyString())).thenReturn(false);
+        when(((WysiwygEditorScriptService) this.wysiwygScriptService).isSyntaxSupported(anyString())).thenReturn(false);
 
         assertNull(getInplaceEditingConfig());
     }
@@ -154,7 +162,7 @@ class InplaceEditingPageTest extends PageTest
     {
         setEditorPreference("wiki");
         this.request.put(WYSIWYG_EDITOR_PARAMETER, BLOCKNOTE);
-        when(this.sheetScriptService.getSheets(any(), anyString()))
+        when(((SheetScriptService) this.sheetScriptService).getSheets(any(), anyString()))
             .thenReturn(List.of(new DocumentReference("xwiki", "Space", "PageSheet")));
 
         assertNull(getInplaceEditingConfig());

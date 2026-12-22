@@ -477,60 +477,60 @@ public class RepositoryManager
         throws XWikiException
     {
         String extensionId = this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_ID);
-        boolean valid = !StringUtils.isBlank(extensionId);
-        if (valid) {
-            // Type
-            String type = this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_TYPE);
+        String type = this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_TYPE);
 
-            valid = this.configuration.isValidType(type);
+        if (StringUtils.isBlank(extensionId) || !this.configuration.isValidType(type)) {
+            return false;
+        }
 
-            if (valid) {
-                valid = false;
+        // Versions with a manually published download don't count when the repository doesn't accept them
+        boolean manualDownloadAllowed = this.configuration.isManualDownloadAllowed();
 
-                // Versions with a manually published download don't count when the repository doesn't accept them
-                boolean manualDownloadAllowed = this.configuration.isManualDownloadAllowed();
-
-                // Legacy Versions
-                List<BaseObject> extensionVersions =
-                    extensionDocument.getXObjects(XWikiRepositoryModel.EXTENSIONVERSION_CLASSREFERENCE);
-                if (extensionVersions != null) {
-                    for (BaseObject extensionVersionObject : extensionVersions) {
-                        if (extensionVersionObject != null) {
-                            String extensionVersion = this.extensionStore.getValue(extensionVersionObject,
-                                XWikiRepositoryModel.PROP_VERSION_VERSION);
-                            ResourceReference download =
-                                getDownloadReference(extensionDocument, type, extensionVersion);
-                            if (manualDownloadAllowed || download == null || !isManualDownload(download)) {
-                                valid =
-                                    isVersionValid(extensionDocument, type, extensionVersion, download, xcontext);
-
-                                if (!valid) {
-                                    return false;
-                                }
-                            }
-                        }
-                    }
+        boolean valid = false;
+        for (String version : getVersionsToValidate(extensionDocument, extensionObject)) {
+            ResourceReference download = getDownloadReference(extensionDocument, type, version);
+            if (manualDownloadAllowed || download == null || !isManualDownload(download)) {
+                if (!isVersionValid(extensionDocument, type, version, download, xcontext)) {
+                    return false;
                 }
 
-                // New version storage
-                if (this.extensionStore.isVersionPageEnabled(extensionObject)) {
-                    // Current version
-                    String lastVersion = extensionDocument.getStringValue(XWikiRepositoryModel.PROP_LASTVERSION);
-                    if (StringUtils.isNotBlank(lastVersion)) {
-                        ResourceReference download = getDownloadReference(extensionDocument, type, lastVersion);
-                        if (manualDownloadAllowed || download == null || !isManualDownload(download)) {
-                            valid = isVersionValid(extensionDocument, type, lastVersion, download, xcontext);
-
-                            if (!valid) {
-                                return false;
-                            }
-                        }
-                    }
-                }
+                valid = true;
             }
         }
 
         return valid;
+    }
+
+    /**
+     * @return the versions stored in the extension page and, when the versions are stored in dedicated pages, the last
+     *         version
+     */
+    private List<String> getVersionsToValidate(XWikiDocument extensionDocument, BaseObject extensionObject)
+        throws XWikiException
+    {
+        List<String> versions = new ArrayList<>();
+
+        // Legacy Versions
+        List<BaseObject> versionObjects =
+            extensionDocument.getXObjects(XWikiRepositoryModel.EXTENSIONVERSION_CLASSREFERENCE);
+        if (versionObjects != null) {
+            for (BaseObject versionObject : versionObjects) {
+                if (versionObject != null) {
+                    versions.add(this.extensionStore.getValue(versionObject, XWikiRepositoryModel.PROP_VERSION_VERSION));
+                }
+            }
+        }
+
+        // New version storage
+        if (this.extensionStore.isVersionPageEnabled(extensionObject)) {
+            // Current version
+            String lastVersion = extensionDocument.getStringValue(XWikiRepositoryModel.PROP_LASTVERSION);
+            if (StringUtils.isNotBlank(lastVersion)) {
+                versions.add(lastVersion);
+            }
+        }
+
+        return versions;
     }
 
     /**
@@ -623,47 +623,51 @@ public class RepositoryManager
             return false;
         }
 
-        boolean valid;
-
         if (StringUtils.isEmpty(type)) {
             // We don't care about the file when type is "no file"
-            valid = true;
-        } else if (resourceReference != null) {
-            if (ResourceType.ATTACHMENT.equals(resourceReference.getType())) {
-                AttachmentReference attachmentReference =
-                    this.attachmentResolver.resolve(resourceReference.getReference(), document.getDocumentReference());
+            return true;
+        }
 
-                XWikiDocument attachmentDocument;
-                try {
-                    if (attachmentReference.getDocumentReference().equals(document.getDocumentReference())) {
-                        attachmentDocument = document;
-                    } else {
-                        attachmentDocument =
-                            xcontext.getWiki().getDocument(attachmentReference.getDocumentReference(), xcontext);
-                    }
-
-                    valid = attachmentDocument.getAttachment(attachmentReference.getName()) != null;
-                } catch (XWikiException e) {
-                    this.logger.error("Failed to get document [{}]", attachmentReference.getDocumentReference(), e);
-
-                    valid = false;
-                }
-
-                if (!valid) {
-                    this.logger.debug("Attachment [{}] does not exist", attachmentReference);
-                }
-            } else if (ResourceType.URL.equals(resourceReference.getType())
-                || ExtensionResourceReference.TYPE.equals(resourceReference.getType())) {
-                valid = true;
-            } else {
-                valid = false;
-
-                this.logger.debug("Unknown resource type [{}]", resourceReference.getType());
-            }
-        } else {
-            valid = false;
-
+        if (resourceReference == null) {
             this.logger.debug("No actual download provided for version [{}]", extensionVersion);
+
+            return false;
+        }
+
+        if (ResourceType.ATTACHMENT.equals(resourceReference.getType())) {
+            return isAttachmentValid(document, resourceReference, xcontext);
+        }
+
+        boolean valid = ResourceType.URL.equals(resourceReference.getType())
+            || ExtensionResourceReference.TYPE.equals(resourceReference.getType());
+        if (!valid) {
+            this.logger.debug("Unknown resource type [{}]", resourceReference.getType());
+        }
+
+        return valid;
+    }
+
+    private boolean isAttachmentValid(XWikiDocument document, ResourceReference resourceReference,
+        XWikiContext xcontext)
+    {
+        AttachmentReference attachmentReference =
+            this.attachmentResolver.resolve(resourceReference.getReference(), document.getDocumentReference());
+
+        XWikiDocument attachmentDocument = document;
+        if (!attachmentReference.getDocumentReference().equals(document.getDocumentReference())) {
+            try {
+                attachmentDocument =
+                    xcontext.getWiki().getDocument(attachmentReference.getDocumentReference(), xcontext);
+            } catch (XWikiException e) {
+                this.logger.error("Failed to get document [{}]", attachmentReference.getDocumentReference(), e);
+
+                return false;
+            }
+        }
+
+        boolean valid = attachmentDocument.getAttachment(attachmentReference.getName()) != null;
+        if (!valid) {
+            this.logger.debug("Attachment [{}] does not exist", attachmentReference);
         }
 
         return valid;

@@ -95,8 +95,6 @@ public class ExtensionInstaller
 
     private TestConfiguration testConfiguration;
 
-    private MavenTimestampVersionConverter mavenVersionConverter;
-
     private RestExtensionInstaller restExtensionInstaller;
 
     /**
@@ -112,7 +110,6 @@ public class ExtensionInstaller
         this.artifactResolver = artifactResolver;
         this.mavenResolver = mavenResolver;
         this.testConfiguration = getTestConfiguration(context);
-        this.mavenVersionConverter = new MavenTimestampVersionConverter();
         this.restExtensionInstaller = new RestExtensionInstaller(getComponentManager(context), this.mavenResolver);
     }
 
@@ -240,7 +237,7 @@ public class ExtensionInstaller
         // [org.xwiki.platform:xwiki-platform-tree-macro/10.11-20181128.193513-21] is incompatible with existing
         // constraint [[10.11-SNAPSHOT]]]]
         return new ExtensionId(String.format("%s:%s", artifact.getGroupId(), artifact.getArtifactId()),
-            this.mavenVersionConverter.convert(artifact.getVersion()));
+            artifact.getBaseVersion());
     }
 
     private boolean isSupportedExtensionType(String type)

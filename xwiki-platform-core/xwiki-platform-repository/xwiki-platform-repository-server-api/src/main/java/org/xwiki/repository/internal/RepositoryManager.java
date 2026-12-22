@@ -520,7 +520,8 @@ public class RepositoryManager
             + XWikiRepositoryModel.EXTENSION_CLASSNAME + ") as extension", Query.XWQL);
 
         for (String documentName : query.<String>execute()) {
-            validateExtension(getDocument(documentName), true);
+            // Avoid modifying the cached document
+            validateExtension(getDocument(documentName).clone(), true);
         }
     }
 

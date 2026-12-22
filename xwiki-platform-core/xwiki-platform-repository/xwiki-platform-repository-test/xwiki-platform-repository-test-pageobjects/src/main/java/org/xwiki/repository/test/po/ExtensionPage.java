@@ -81,8 +81,10 @@ public class ExtensionPage extends ViewPage
      */
     public boolean hasDownloadButton()
     {
+        // The label follows an icon, separated by a non-breaking space for an attachment link, which
+        // normalize-space() doesn't remove.
         return !getDriver().findElementsWithoutWaiting(
-            By.xpath("//a[contains(@class, 'btn') and starts-with(normalize-space(.), 'Download v')]")).isEmpty();
+            By.xpath("//a[contains(@class, 'btn') and contains(., 'Download v')]")).isEmpty();
     }
 
     /**

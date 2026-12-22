@@ -150,8 +150,9 @@
       <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.glassfish.jaxb</groupId>
-      <artifactId>jaxb-runtime</artifactId>
+      <groupId>org.xwiki.commons</groupId>
+      <artifactId>xwiki-commons-javax-jaxb-runtime</artifactId>
+      <version>${commons.version}</version>
     </dependency>
     <!-- Hibernate 5 seems to require (but don't declare) javax validation-->
     <dependency>

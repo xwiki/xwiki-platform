@@ -174,13 +174,6 @@
         <groupId>org.hibernate.orm</groupId>
         <artifactId>hibernate-core</artifactId>
         <version>${hibernate.version}</version>
-        <exclusions>
-          <!-- JAXB 4 is embedded in xwiki-platform-store-hibernate-core -->
-          <exclusion>
-            <groupId>org.glassfish.jaxb</groupId>
-            <artifactId>jaxb-runtime</artifactId>
-          </exclusion>
-        </exclusions>
       </dependency>
       <dependency>
         <groupId>jakarta.persistence</groupId>
@@ -247,13 +240,6 @@
         <groupId>org.apache.tika</groupId>
         <artifactId>tika-parser-miscoffice-module</artifactId>
         <version>${tika.version}</version>
-        <exclusions>
-          <exclusion>
-            <!-- We cannot use JAX-B 4 yet -->
-            <groupId>org.glassfish.jaxb</groupId>
-            <artifactId>jaxb-runtime</artifactId>
-          </exclusion>
-        </exclusions>
       </dependency>
       <dependency>
         <groupId>org.apache.tika</groupId>
@@ -274,13 +260,6 @@
         <groupId>org.apache.tika</groupId>
         <artifactId>tika-parser-pdf-module</artifactId>
         <version>${tika.version}</version>
-        <exclusions>
-          <exclusion>
-            <!-- We cannot use JAX-B 4 yet -->
-            <groupId>org.glassfish.jaxb</groupId>
-            <artifactId>jaxb-runtime</artifactId>
-          </exclusion>
-        </exclusions>
       </dependency>
       <dependency>
         <groupId>org.apache.tika</groupId>
@@ -1342,15 +1321,6 @@
                 <id>javax.xml.bind:jaxb-api</id>
                 <features>
                   org.jboss.spec.javax.xml.bind:jboss-jaxb-api_2.3_spec
-                </features>
-              </extensionOverride>
-              <extensionOverride>
-                <!-- Right id of the JAXB reference implementation -->
-                <id>org.glassfish.jaxb:jaxb-runtime</id>
-                <features>
-                  com.sun.xml.bind:jaxb-impl,
-                  org.glassfish.jaxb:jaxb-core,
-                  com.sun.xml.bind:jaxb-core
                 </features>
               </extensionOverride>
               <extensionOverride>

@@ -59,6 +59,7 @@ import com.xpn.xwiki.plugin.tag.TagQueryUtils;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -217,7 +218,9 @@ class TagCloudPageTest extends PageTest
         Document document = renderHTMLPage(xwikiDocument);
 
         assertEquals("xe.tag.notagsforspace [My_Space]", document.selectFirst("p.noitems").text());
-        verify(this.query).bindValues(List.of("My_Space", "My\\_Space.%"));
+        // The escape character must be explicitly indicated since the default one is not the same on all databases
+        verify(this.oldcore.getQueryManager()).createQuery(contains("doc.space LIKE ?2 ESCAPE '!'"), any(String.class));
+        verify(this.query).bindValues(List.of("My_Space", "My!_Space.%"));
     }
 
     @Test

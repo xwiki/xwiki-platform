@@ -2634,7 +2634,6 @@ public class XWikiHibernateStore extends XWikiHibernateBaseStore implements XWik
                         generateWhereStatement(whereParams, legacyOrdinal ? -1 : CollectionUtils.size(parameterValues));
                 }
 
-                statement = filterSQL(statement);
                 Query<T> query = createSelectQuery(session, statement);
 
                 injectParameterListToQuery(legacyOrdinal ? 0 : 1, query, parameterValues);
@@ -2808,7 +2807,7 @@ public class XWikiHibernateStore extends XWikiHibernateBaseStore implements XWik
     {
         return executeRead(context, session -> {
             try {
-                Query query = createQuery(session, filterSQL(sql), parameterValues);
+                Query query = createQuery(session, sql, parameterValues);
 
                 if (start > 0) {
                     query.setFirstResult(start);
@@ -2872,7 +2871,7 @@ public class XWikiHibernateStore extends XWikiHibernateBaseStore implements XWik
             try {
                 Session session = getSession(context);
 
-                Query query = createQuery(session, filterSQL(sql), parameterValues);
+                Query query = createQuery(session, sql, parameterValues);
 
                 if (start > 0) {
                     query.setFirstResult(start);
@@ -3300,19 +3299,6 @@ public class XWikiHibernateStore extends XWikiHibernateBaseStore implements XWik
     public QueryManager getQueryManager()
     {
         return this.queryManager;
-    }
-
-    /**
-     * This is in response to the fact that Hibernate interprets backslashes differently from the database. Our solution
-     * is to simply replace all instances of \ with \\ which makes the first backslash escape the second.
-     *
-     * @param sql the uncleaned sql.
-     * @return same as sql except it is guaranteed not to contain groups of odd numbers of backslashes.
-     * @since 2.4M1
-     */
-    private String filterSQL(String sql)
-    {
-        return StringUtils.replace(sql, "\\", "\\\\");
     }
 
     private String getDefaultAttachmentContentStore(XWikiContext xcontext)

@@ -43,15 +43,13 @@ import type { TextFieldProps } from "./XTextField";
 import type { DisplayableTreeNode, TreeNode, TreeProps } from "./XTree";
 import type {
   ButtonHTMLAttributes,
-  ComponentOptionsMixin,
-  ComputedOptions,
   DefineComponent,
+  DefineSetupFnComponent,
   DialogHTMLAttributes,
   FormHTMLAttributes,
   HTMLAttributes,
   ImgHTMLAttributes,
   InputHTMLAttributes,
-  MethodOptions,
   SelectHTMLAttributes,
 } from "vue";
 
@@ -63,38 +61,45 @@ import type {
  * @beta
  */
 type AbstractElements = {
-  XAlert: DefineComponent<
+  XAlert: DefineSetupFnComponent<
     AlertProps & HTMLAttributes,
-    object,
-    object,
-    ComputedOptions,
-    MethodOptions,
-    ComponentOptionsMixin,
-    ComponentOptionsMixin,
-    {
-      "update:modelValue": (open: boolean) => never;
-    }
+    { "update:modelValue": (open: boolean) => true }
   >;
   XAvatar: DefineComponent<AvatarProps & HTMLAttributes>;
   XBtn: DefineComponent<BtnProps & ButtonHTMLAttributes>;
   XBreadcrumb: DefineComponent<BreadcrumbProps & HTMLAttributes>;
   XCard: DefineComponent<CardProps & HTMLAttributes>;
-  XCheckbox: DefineComponent<CheckboxProps & InputHTMLAttributes>;
-  XDialog: DefineComponent<DialogProps & DialogHTMLAttributes>;
+  XCheckbox: DefineSetupFnComponent<
+    CheckboxProps & InputHTMLAttributes,
+    { "update:modelValue": (value: boolean) => true }
+  >;
+  XDialog: DefineSetupFnComponent<
+    DialogProps & DialogHTMLAttributes,
+    { "update:modelValue": (value: boolean) => true }
+  >;
   XDivider: DefineComponent<HTMLAttributes>;
   XDropdown: DefineComponent<DropdownProps & HTMLAttributes>;
-  XFileInput: DefineComponent<FileInputProps & InputHTMLAttributes>;
+  XFileInput: DefineSetupFnComponent<
+    FileInputProps & InputHTMLAttributes,
+    { "update:modelValue": (value: FileInputModel) => true }
+  >;
   XForm: DefineComponent<FormProps & FormHTMLAttributes>;
   XImg: DefineComponent<ImgHTMLAttributes>;
   XLoad: DefineComponent<LoadProps & HTMLAttributes>;
   XMenu: DefineComponent<HTMLAttributes>;
   XMenuItem: DefineComponent<MenuItemProps & HTMLAttributes>;
   XMenuLabel: DefineComponent<MenuLabelProps & HTMLAttributes>;
-  XSelect: DefineComponent<SelectProps & SelectHTMLAttributes>;
+  XSelect: DefineSetupFnComponent<
+    SelectProps & SelectHTMLAttributes,
+    { "update:modelValue": (value: string) => true }
+  >;
   XTab: DefineComponent<TabProps & HTMLAttributes>;
   XTabGroup: DefineComponent<TabGroupProps & HTMLAttributes>;
   XTabPanel: DefineComponent<TabPanelProps & HTMLAttributes>;
-  XTextField: DefineComponent<TextFieldProps & InputHTMLAttributes>;
+  XTextField: DefineSetupFnComponent<
+    TextFieldProps & InputHTMLAttributes,
+    { "update:modelValue": (value: string) => true }
+  >;
   XTree: DefineComponent<
     // We use `DisplayableTreeNode & any` instead of just `any` to keep the
     // properties of DisplayableTreeNode mandatory.

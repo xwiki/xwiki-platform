@@ -19,6 +19,10 @@
  */
 
 import { CustomFormattingToolbar } from "./CustomFormattingToolbar";
+import {
+  CustomSideMenu,
+  DragHandleMenuItemsContext,
+} from "./SideMenu/CustomSideMenu";
 import { centerOnFirstLine } from "./SideMenu/centerOnFirstLine";
 import {
   createBlockNoteSchema,
@@ -279,8 +283,15 @@ const BlockNoteViewWrapper: React.FC<BlockNoteViewWrapperProps> = ({
         sideMenu={false}
         onChange={(editor) => onChange?.(editor)}
       >
-        {/* BlockNote's default side menu, only centered differently (the default one is disabled above). */}
-        <SideMenuController floatingUIOptions={SIDE_MENU_FLOATING_OPTIONS} />
+        {/* BlockNote's default side menu, centered differently, plus the menu items added by the features. */}
+        <DragHandleMenuItemsContext.Provider
+          value={contributions.dragHandleMenu.items}
+        >
+          <SideMenuController
+            sideMenu={CustomSideMenu}
+            floatingUIOptions={SIDE_MENU_FLOATING_OPTIONS}
+          />
+        </DragHandleMenuItemsContext.Provider>
 
         <SuggestionMenuController
           triggerCharacter={"/"}

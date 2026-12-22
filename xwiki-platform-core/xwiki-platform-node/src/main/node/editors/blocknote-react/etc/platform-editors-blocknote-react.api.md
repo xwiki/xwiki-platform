@@ -117,6 +117,9 @@ export type CodeBlocksFeatureOptions = {
 };
 
 // @beta
+export const colorsFeature: EditorFeature;
+
+// @beta
 export class ComponentInit {
     constructor(container: Container);
 }
@@ -131,12 +134,20 @@ export function createMacro(invocation: MacroBlockInvocation): BlockType;
 export function createMacro(invocation: InlineMacroInvocation): InlineContentType;
 
 // @beta
+export function cssColorsToPalette(properties: Record<string, unknown>): void;
+
+// @beta
 export class DefaultBlockNoteIterator implements BlockNoteIterator {
     // (undocumented)
     static bind(container: Container): void;
     // (undocumented)
     iterate(blocks: BlockType[], visitor: BlockNoteVisitor): void;
 }
+
+// @beta
+export type DragHandleMenuContribution = {
+    items?: ReactElement[];
+};
 
 // @beta
 export type EditorAppearance = {
@@ -150,6 +161,7 @@ export type EditorBlockSchema = EditorSchema extends BlockNoteSchema<infer Block
 // @beta
 export interface EditorFeature {
     contribute(context: FeatureContext): FeatureContribution | undefined;
+    readonly enabledByDefault?: boolean;
     readonly id: string;
 }
 
@@ -159,6 +171,7 @@ export const editorFeatureName = "EditorFeature";
 // @beta
 export interface EditorFeatures {
     codeBlocks?: CodeBlocksFeatureOptions | false;
+    colors?: boolean;
     images?: false;
     links?: object | false;
     macros?: MacroFeatureOptions | false;
@@ -236,6 +249,7 @@ export type FeatureContribution = {
     blockNoteOptions?: ContributedBlockNoteOptions;
     slashMenuItems?: () => SlashMenuItem[];
     formattingToolbar?: FormattingToolbarContribution;
+    dragHandleMenu?: DragHandleMenuContribution;
     components?: ReactNode;
 };
 
@@ -442,6 +456,9 @@ export type NodeType = BlockType | {
     type: "tableCell";
     content: InlineContentType[];
 } | InlineContentType | string;
+
+// @beta
+export function paletteColorsToCSS(properties: Record<string, unknown>): void;
 
 // @beta
 export function parseMetadata(value: unknown): BlockMetadata;

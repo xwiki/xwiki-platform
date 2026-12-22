@@ -25,7 +25,9 @@ import {
   XWIKI_METADATA_KEYS,
   blockNoteIteratorName,
   blockNoteProcessorName,
+  cssColorsToPalette,
   getLinkMetadata,
+  paletteColorsToCSS,
   parseMetadata,
   setLinkMetadata,
   stringifyMetadata,
@@ -124,6 +126,7 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
         typeof node.props === "object"
       ) {
         this.loadBlockMetadata(node);
+        cssColorsToPalette(node.props as Record<string, unknown>);
       } else if (
         node.type === "text" &&
         "styles" in node &&
@@ -131,6 +134,7 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
         typeof node.styles === "object"
       ) {
         this.serializeXWikiParameters(node.styles as Record<string, unknown>);
+        cssColorsToPalette(node.styles as Record<string, unknown>);
       }
     }
     return false;
@@ -387,6 +391,7 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
       ) {
         this.removeDefaults(node.props);
         this.saveBlockMetadata(node.props);
+        paletteColorsToCSS(node.props);
       } else if (
         node.type === "text" &&
         "styles" in node &&
@@ -395,6 +400,7 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
       ) {
         this.removeDefaults(node.styles);
         this.restoreXWikiParameters(node.styles as Record<string, unknown>);
+        paletteColorsToCSS(node.styles);
       }
     }
     return false;

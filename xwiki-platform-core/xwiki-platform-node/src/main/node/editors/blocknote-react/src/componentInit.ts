@@ -18,6 +18,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { codeBlocksFeature } from "./features/codeBlocks/codeBlocks";
+import { colorsFeature } from "./features/colors/colors";
 import { editorFeatureName } from "./features/editorFeature";
 import { fileTransferFeature } from "./features/fileTransfer/fileTransfer";
 import { imagesFeature } from "./features/images/images";
@@ -47,6 +48,7 @@ export class ComponentInit {
       pasteFilterFeature,
       codeBlocksFeature,
       textStylesFeature,
+      colorsFeature,
       imagesFeature,
       linksFeature,
       macrosFeature,

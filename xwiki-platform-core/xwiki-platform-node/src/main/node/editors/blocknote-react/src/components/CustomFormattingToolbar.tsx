@@ -24,7 +24,6 @@ import {
   AddTiptapCommentButton,
   BasicTextStyleButton,
   BlockTypeSelect,
-  ColorStyleButton,
   FileCaptionButton,
   FileDeleteButton,
   FileDownloadButton,
@@ -102,8 +101,8 @@ const getDefaultFormattingToolbarItems = (
   blockTypeSelectItems: BlockTypeSelectItem[] | undefined,
   featureItems: ReactElement[],
 ): JSX.Element[] =>
-  // NOTE: This should return **exactly** the same items as BlockNote's default toolbar
-  // So, when BlockNote updates theirs, we should update ours
+  // NOTE: This should return **exactly** the same items as BlockNote's default toolbar, minus the color button that
+  // the colors feature adds. So, when BlockNote updates theirs, we should update ours
   [
     <BlockTypeSelect key={"blockTypeSelect"} items={blockTypeSelectItems} />,
     <TableCellMergeButton key={"tableCellMergeButton"} />,
@@ -128,7 +127,6 @@ const getDefaultFormattingToolbarItems = (
     <TextAlignButton textAlignment={"left"} key={"textAlignLeftButton"} />,
     <TextAlignButton textAlignment={"center"} key={"textAlignCenterButton"} />,
     <TextAlignButton textAlignment={"right"} key={"textAlignRightButton"} />,
-    <ColorStyleButton key={"colorStyleButton"} />,
     <NestBlockButton key={"nestBlockButton"} />,
     <UnnestBlockButton key={"unnestBlockButton"} />,
     ...featureItems,

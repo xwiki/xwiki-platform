@@ -28,18 +28,19 @@ it, and the existing ones are checked against it.
    integrations need are exported without being bound (e.g. `xwikiRenderingFeature`, for the content converted by the
    XWiki rendering, bound by the WebJar with the keys of its metadata, `XWIKI_METADATA_KEYS`). The editor collects what the features contribute and applies it; it doesn't
    name or special-case any feature.
-   `features.<id>: false` disables a feature, and a feature contributes nothing when the syntax of the edited content
-   can't save what it adds.
+   `features.<id>: false` disables a feature. A feature that is disabled by default (`enabledByDefault: false`) is
+   enabled by setting its options. A feature contributes nothing when the syntax of the edited content can't save what
+   it adds.
 2. **A feature contributes, it doesn't patch.** A feature can contribute block types, inline content types and text
    styles to the schema (their types erased), slash menu items (an item with the key of a BlockNote default item
-   replaces it, in place), formatting toolbar items (including the toolbar shown for a block type), components rendered
-   with the editor (e.g. its menus and toolbars), BlockNote extensions (ProseMirror plugins, paste and drop handling,
-   keyboard shortcuts, input rules) and BlockNote editor options (e.g. `uploadFile`). The editor merges the
-   contributions and reports a conflict (e.g. two features setting the same BlockNote option, adding the same block type
-   or replacing the same slash menu item) rather than letting the last one win. The editor itself only removes the
-   BlockNote default items that the syntax of the edited content can't save. Content holding a block type, an inline
-   content type or a text style that no feature adds (e.g. because the feature is disabled) can't be loaded: the
-   integration reports it to the user.
+   replaces it, in place), formatting toolbar items (including the toolbar shown for a block type), block handle menu
+   items, components rendered with the editor (e.g. its menus and toolbars), BlockNote extensions (ProseMirror
+   plugins, paste and drop handling, keyboard shortcuts, input rules) and BlockNote editor options (e.g. `uploadFile`).
+   The editor merges the contributions and reports a conflict (e.g. two features setting the same BlockNote option,
+   adding the same block type or replacing the same slash menu item) rather than letting the last one win. The editor
+   itself only removes the BlockNote default items that the syntax of the edited content can't save. Content holding a
+   block type, an inline content type or a text style that no feature adds (e.g. because the feature is disabled) can't
+   be loaded: the integration reports it to the user.
 3. **Horizontal features are used through their service, never through the feature.** Links and images call the
    `FileUploader`; they don't depend on the feature handling the files pasted or dropped in the editor, which can be
    disabled on its own.

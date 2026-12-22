@@ -21,6 +21,7 @@ import {
   contributeFeatures,
   editorFeatureName,
 } from "../../features/editorFeature";
+import { createElement } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { mock } from "vitest-mock-extended";
 import type {
@@ -72,26 +73,85 @@ describe("contributeFeatures", () => {
     vi.restoreAllMocks();
   });
 
-  test("merges the contributions of the bound features, in the order they are found", () => {
-    const merged = contributeFeatures(
-      context([
-        feature("first", {
-          slashMenuItems: () => [{ title: "first", onItemClick: () => {} }],
-          components: "first component",
-        }),
-        feature("second", {
-          slashMenuItems: () => [{ title: "second", onItemClick: () => {} }],
-          formattingToolbar: { blockTypeSelectItems: [] },
-          components: "second component",
-        }),
-      ]),
-    );
+  describe("merging", () => {
+    test("merges the contributions of the bound features, in the order they are found", () => {
+      const merged = contributeFeatures(
+        context([
+          feature("first", {
+            slashMenuItems: () => [{ title: "first", onItemClick: () => {} }],
+            components: "first component",
+          }),
+          feature("second", {
+            slashMenuItems: () => [{ title: "second", onItemClick: () => {} }],
+            formattingToolbar: { blockTypeSelectItems: [] },
+            components: "second component",
+          }),
+        ]),
+      );
 
-    expect(merged.slashMenuItems().map(({ title }) => title)).toEqual([
-      "first",
-      "second",
-    ]);
-    expect(merged.components).toEqual(["first component", "second component"]);
+      expect(merged.slashMenuItems().map(({ title }) => title)).toEqual([
+        "first",
+        "second",
+      ]);
+      expect(merged.components).toEqual([
+        "first component",
+        "second component",
+      ]);
+    });
+
+    test("merges the block handle menu items of the features, in the order they are found", () => {
+      const merged = contributeFeatures(
+        context([
+          feature("first", {
+            dragHandleMenu: {
+              items: [createElement("first", { key: "first" })],
+            },
+          }),
+          feature("second", {
+            dragHandleMenu: {
+              items: [createElement("second", { key: "second" })],
+            },
+          }),
+        ]),
+      );
+
+      expect(merged.dragHandleMenu.items.map(({ key }) => key)).toEqual([
+        "first",
+        "second",
+      ]);
+    });
+  });
+
+  describe("enabling", () => {
+    test("doesn't ask a disabled feature for its contribution", () => {
+      const disabled = feature("disabled", { components: "disabled" });
+      const enabled = feature("enabled", { components: "enabled" });
+
+      const merged = contributeFeatures(
+        context([disabled, enabled], { disabled: false, enabled: {} }),
+      );
+
+      expect(disabled.contribute).not.toHaveBeenCalled();
+      expect(merged.components).toEqual(["enabled"]);
+    });
+
+    test("asks a feature that is disabled by default for its contribution only when its options are set", () => {
+      const optIn: EditorFeature = {
+        ...feature("optIn", { components: "optIn" }),
+        enabledByDefault: false,
+      };
+
+      expect(contributeFeatures(context([optIn])).components).toEqual([]);
+      expect(
+        contributeFeatures(context([optIn], { optIn: false })).components,
+      ).toEqual([]);
+      expect(
+        contributeFeatures(context([optIn], { optIn: true })).components,
+      ).toEqual(["optIn"]);
+      expect(
+        contributeFeatures(context([optIn], { optIn: {} })).components,
+      ).toEqual(["optIn"]);
+    });
   });
 
   test("contributes nothing when no feature is bound", () => {
@@ -108,18 +168,6 @@ describe("contributeFeatures", () => {
     contributeFeatures(editorContext);
 
     expect(bound.contribute).toHaveBeenCalledWith(editorContext);
-  });
-
-  test("doesn't ask a disabled feature for its contribution", () => {
-    const disabled = feature("disabled", { components: "disabled" });
-    const enabled = feature("enabled", { components: "enabled" });
-
-    const merged = contributeFeatures(
-      context([disabled, enabled], { disabled: false, enabled: {} }),
-    );
-
-    expect(disabled.contribute).not.toHaveBeenCalled();
-    expect(merged.components).toEqual(["enabled"]);
   });
 
   test("keeps the other features when one of them fails", () => {
@@ -246,6 +294,7 @@ describe("contributeFeatures", () => {
       blockTypeSelectItems: [],
       blockToolbars: {},
     });
+    expect(merged.dragHandleMenu).toEqual({ items: [] });
     expect(merged.components).toEqual([undefined]);
   });
 });

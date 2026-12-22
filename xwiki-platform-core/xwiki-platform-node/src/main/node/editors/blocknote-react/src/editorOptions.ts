@@ -85,8 +85,8 @@ type MacroFeatureOptions = {
 
 /**
  * The options of each editor feature, keyed by feature id (see `EditorFeature`). Setting the options of a feature to
- * `false` disables it. An interface, so that the packages adding editor features can declare their options here (with
- * TypeScript declaration merging).
+ * `false` disables it. A feature that's off by default is turned on by setting its options. An interface, so that the
+ * packages adding editor features can declare their options here (with TypeScript declaration merging).
  *
  * @since 18.10.0RC1
  * @beta
@@ -98,6 +98,14 @@ interface EditorFeatures {
    * code blocks at all depends on the syntax.
    */
   codeBlocks?: CodeBlocksFeatureOptions | false;
+
+  /**
+   * `true` shows the color controls: the color button of the formatting toolbar and the "Colors" item of the block
+   * handle menu. Colors already in the content are kept either way.
+   *
+   * @since 19.0.0RC1
+   */
+  colors?: boolean;
 
   /**
    * The images are enabled when this is missing. `false` disables the image suggestions, the image toolbar and the

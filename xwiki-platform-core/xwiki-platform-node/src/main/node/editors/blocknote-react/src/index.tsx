@@ -119,6 +119,10 @@ export { ComponentInit } from "./componentInit";
 
 export { codeBlocksFeature } from "./features/codeBlocks/codeBlocks";
 
+export { colorsFeature } from "./features/colors/colors";
+
+export { cssColorsToPalette, paletteColorsToCSS } from "./misc/colors";
+
 export { fileTransferFeature } from "./features/fileTransfer/fileTransfer";
 
 export { imagesFeature } from "./features/images/images";
@@ -148,6 +152,7 @@ export { editorFeatureName } from "./features/editorFeature";
 
 export type {
   ContributedBlockNoteOptions,
+  DragHandleMenuContribution,
   EditorFeature,
   FeatureContext,
   FeatureContribution,

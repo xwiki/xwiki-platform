@@ -446,7 +446,7 @@ define('paged-polyfill-patched', [
 
       layoutMethod.rebuildTableRows = function (rendered, source) {
         rendered.querySelectorAll("tr").forEach((renderedRow) =&gt; {
-          const sourceRow = DOMUtils.findElement(renderedRow, source, true);
+          const sourceRow = DOMUtils.findElement(renderedRow, source);
           // Skip if the row is fully rendered.
           if (!sourceRow || renderedRow.childNodes.length &gt;= sourceRow.childNodes.length) {
             return;
@@ -724,6 +724,66 @@ define('paged-polyfill-patched', [
   };
 
   /**
+   * Paged.js looks for the source element of a rendered element (e.g. when computing the page break) using
+   * DOMUtils.findRef, which checks the indexOfRefs map before falling back on a querySelector over the whole source
+   * content. Paged.js doesn't index the source content, so each lookup is a scan of the source content, which makes the
+   * layout time grow quadratically with the size of the exported content. We index the source content once, after it's
+   * parsed.
+   */
+  class IndexSourceRefs extends Paged.Handler {
+    afterParsed(parsed) {
+      const index = {};
+      const walker = document.createTreeWalker(parsed, NodeFilter.SHOW_ELEMENT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const ref = node.getAttribute('data-ref');
+        if (ref) {
+          index[ref] = node;
+        }
+      }
+      parsed.indexOfRefs = index;
+    }
+  }
+
+  /**
+   * Computes the page numbers displayed in the PDF table of contents once, after all the print pages are rendered. We
+   * don't use target-counter() because Paged.js implements it with a handler that is called after each print page
+   * and that, for each table of contents entry it resolves, iterates over all the print pages rendered so far, inserts
+   * a CSS rule and forces a reflow, which makes the layout time grow quadratically with the number of print pages. The
+   * page number is set on a data attribute that is displayed using CSS.
+   */
+  class TableOfContentsPageNumbers extends Paged.Handler {
+    afterRendered(pages) {
+      const pagesArea = this.chunker.pagesArea;
+      // Compute the page counter value of each print page once, taking into account page counter resets.
+      const pageNumbers = new Map();
+      let pageNumber = 0;
+      pagesArea.querySelectorAll('.pagedjs_page').forEach(page =&gt; {
+        const styles = window.getComputedStyle(page);
+        const reset = styles['counter-reset'].replace('page', '').trim();
+        const increment = styles['counter-increment'].replace('page', '').trim();
+        if (reset !== 'none') {
+          pageNumber = parseInt(reset);
+        }
+        if (increment !== 'none') {
+          pageNumber += parseInt(increment);
+        }
+        pageNumbers.set(page, pageNumber);
+      });
+      pagesArea.querySelectorAll('.pdf-toc ul a[href]').forEach(anchor =&gt; {
+        try {
+          const target = pagesArea.querySelector(Utils.querySelectorEscape(anchor.getAttribute('href')));
+          const page = target?.closest('.pagedjs_page');
+          if (page) {
+            anchor.setAttribute('data-xwiki-pdf-page-number', pageNumbers.get(page));
+          }
+        } catch (e) {
+          console.warn('Failed to compute the page number for ' + anchor.getAttribute('href'));
+        }
+      });
+    }
+  }
+
+  /**
    * Logs the time spent to layout each print page, useful for debugging PDF export timeouts.
    */
   class LoggingHandler extends Paged.Handler {
@@ -756,6 +816,8 @@ define('paged-polyfill-patched', [
   if (config.get('export.pdf.autoScaleTables') !== 'false') {
     handlers.push(AutoScaleTables);
   }
+  handlers.push(IndexSourceRefs);
+  handlers.push(TableOfContentsPageNumbers);
   Paged.registerHandlers(...handlers);
 
   return PagedPolyfill;
@@ -867,7 +929,20 @@ require([
   }
 
   function refactorAnchors() {
-    const docInfos = (pdfExportConfig.documents || []).map(getAnchorRefactoringDocInfo);
+    const docTitleHeadingIds = new Map();
+    document.querySelectorAll('#xwikicontent &gt; h1[data-xwiki-document-reference]').forEach(heading =&gt; {
+      if (!docTitleHeadingIds.has(heading.dataset.xwikiDocumentReference)) {
+        docTitleHeadingIds.set(heading.dataset.xwikiDocumentReference, heading.getAttribute('id'));
+      }
+    });
+    const getFragmentId = reference =&gt; docTitleHeadingIds.get(reference);
+    const docInfoByURL = new Map();
+    (pdfExportConfig.documents || []).forEach(doc =&gt; {
+      const docInfo = getAnchorRefactoringDocInfo(doc, getFragmentId);
+      if (!docInfoByURL.has(docInfo.url)) {
+        docInfoByURL.set(docInfo.url, docInfo);
+      }
+    });
 
     const container = document.getElementById('xwikicontent');
     container.querySelectorAll('a[href]').forEach(anchor =&gt; {
@@ -875,7 +950,16 @@ require([
       fixRelativeAnchor(anchor, container);
 
       // Convert external anchors that target exported documents into internal anchor, whenever possible.
-      docInfos.some(docInfo =&gt; makeInternalAnchor(anchor, docInfo));
+      try {
+        const anchorURL = new URL(anchor.getAttribute('href'), pdfExportConfig.baseURL);
+        anchorURL.hash = '';
+        const docInfo = docInfoByURL.get(anchorURL.href);
+        if (docInfo) {
+          makeInternalAnchor(anchor, docInfo);
+        }
+      } catch (e) {
+        console.log('Failed to parse URL: ' + anchor.getAttribute('href'));
+      }
     });
 
     // The anchors in the PDF table of contents are already using global fragment identifiers.
@@ -885,7 +969,7 @@ require([
     document.querySelectorAll('.pdf-toc a[href]').forEach(anchor =&gt; makeInternalAnchor(anchor, currentDocInfo));
   }
 
-  function getAnchorRefactoringDocInfo(doc) {
+  function getAnchorRefactoringDocInfo(doc, getFragmentId = getDocumentFragmentId) {
     const resolvedReference = XWiki.Model.resolve(doc.reference, XWiki.EntityType.DOCUMENT,
       XWiki.currentDocument.documentReference);
     const xwikiDocument = new XWiki.Document(resolvedReference);
@@ -894,7 +978,7 @@ require([
       ...doc,
       resolvedReference,
       url,
-      fragmentId: getDocumentFragmentId(doc.reference)
+      fragmentId: getFragmentId(doc.reference)
     };
   }
 
@@ -1096,6 +1180,280 @@ require([
   };
 
   /**
+   * Chrome's autofill re-extracts the forms of the document each time a form, or a form field that can be autofilled,
+   * is added to the DOM (at most once every 100ms), whether the field is disabled, read-only or has
+   * autocomplete="off". Each extraction walks the whole DOM. Paged.js adds the exported content to the DOM print page
+   * by print page so, on a large export with many form fields (e.g. the Live Data filters), Chrome spends most of the
+   * print layout extracting forms, and the total cost grows quadratically with the number of print pages. The PDF is
+   * static, so we replace these form fields with elements that look the same but are not form fields, and the forms
+   * with DIV elements.
+   */
+  const replaceAutofillableFormFields = (function() {
+    // The input types that Chrome can autofill (an unknown type is reported as "text").
+    const autofillableInputTypes = new Set(['text', 'search', 'email', 'number', 'password', 'url', 'tel', 'date',
+      'month']);
+
+    // The computed styles copied from the form field to its replacement (the size and display are handled separately).
+    const sides = ['top', 'right', 'bottom', 'left'];
+    const corners = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
+    const copiedStyles = [
+      'box-sizing', 'vertical-align', 'float', 'clear', 'position', 'z-index', 'clip', 'clip-path', 'opacity',
+      'visibility', 'flex-grow', 'flex-shrink', 'flex-basis', 'align-self', 'order',
+      'min-width', 'max-width', 'min-height', 'max-height',
+      ...sides.map(side =&gt; `margin-${side}`), ...sides.map(side =&gt; `padding-${side}`),
+      ...sides.flatMap(side =&gt; [`border-${side}-width`, `border-${side}-style`, `border-${side}-color`]),
+      ...corners.map(corner =&gt; `border-${corner}-radius`),
+      'background-color', 'background-image', 'background-position', 'background-size', 'background-repeat',
+      'background-origin', 'background-clip', 'box-shadow', 'outline-style', 'outline-width', 'outline-color',
+      'outline-offset', 'color', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch',
+      'font-variant', 'line-height', 'letter-spacing', 'word-spacing', 'text-align', 'text-transform', 'text-indent',
+      'text-decoration', 'text-shadow', 'direction'
+    ];
+
+    function isAutofillable(field) {
+      if (field.tagName === 'INPUT') {
+        return autofillableInputTypes.has(field.type);
+      } else if (field.tagName === 'SELECT') {
+        return field.type === 'select-one';
+      } else {
+        return field.tagName === 'TEXTAREA';
+      }
+    }
+
+    function getText(field) {
+      if (field.tagName === 'SELECT') {
+        return {options: [...field.options].map(option =&gt; ({label: option.label, selected: option.selected}))};
+      } else if (field.value) {
+        return {value: getDisplayedValue(field)};
+      } else if (field.placeholder) {
+        return {value: field.placeholder, color: getComputedStyle(field, '::placeholder').color};
+      } else {
+        return {value: ''};
+      }
+    }
+
+    function getDisplayedValue(field) {
+      if (field.type === 'password') {
+        return '\u2022'.repeat(field.value.length);
+      } else if ((field.type === 'date' || field.type === 'month') &amp;&amp; field.valueAsDate) {
+        // Format the date like the browser does in the date field.
+        const options = field.type === 'date' ? {timeZone: 'UTC'} : {timeZone: 'UTC', year: 'numeric', month: 'long'};
+        return field.valueAsDate.toLocaleDateString(undefined, options);
+      } else {
+        return field.value;
+      }
+    }
+
+    // Reads everything needed to reproduce the look of the given form field, without modifying the DOM.
+    function getLook(field) {
+      if (!field.getClientRects().length) {
+        // The form field is not rendered.
+        return null;
+      }
+      const computedStyle = getComputedStyle(field);
+      const styles = new Map(copiedStyles.map(name =&gt; [name, computedStyle.getPropertyValue(name)]));
+      // getComputedStyle returns the used width, which depends on the current viewport (e.g. for a form field that
+      // grows as a flex item). Keep a relative width relative, and replace an automatic width with the natural width of
+      // the form field (measured later). The height is kept in pixels: a relative height would most probably be ignored
+      // in the print layout.
+      const computedStyleMap = field.computedStyleMap();
+      const width = computedStyleMap.get('width');
+      const relativeWidth = width?.unit === 'percent';
+      const autoWidth = width?.toString() === 'auto';
+      styles.set('width', relativeWidth ? width.toString() : computedStyle.getPropertyValue('width'));
+      styles.set('height', computedStyle.getPropertyValue('height'));
+      // Keep the specified offsets (getComputedStyle returns the used offsets of a positioned element, which depend on
+      // where the element is now, and the content is going to be moved to print pages).
+      for (const side of sides) {
+        styles.set(side, computedStyleMap.get(side)?.toString() ?? 'auto');
+      }
+      const native = computedStyle.getPropertyValue('appearance') !== 'none';
+      if (native) {
+        // Chrome draws the native border (thin and rounded) instead of the default inset border of the text fields.
+        for (const side of sides) {
+          const borderStyle = styles.get(`border-${side}-style`);
+          if (borderStyle === 'inset' || borderStyle === 'outset') {
+            const extraWidth = parseFloat(styles.get(`border-${side}-width`)) - 1;
+            styles.set(`border-${side}-width`, '1px');
+            styles.set(`border-${side}-style`, 'solid');
+            styles.set(`padding-${side}`, `${parseFloat(styles.get(`padding-${side}`)) + extraWidth}px`);
+          }
+        }
+        for (const corner of corners) {
+          if (parseFloat(styles.get(`border-${corner}-radius`)) === 0) {
+            styles.set(`border-${corner}-radius`, '2px');
+          }
+        }
+      }
+      const hasArrow = native &amp;&amp; field.tagName === 'SELECT' &amp;&amp; field.size &lt;= 1;
+      const display = computedStyle.getPropertyValue('display');
+      return {field, display, native, styles, text: getText(field), hasArrow, relativeWidth,
+        autoWidth};
+    }
+
+    function toCSS(styles) {
+      return [...styles].filter(([, value]) =&gt; value !== '').map(([name, value]) =&gt; `${name}: ${value};`).join(' ');
+    }
+
+    function createReplacement(field, look) {
+      const replacement = document.createElement('span');
+      for (const attribute of ['id', 'class', 'title', 'lang', 'dir']) {
+        if (field.hasAttribute(attribute)) {
+          replacement.setAttribute(attribute, field.getAttribute(attribute));
+        }
+      }
+      replacement.classList.add('xwiki-pdf-form-field');
+      if (!look) {
+        // Keep the place of the form field in the DOM, for the CSS selectors that depend on it.
+        replacement.setAttribute('style', 'display: none !important;');
+        return replacement;
+      }
+      const {display, styles, text, hasArrow, strutWidth} = look;
+      const isBlock = !display.startsWith('inline');
+      const isSingleLine = field.tagName !== 'TEXTAREA' &amp;&amp; !(field.tagName === 'SELECT' &amp;&amp; field.size &gt; 1);
+      // The text is put in a flex item that has no width of its own (it only fills the available space) so that it
+      // doesn't count for the intrinsic size of the replacement: a form field with a relative width doesn't count for
+      // the minimum width of its container (e.g. of a table column), but its text would.
+      const value = document.createElement('span');
+      const valueStyles = new Map([['flex', '1 1 0px'], ['width', '0'], ['min-width', '0'], ['overflow', 'hidden']]);
+      if (text.color) {
+        valueStyles.set('color', text.color);
+      }
+      styles.set('overflow', 'hidden');
+      if (isSingleLine) {
+        // A column flex container has the baseline of its first item (the text row), even with hidden overflow, and
+        // the intrinsic width of its widest item (the text row or the strut).
+        styles.set('display', isBlock ? 'flex' : 'inline-flex');
+        styles.set('flex-direction', 'column');
+        // Center the text vertically, like Chrome does for text fields and drop-down lists.
+        const row = document.createElement('span');
+        // The row (and the drop-down arrow) doesn't count either for the intrinsic width of the replacement.
+        row.setAttribute('style', 'display: flex; align-items: center; flex: 1 1 auto; min-height: 0; width: 0;' +
+          ' min-width: 100%;');
+        valueStyles.set('white-space', 'pre');
+        if (hasArrow) {
+          // Chrome adds some space before the selected option (and draws the arrow over the end padding).
+          valueStyles.set('margin-inline-start', '4px');
+        }
+        const selectedText = text.options ? text.options.find(option =&gt; option.selected)?.label : text.value;
+        if (selectedText) {
+          value.textContent = selectedText;
+        } else {
+          // An empty value would give the replacement a different baseline. Use some text that is not printed (so it
+          // doesn't end up in the text of the PDF).
+          const strut = document.createElement('span');
+          strut.setAttribute('style', 'visibility: hidden;');
+          strut.textContent = ' ';
+          value.append(strut);
+        }
+        value.setAttribute('style', toCSS(valueStyles));
+        row.append(value);
+        replacement.append(row);
+        if (hasArrow) {
+          // The drop-down arrow (a chevron, like the one drawn by Chrome over the end padding).
+          const end = styles.get('direction') === 'rtl' ? 'left' : 'right';
+          const arrow = document.createElement('span');
+          arrow.setAttribute('style', 'flex: none; box-sizing: content-box; width: 5px; height: 5px;' +
+            ` margin-block: 0 3px; margin-inline: 6px ${4 - parseFloat(styles.get(`padding-${end}`))}px;` +
+            ' border-style: solid; border-width: 0 2px 2px 0; transform: rotate(45deg);');
+          row.append(arrow);
+        }
+      } else {
+        // Keep the display of the form field, because it determines the baseline (the bottom margin edge for an inline
+        // block with hidden overflow).
+        styles.set('display', isBlock ? 'block' : 'inline-block');
+        valueStyles.set('white-space', 'pre-wrap');
+        valueStyles.set('overflow-wrap', 'break-word');
+        if (text.options) {
+          text.options.forEach(option =&gt; {
+            const line = document.createElement('span');
+            line.setAttribute('style', 'display: block;' + (option.selected ? ' font-weight: bold;' : ''));
+            line.textContent = option.label;
+            value.append(line);
+          });
+        } else {
+          value.textContent = text.value;
+        }
+        value.setAttribute('style', toCSS(valueStyles));
+        const wrapper = document.createElement('span');
+        wrapper.setAttribute('style', 'display: flex; height: 100%;');
+        wrapper.append(value);
+        replacement.append(wrapper);
+      }
+      if (strutWidth !== undefined) {
+        replacement.append(createStrut(strutWidth));
+      }
+      replacement.setAttribute('style', toCSS(styles));
+      return replacement;
+    }
+
+    /**
+     * A form field with a relative width has a minimum intrinsic width of zero (it can be shrunk), but a maximum
+     * intrinsic width equal to its natural width (e.g. based on the size attribute). Both count when computing the
+     * width of the table columns (and of any shrink-to-fit container). The text of the replacement doesn't count (see
+     * above) so we add a strut with the natural width of the form field: an SVG image, which is also a replaced element
+     * with a relative width, so it has the same intrinsic widths, while taking no space (no height) in the layout.
+     */
+    function createStrut(width) {
+      const strut = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      strut.setAttribute('aria-hidden', 'true');
+      strut.setAttribute('width', width);
+      strut.setAttribute('height', '0');
+      strut.setAttribute('style', 'display: block; flex: none; width: 100%; height: 0;');
+      return strut;
+    }
+
+    function getHorizontalSpacing(styles) {
+      return ['padding-left', 'padding-right', 'border-left-width', 'border-right-width']
+        .reduce((sum, name) =&gt; sum + (parseFloat(styles.get(name)) || 0), 0);
+    }
+
+    // Measures the natural width of the form fields that have a relative or automatic width (one layout for all of
+    // them). The form fields are modified, but they are going to be replaced anyway.
+    function measureNaturalWidths(looks) {
+      const resized = looks.filter(look =&gt; look?.relativeWidth || look?.autoWidth);
+      resized.forEach(look =&gt; {
+        look.field.style.setProperty('width', 'max-content', 'important');
+        look.field.style.setProperty('max-width', 'none', 'important');
+        look.field.style.setProperty('flex', 'none', 'important');
+      });
+      resized.forEach(look =&gt; {
+        const spacing = getHorizontalSpacing(look.styles);
+        const naturalWidth = look.field.getBoundingClientRect().width;
+        if (look.relativeWidth) {
+          look.strutWidth = Math.max(0, naturalWidth - spacing);
+        } else {
+          const borderBox = look.styles.get('box-sizing') === 'border-box';
+          look.styles.set('width', `${borderBox ? naturalWidth : Math.max(0, naturalWidth - spacing)}px`);
+        }
+      });
+    }
+
+    return function(root) {
+      if (!root.computedStyleMap) {
+        // We need the computed (not the resolved) values of some styles to reproduce the look of the form fields. The
+        // browsers that don't support this (e.g. Firefox) don't have the problem anyway.
+        return 0;
+      }
+      const fields = [...root.querySelectorAll('input, select, textarea')].filter(isAutofillable);
+      // Read all the form fields before modifying the DOM, so that the content is laid out only once.
+      const looks = fields.map(getLook);
+      measureNaturalWidths(looks);
+      fields.forEach((field, index) =&gt; field.replaceWith(createReplacement(field, looks[index])));
+      // Adding a form to the DOM also triggers the form extraction.
+      root.querySelectorAll('form').forEach(form =&gt; {
+        const div = document.createElement('div');
+        for (const attribute of form.attributes) {
+          div.setAttribute(attribute.name, attribute.value);
+        }
+        div.append(...form.childNodes);
+        form.replaceWith(div);
+      });
+      return fields.length;
+    };
+  })();
+
+  /**
    * Form field values that are set by the user after the page is loaded are lost when the fields are detached from the
    * DOM. This happens for instance when Paged.js splits the exported content into print pages and adds its wrappers
    * around each of these print pages. In order to overcome this we store the form field values in the DOM (e.g. using
@@ -1245,6 +1603,11 @@ require([
     console.time('makeTableCellWidthRelative');
     makeTableCellWidthRelative();
     console.timeEnd('makeTableCellWidthRelative');
+
+    // This has to be done after the table cell widths are made relative, which needs the original form fields.
+    console.time('replaceAutofillableFormFields');
+    replaceAutofillableFormFields(document.body);
+    console.timeEnd('replaceAutofillableFormFields');
 
     console.time('preserveWhiteSpaceInCodeBlocks');
     preserveWhiteSpaceInCodeBlocks();
@@ -1620,7 +1983,7 @@ require([
 
   /* Page number */
   .pdf-toc ul a[href]::after {
-    content: target-counter(attr(href), page);
+    content: attr(data-xwiki-pdf-page-number);
     /* For the fake dotted leader. */
     position: absolute;
     right: 0;

@@ -257,8 +257,8 @@ class FeedPluginApiTest
     void getBlogFeedAcceptsQueryOrderedByPropertyValueWithoutProgrammingRights() throws Exception
     {
         String query = ", BaseObject as obj, DateProperty publishDate where obj.name = doc.fullName"
-            + " and obj.className = 'Blog.BlogPostClass' and publishDate.id.id = obj.id"
-            + " and publishDate.id.name = 'publishDate' order by publishDate.value desc";
+            + " and obj.className = 'Blog.BlogPostClass' and publishDate.id = obj.id"
+            + " and publishDate.name = 'publishDate' order by publishDate.value desc";
         when(this.oldcore.getMockRightService().hasProgrammingRights(any())).thenReturn(false);
         useStandardQueryValidation();
         doReturn("logo.png").when(this.oldcore.getSpyXWiki()).getSkinPreference(eq("logo"), anyString(), any());
@@ -277,7 +277,7 @@ class FeedPluginApiTest
     @Test
     void getDocumentFeedRejectsUnsafeOrderByWithoutProgrammingRights() throws Exception
     {
-        String query = "where 1=1 order by (select prop.value from StringProperty prop where prop.id.id = 1) desc";
+        String query = "where 1=1 order by (select prop.value from StringProperty prop where prop.id = 1) desc";
         when(this.oldcore.getMockRightService().hasProgrammingRights(any())).thenReturn(false);
         useStandardQueryValidation();
         XWikiStoreInterface store = this.oldcore.getMockStore();

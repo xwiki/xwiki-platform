@@ -12,3 +12,4 @@ org.xwiki.url.internal.DefaultURLContextManager
 org.xwiki.url.internal.URLSymbolScheme
 org.xwiki.url.internal.URLStringEntityReferenceSerializer
 org.xwiki.url.internal.URLStringEntityReferenceResolver
+org.xwiki.url.internal.DefaultTrustedHttpClientBuilderFactory

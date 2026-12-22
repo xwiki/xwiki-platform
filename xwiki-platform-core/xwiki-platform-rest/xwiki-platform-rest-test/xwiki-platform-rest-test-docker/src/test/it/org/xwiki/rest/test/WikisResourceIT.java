@@ -803,6 +803,13 @@ class WikisResourceIT extends AbstractHttpIT
             pages = (Pages) this.unmarshaller.unmarshal(getMethod.getEntity().getContent());
             assertEquals(1, pages.getPageSummaries().size());
             assertEquals("ChildSpace2.WebHome", pages.getPageSummaries().get(0).getFullName());
+
+            // Test: the search text is matched against the page title, ignoring case.
+            getMethod = executeGet("%s?search=TITLE2".formatted(buildURI(WikiChildrenResource.class, getWiki())));
+            assertEquals(HttpStatus.SC_OK, getMethod.getCode(), getHttpResponseInfo(getMethod));
+            pages = (Pages) this.unmarshaller.unmarshal(getMethod.getEntity().getContent());
+            assertEquals(1, pages.getPageSummaries().size());
+            assertEquals("ChildSpace2.WebHome", pages.getPageSummaries().get(0).getFullName());
         } finally {
             // Clean up pages
             getUtil().rest().delete(ref1);

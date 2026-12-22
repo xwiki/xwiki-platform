@@ -182,8 +182,12 @@ body {
       }
     }
 
-    // Main rule for the content
-    #xwikicontent a {
+    // Main rule for the content. The page content is wrapped by #xwikicontent in view mode (and while it's edited
+    // in-place) and by .xwiki-content while it's edited in a form (standalone edit mode). The edit form can't use
+    // the id because the scripts that enhance the content in view mode (e.g. the image lightbox) look for it. The
+    // other skin rules using #xwikicontent are about the page layout or apply only in view mode.
+    #xwikicontent a,
+    .xwiki-content a {
       .inline-link();
     }
 
@@ -202,7 +206,8 @@ body {
 
     /* UIs in content where we want to not underline by default.
       Those elements usually contain only links that are not inline (and a lot of links). */
-    #xwikicontent {
+    #xwikicontent,
+    .xwiki-content {
       & .xwiki-livetable-container, // Do not underline links in livetables
       & .xtree, // Do not underline links in livetables
       & .xwikitabbar, // Do not underline links in the tab bar. An example of this is the one containing document metadata at the bottom of ny doc.

@@ -50,6 +50,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax20ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.GuestUserReference;
 import org.xwiki.user.SuperAdminUserReference;
 import org.xwiki.user.UserReferenceComponentList;
@@ -103,6 +104,7 @@ import static org.xwiki.rendering.syntax.Syntax.XWIKI_2_1;
     CurrentUserReferenceConverter.class,
     DocumentReferenceConverter.class
 })
+@WCAG
 class LiveTableResultsTest extends PageTest
 {
     private QueryManagerScriptService queryService;
@@ -202,7 +204,7 @@ class LiveTableResultsTest extends PageTest
             ", BaseObject as obj , StringProperty prop_where  "
                 + "where obj.name=doc.fullName and obj.className = :className and "
                 + "doc.fullName not in (:classTemplate1, :classTemplate2)  "
-                + "and obj.id=prop_where.id.id and prop_where.name = :prop_where_name   "
+                + "and obj.id=prop_where.id and prop_where.name = :prop_where_name   "
                 + "order by lower(prop_where.value) asc, prop_where.value asc");
     }
 
@@ -292,10 +294,10 @@ class LiveTableResultsTest extends PageTest
             .hql(", BaseObject as obj , StringProperty as prop_category, StringProperty prop_name  "
                 + "where obj.name=doc.fullName and obj.className = :className "
                 + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
-                + "and obj.id = prop_category.id.id and prop_category.id.name = :prop_category_id_name "
+                + "and obj.id = prop_category.id and prop_category.name = :prop_category_id_name "
                 + "and ((prop_category.value like :prop_category_value_1 or prop_category.value is null) "
                 + "OR prop_category.value = :prop_category_value_2) "
-                + "and obj.id=prop_name.id.id and prop_name.name = :prop_name_name   "
+                + "and obj.id=prop_name.id and prop_name.name = :prop_name_name   "
                 + "order by lower(prop_name.value) asc, prop_name.value asc");
         Map<String, Object> values = new HashMap<>();
         values.put("className", "Panels.PanelClass");
@@ -343,13 +345,13 @@ class LiveTableResultsTest extends PageTest
                 + "where obj.name=doc.fullName "
                 + "and obj.className = :className "
                 + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
-                + "and obj.id = prop_category.id.id "
-                + "and prop_category.id.name = :prop_category_id_name "
+                + "and obj.id = prop_category.id "
+                + "and prop_category.name = :prop_category_id_name "
                 + "and ("
                 + "upper(concat('|', concat(prop_category.textValue, '|'))) like upper(:prop_category_textValue_1) "
                 + "OR upper(concat('|', concat(prop_category.textValue, '|'))) like upper(:prop_category_textValue_2)"
                 + ") "
-                + "and obj.id=prop_name.id.id and prop_name.name = :prop_name_name   "
+                + "and obj.id=prop_name.id and prop_name.name = :prop_name_name   "
                 + "order by lower(prop_name.value) asc, prop_name.value asc");
         Map<String, Object> values = new HashMap<>();
         values.put("className", "Panels.PanelClass");
@@ -398,11 +400,11 @@ class LiveTableResultsTest extends PageTest
             .hql(", BaseObject as obj , StringProperty as prop_category, StringProperty prop_name  "
                 + "where obj.name=doc.fullName and obj.className = :className "
                 + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
-                + "and obj.id = prop_category.id.id and prop_category.id.name = :prop_category_id_name "
+                + "and obj.id = prop_category.id and prop_category.name = :prop_category_id_name "
                 + "and (upper(prop_category.value) like upper(:prop_category_value_1) OR"
                 + " upper(prop_category.value) like upper(:prop_category_value_2) OR"
                 + " prop_category.value in (:prop_category_value_3, :prop_category_value_4)) "
-                + "and obj.id=prop_name.id.id and prop_name.name = :prop_name_name   "
+                + "and obj.id=prop_name.id and prop_name.name = :prop_name_name   "
                 + "order by lower(prop_name.value) asc, prop_name.value asc");
         Map<String, Object> values = new HashMap<>();
         values.put("className", "Panels.PanelClass");
@@ -443,8 +445,8 @@ class LiveTableResultsTest extends PageTest
             + "where obj.name=doc.fullName "
             + "and obj.className = :className "
             + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
-            + "and obj.id = prop_shortText.id.id "
-            + "and prop_shortText.id.name = :prop_shortText_id_name "
+            + "and obj.id = prop_shortText.id "
+            + "and prop_shortText.name = :prop_shortText_id_name "
             + "and (upper(prop_shortText.value) like upper(:prop_shortText_value_1)) ");
 
         Map<String, Object> values = new HashMap<>();
@@ -454,6 +456,77 @@ class LiveTableResultsTest extends PageTest
         values.put("prop_shortText_id_name", "shortText");
         values.put("prop_shortText_value_1", "%X%");
         verify(this.query).bindValues(values);
+    }
+
+    private static Stream<Arguments> provideDocumentFieldMatchTypes()
+    {
+        return Stream.of(
+            Arguments.of(null, "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
+            Arguments.of("", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
+            Arguments.of("unknown", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
+            Arguments.of("partial", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "%Hide%"),
+            Arguments.of("prefix", "upper(str(doc.title)) like upper(:doc_title_filter_1)", "Hide%"),
+            Arguments.of("exact", "str(doc.title) = :doc_title_filter_1", "Hide")
+        );
+    }
+
+    /**
+     * Verify that the filters on document fields honour the requested match type, and match partially when it is
+     * missing, empty or unknown.
+     */
+    @ParameterizedTest(name = "match type {0}")
+    @MethodSource("provideDocumentFieldMatchTypes")
+    void filterDocumentFieldWithMatchType(String matchType, String expectedConstraint, String expectedValue)
+        throws Exception
+    {
+        setColumns("doc.title");
+        if (matchType != null) {
+            setFilter("doc.title_match", matchType);
+        }
+        setFilter("doc.title", "Hide");
+
+        when(this.queryService.hql(anyString())).thenReturn(this.query);
+        when(this.query.setLimit(anyInt())).thenReturn(this.query);
+        when(this.query.setOffset(anyInt())).thenReturn(this.query);
+        when(this.query.bindValues(any(Map.class))).thenReturn(this.query);
+        when(this.query.count()).thenReturn(1L);
+
+        renderPage();
+
+        verify(this.queryService).hql("  where 1=1  and (%s) ".formatted(expectedConstraint));
+        verify(this.query).bindValues(Map.of("doc_title_filter_1", expectedValue));
+    }
+
+    /**
+     * Verify that a document field can be filtered by several values with different match types.
+     */
+    @Test
+    void filterDocumentFieldMultipleValues() throws Exception
+    {
+        setColumns("doc.fullName");
+        setFilter("doc.fullName_match", "exact");
+        setFilter("doc.fullName", "Sandbox.Foo\\.Bar");
+        setFilter("doc.fullName_match", "prefix");
+        setFilter("doc.fullName", "Main.");
+        setFilter("doc.fullName_match", "exact");
+        setFilter("doc.fullName", "Sandbox.WebHome");
+        setJoinMode("doc.fullName", "OR");
+
+        when(this.queryService.hql(anyString())).thenReturn(this.query);
+        when(this.query.setLimit(anyInt())).thenReturn(this.query);
+        when(this.query.setOffset(anyInt())).thenReturn(this.query);
+        when(this.query.bindValues(any(Map.class))).thenReturn(this.query);
+        when(this.query.count()).thenReturn(1L);
+
+        renderPage();
+
+        verify(this.queryService).hql("  where 1=1  and (str(doc.fullName) in (:doc_fullName_filter_1, "
+            + ":doc_fullName_filter_2) OR upper(str(doc.fullName)) like upper(:doc_fullName_filter_3)) ");
+        verify(this.query).bindValues(Map.of(
+            "doc_fullName_filter_1", "Sandbox.Foo\\.Bar",
+            "doc_fullName_filter_2", "Sandbox.WebHome",
+            "doc_fullName_filter_3", "Main.%"
+        ));
     }
 
     @Test
@@ -615,8 +688,8 @@ class LiveTableResultsTest extends PageTest
                     + "where obj.name=doc.fullName "
                     + "and obj.className = :className "
                     + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
-                    + "and obj.id = prop_name.id.id "
-                    + "and prop_name.id.name = :prop_name_id_name "
+                    + "and obj.id = prop_name.id "
+                    + "and prop_name.name = :prop_name_id_name "
                     + "and (upper(prop_name.value) like upper(:prop_name_value_1)) ",
                 Map.of(
                     "className", "Space.MyClass",
@@ -634,11 +707,11 @@ class LiveTableResultsTest extends PageTest
                     + "where obj.name=doc.fullName "
                     + "and obj.className = :className "
                     + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
-                    + "and obj.id = prop_mail.id.id "
-                    + "and prop_mail.id.name = :prop_mail_id_name "
+                    + "and obj.id = prop_mail.id "
+                    + "and prop_mail.name = :prop_mail_id_name "
                     + "and (upper(prop_mail.value) like upper(:prop_mail_value_1)) "
-                    + "and obj.id = prop_name.id.id "
-                    + "and prop_name.id.name = :prop_name_id_name "
+                    + "and obj.id = prop_name.id "
+                    + "and prop_name.name = :prop_name_id_name "
                     + "and (upper(prop_name.value) like upper(:prop_name_value_1)) ",
                 Map.of(
                     "className", "Space.MyClass",
@@ -722,7 +795,7 @@ class LiveTableResultsTest extends PageTest
                     + "where obj.name=doc.fullName "
                     + "and obj.className = :className "
                     + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
-                    + "and obj.id=prop_email.id.id "
+                    + "and obj.id=prop_email.id "
                     + "and prop_email.name = :prop_email_name   "
                     + "order by lower(prop_email.value) asc, prop_email.value asc",
                 Map.of(
@@ -852,8 +925,8 @@ class LiveTableResultsTest extends PageTest
                 + "where obj.name=doc.fullName "
                 + "and obj.className = :className "
                 + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
-                + "and obj.id = prop_dbList.id.id "
-                + "and prop_dbList.id.name = :prop_dbList_id_name "
+                + "and obj.id = prop_dbList.id "
+                + "and prop_dbList.name = :prop_dbList_id_name "
                 + "and size(prop_dbList.list) = 0 ");
         Map<String, Object> values = Map.of(
             "className", "Space.MyClass",
@@ -899,7 +972,7 @@ class LiveTableResultsTest extends PageTest
                 + "where obj.name=doc.fullName "
                 + "and obj.className = :className "
                 + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
-                + "and obj.id = prop_dbList.id.id and prop_dbList.id.name = :prop_dbList_id_name "
+                + "and obj.id = prop_dbList.id and prop_dbList.name = :prop_dbList_id_name "
                 + "and ("
                 + ":prop_dbList_list_1 in elements(prop_dbList.list) "
                 + "OR size(prop_dbList.list) = 0"
@@ -946,8 +1019,8 @@ class LiveTableResultsTest extends PageTest
                 + "where obj.name=doc.fullName "
                 + "and obj.className = :className "
                 + "and doc.fullName not in (:classTemplate1, :classTemplate2)  "
-                + "and obj.id = prop_dbList.id.id "
-                + "and prop_dbList.id.name = :prop_dbList_id_name "
+                + "and obj.id = prop_dbList.id "
+                + "and prop_dbList.name = :prop_dbList_id_name "
                 + "and (upper(prop_dbList_item) like upper(:prop_dbList_item_1)"
                 + ") "
         );

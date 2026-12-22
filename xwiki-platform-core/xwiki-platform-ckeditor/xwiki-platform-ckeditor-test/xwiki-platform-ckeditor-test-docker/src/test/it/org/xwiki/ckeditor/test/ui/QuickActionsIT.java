@@ -37,6 +37,7 @@ import org.xwiki.test.ui.po.SuggestInputElement;
 import org.xwiki.test.ui.po.editor.WYSIWYGEditPage;
 import org.xwiki.wysiwyg.test.po.MacroDialogEditModal;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
@@ -98,6 +99,31 @@ class QuickActionsIT extends AbstractCKEditorIT
         // (i.e. when the XWiki instance is created by the test). It is visible only if you reuse the XWiki instance to
         // run the test a second time.
         setup.gotoPage(List.of("XWiki", "Mentions"), "MentionsMacro", "save", "");
+
+        // A macro in several categories, shown in the group of the first category and with a badge for each other one.
+        // It doesn't support inline mode, so it also has a badge saying it's inserted as its own paragraph.
+        setup.deletePage("QuickActionsIT", "CategoriesMacro");
+        setup.createPage("QuickActionsIT", "CategoriesMacro", "", "Categories Macro");
+        setup.addObject("QuickActionsIT", "CategoriesMacro", "XWiki.WikiMacroClass",
+            "id", "categories",
+            "name", "Categories",
+            "defaultCategories", List.of("Content", "Development", "Formatting", "Layout", "Navigation"),
+            "contentType", "No content",
+            "supportsInlineMode", "0",
+            "visibility", "Current Wiki",
+            "code", "categories");
+
+        // Its counterpart that supports inline mode, so it has no such badge.
+        setup.deletePage("QuickActionsIT", "InlineMacro");
+        setup.createPage("QuickActionsIT", "InlineMacro", "", "Inline Macro");
+        setup.addObject("QuickActionsIT", "InlineMacro", "XWiki.WikiMacroClass",
+            "id", "inlinemacro",
+            "name", "Inline Macro",
+            "defaultCategories", List.of("Content"),
+            "contentType", "No content",
+            "supportsInlineMode", "1",
+            "visibility", "Current Wiki",
+            "code", "inline");
 
         createAndLoginStandardUser(setup);
     }
@@ -281,6 +307,11 @@ class QuickActionsIT extends AbstractCKEditorIT
     @Order(11)
     void infoBox()
     {
+        textArea.sendKeys("/categories");
+        AutocompleteDropdown qa = new AutocompleteDropdown().waitForItemSelected("/categories", "Categories");
+        assertEquals(List.of("Development", "Formatting", "Layout", "Navigation"), qa.getSelectedItem().getBadges());
+        textArea.sendKeys(Keys.BACK_SPACE.toString().repeat("/categories".length()));
+
         assertQuickActionSelected("/info message", "Info Message");
         textArea.insertMacro("/inf", "Info Message");
 
@@ -514,8 +545,19 @@ class QuickActionsIT extends AbstractCKEditorIT
 
     @Test
     @Order(27)
-    void velocityInline()
+    void velocityInline(TestUtils setup, TestReference testReference)
     {
+        // The Velocity macro is not offered to a user without script right.
+        this.editor.getToolBar().insertOtherMacro().filterByText("Velocity", 0);
+
+        // Grant script right on the edited page, without deleting it afterwards, to be able to insert the Velocity
+        // macro. The rights are saved on the page, so it has to exist.
+        setup.loginAsSuperAdmin();
+        setup.createPage(testReference, "");
+        setup.setRights(testReference, null, "XWiki.alice", "script", true);
+        loginStandardUser(setup);
+        edit(setup, testReference, false);
+
         // Type some text in a paragraph.
         textArea.sendKeys("one two");
         // Place the caret between the typed words.
@@ -540,5 +582,41 @@ class QuickActionsIT extends AbstractCKEditorIT
         textArea.sendKeys(query);
         new AutocompleteDropdown().waitForItemSelected(query, label);
         textArea.sendKeys(Keys.BACK_SPACE.toString().repeat(query.length()));
+    }
+
+    @Test
+    @Order(28)
+    void blockOnlyMacros()
+    {
+        List<String> paragraphBadge = List.of("Inserted as its own paragraph");
+
+        // A macro whose quick action is generated from the list of macros, that doesn't support inline mode. Its
+        // category badges stay below its label. Once it's listed, the list of macros is loaded.
+        textArea.sendKeys("/categories");
+        AutocompleteDropdown qa = new AutocompleteDropdown().waitForItemSelected("/categories", "Categories");
+        assertEquals(paragraphBadge, qa.getSelectedItem().getTitleRowBadges());
+        assertEquals(List.of("Development", "Formatting", "Layout", "Navigation"), qa.getSelectedItem().getBadges());
+
+        // A macro whose quick action is generated from the list of macros, that supports inline mode.
+        textArea.sendKeys(Keys.BACK_SPACE.toString().repeat("categories".length()), "inline macro");
+        qa.waitForItemSelected("/inline macro", "Inline Macro");
+        assertEquals(List.of(), qa.getSelectedItem().getTitleRowBadges());
+
+        // A macro with a dedicated quick action, that doesn't support inline mode.
+        textArea.sendKeys(Keys.BACK_SPACE.toString().repeat("inline macro".length()), "toc");
+        qa.waitForItemSelected("/toc", "Table of contents");
+        assertEquals(paragraphBadge, qa.getSelectedItem().getTitleRowBadges());
+
+        // A macro with a dedicated quick action, that supports inline mode.
+        textArea.sendKeys(Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, "inf");
+        qa.waitForItemSelected("/inf", "Info Message");
+        assertEquals(List.of(), qa.getSelectedItem().getTitleRowBadges());
+
+        // Actions that don't insert a macro have no such badge.
+        textArea.sendKeys(Keys.BACK_SPACE, Keys.BACK_SPACE, Keys.BACK_SPACE, "hea");
+        qa.waitForItemSelected("/hea", "Heading 1");
+        assertEquals(List.of(), qa.getSelectedItem().getTitleRowBadges());
+
+        textArea.sendKeys(Keys.ESCAPE);
     }
 }

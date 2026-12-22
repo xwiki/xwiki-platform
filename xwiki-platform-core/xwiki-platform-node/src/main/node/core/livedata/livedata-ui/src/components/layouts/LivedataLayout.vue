@@ -54,7 +54,7 @@
         <component
           v-if="layoutComponent"
           :is="layoutComponent"
-          :aria-describedby="descriptionId"
+          :aria-describedby="hasDescription ? descriptionId : undefined"
         ></component>
       </div>
     </keep-alive>
@@ -64,7 +64,7 @@
 <script>
 // We import explicitly the most used layout to avoid having to load it dynamically during the component rendering.
 import { componentStore } from "@xwiki/platform-livedata-componentstore";
-import { markRaw } from "vue";
+import { markRaw, useId } from "vue";
 
 export default {
   name: "LivedataLayout",
@@ -74,6 +74,12 @@ export default {
   props: {
     // The id of the layout to load
     layoutId: String,
+  },
+
+  setup() {
+    // Fallback id of the description, used when the Live Data has no id. The id prefix is set per Live Data
+    // application, so it is unique on the page.
+    return { generatedDescriptionId: useId() };
   },
 
   data() {
@@ -95,7 +101,8 @@ export default {
       return this.description && this.description !== "";
     },
     descriptionId() {
-      return `${this.logic.data.id}-description`;
+      const id = this.logic.data.id;
+      return id ? `${id}-description` : this.generatedDescriptionId;
     },
   },
 

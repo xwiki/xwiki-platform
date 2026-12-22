@@ -34,6 +34,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 
@@ -58,6 +59,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
     RenderingConfigClassDocumentConfigurationSource.class,
     // End - Required in additional of RenderingScriptServiceComponentList
 })
+@WCAG
 class InvitationGuestActionsPageTest extends PageTest
 {
     private static final DocumentReference INVITATION_COMMON_DOCUMENT_REFERENCE =

@@ -63,6 +63,7 @@ import org.xwiki.rendering.internal.macro.html.HTMLMacroXHTMLRendererFactory;
 import org.xwiki.rendering.internal.macro.include.IncludeMacro;
 import org.xwiki.rendering.internal.macro.message.MacroIconPrettyNameProvider;
 import org.xwiki.rendering.internal.macro.script.DefaultScriptMacroTools;
+import org.xwiki.rendering.internal.macro.script.ScriptMacroRawOutputFactory;
 import org.xwiki.rendering.internal.macro.velocity.DefaultVelocityMacroConfiguration;
 import org.xwiki.rendering.internal.macro.velocity.VelocityMacro;
 import org.xwiki.rendering.internal.macro.velocity.filter.IndentVelocityMacroFilter;
@@ -96,6 +97,7 @@ import org.xwiki.sheet.internal.DefaultSheetManager;
 import org.xwiki.sheet.internal.SheetDocumentDisplayer;
 import org.xwiki.template.script.TemplateScriptService;
 import org.xwiki.test.annotation.ComponentList;
+import org.xwiki.test.page.accessibility.CollectingTemplateManager;
 import org.xwiki.velocity.internal.DefaultVelocityContextFactory;
 import org.xwiki.velocity.internal.InternalVelocityEngine;
 import org.xwiki.velocity.internal.VelocityExecutionContextInitializer;
@@ -116,7 +118,6 @@ import com.xpn.xwiki.internal.skin.DefaultSkinManager;
 import com.xpn.xwiki.internal.skin.InternalSkinConfiguration;
 import com.xpn.xwiki.internal.skin.InternalSkinManager;
 import com.xpn.xwiki.internal.skin.WikiSkinUtils;
-import com.xpn.xwiki.internal.template.DefaultTemplateManager;
 import com.xpn.xwiki.internal.template.InternalTemplateManager;
 import com.xpn.xwiki.internal.template.TemplateAsyncRenderer;
 import com.xpn.xwiki.internal.template.TemplateContext;
@@ -238,6 +239,7 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
     VelocityMacro.class,
     DefaultVelocityMacroConfiguration.class,
     IndentVelocityMacroFilter.class,
+    ScriptMacroRawOutputFactory.class,
 
     // HTML Macro
     HTMLMacro.class,
@@ -280,7 +282,7 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
     CurrentMacroEntityReferenceResolver.class,
 
     // Template Manager
-    DefaultTemplateManager.class,
+    CollectingTemplateManager.class,
     InternalTemplateManager.class,
     TemplateScriptService.class,
     TemplateContext.class,

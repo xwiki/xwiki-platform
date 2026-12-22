@@ -349,6 +349,7 @@ public class DBTreeListClass extends DBListClass
         select.setName(prefix + name);
         select.setID(prefix + name);
         select.setDisabled(isDisabled());
+        setAriaLabelFallback(select, context);
 
         Map<String, ListItem> map = getMap(context);
         Map<String, List<ListItem>> treemap = getTreeMap(context);
@@ -490,7 +491,7 @@ public class DBTreeListClass extends DBListClass
                 } else {
                     select.append("idprop.value");
                     fromStatements.add("StringProperty as idprop");
-                    whereStatements.add("obj.id=idprop.id.id and idprop.id.name='" + idField + "'");
+                    whereStatements.add("obj.id=idprop.id and idprop.name='" + idField + "'");
                 }
 
                 // Add the second column to the query.
@@ -504,7 +505,7 @@ public class DBTreeListClass extends DBListClass
                     } else {
                         select.append(", valueprop.value");
                         fromStatements.add("StringProperty as valueprop");
-                        whereStatements.add("obj.id=valueprop.id.id and valueprop.id.name='" + valueField + "'");
+                        whereStatements.add("obj.id=valueprop.id and valueprop.name='" + valueField + "'");
                     }
                 }
 
@@ -521,7 +522,7 @@ public class DBTreeListClass extends DBListClass
                     } else {
                         select.append(", parentprop.value");
                         fromStatements.add("StringProperty as parentprop");
-                        whereStatements.add("obj.id=parentprop.id.id and parentprop.id.name='" + parentField + "'");
+                        whereStatements.add("obj.id=parentprop.id and parentprop.name='" + parentField + "'");
                     }
                 }
                 // Let's create the complete query

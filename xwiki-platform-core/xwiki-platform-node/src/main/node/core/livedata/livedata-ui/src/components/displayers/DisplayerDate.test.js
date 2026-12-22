@@ -20,10 +20,9 @@
 
 import DisplayerDate from "./DisplayerDate.vue";
 import { initWrapper } from "./displayerTestsHelper";
+import { flushPromises } from "@vue/test-utils";
 import { mockRequireJS } from "@xwiki/platform-test-requirejs";
-import flushPromises from "flush-promises";
-import { restore } from "sinon";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("DisplayerDate.vue", () => {
   let requireJS;
@@ -42,7 +41,7 @@ describe("DisplayerDate.vue", () => {
   afterEach(function () {
     requireJS.restore();
     // completely restore all fakes created through the sandbox
-    restore();
+    vi.restoreAllMocks();
   });
 
   it("Renders an entry in view mode", async () => {

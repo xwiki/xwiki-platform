@@ -55,6 +55,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.TestNoScriptMacro;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
@@ -93,6 +94,7 @@ import static org.mockito.Mockito.when;
     TestNoScriptMacro.class,
     TocMacro.class
 })
+@WCAG
 class ProjectSheetPageTest extends PageTest
 {
     private static final String WIKI_NAME = "xwiki";

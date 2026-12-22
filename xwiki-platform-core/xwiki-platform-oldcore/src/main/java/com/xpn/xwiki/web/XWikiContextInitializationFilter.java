@@ -166,8 +166,7 @@ public class XWikiContextInitializationFilter implements Filter
         XWikiUser user = context.getWiki().checkAuth(context);
         if (user != null) {
             DocumentReference userReference = user.getUserReference();
-            context
-                .setUserReference(XWikiRightService.GUEST_USER.equals(userReference.getName()) ? null : userReference);
+            context.setUserReference(XWikiRightService.isGuest(userReference) ? null : userReference);
         }
     }
 

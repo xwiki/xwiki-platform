@@ -72,7 +72,7 @@ public class AnnotationsTranslationRESTResource extends AbstractAnnotationsRESTR
      * @param wiki the wiki of the document to add annotation on
      * @param spaceNames the space names of the document to add annotation on
      * @param page the name of the document to add annotation on
-     * @param language he language of the translation of the document to add the annotation on
+     * @param language the language of the translation of the document to add the annotation on
      * @param request the request object with the annotation to be added
      * @return AnnotationRequestResponse, responseCode = 0 if no error
      * @throws XWikiRestException when failing to parse space
@@ -82,7 +82,8 @@ public class AnnotationsTranslationRESTResource extends AbstractAnnotationsRESTR
         @PathParam("spaceName") @Encoded String spaceNames, @PathParam("pageName") String page,
         @PathParam("language") String language, AnnotationAddRequest request) throws XWikiRestException
     {
-        DocumentReference documentReference = new DocumentReference(wiki, parseSpaceSegments(spaceNames), page);
+        DocumentReference documentReference = new DocumentReference(wiki, parseSpaceSegments(spaceNames), page,
+            LocaleUtils.toLocale(language, Locale.ROOT));
         return postAnnotation(documentReference, request);
     }
 }

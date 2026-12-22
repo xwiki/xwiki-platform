@@ -24,6 +24,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
@@ -155,6 +156,28 @@ class DefaultContextualAuthorizationManagerTest
             .thenReturn(false);
 
         assertFalse(this.contextualAuthorizationManager.hasAccess(right));
+    }
+
+    @ParameterizedTest
+    @MethodSource("contentAuthorGuestSource")
+    void contentAuthorGuestCaseInsensitive(Right right, String guestName)
+    {
+        XWikiDocument contextDocument = mock(XWikiDocument.class);
+        DocumentReference documentReference = new DocumentReference("wiki", "Space", "Page");
+        when(contextDocument.getDocumentReference()).thenReturn(documentReference);
+        when(contextDocument.getContentAuthorReference())
+            .thenReturn(new DocumentReference("wiki", "XWiki", guestName));
+        this.oldcore.getXWikiContext().setDoc(contextDocument);
+
+        this.contextualAuthorizationManager.hasAccess(right);
+
+        verify(this.authorizationManager).hasAccess(same(right), isNull(), any());
+    }
+
+    static Stream<Arguments> contentAuthorGuestSource()
+    {
+        return contentRightsSource().flatMap(right -> Stream.of("XWikiGuest", "xwikiguest", "XWIKIGUEST")
+            .map(guestName -> Arguments.of(right, guestName)));
     }
 
     static Stream<Right> contentRightsSource()

@@ -27,6 +27,7 @@ import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.criteria.impl.XWikiCriteriaServiceImpl;
 import com.xpn.xwiki.doc.DocumentRevisionProvider;
@@ -45,6 +46,7 @@ import static org.mockito.Mockito.when;
  *
  * @version $Id$
  */
+@WCAG
 class ChangesPageTest extends PageTest
 {
     private static final String CHANGES_VM = "changes.vm";

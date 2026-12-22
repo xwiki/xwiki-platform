@@ -27,6 +27,7 @@ import org.xwiki.script.service.ScriptService;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.whatsnew.internal.CategoriesConverter;
 import org.xwiki.whatsnew.script.NewsScriptService;
 
@@ -43,6 +44,7 @@ import static org.mockito.Mockito.when;
     // Needed to convert a string into news categories, when used in whatsnew.vm
     CategoriesConverter.class
 })
+@WCAG
 class WhatsNewPageTest extends PageTest
 {
     @Mock

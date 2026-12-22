@@ -1223,6 +1223,7 @@ public class TestConfiguration
      *         it, or {@code null} if the test framework should build the instance. See
      *         {@link UITest#instanceDirectory()}.
      * @since 19.0.0RC1
+     * @since 18.10.1
      */
     public String getInstanceDirectory()
     {
@@ -1232,6 +1233,7 @@ public class TestConfiguration
     /**
      * @param instanceDirectory see {@link #getInstanceDirectory()}
      * @since 19.0.0RC1
+     * @since 18.10.1
      */
     public void setInstanceDirectory(String instanceDirectory)
     {

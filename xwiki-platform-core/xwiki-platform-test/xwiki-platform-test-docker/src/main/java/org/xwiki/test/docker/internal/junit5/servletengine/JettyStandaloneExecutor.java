@@ -196,9 +196,13 @@ public class JettyStandaloneExecutor
             // property without index is a static in XWikiExecutor and thus cannot be changed for each instance).
             System.setProperty("xwikiExecutionDirectory" + this.index, getJettyDirectory());
             // Note: the browser runs in a container and thus reaches the instance, which runs on the host, through
-            // the host name exposing the host. Each instance listens on its own port.
-            this.executor = new XWikiExecutor(this.index, GenericContainer.INTERNAL_HOST_HOSTNAME,
-                XWikiExecutor.resolvePort(this.index));
+            // the host name exposing the host. Each instance listens on its own port. The instances other than the
+            // first one are reached through a host name of their own (mapped to the host in the browser container)
+            // because the browser shares the cookies between the ports of a host: the browser tabs targeting different
+            // instances would otherwise share the authentication cookies (and thus the authenticated user).
+            String browserHost = this.index == 0 ? GenericContainer.INTERNAL_HOST_HOSTNAME
+                : ServletContainerExecutor.getNetworkAlias(this.index);
+            this.executor = new XWikiExecutor(this.index, browserHost, XWikiExecutor.resolvePort(this.index));
 
             // Tell the instance where to find the other members of the cluster (when there are several instances)
             List<String> clusterOptions = RemoteObservationJavaOptions.get(this.index, this.testConfiguration);

@@ -44,6 +44,7 @@ import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.CurrentUserReference;
 import org.xwiki.user.UserReferenceSerializer;
 import org.xwiki.user.script.UserScriptService;
@@ -83,6 +84,7 @@ import static org.mockito.Mockito.when;
     // Required by #displayNewField to resolve the template document reference ($services.model.resolveDocument).
     ModelScriptService.class,
 })
+@WCAG
 class ClassEditSheetPageTest extends PageTest
 {
     private QueryManagerScriptService queryManagerScriptService;
@@ -189,6 +191,8 @@ class ClassEditSheetPageTest extends PageTest
     }
 
     @Test
+    // The sheet answers with JSON here, which the WCAG validation does not apply to.
+    @WCAG(enabled = false)
     void previewFieldFailsWithoutValidCSRFToken() throws Exception
     {
         XWikiDocument editedDocument = setUpPreviewRequest();

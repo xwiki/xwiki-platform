@@ -21,13 +21,12 @@
 import { XWikiLiveDataSource } from "./XWikiLiveDataSource";
 // eslint-disable-next-line import-x/no-named-as-default
 import $ from "jquery";
-import { stub } from "sinon";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { QueryConstraint } from "@xwiki/platform-livedata-api";
 
-const getJSONStub = stub($, "getJSON");
+const getJSONStub = vi.spyOn($, "getJSON");
 // @ts-expect-error leftover from initial javascript implementation
-getJSONStub.returns(Promise.resolve({ count: 0, entries: [] }));
+getJSONStub.mockReturnValue(Promise.resolve({ count: 0, entries: [] }));
 
 global.XWiki = { contextPath: "http://localhost/" };
 global.$ = $;
@@ -76,7 +75,7 @@ describe("liveDataSource.js", () => {
         descending: [],
       });
 
-      expect(getJSONStub.lastCall.args[1]).toContain(
+      expect(getJSONStub.mock.lastCall![1]).toContain(
         "filters.doc.location=%3Ahelp",
       );
       // The constraint is part of the Live Data query, which is also encoded to persist the Live Data state, and that
@@ -87,16 +86,14 @@ describe("liveDataSource.js", () => {
 
   describe("getEntry", () => {
     afterEach(() => {
-      // Restore the default behavior of the stub, shared by the whole test suite.
-      getJSONStub.resetBehavior();
+      // Restore the default behavior of the spy, shared by the whole test suite.
       // @ts-expect-error leftover from initial javascript implementation
-      getJSONStub.returns(Promise.resolve({ count: 0, entries: [] }));
+      getJSONStub.mockReturnValue(Promise.resolve({ count: 0, entries: [] }));
     });
 
     it("requests the given properties and returns the values of the entry", async () => {
       global.XWiki = { contextPath: "http://localhost", currentWiki: "xwiki" };
-      getJSONStub.resetBehavior();
-      getJSONStub.returns(
+      getJSONStub.mockReturnValue(
         // @ts-expect-error leftover from initial javascript implementation
         Promise.resolve({ values: { name: "entryName", status: "done" } }),
       );
@@ -110,7 +107,7 @@ describe("liveDataSource.js", () => {
       );
 
       expect(values).toEqual({ name: "entryName", status: "done" });
-      const entryURL = getJSONStub.lastCall.args[0] as string;
+      const entryURL = getJSONStub.mock.lastCall![0] as string;
       expect(entryURL).toContain(
         "/rest/liveData/sources/test/entries/MySpace.MyEntry?",
       );
@@ -121,9 +118,8 @@ describe("liveDataSource.js", () => {
 
     it("returns undefined when the source does not return any value", async () => {
       global.XWiki = { contextPath: "http://localhost", currentWiki: "xwiki" };
-      getJSONStub.resetBehavior();
       // @ts-expect-error leftover from initial javascript implementation
-      getJSONStub.returns(Promise.resolve(undefined));
+      getJSONStub.mockReturnValue(Promise.resolve(undefined));
 
       const liveDataSource = new XWikiLiveDataSource($);
 
@@ -134,9 +130,8 @@ describe("liveDataSource.js", () => {
 
     it("returns undefined when the entry does not exist", async () => {
       global.XWiki = { contextPath: "http://localhost", currentWiki: "xwiki" };
-      getJSONStub.resetBehavior();
       // @ts-expect-error leftover from initial javascript implementation
-      getJSONStub.returns(Promise.reject({ status: 404 }));
+      getJSONStub.mockReturnValue(Promise.reject({ status: 404 }));
 
       const liveDataSource = new XWikiLiveDataSource($);
 
@@ -147,10 +142,9 @@ describe("liveDataSource.js", () => {
 
     it("fails when the entry cannot be fetched", async () => {
       global.XWiki = { contextPath: "http://localhost", currentWiki: "xwiki" };
-      getJSONStub.resetBehavior();
       const error = { status: 500 };
       // @ts-expect-error leftover from initial javascript implementation
-      getJSONStub.returns(Promise.reject(error));
+      getJSONStub.mockReturnValue(Promise.reject(error));
 
       const liveDataSource = new XWikiLiveDataSource($);
 
@@ -161,11 +155,10 @@ describe("liveDataSource.js", () => {
 
     it("aborts the pending entry requests when the entries are fetched again", async () => {
       global.XWiki = { contextPath: "http://localhost", currentWiki: "xwiki" };
-      getJSONStub.resetBehavior();
       const entryRequest = Object.assign(new Promise(() => {}), {
-        abort: stub(),
+        abort: vi.fn(),
       });
-      getJSONStub.callsFake(
+      getJSONStub.mockImplementation(
         // @ts-expect-error leftover from initial javascript implementation
         (url: string) =>
           url.includes("/entries/")
@@ -185,27 +178,29 @@ describe("liveDataSource.js", () => {
         sort: [],
       });
 
-      expect(entryRequest.abort.calledOnce).toBe(true);
+      expect(entryRequest.abort).toHaveBeenCalledTimes(1);
     });
   });
 
   describe("removeEntry", () => {
-    const ajaxStub = stub($, "ajax");
+    const ajaxStub = vi
+      .spyOn($, "ajax")
+      .mockImplementation(() => undefined as never);
 
     afterEach(() => {
-      ajaxStub.reset();
+      ajaxStub.mockReset();
     });
 
     it("sends a delete request for the entry", async () => {
       global.XWiki = { contextPath: "http://localhost", currentWiki: "xwiki" };
       // @ts-expect-error the stub doesn't return a full jqXHR
-      ajaxStub.returns(Promise.resolve());
+      ajaxStub.mockReturnValue(Promise.resolve());
 
       const liveDataSource = new XWikiLiveDataSource($);
 
       await liveDataSource.removeEntry({ id: "test" }, "MySpace.MyEntry");
 
-      const settings = ajaxStub.lastCall.args[0] as JQuery.AjaxSettings;
+      const settings = ajaxStub.mock.lastCall![0] as JQuery.AjaxSettings;
       expect(settings.type).toBe("DELETE");
       expect(settings.url).toContain(
         "/rest/liveData/sources/test/entries/MySpace.MyEntry?",
@@ -215,7 +210,7 @@ describe("liveDataSource.js", () => {
     it("completes when the entry does not exist", async () => {
       global.XWiki = { contextPath: "http://localhost", currentWiki: "xwiki" };
       // @ts-expect-error the stub doesn't return a full jqXHR
-      ajaxStub.returns(Promise.reject({ status: 404 }));
+      ajaxStub.mockReturnValue(Promise.reject({ status: 404 }));
 
       const liveDataSource = new XWikiLiveDataSource($);
 
@@ -227,7 +222,7 @@ describe("liveDataSource.js", () => {
     it("fails when the deletion fails", async () => {
       global.XWiki = { contextPath: "http://localhost", currentWiki: "xwiki" };
       // @ts-expect-error the stub doesn't return a full jqXHR
-      ajaxStub.returns(Promise.reject({ status: 403 }));
+      ajaxStub.mockReturnValue(Promise.reject({ status: 403 }));
 
       const liveDataSource = new XWikiLiveDataSource($);
 

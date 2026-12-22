@@ -32,6 +32,7 @@ import org.xwiki.rendering.syntax.SyntaxType;
 import org.xwiki.script.service.ScriptService;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.wysiwyg.script.WysiwygEditorScriptService;
 
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -52,6 +53,7 @@ import static org.mockito.Mockito.when;
  *
  * @version $Id$
  */
+@WCAG
 class RefreshPageTest extends PageTest
 {
     private static final String TEMPLATE = "wysiwyg/refresh.vm";

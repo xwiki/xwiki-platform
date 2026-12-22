@@ -42,6 +42,7 @@ import org.xwiki.security.script.SecurityScriptServiceComponentList;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.velocity.VelocityManager;
 import org.xwiki.velocity.internal.XWikiDateTool;
 import org.xwiki.velocity.tools.JSONTool;
@@ -71,6 +72,7 @@ import static org.mockito.Mockito.when;
     ModelScriptService.class,
 })
 @SecurityScriptServiceComponentList
+@WCAG
 class GetdocumentsPageTest extends PageTest
 {
     private static final String GETDOCUMENTS = "getdocuments.vm";

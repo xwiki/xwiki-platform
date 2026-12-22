@@ -32,6 +32,7 @@ import javax.inject.Provider;
 
 import org.apache.commons.collections4.map.LRUMap;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xwiki.component.util.DefaultParameterizedType;
@@ -578,7 +579,7 @@ public class XWikiContext extends Hashtable<Object, Object>
             put(USERREFERENCE_KEY, this.userReference);
 
             // Log this since it's probably a mistake so that we find who is doing bad things
-            if (this.userReference.getName().equals(XWikiRightService.GUEST_USER)) {
+            if (XWikiRightService.isGuest(this.userReference)) {
                 LOGGER.warn("A reference to XWikiGuest user has been set instead of null. This is probably a mistake.",
                     new Exception("See stack trace"));
             }
@@ -590,7 +591,8 @@ public class XWikiContext extends Hashtable<Object, Object>
     {
         if (user == null) {
             setUserReference(null);
-        } else if (user.endsWith(XWikiRightService.GUEST_USER_FULLNAME) || user.equals(XWikiRightService.GUEST_USER)) {
+        } else if (Strings.CI.endsWith(user, XWikiRightService.GUEST_USER_FULLNAME)
+            || Strings.CI.equals(user, XWikiRightService.GUEST_USER)) {
             setUserReference(null);
             // retro-compatibility hack: some code does not give the same meaning to null XWikiUser and XWikiUser
             // containing guest user

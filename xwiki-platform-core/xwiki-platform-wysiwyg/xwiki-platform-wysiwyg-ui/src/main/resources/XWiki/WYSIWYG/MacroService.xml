@@ -51,7 +51,8 @@
 ##       'id': (macro id),
 ##       'name': (translated macro name),
 ##       'description': (translated macro description),
-##       'defaultCategory': (translated macro category)
+##       'defaultCategory': (translated macro category),
+##       'supportsInlineMode': (whether the macro can be inserted inline)
 ##     },
 ##     ...
 ##   ],
@@ -106,14 +107,16 @@
       }))
     #end
 
-    #if (!$hidden)
+    ## Hide the macros that the current user doesn't have the rights to insert in the edited document.
+    #if (!$hidden &amp;&amp; $services.wysiwygInternal.canInsertMacro($macroDescriptor.id, $doc.documentReference))
       #set ($defaultCategoryTranslation = "rendering.macroCategory.${macroDescriptor.defaultCategory}")
       #set ($discard = $macroList.add({
         'id': $macroDescriptor.id,
         'name': "#maybeTranslate(""${macroTranslationKey}.name"" $macroDescriptor.name)",
         'description': "#maybeTranslate(""${macroTranslationKey}.description"" $macroDescriptor.description)",
         'defaultCategory': "#maybeTranslate($defaultCategoryTranslation $macroDescriptor.defaultCategory)",
-        'categories': $categories
+        'categories': $categories,
+        'supportsInlineMode': $macroDescriptor.supportsInlineMode()
       }))
     #end
   #end

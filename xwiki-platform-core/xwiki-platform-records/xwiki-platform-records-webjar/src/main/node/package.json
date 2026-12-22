@@ -26,7 +26,7 @@
     "@xwiki/platform-tool-viteconfig": "workspace:*",
     "eslint": "catalog:",
     "jsdom": "catalog:",
-    "npm-run-all": "catalog:",
+    "npm-run-all2": "catalog:",
     "tom-select": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

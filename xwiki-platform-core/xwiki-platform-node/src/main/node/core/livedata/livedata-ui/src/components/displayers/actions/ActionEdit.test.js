@@ -21,8 +21,7 @@
 import ActionEdit from "./ActionEdit.vue";
 import { config, mount } from "@vue/test-utils";
 import _ from "lodash-es";
-import { fake, stub } from "sinon";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 config.global.mocks = {
   $t: (tKey) => tKey,
@@ -34,8 +33,7 @@ function initWrapper({ setEdit = undefined }) {
   });
 
   // Mock fetch.
-  global.fetch = stub(global, "fetch");
-  global.fetch.resolves({
+  vi.spyOn(global, "fetch").mockResolvedValue({
     json: async () => {
       return { icons: [] };
     },
@@ -54,8 +52,8 @@ function initWrapper({ setEdit = undefined }) {
 
 describe("ActionEdit.vue", () => {
   it("Renders and edit on click", async () => {
-    const setEdit = fake();
-    const stopPropagation = fake();
+    const setEdit = vi.fn();
+    const stopPropagation = vi.fn();
 
     const wrapper = initWrapper({ setEdit });
     expect(wrapper.attributes("title")).toBe("livedata.displayer.actions.edit");
@@ -65,7 +63,7 @@ describe("ActionEdit.vue", () => {
     // Overriding the stopPropagation method to be able to assert it after the event.
     await wrapper.trigger("click", { stopPropagation });
 
-    expect(setEdit.callCount).toBe(1);
-    expect(stopPropagation.callCount).toBe(1);
+    expect(setEdit).toHaveBeenCalledTimes(1);
+    expect(stopPropagation).toHaveBeenCalledTimes(1);
   });
 });

@@ -47,6 +47,7 @@ import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.IconSetup;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XHTML10ComponentList;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.velocity.VelocityManager;
 
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -76,6 +77,7 @@ import static org.mockito.Mockito.when;
 @ComponentList({
     TemplateScriptService.class
 })
+@WCAG
 class MentionPageTest extends PageTest
 {
     /**

@@ -114,9 +114,11 @@ export class XWikiMacroRenderer implements MacroRenderer {
       restricted: String(options.restricted === true),
       form_token: this.xwikiMeta.form_token,
     });
-    if (options.collaboration?.id) {
-      // Tells the server to render the content with the rights of the collaboration session participants.
-      parameters.set("collaboration", options.collaboration.id);
+    const token = options.collaboration?.token?.value;
+    if (token) {
+      // Tells the server to render the content with the rights of the collaboration session participants: the token
+      // names the participant with the least script rights among those who changed the content.
+      parameters.set("collaboration", token);
     }
     const response = await fetch(url, { method: "POST", body: parameters });
     if (!response.ok) {

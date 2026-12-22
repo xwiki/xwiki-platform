@@ -34,6 +34,7 @@ import org.xwiki.template.TemplateManager;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.url.script.URLSecurityScriptService;
 import org.xwiki.xml.html.script.HTMLScriptService;
 
@@ -53,6 +54,7 @@ import static org.mockito.Mockito.when;
  * @version $Id$
  */
 @ComponentList(StoreConfiguration.class)
+@WCAG
 class DeletespacePageTest extends PageTest
 {
     private static final String TEMPLATE_NAME = "deletespace.vm";

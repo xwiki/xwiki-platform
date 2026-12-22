@@ -104,7 +104,7 @@ public class CommentAddAction extends XWikiAction
         BaseClass baseclass = xwiki.getCommentsClass(context);
         if (doc.isNew()) {
             return true;
-        } else if (context.getUser().equals(XWikiRightService.GUEST_USER_FULLNAME) && !checkCaptcha(context)) {
+        } else if (XWikiRightService.isGuest(context.getUserReference()) && !checkCaptcha(context)) {
             getCurrentScriptContext().setAttribute("captchaAnswerWrong", Boolean.TRUE, ScriptContext.ENGINE_SCOPE);
         } else {
             // className = XWiki.XWikiComments
@@ -115,7 +115,7 @@ public class CommentAddAction extends XWikiAction
             // ObjectAddAction, so that properties missing from the request are still added to the database.
             baseclass.fromMap(oform.getObject(className), object);
             // Comment author checks
-            if (XWikiRightService.GUEST_USER_FULLNAME.equals(context.getUser())) {
+            if (XWikiRightService.isGuest(context.getUserReference())) {
                 // Guests should not be allowed to enter names that look like real XWiki user names.
                 String author = ((BaseProperty) object.get(AUTHOR_PROPERTY_NAME)).getValue() + "";
                 author = StringUtils.remove(author, ':');

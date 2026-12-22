@@ -162,10 +162,11 @@ define('xwiki-wysiwyg-macro-selector', [
     macroSelector.find('.macro-list').scrollTop(0).children().each(function () {
       var name = $(this).find('.macro-name').text().toLowerCase();
       var description = $(this).find('.macro-description').text().toLowerCase();
+      var id = $(this).attr('data-macroId').toLowerCase();
       var categories = $(this).attr('data-macroCategories').split(',');
-      // Hide all the macro that does not include the searched text in the name or the description.
+      // Hide all the macro that does not include the searched text in the name, the description or the id.
       // Also hide all macros that don't have all of the selected categories (if a selection exists).
-      var hide = text && text && name.indexOf(text) < 0 && description.indexOf(text) < 0 ||
+      var hide = text && name.indexOf(text) < 0 && description.indexOf(text) < 0 && id.indexOf(text) < 0 ||
         selectedCategories.length > 0 && selectedCategories.filter(function (category) {
           return !categories.includes(category);
         }).length > 0;
@@ -310,7 +311,8 @@ define('xwiki-wysiwyg-macro-selector', [
         macroSelector.empty().addClass('loading')
           .attr('data-syntaxId', syntaxId)
           .prop('requestNumber', requestNumber);
-        macroService.getMacros(syntaxId, force).done(maybeDisplayMacros.bind(macroSelector, requestNumber))
+        macroService.getMacros(syntaxId, force, macroSelector.data('sourceDocumentReference'))
+          .done(maybeDisplayMacros.bind(macroSelector, requestNumber))
           .fail(maybeShowError.bind(macroSelector, requestNumber));
       }
     };
@@ -328,6 +330,7 @@ define('xwiki-wysiwyg-macro-selector', [
         var input = modal.data('input') || {};
         var macroSelector = modal.find('.macro-selector');
         var macroSelectorAPI = macroSelector.data('macroSelectorAPI');
+        macroSelector.data('sourceDocumentReference', input.sourceDocumentReference);
         if (!macroSelectorAPI) {
           // Create the macro selector.
           macroSelector.on('ready', function() {

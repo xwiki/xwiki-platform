@@ -36,6 +36,7 @@ import org.xwiki.security.script.SecurityScriptServiceComponentList;
 import org.xwiki.template.TemplateManager;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.PageTest;
+import org.xwiki.test.page.accessibility.WCAG;
 import org.xwiki.user.GuestUserReference;
 import org.xwiki.user.UserReferenceComponentList;
 import org.xwiki.velocity.tools.JSONTool;
@@ -70,6 +71,7 @@ import static org.mockito.Mockito.when;
 })
 @UserReferenceComponentList
 @SecurityScriptServiceComponentList
+@WCAG
 class GetdeleteddocumentsPageTest extends PageTest
 {
     private static final String GETDELETEDDOCUMENTS = "getdeleteddocuments.vm";

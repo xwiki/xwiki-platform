@@ -34,6 +34,7 @@ import org.xwiki.component.util.ReflectionUtils;
 import org.xwiki.context.Execution;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.environment.Environment;
+import org.xwiki.logging.LoggerConfiguration;
 import org.xwiki.store.hibernate.HibernateAdapter;
 import org.xwiki.test.annotation.AfterComponent;
 import org.xwiki.test.junit5.mockito.ComponentTest;
@@ -42,11 +43,17 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 
 import com.xpn.xwiki.internal.store.hibernate.HibernateConfiguration;
 import com.xpn.xwiki.internal.store.hibernate.HibernateStore;
+import com.xpn.xwiki.internal.store.hibernate.LongTextTypeContributor;
+import com.xpn.xwiki.internal.store.hibernate.OracleTemporaryTableInsertStrategy;
+import com.xpn.xwiki.internal.store.hibernate.OracleTemporaryTableMutationStrategy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ComponentTest
@@ -64,6 +71,9 @@ class HibernateStoreTest
     @MockComponent
     private HibernateConfiguration configuration;
 
+    @MockComponent
+    private LoggerConfiguration loggerConfiguration;
+
     @Mock
     private Transaction transaction;
 
@@ -72,6 +82,7 @@ class HibernateStoreTest
     {
         when(this.configuration.getPath()).thenReturn("/WEB-INF/hibernate.cfg.xml");
         when(this.environment.getResource("/WEB-INF/hibernate.cfg.xml")).thenReturn(getClass().getResource("/hibernate.cfg.xml"));
+        when(this.loggerConfiguration.isDeprecatedLogEnabled()).thenReturn(true);
     }
 
     @BeforeEach
@@ -116,6 +127,19 @@ class HibernateStoreTest
     }
 
     @Test
+    void getDatabaseProductNameWhenNoSessionFactoryAndStandardSetting() throws Exception
+    {
+        Field field = ReflectionUtils.getField(this.store.getClass(), "configuration");
+        field.setAccessible(true);
+        Configuration storeConfiguration = (Configuration) field.get(this.store);
+        Properties properties = new Properties();
+        properties.setProperty("jakarta.persistence.jdbc.url", "jdbc:postgresql://localhost/xwiki");
+        storeConfiguration.addProperties(properties);
+
+        assertEquals(DatabaseProduct.POSTGRESQL, this.store.getDatabaseProductName());
+    }
+
+    @Test
     void getConfiguredColumnNameUsesTheCaseOfTheDatabase()
     {
         HibernateAdapter adapter = mock(HibernateAdapter.class);
@@ -123,5 +147,63 @@ class HibernateStoreTest
         ReflectionUtils.setFieldValue(this.store, "adapter", adapter);
 
         assertEquals("ASE_PAGE", this.store.getConfiguredColumnName(new Column("ase_page")));
+    }
+
+    @Test
+    void initializeUsesTheLegacySequenceNamingStrategyByDefault()
+    {
+        // Existing databases contain a single hibernate_sequence sequence, incremented by 1
+        assertEquals("legacy",
+            this.store.getConfiguration().getProperty("hibernate.id.db_structure_naming_strategy"));
+    }
+
+    @Test
+    void buildPassesTheDeprecatedLogConfigurationToLongTextTypeContributor() throws Exception
+    {
+        when(this.environment.getResource("/WEB-INF/hibernate.cfg.xml"))
+            .thenReturn(getClass().getResource("/hibernate-hsqldb.cfg.xml"));
+        this.store.initialize();
+
+        // The configuration may read the wiki preferences, which can't be loaded before the store is built
+        verify(this.loggerConfiguration, never()).isDeprecatedLogEnabled();
+
+        this.store.build();
+
+        try {
+            assertEquals("true",
+                this.store.getSessionFactory().getProperties().get(LongTextTypeContributor.DEPRECATED_LOG_ENABLED));
+        } finally {
+            this.store.dispose();
+        }
+    }
+
+    @Test
+    void initializeUsesTheLegacyWrapperArrayHandlingByDefault()
+    {
+        // Byte[] and Character[] properties (wrapper-binary and wrapper-characters types) are stored like byte[] and
+        // char[]
+        assertEquals("LEGACY", this.store.getConfiguration().getProperty("hibernate.type.wrapper_array_handling"));
+    }
+
+    @Test
+    void initializeUsesTheOracleTemporaryTableStrategiesOnOracle() throws Exception
+    {
+        when(this.environment.getResource("/WEB-INF/hibernate.cfg.xml"))
+            .thenReturn(getClass().getResource("/hibernate-oracle.cfg.xml"));
+        this.store.initialize();
+
+        // The temporary tables must be found from the schema of any wiki
+        assertEquals(OracleTemporaryTableMutationStrategy.class.getName(),
+            this.store.getConfiguration().getProperty("hibernate.query.mutation_strategy"));
+        assertEquals(OracleTemporaryTableInsertStrategy.class.getName(),
+            this.store.getConfiguration().getProperty("hibernate.query.insert_strategy"));
+    }
+
+    @Test
+    void initializeKeepsTheDefaultMutationStrategiesOnOtherDatabases()
+    {
+        // The test configuration uses HSQLDB, whose default strategies create their temporary tables when needed
+        assertNull(this.store.getConfiguration().getProperty("hibernate.query.mutation_strategy"));
+        assertNull(this.store.getConfiguration().getProperty("hibernate.query.insert_strategy"));
     }
 }

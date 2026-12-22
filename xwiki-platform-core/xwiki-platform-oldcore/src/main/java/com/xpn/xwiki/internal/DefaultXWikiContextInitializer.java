@@ -179,8 +179,7 @@ public class DefaultXWikiContextInitializer implements XWikiContextInitializer
                 new SpaceReference(XWiki.SYSTEM_SPACE, new WikiReference(xcontext.getWikiId()));
             DocumentReference userReference = this.explicitResolver.resolve(xwikiUser.getUser(), defaultUserSpace);
 
-            xcontext
-                .setUserReference(XWikiRightService.GUEST_USER.equals(userReference.getName()) ? null : userReference);
+            xcontext.setUserReference(XWikiRightService.isGuest(userReference) ? null : userReference);
 
             this.logger.debug("Authenticated as [{}].", xwikiUser.getUser());
         }

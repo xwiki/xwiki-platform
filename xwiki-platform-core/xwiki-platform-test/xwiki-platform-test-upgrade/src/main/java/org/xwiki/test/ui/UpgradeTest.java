@@ -212,6 +212,7 @@ public class UpgradeTest
      *
      * @param logCaptureConfiguration the configuration of the validation of the logs
      * @since 19.0.0RC1
+     * @since 18.10.1
      */
     protected void setupLogs(LogCaptureConfiguration logCaptureConfiguration)
     {
@@ -311,6 +312,7 @@ public class UpgradeTest
      * @param setup the test utilities
      * @throws Exception when failing the validation
      * @since 19.0.0RC1
+     * @since 18.10.1
      */
     protected void postUpdateValidate(TestUtils setup) throws Exception
     {

@@ -40,6 +40,8 @@ import com.xpn.xwiki.test.junit5.mockito.InjectMockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.OldcoreTest;
 import com.xpn.xwiki.test.reference.ReferenceComponentList;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -77,6 +79,19 @@ class DBTreeListClassTest
             .when(this.oldcore.getSpyXWiki()).parseContent(any(), any(XWikiContext.class));
 
         this.oldcore.getXWikiContext().setDoc(new XWikiDocument());
+    }
+
+    @Test
+    void displayEditSetsAriaLabel()
+    {
+        DBTreeListClass dbtlc = new DBTreeListClass();
+        dbtlc.setPrettyName("Category tree");
+        BaseObject object = new BaseObject();
+        StringBuffer buffer = new StringBuffer();
+
+        dbtlc.displayEdit(buffer, "category", "prefix_", object, this.oldcore.getXWikiContext());
+
+        assertThat(buffer.toString(), containsString("aria-label='Category tree'"));
     }
 
     @Test
@@ -214,7 +229,7 @@ class DBTreeListClassTest
             "select distinct idprop.value, idprop.value, doc.parent"
                 + " from XWikiDocument as doc, BaseObject as obj, StringProperty as idprop"
                 + " where doc.fullName=obj.name and obj.className='XWiki.XWikiUsers'"
-                + " and obj.id=idprop.id.id and idprop.id.name='property'",
+                + " and obj.id=idprop.id and idprop.name='property'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
     }
 
@@ -239,7 +254,7 @@ class DBTreeListClassTest
             "select distinct idprop.value, idprop.value, doc.name"
                 + " from XWikiDocument as doc, BaseObject as obj, StringProperty as idprop"
                 + " where doc.fullName=obj.name and obj.className='XWiki.XWikiUsers'"
-                + " and obj.id=idprop.id.id and idprop.id.name='property'",
+                + " and obj.id=idprop.id and idprop.name='property'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
 
         dbtlc.setParentField("obj.className");
@@ -257,7 +272,7 @@ class DBTreeListClassTest
         assertEquals(
             "select distinct idprop.value, idprop.value, obj.className"
                 + " from BaseObject as obj, StringProperty as idprop" + " where obj.className='XWiki.XWikiUsers'"
-                + " and obj.id=idprop.id.id and idprop.id.name='property'",
+                + " and obj.id=idprop.id and idprop.name='property'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
 
         dbtlc.setParentField("property");
@@ -266,26 +281,26 @@ class DBTreeListClassTest
             "select distinct doc.name, doc.name, parentprop.value"
                 + " from XWikiDocument as doc, BaseObject as obj, StringProperty as parentprop"
                 + " where doc.fullName=obj.name and obj.className='XWiki.XWikiUsers'"
-                + " and obj.id=parentprop.id.id and parentprop.id.name='property'",
+                + " and obj.id=parentprop.id and parentprop.name='property'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
         dbtlc.setIdField("obj.className");
         assertEquals(
             "select distinct obj.className, obj.className, parentprop.value"
                 + " from BaseObject as obj, StringProperty as parentprop" + " where obj.className='XWiki.XWikiUsers'"
-                + " and obj.id=parentprop.id.id and parentprop.id.name='property'",
+                + " and obj.id=parentprop.id and parentprop.name='property'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
         dbtlc.setIdField("property");
         assertEquals(
             "select distinct idprop.value, idprop.value, idprop.value"
                 + " from BaseObject as obj, StringProperty as idprop" + " where obj.className='XWiki.XWikiUsers'"
-                + " and obj.id=idprop.id.id and idprop.id.name='property'",
+                + " and obj.id=idprop.id and idprop.name='property'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
         dbtlc.setIdField("property2");
         assertEquals(
             "select distinct idprop.value, idprop.value, parentprop.value"
                 + " from BaseObject as obj, StringProperty as idprop, StringProperty as parentprop"
-                + " where obj.className='XWiki.XWikiUsers'" + " and obj.id=idprop.id.id and idprop.id.name='property2'"
-                + " and obj.id=parentprop.id.id and parentprop.id.name='property'",
+                + " where obj.className='XWiki.XWikiUsers'" + " and obj.id=idprop.id and idprop.name='property2'"
+                + " and obj.id=parentprop.id and parentprop.name='property'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
     }
 
@@ -389,14 +404,14 @@ class DBTreeListClassTest
             "select distinct doc.name, valueprop.value, doc.parent"
                 + " from XWikiDocument as doc, BaseObject as obj, StringProperty as valueprop"
                 + " where doc.fullName=obj.name and obj.className='XWiki.XWikiUsers'"
-                + " and obj.id=valueprop.id.id and valueprop.id.name='property'",
+                + " and obj.id=valueprop.id and valueprop.name='property'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
         dbtlc.setIdField("property");
         assertEquals(
             "select distinct idprop.value, idprop.value, doc.parent"
                 + " from XWikiDocument as doc, BaseObject as obj, StringProperty as idprop"
                 + " where doc.fullName=obj.name and obj.className='XWiki.XWikiUsers'"
-                + " and obj.id=idprop.id.id and idprop.id.name='property'",
+                + " and obj.id=idprop.id and idprop.name='property'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
         dbtlc.setIdField("property2");
         assertEquals(
@@ -404,8 +419,8 @@ class DBTreeListClassTest
                 + " from XWikiDocument as doc, BaseObject as obj,"
                 + " StringProperty as idprop, StringProperty as valueprop"
                 + " where doc.fullName=obj.name and obj.className='XWiki.XWikiUsers'"
-                + " and obj.id=idprop.id.id and idprop.id.name='property2'"
-                + " and obj.id=valueprop.id.id and valueprop.id.name='property'",
+                + " and obj.id=idprop.id and idprop.name='property2'"
+                + " and obj.id=valueprop.id and valueprop.name='property'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
     }
 
@@ -427,30 +442,30 @@ class DBTreeListClassTest
         assertEquals(
             "select distinct idprop.value, idprop.value, idprop.value"
                 + " from BaseObject as obj, StringProperty as idprop" + " where obj.className='XWiki.XWikiUsers'"
-                + " and obj.id=idprop.id.id and idprop.id.name='prop1'",
+                + " and obj.id=idprop.id and idprop.name='prop1'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
         dbtlc.setValueField("prop2");
         assertEquals(
             "select distinct idprop.value, valueprop.value, idprop.value"
                 + " from BaseObject as obj, StringProperty as idprop, StringProperty as valueprop"
-                + " where obj.className='XWiki.XWikiUsers'" + " and obj.id=idprop.id.id and idprop.id.name='prop1'"
-                + " and obj.id=valueprop.id.id and valueprop.id.name='prop2'",
+                + " where obj.className='XWiki.XWikiUsers'" + " and obj.id=idprop.id and idprop.name='prop1'"
+                + " and obj.id=valueprop.id and valueprop.name='prop2'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
         dbtlc.setParentField("prop2");
         assertEquals(
             "select distinct idprop.value, valueprop.value, valueprop.value"
                 + " from BaseObject as obj, StringProperty as idprop, StringProperty as valueprop"
-                + " where obj.className='XWiki.XWikiUsers'" + " and obj.id=idprop.id.id and idprop.id.name='prop1'"
-                + " and obj.id=valueprop.id.id and valueprop.id.name='prop2'",
+                + " where obj.className='XWiki.XWikiUsers'" + " and obj.id=idprop.id and idprop.name='prop1'"
+                + " and obj.id=valueprop.id and valueprop.name='prop2'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
         dbtlc.setParentField("prop3");
         assertEquals(
             "select distinct idprop.value, valueprop.value, parentprop.value"
                 + " from BaseObject as obj, StringProperty as idprop,"
                 + " StringProperty as valueprop, StringProperty as parentprop"
-                + " where obj.className='XWiki.XWikiUsers'" + " and obj.id=idprop.id.id and idprop.id.name='prop1'"
-                + " and obj.id=valueprop.id.id and valueprop.id.name='prop2'"
-                + " and obj.id=parentprop.id.id and parentprop.id.name='prop3'",
+                + " where obj.className='XWiki.XWikiUsers'" + " and obj.id=idprop.id and idprop.name='prop1'"
+                + " and obj.id=valueprop.id and valueprop.name='prop2'"
+                + " and obj.id=parentprop.id and parentprop.name='prop3'",
             dbtlc.getQuery(this.oldcore.getXWikiContext()));
     }
 
@@ -506,7 +521,7 @@ class DBTreeListClassTest
         // The picker is disabled by default, so this displays the select input and not the tree widget.
         dbtlc.displayEdit(buffer, "prop", "", object, this.oldcore.getXWikiContext());
 
-        assertEquals("<select id='prop' name='prop' size='1'>"
+        assertEquals("<select size='1' id='prop' aria-label='DB Tree List' name='prop'>"
             + "<option value='root&#39;id' label='Root &#38; &#60;b&#62;'>Root &#38; &#60;b&#62;</option>"
             + "<option selected='selected' value='child'"
             + " label='\u00A0&#123;&#123;macro}}Child&#60;em&#62;'>"

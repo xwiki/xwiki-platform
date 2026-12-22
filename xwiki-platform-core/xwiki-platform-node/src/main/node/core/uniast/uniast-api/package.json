@@ -43,7 +43,6 @@
     "@xwiki/platform-tool-tsdocconfig": "workspace:*",
     "eslint": "catalog:",
     "rimraf": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   }
 }

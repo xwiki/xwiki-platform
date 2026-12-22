@@ -87,9 +87,9 @@ public class TagPlugin extends AbstractXWikiPlugin
      */
     public static final String DOC_COMMENT_TAG_ADDED = "plugin.tag.editcomment.added";
 
-    private static final Pattern LIKE_ESCAPE = Pattern.compile("[_%\\\\]");
+    private static final Pattern LIKE_ESCAPE = Pattern.compile("[_%!]");
 
-    private static final String LIKE_REPLACEMENT = "\\\\$0";
+    private static final String LIKE_REPLACEMENT = "!$0";
 
     private static final String LIKE_APPEND = ".%";
 
@@ -246,7 +246,7 @@ public class TagPlugin extends AbstractXWikiPlugin
             // Make sure to escape the LIKE syntax
             String escapedSpaceReference = LIKE_ESCAPE.matcher(spaceReference).replaceAll(LIKE_REPLACEMENT);
 
-            return getTagCountForQuery("", "(doc.space = ?1 OR doc.space LIKE ?2)",
+            return getTagCountForQuery("", "(doc.space = ?1 OR doc.space LIKE ?2 ESCAPE '!')",
                 Arrays.asList(spaceReference, escapedSpaceReference + LIKE_APPEND), context);
         }
 
@@ -285,6 +285,7 @@ public class TagPlugin extends AbstractXWikiPlugin
 
             where.append("OR doc.space LIKE ?");
             where.append(parameterIndex++);
+            where.append(" ESCAPE '!'");
             String escapedSpaceReference = LIKE_ESCAPE.matcher(spaceReference).replaceAll(LIKE_REPLACEMENT);
             queryParameters.add(escapedSpaceReference + LIKE_APPEND);
         }

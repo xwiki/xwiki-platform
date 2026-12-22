@@ -40,8 +40,8 @@ catalogs:
       specifier: 7.61.1
       version: 7.61.1
     '@oxc-project/runtime':
-      specifier: 0.163.0
-      version: 0.163.0
+      specifier: 0.164.0
+      version: 0.164.0
     '@playwright/experimental-ct-react':
       specifier: 1.62.1
       version: 1.62.1
@@ -339,7 +339,7 @@ importers:
         version: typescript@7.1.2
       nx:
         specifier: 'catalog:'
-        version: 24.1.1(typescript@6.0.3)
+        version: 24.1.1
       publint:
         specifier: 'catalog:'
         version: 0.3.25
@@ -608,7 +608,7 @@ importers:
     devDependencies:
       '@oxc-project/runtime':
         specifier: 'catalog:'
-        version: 0.163.0
+        version: 0.164.0
       '@xwiki/platform-tool-eslintconfig':
         specifier: workspace:*
         version: link:../../../../../xwiki-platform-node/src/main/node/tools/tool-eslintconfig
@@ -5212,8 +5212,8 @@ packages:
   '@orchidjs/unicode-variants@1.2.2':
     resolution: {integrity: sha512-Tfdm/fa2NN+75KwtkjpdOvUeaBOgZlyo08Ngb3m6UXe4ACPcKlgnX32vAI5lp39tlLdv2tXiRW0PPdbWyM5ieA==}
 
-  '@oxc-project/runtime@0.163.0':
-    resolution: {integrity: sha512-g96nmZOYk0xnAgk7qApw880sAFKUqWn5ImOK7yBg/26LLBse9Eh1n3O9c/QZMzcRHCYJsyTDYrouFyejzBnmmA==}
+  '@oxc-project/runtime@0.164.0':
+    resolution: {integrity: sha512-tbXwS2+SZ2Wo/TQYjUyP9ZBvudqIWxZikCb6cn6hZuv0PsohESH9OiUE/OwnnRc25ldMvPlfzb1JpfMcazZ9PA==}
     engines: {node: ^20.19.0 || >=22.12.0}
 
   '@oxc-project/types@0.162.0':
@@ -9068,7 +9068,7 @@ snapshots:
 
   '@orchidjs/unicode-variants@1.2.2': {}
 
-  '@oxc-project/runtime@0.163.0': {}
+  '@oxc-project/runtime@0.164.0': {}
 
   '@oxc-project/types@0.162.0': {}
 
@@ -11233,7 +11233,7 @@ snapshots:
     dependencies:
       boolbase: 1.0.0
 
-  nx@24.1.1(typescript@6.0.3):
+  nx@24.1.1:
     dependencies:
       '@clack/core': 1.4.3
       '@clack/prompts': 1.7.0
@@ -11335,7 +11335,6 @@ snapshots:
       '@nx/nx-linux-x64-musl': 24.1.1
       '@nx/nx-win32-arm64-msvc': 24.1.1
       '@nx/nx-win32-x64-msvc': 24.1.1
-      typescript: 6.0.3
 
   obug@3.0.0: {}
 

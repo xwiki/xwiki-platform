@@ -207,8 +207,9 @@
         Event.stop(event);
       };
 
-      // Manage switch from wiki to wysiwyg, or between WYSIWYG editors, content must be preserved between those
-      // editors.
+      // Preserve the unsaved content when switching from the standalone Wiki or WYSIWYG edit mode to a standalone
+      // WYSIWYG editor. The In-place entries are not handled because they open the page in view mode, which can't
+      // receive the submitted content.
       document.querySelectorAll('#tmEdit a[data-wysiwyg-editor]').forEach(function(wysiwygEditLink) {
         Event.observe(wysiwygEditLink, "click", function(event) {
           #if($doc.syntax.toIdString() == "xwiki/1.0")

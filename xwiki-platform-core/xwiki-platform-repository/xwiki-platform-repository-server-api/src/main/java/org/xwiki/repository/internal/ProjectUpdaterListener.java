@@ -42,7 +42,7 @@ import org.xwiki.observation.event.Event;
 import com.xpn.xwiki.doc.XWikiDocument;
 
 /**
- * Keep the project page up to date.
+ * Keep the project page up to date, and apply the deprecated status of the project to its extensions.
  * <p>
  * Only local events are handled: the cluster member where the change happened takes care of it, while a remote
  * member could save the project page from an outdated cached version, losing the most recent modifications.

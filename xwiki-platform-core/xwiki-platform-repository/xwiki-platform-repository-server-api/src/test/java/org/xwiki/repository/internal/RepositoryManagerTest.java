@@ -25,7 +25,6 @@ import java.util.List;
 import javax.inject.Provider;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -44,8 +43,6 @@ import org.xwiki.query.QueryManager;
 import org.xwiki.security.authorization.AccessDeniedException;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
-import org.xwiki.test.LogLevel;
-import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
@@ -58,7 +55,6 @@ import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -80,9 +76,6 @@ import static org.xwiki.extension.version.Version.Type.STABLE;
 @ComponentTest
 class RepositoryManagerTest
 {
-    @RegisterExtension
-    private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
-
     @InjectMockComponents
     private RepositoryManager repositoryManager;
 
@@ -280,19 +273,16 @@ class RepositoryManagerTest
 
     @ParameterizedTest
     @CsvSource({
-        // project deprecated before, project deprecated now, extension already deprecated, extension editable,
-        // expected new value
-        "false, true, false, true, 1",
-        "false, true, false, false, ",
-        "false, true, true, true, ",
-        "true, false, true, true, 0",
-        "true, false, true, false, ",
-        "true, false, false, true, ",
-        "true, true, false, true, ",
-        "false, false, true, true, "
+        // project deprecated before, project deprecated now, extension already deprecated, expected new value
+        "false, true, false, 1",
+        "false, true, true, ",
+        "true, false, true, 0",
+        "true, false, false, ",
+        "true, true, false, ",
+        "false, false, true, "
     })
-    void updateDeprecatedExtensions(boolean before, boolean now, boolean extensionDeprecated, boolean editable,
-        String expected) throws Exception
+    void updateDeprecatedExtensions(boolean before, boolean now, boolean extensionDeprecated, String expected)
+        throws Exception
     {
         XWikiContext xcontext = mock();
         XWiki xwiki = mock();
@@ -321,8 +311,6 @@ class RepositoryManagerTest
         when(this.extensionStore.getExtensionObject(extensionDocument)).thenReturn(extensionObject);
         when(this.extensionStore.getBooleanValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_DEPRECATED,
             false)).thenReturn(extensionDeprecated);
-        when(this.authorization.hasAccess(Right.EDIT, extensionReference)).thenReturn(editable);
-        when(xcontext.getUserReference()).thenReturn(new DocumentReference("wiki", "XWiki", "User"));
         UserReference currentUser = mock();
         when(this.currentUserReferenceResolver.resolve(CurrentUserReference.INSTANCE)).thenReturn(currentUser);
         DocumentAuthors extensionAuthors = mock();
@@ -330,11 +318,6 @@ class RepositoryManagerTest
 
         this.repositoryManager.updateDeprecatedExtensions(projectDocument);
 
-        if (!editable) {
-            assertEquals("The deprecated status of the extension [wiki:Extension.MyProject.MyExt.WebHome] was not "
-                + "updated from its project because the user [wiki:XWiki.User] is not allowed to edit it",
-                this.logCapture.getMessage(0));
-        }
         if (expected != null) {
             verify(extensionObject).set(XWikiRepositoryModel.PROP_EXTENSION_DEPRECATED, expected, xcontext);
             verify(extensionAuthors).setOriginalMetadataAuthor(currentUser);

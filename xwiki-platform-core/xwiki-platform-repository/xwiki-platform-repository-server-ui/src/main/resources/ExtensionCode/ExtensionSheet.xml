@@ -167,13 +167,37 @@
         #end
       #end
       ##-------------------------------------------
+      ##------- Last version download -------------
+      #set ($downloadVersion = $NULL)
+      #set ($download = $NULL)
+      #set ($downloadAttachment = $NULL)
+      #set ($downloadAllowed = true)
+      ## Not $id, which the macros displaying the rating above reuse.
+      #set ($extensionId = $extension.getProperty('id').value)
+      #set($lastVersion = $doc.getValue("lastVersion"))
+      #if ("$!lastVersion" != '')
+        #set ($lastVersionObject = $services.repository.getVersionObject($extensionId, $lastVersion))
+        ## The displayed document can be an old revision whose last version is unknown to the current version
+        ## storage, but which still holds the version objects on the extension page itself.
+        #if (!$lastVersionObject)
+          #set ($lastVersionObject = $doc.getObject('ExtensionCode.ExtensionVersionClass', 'version', $lastVersion))
+        #end
+        #set ($downloadVersion = $lastVersionObject.getProperty('version').value)
+        #set ($download = $lastVersionObject.getProperty("download").value)
+        #if ("$!download" == '' &amp;&amp; $doc.getAttachment("${extensionId}-${downloadVersion}.${type}"))
+          #set ($downloadAttachment = "${extensionId}-${downloadVersion}.${type}")
+        #end
+        ## A manually published download isn't served when the repository doesn't accept them.
+        #set ($downloadAllowed = $services.repository.isDownloadAllowed($extensionId, $lastVersion))
+      #end
+      ##-------------------------------------------
       ##------- Extension Manager -----------------
       #if ($doc.getValue('validExtension') == 1)
 
         {{success}}**{{translation key="repository.extension.sheet.installable"/}}**{{/success}}
       #else
 
-        {{warning cssClass="extensionNotInstallable"}}**{{translation key="repository.extension.sheet.notInstallable"/}}**{{/warning}}
+        {{warning cssClass="extensionNotInstallable"}}**{{translation key="repository.extension.sheet.notInstallable"/}}**#if (!$downloadAllowed) {{translation key="repository.extension.sheet.notInstallableManualDownload"/}}#end{{/warning}}
       #end
       ##------------------------
       (%class="btn-group pull-right"%)(((
@@ -193,22 +217,11 @@
           [[$services.icon.render('bug') {{translation key="repository.extension.sheet.issues"/}}&gt;&gt;$services.rendering.escape($issues, 'xwiki/2.1')||class="btn btn-default"]]##
         #end
         ##------- Download button ------
-        #set($lastVersion = $doc.getValue("lastVersion"))
-        #if ("$!lastVersion" != '')
-          #set ($lastVersionObject = $services.repository.getVersionObject($extension.getProperty('id').value, $lastVersion))
-          ## The displayed document can be an old revision whose last version is unknown to the current version
-          ## storage, but which still holds the version objects on the extension page itself.
-          #if (!$lastVersionObject)
-            #set ($lastVersionObject = $doc.getObject('ExtensionCode.ExtensionVersionClass', 'version', $lastVersion))
-          #end
-          #set ($version = $lastVersionObject.getProperty('version').value)
-          #set ($download = $lastVersionObject.getProperty("download").value)
-          #if ("$!download" == '')
-            #if ($doc.getAttachment("${id}-${version}.${type}"))
-              [[$services.icon.render('download') #wikiTranslation('repository.extension.sheet.download', [$version])&gt;&gt;$services.rendering.escape("attach:${id}-${version}.${type}")||class="btn btn-default"]]##
-            #end
-          #else
-            [[$services.icon.render('download') #wikiTranslation('repository.extension.sheet.download', [$version])&gt;&gt;$services.rendering.escape($download, 'xwiki/2.1')||class="btn btn-default"]]##
+        #if ($downloadAllowed)
+          #if ($downloadAttachment)
+            [[$services.icon.render('download') #wikiTranslation('repository.extension.sheet.download', [$downloadVersion])&gt;&gt;$services.rendering.escape("attach:$downloadAttachment", 'xwiki/2.1')||class="btn btn-default"]]##
+          #elseif ("$!download" != '')
+            [[$services.icon.render('download') #wikiTranslation('repository.extension.sheet.download', [$downloadVersion])&gt;&gt;$services.rendering.escape($download, 'xwiki/2.1')||class="btn btn-default"]]##
           #end
         #end
       )))
@@ -387,7 +400,11 @@
       #end
     #end
 
-    #if ($isEditMode &amp;&amp; !$proxyExtensionObject)
+    #if ($isEditMode &amp;&amp; !$proxyExtensionObject &amp;&amp; !$services.repository.isManualDownloadAllowed())
+      = {{translation key="repository.extension.sheet.downloads"/}} =
+
+      {{info}}$services.localization.render('repository.extension.sheet.manualDownloadsNotAccepted', ['[[', '&gt;&gt;ExtensionCode.ImportExtension]]']){{/info}}
+    #elseif ($isEditMode &amp;&amp; !$proxyExtensionObject)
       #set($extversions = $doc.getObjects("ExtensionCode.ExtensionVersionClass"))
       #if($extversions &amp;&amp; $extversions.size()&gt;0)
       = {{translation key="repository.extension.sheet.currentDownloads"/}} =

@@ -59,6 +59,21 @@
       <validationRegExp/>
       <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
     </defaultIdPrefix>
+    <allowManualDownloads>
+      <customDisplay/>
+      <defaultValue>1</defaultValue>
+      <disabled>0</disabled>
+      <displayFormType>checkbox</displayFormType>
+      <displayType/>
+      <hint/>
+      <name>allowManualDownloads</name>
+      <number>4</number>
+      <prettyName>Accept manually published downloads</prettyName>
+      <unmodifiable>0</unmodifiable>
+      <validationMessage/>
+      <validationRegExp/>
+      <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+    </allowManualDownloads>
     <useRecommendations>
       <customDisplay/>
       <defaultValue/>

@@ -66,6 +66,30 @@ public class ExtensionPage extends ViewPage
     }
 
     /**
+     * @return {@code true} if the page explains that the extension isn't installable because it was published by hand
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public boolean isManualDownloadNotAcceptedDisplayed()
+    {
+        return getDriver().findElementsWithoutWaiting(By.cssSelector(".extensionNotInstallable")).stream()
+            .anyMatch(element -> element.getText().contains("Extensions are only installable when they are imported"));
+    }
+
+    /**
+     * @return {@code true} if the page offers to download the last version of the extension
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public boolean hasDownloadButton()
+    {
+        // The label follows an icon, separated by a non-breaking space for an attachment link, which
+        // normalize-space() doesn't remove.
+        return !getDriver().findElementsWithoutWaiting(
+            By.xpath("//a[contains(@class, 'btn') and contains(., 'Download v')]")).isEmpty();
+    }
+
+    /**
      * @return {@code true} if the page warns that the extension is deprecated
      * @since 19.0.0RC1
      * @since 18.10.1

@@ -19,6 +19,7 @@
  */
 package org.xwiki.repository.server.ui;
 
+import java.io.ByteArrayInputStream;
 import java.util.List;
 
 import javax.inject.Named;
@@ -27,6 +28,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.groovy.internal.DefaultGroovyConfiguration;
 import org.xwiki.groovy.internal.GroovyScriptEngineFactory;
 import org.xwiki.localization.macro.internal.TranslationMacro;
@@ -45,6 +48,7 @@ import org.xwiki.rendering.internal.macro.context.ContextMacro;
 import org.xwiki.rendering.internal.macro.context.ContextMacroDocument;
 import org.xwiki.rendering.internal.macro.groovy.GroovyMacro;
 import org.xwiki.rendering.internal.macro.message.InfoMessageMacro;
+import org.xwiki.rendering.internal.macro.message.WarningMessageMacro;
 import org.xwiki.rendering.internal.macro.script.PermissionCheckerListener;
 import org.xwiki.rendering.internal.macro.script.source.ScriptMacroContentWikiSourceFactory;
 import org.xwiki.rendering.internal.macro.source.DefaultMacroWikiContentSourceFactory;
@@ -108,6 +112,7 @@ import static org.mockito.Mockito.when;
     TestNoScriptMacro.class,
     TocMacro.class,
     InfoMessageMacro.class,
+    WarningMessageMacro.class,
     TemplateMacro.class,
     TranslationMacro.class,
 })
@@ -217,6 +222,8 @@ class ExtensionSheetPageTest extends PageTest
                 RepositoryScriptService.class, false);
         when(this.repositoryScriptService.getVersionObject(any(), any())).thenReturn(new Object(extensionVersionObject,
             null));
+        when(this.repositoryScriptService.isManualDownloadAllowed()).thenReturn(true);
+        when(this.repositoryScriptService.isDownloadAllowed(any(), any())).thenReturn(true);
     }
 
     @Test
@@ -312,5 +319,73 @@ class ExtensionSheetPageTest extends PageTest
         assertTrue(listItems.contains("org.example:dependency-of-2.0 2.0"), listItems::toString);
         assertTrue(listItems.stream().noneMatch(item -> item.contains("dependency-of-1.0")), listItems::toString);
         assertTrue(document.text().contains("Notes of version 2.0"), document::text);
+    }
+
+    /**
+     * An extension published by entering a download URL on its page: the download is offered only when the repository
+     * allows it, and otherwise the page says why the extension isn't installable.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void manuallyPublishedDownload(boolean downloadAllowed) throws Exception
+    {
+        XWikiDocument extensionDocument =
+            this.xwiki.getDocument(new DocumentReference(WIKI_NAME, "Test", "ManualExtension"), this.context);
+        BaseObject extensionObject = extensionDocument.newXObject(EXTENSION_CLASS, this.context);
+        extensionObject.setStringValue("id", "org.example:extension");
+        extensionObject.setStringValue("name", "Extension");
+        extensionObject.setStringValue("type", "xar");
+        extensionObject.setStringValue("lastVersion", "1.0");
+        extensionObject.setIntValue("validExtension", downloadAllowed ? 1 : 0);
+        BaseObject versionObject = extensionDocument.newXObject(EXTENSION_VERSION_CLASS, this.context);
+        versionObject.setStringValue("version", "1.0");
+        versionObject.setStringValue("download", "https://example.org/extension-1.0.xar");
+        when(this.repositoryScriptService.getVersionObject(any(), any())).thenReturn(new Object(versionObject,
+            null));
+        when(this.repositoryScriptService.isDownloadAllowed("org.example:extension", "1.0"))
+            .thenReturn(downloadAllowed);
+
+        this.context.setDoc(extensionDocument);
+        Document document = renderHTMLPage(this.extensionSheetDocument);
+
+        assertEquals(downloadAllowed,
+            !document.select("a[href='https://example.org/extension-1.0.xar']").isEmpty(), document::html);
+        String notInstallableReason = "repository.extension.sheet.notInstallableManualDownload";
+        assertEquals(!downloadAllowed, document.text().contains(notInstallableReason), document::text);
+    }
+
+    /**
+     * An extension published by attaching its file to its page, under the name {@code <id>-<version>.<type>}: the
+     * download is offered only when the repository allows it, and otherwise the page says why the extension isn't
+     * installable.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void attachedDownload(boolean downloadAllowed) throws Exception
+    {
+        XWikiDocument extensionDocument =
+            this.xwiki.getDocument(new DocumentReference(WIKI_NAME, "Test", "AttachedExtension"), this.context);
+        BaseObject extensionObject = extensionDocument.newXObject(EXTENSION_CLASS, this.context);
+        extensionObject.setStringValue("id", "org.example:extension");
+        extensionObject.setStringValue("name", "Extension");
+        extensionObject.setStringValue("type", "xar");
+        extensionObject.setStringValue("lastVersion", "1.0");
+        extensionObject.setIntValue("validExtension", downloadAllowed ? 1 : 0);
+        BaseObject versionObject = extensionDocument.newXObject(EXTENSION_VERSION_CLASS, this.context);
+        versionObject.setStringValue("version", "1.0");
+        extensionDocument.setAttachment("org.example:extension-1.0.xar", new ByteArrayInputStream(new byte[] { 1 }),
+            this.context);
+        when(this.repositoryScriptService.getVersionObject(any(), any())).thenReturn(new Object(versionObject,
+            null));
+        when(this.repositoryScriptService.isDownloadAllowed("org.example:extension", "1.0"))
+            .thenReturn(downloadAllowed);
+
+        this.context.setDoc(extensionDocument);
+        Document document = renderHTMLPage(this.extensionSheetDocument);
+
+        assertEquals(downloadAllowed,
+            !document.select("a[href*='extension-1.0.xar']").isEmpty(), document::html);
+        String notInstallableReason = "repository.extension.sheet.notInstallableManualDownload";
+        assertEquals(!downloadAllowed, document.text().contains(notInstallableReason), document::text);
     }
 }

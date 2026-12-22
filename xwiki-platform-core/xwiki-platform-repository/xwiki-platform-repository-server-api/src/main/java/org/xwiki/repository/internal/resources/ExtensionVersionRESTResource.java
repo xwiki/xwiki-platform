@@ -24,6 +24,8 @@ import javax.inject.Named;
 import javax.ws.rs.GET;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
+import javax.ws.rs.WebApplicationException;
+import javax.ws.rs.core.Response.Status;
 
 import org.xwiki.component.annotation.Component;
 import org.xwiki.extension.repository.xwiki.model.jaxb.ExtensionVersion;
@@ -49,6 +51,11 @@ public class ExtensionVersionRESTResource extends AbstractExtensionRESTResource
         XWikiDocument extensionDocument = getExistingExtensionDocumentById(extensionId);
 
         checkRights(extensionDocument);
+
+        // Don't expose a version which can't be downloaded from this repository
+        if (!this.repositoryManager.isDownloadAllowed(extensionDocument, extensionVersion)) {
+            throw new WebApplicationException(Status.NOT_FOUND);
+        }
 
         return createExtension(extensionDocument, extensionVersion);
     }

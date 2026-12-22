@@ -36,10 +36,12 @@ import org.xwiki.extension.version.Version;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.query.QueryException;
 import org.xwiki.repository.internal.ExtensionStore;
+import org.xwiki.repository.internal.RepositoryConfiguration;
 import org.xwiki.repository.internal.RepositoryManager;
 import org.xwiki.script.service.ScriptService;
 import org.xwiki.security.authorization.AuthorizationManager;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.stability.Unstable;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
@@ -59,6 +61,9 @@ public class RepositoryScriptService implements ScriptService
 
     @Inject
     private RepositoryManager repositoryManager;
+
+    @Inject
+    private RepositoryConfiguration repositoryConfiguration;
 
     @Inject
     private ExtensionRepositoryManager extensionRepositoryManager;
@@ -174,6 +179,50 @@ public class RepositoryScriptService implements ScriptService
     public ExtensionSupportPlans resolveExtensionSupportPlans(Collection<String> supportPlanIds)
     {
         return this.extensionStore.resolveExtensionSupportPlans(supportPlanIds);
+    }
+
+    /**
+     * @return true if extension versions can be downloaded from a file attached to their page or from a download URL
+     *         entered by hand, false if they can only be downloaded from the Maven repository they were imported from
+     * @throws XWikiException when failing to read the repository configuration
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    @Unstable
+    public boolean isManualDownloadAllowed() throws XWikiException
+    {
+        return this.repositoryConfiguration.isManualDownloadAllowed();
+    }
+
+    /**
+     * @param extensionId the identifier of the extension
+     * @param version the version of the extension
+     * @return true if the version can be downloaded from this repository, false if its download was published by hand
+     *         (a file attached to the extension page or a URL) and the repository doesn't accept such downloads, or if
+     *         the repository doesn't accept them and the extension can't be found or viewed
+     * @throws QueryException when failing to find the extension
+     * @throws XWikiException when failing to get the extension or to read the repository configuration
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    @Unstable
+    public boolean isDownloadAllowed(String extensionId, String version) throws QueryException, XWikiException
+    {
+        if (this.repositoryConfiguration.isManualDownloadAllowed()) {
+            return true;
+        }
+
+        DocumentReference extensionDocumentReference =
+            this.extensionStore.getExistingExtensionDocumentReferenceById(extensionId);
+
+        if (extensionDocumentReference == null || !canView(extensionDocumentReference)) {
+            return false;
+        }
+
+        XWikiContext xcontext = this.contextProvider.get();
+        XWikiDocument extensionDocument = xcontext.getWiki().getDocument(extensionDocumentReference, xcontext);
+
+        return this.repositoryManager.isDownloadAllowed(extensionDocument, version);
     }
 
     /**

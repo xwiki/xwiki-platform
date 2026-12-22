@@ -38,7 +38,7 @@
     <xwiki.extension.name>Extension Repository Server</xwiki.extension.name>
     <!-- Needs to be installed on root to be available via REST -->
     <xwiki.extension.namespaces>{root}</xwiki.extension.namespaces>
-    <xwiki.jacoco.instructionRatio>0.29</xwiki.jacoco.instructionRatio>
+    <xwiki.jacoco.instructionRatio>0.37</xwiki.jacoco.instructionRatio>
   </properties>
   <dependencies>
     <dependency>
@@ -106,6 +106,7 @@
       <version>${commons.version}</version>
       <scope>test</scope>
     </dependency>
+    <!-- Provides the JAX-RS runtime needed to create the responses of the REST resources -->
     <dependency>
       <groupId>org.glassfish.jersey.core</groupId>
       <artifactId>jersey-common</artifactId>

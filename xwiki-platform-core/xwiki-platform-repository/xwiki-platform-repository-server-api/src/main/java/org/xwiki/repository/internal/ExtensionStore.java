@@ -825,7 +825,27 @@ public class ExtensionStore implements Initializable, Disposable
         return getLastVersion(projectId, XWikiRepositoryModel.PROJECTVERSION_CLASSNAME);
     }
 
+    /**
+     * @param extensionId the identifier of the extension
+     * @return the versions of the extension stored in dedicated pages, the latest first
+     * @throws QueryException when failing to search for the extension versions
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public List<String> getExtensionVersionsLatestFirst(String extensionId) throws QueryException
+    {
+        return getVersionsLatestFirst(extensionId, XWikiRepositoryModel.EXTENSIONVERSION_CLASSNAME, -1);
+    }
+
     private String getLastVersion(String id, String classStringReference) throws QueryException
+    {
+        List<String> versions = getVersionsLatestFirst(id, classStringReference, 1);
+
+        return versions.isEmpty() ? null : versions.get(0);
+    }
+
+    private List<String> getVersionsLatestFirst(String id, String classStringReference, int limit)
+        throws QueryException
     {
         Query query = this.queryManager.createQuery(
             "select version.version, version.index from Document doc, doc.object(" + classStringReference
@@ -833,14 +853,18 @@ public class ExtensionStore implements Initializable, Disposable
             Query.XWQL);
 
         query.bindValue("id", id);
+        if (limit > 0) {
+            query.setLimit(limit);
+        }
 
         List<Object[]> results = query.execute();
 
-        if (results.isEmpty()) {
-            return null;
+        List<String> versions = new ArrayList<>(results.size());
+        for (Object[] result : results) {
+            versions.add((String) result[0]);
         }
 
-        return (String) results.get(0)[0];
+        return versions;
     }
 
     /**

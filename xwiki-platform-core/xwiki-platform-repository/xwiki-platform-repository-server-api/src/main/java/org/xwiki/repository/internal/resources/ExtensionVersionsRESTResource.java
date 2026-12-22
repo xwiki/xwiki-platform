@@ -21,9 +21,12 @@
 package org.xwiki.repository.internal.resources;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
+import javax.inject.Inject;
 import javax.inject.Named;
 import javax.ws.rs.DefaultValue;
 import javax.ws.rs.GET;
@@ -45,6 +48,8 @@ import org.xwiki.extension.version.internal.DefaultVersion;
 import org.xwiki.query.Query;
 import org.xwiki.query.QueryException;
 import org.xwiki.repository.Resources;
+import org.xwiki.repository.internal.RepositoryConfiguration;
+import org.xwiki.repository.internal.XWikiRepositoryModel;
 
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -58,6 +63,9 @@ import com.xpn.xwiki.doc.XWikiDocument;
 @Path(Resources.EXTENSION_VERSIONS)
 public class ExtensionVersionsRESTResource extends AbstractExtensionRESTResource
 {
+    @Inject
+    private RepositoryConfiguration repositoryConfiguration;
+
     @GET
     public ExtensionVersions getExtensionVersions(@PathParam("extensionId") String extensionId,
         @QueryParam(Resources.QPARAM_LIST_START) @DefaultValue("0") int offset,
@@ -110,6 +118,11 @@ public class ExtensionVersionsRESTResource extends AbstractExtensionRESTResource
             }
         }
 
+        // Don't list the versions which can't be downloaded from this repository
+        if (!this.repositoryConfiguration.isManualDownloadAllowed()) {
+            removeManualVersions(extensionDocument, extensionId, extensions.getExtensionVersionSummaries());
+        }
+
         extensions.setTotalHits(extensions.getExtensionVersionSummaries().size());
         extensions.setOffset(offset);
 
@@ -126,5 +139,37 @@ public class ExtensionVersionsRESTResource extends AbstractExtensionRESTResource
         }
 
         return extensions;
+    }
+
+    private void removeManualVersions(XWikiDocument extensionDocument, String extensionId,
+        List<ExtensionVersionSummary> versions) throws QueryException, XWikiException
+    {
+        // Get the downloads of all the versions at once rather than loading the metadata of each version
+        Query query = this.queryManager.createQuery(String.format(
+            "select extensionVersion.%s, extensionVersion.%s from Document doc, doc.object(%s) as extensionVersion"
+                + " where extensionVersion.%s = :extensionId",
+            XWikiRepositoryModel.PROP_VERSION_VERSION, XWikiRepositoryModel.PROP_VERSION_DOWNLOAD,
+            XWikiRepositoryModel.EXTENSIONVERSION_CLASSNAME, XWikiRepositoryModel.PROP_EXTENSION_ID), Query.XWQL);
+        query.bindValue("extensionId", extensionId);
+        Map<String, String> downloads = new HashMap<>();
+        for (Object[] entry : query.<Object[]>execute()) {
+            downloads.put((String) entry[0], (String) entry[1]);
+        }
+
+        boolean proxied = this.extensionStore.isVersionProxyingEnabled(extensionDocument);
+        for (Iterator<ExtensionVersionSummary> it = versions.iterator(); it.hasNext();) {
+            String version = it.next().getVersion();
+            boolean manual;
+            if (downloads.containsKey(version)) {
+                manual = this.repositoryManager.isManualDownload(extensionDocument, version, downloads.get(version));
+            } else {
+                // A proxied version without metadata in this repository is downloaded from the repository it comes
+                // from
+                manual = !proxied && !this.repositoryManager.isDownloadAllowed(extensionDocument, version);
+            }
+            if (manual) {
+                it.remove();
+            }
+        }
     }
 }

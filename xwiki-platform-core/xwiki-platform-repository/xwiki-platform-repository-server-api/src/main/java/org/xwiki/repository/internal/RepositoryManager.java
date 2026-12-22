@@ -302,7 +302,7 @@ public class RepositoryManager
 
             List<String> versions = this.extensionStore.getExtensionVersionsLatestFirst(extensionId);
             for (String version : versions) {
-                if (!isManualDownload(extensionDocument, type, version)) {
+                if (!isManualVersion(extensionDocument, type, version)) {
                     return version;
                 }
             }
@@ -325,7 +325,7 @@ public class RepositoryManager
                         }
                         if ((lastDownloadableVersion == null || version.compareTo(lastDownloadableVersion) > 0)
                             && (manualDownloadAllowed
-                                || !isManualDownload(extensionDocument, type, version.getValue()))) {
+                                || !isManualVersion(extensionDocument, type, version.getValue()))) {
                             lastDownloadableVersion = version;
                         }
                     }
@@ -454,21 +454,55 @@ public class RepositoryManager
      * @return false when the download of the version was published by hand (a file attached to the extension page or
      *         a URL) and the repository doesn't accept such downloads, true otherwise (including when the version has
      *         no download)
-     * @throws XWikiException when failing to read the repository configuration
+     * @throws XWikiException when failing to read the repository configuration or the version metadata
      * @since 19.0.0RC1
      * @since 18.10.2
      */
     public boolean isDownloadAllowed(XWikiDocument document, String extensionVersion) throws XWikiException
     {
-        return this.configuration.isManualDownloadAllowed()
-            || !isManualDownload(document, getExtensionType(document), extensionVersion);
+        if (this.configuration.isManualDownloadAllowed()) {
+            return true;
+        }
+
+        // A version without metadata in this repository is proxied: it's downloaded from the repository it comes from
+        // (and resolving its download reference would mean a remote request)
+        if (this.extensionStore.isVersionProxyingEnabled(document)
+            && getExtensionVersionObject(document, extensionVersion, false, this.xcontextProvider.get()) == null) {
+            return true;
+        }
+
+        return !isManualVersion(document, getExtensionType(document), extensionVersion);
     }
 
-    private boolean isManualDownload(XWikiDocument document, String type, String extensionVersion)
+    private boolean isManualVersion(XWikiDocument document, String type, String extensionVersion)
     {
         ResourceReference download = getDownloadReference(document, type, extensionVersion);
 
         return download != null && isManualDownload(download);
+    }
+
+    /**
+     * Tell whether a version was published by hand, from the download value of its metadata, which avoids loading the
+     * metadata of each version when checking many of them.
+     *
+     * @param document the document holding the extension metadata
+     * @param extensionVersion the version of the extension
+     * @param download the download value of the version metadata, empty when it has none
+     * @return true if the download of the version is a file attached to the extension page or a URL
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public boolean isManualDownload(XWikiDocument document, String extensionVersion, String download)
+    {
+        if (StringUtils.isEmpty(getExtensionType(document))) {
+            // No file to download
+            return false;
+        }
+
+        ResourceReference reference = StringUtils.isNotEmpty(download) ? this.resourceReferenceParser.parse(download)
+            : getAttachmentDownloadReference(document, extensionVersion);
+
+        return reference != null && isManualDownload(reference);
     }
 
     /**
@@ -725,30 +759,38 @@ public class RepositoryManager
         if (StringUtils.isNotEmpty(downloadURL)) {
             resourceReference = this.resourceReferenceParser.parse(downloadURL);
         } else {
-            BaseObject extensionObject = document.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE);
-            String extensionId = this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_ID);
-
-            String fileName = extensionId + '-' + extensionVersion + '.'
-                + this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_TYPE);
-
-            XWikiAttachment attachment = document.getAttachment(fileName);
-            if (attachment == null) {
-                // Try without the prefix
-                int index = fileName.indexOf(':');
-                if (index != -1 && index < extensionId.length()) {
-                    fileName = fileName.substring(index + 1);
-
-                    attachment = document.getAttachment(fileName);
-                }
-            }
-
-            if (attachment != null) {
-                resourceReference = new AttachmentResourceReference(
-                    this.entityReferenceSerializer.serialize(attachment.getReference()));
-            }
+            resourceReference = getAttachmentDownloadReference(document, extensionVersion);
         }
 
         return resourceReference;
+    }
+
+    /**
+     * @return the reference of the file attached to the extension page for the version, named
+     *         {@code <id>-<version>.<type>} or without the groupId prefix of the identifier, or null if there is none
+     */
+    private ResourceReference getAttachmentDownloadReference(XWikiDocument document, String extensionVersion)
+    {
+        BaseObject extensionObject = document.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE);
+        String extensionId = this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_ID);
+
+        String fileName = extensionId + '-' + extensionVersion + '.'
+            + this.extensionStore.getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_TYPE);
+
+        XWikiAttachment attachment = document.getAttachment(fileName);
+        if (attachment == null) {
+            // Try without the prefix
+            int index = fileName.indexOf(':');
+            if (index != -1 && index < extensionId.length()) {
+                fileName = fileName.substring(index + 1);
+
+                attachment = document.getAttachment(fileName);
+            }
+        }
+
+        return attachment != null
+            ? new AttachmentResourceReference(this.entityReferenceSerializer.serialize(attachment.getReference()))
+            : null;
     }
 
     /**

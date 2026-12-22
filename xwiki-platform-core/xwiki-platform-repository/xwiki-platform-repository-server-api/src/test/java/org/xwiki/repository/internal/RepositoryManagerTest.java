@@ -353,18 +353,18 @@ class RepositoryManagerTest
     @ParameterizedTest
     @CsvSource({
         // download reference type (empty when none), name of the file attached to the extension page,
-        // manual downloads accepted, download allowed
-        "url, , true, true",
-        "url, , false, false",
-        "extension, , false, true",
-        ", org.example:ext-1.0.xar, true, true",
-        ", org.example:ext-1.0.xar, false, false",
+        // manual downloads accepted, download allowed, manual download
+        "url, , true, true, true",
+        "url, , false, false, true",
+        "extension, , false, true, false",
+        ", org.example:ext-1.0.xar, true, true, true",
+        ", org.example:ext-1.0.xar, false, false, true",
         // An attachment named without the groupId prefix is also a manual download
-        ", ext-1.0.xar, false, false",
-        ", , false, true"
+        ", ext-1.0.xar, false, false, true",
+        ", , false, true, false"
     })
     void isDownloadAllowed(String downloadType, String attachmentName, boolean manualDownloadAllowed,
-        boolean downloadAllowed) throws Exception
+        boolean downloadAllowed, boolean manualDownload) throws Exception
     {
         XWikiContext xcontext = mock(XWikiContext.class);
         when(this.xcontextProvider.get()).thenReturn(xcontext);
@@ -384,8 +384,8 @@ class RepositoryManagerTest
         when(extensionDocument.getXObject(XWikiRepositoryModel.EXTENSIONVERSION_CLASSREFERENCE,
             XWikiRepositoryModel.PROP_VERSION_VERSION, "1.0", false)).thenReturn(versionObject);
 
+        String download = downloadType != null ? "download-1.0" : "";
         if (downloadType != null) {
-            String download = "download-1.0";
             when(this.extensionStore.getValue(versionObject, XWikiRepositoryModel.PROP_VERSION_DOWNLOAD))
                 .thenReturn(download);
             when(this.resourceReferenceParser.parse(download))
@@ -399,6 +399,8 @@ class RepositoryManagerTest
         }
 
         assertEquals(downloadAllowed, this.repositoryManager.isDownloadAllowed(extensionDocument, "1.0"));
+        // The same decision from the download value of the version metadata
+        assertEquals(manualDownload, this.repositoryManager.isManualDownload(extensionDocument, "1.0", download));
     }
 
     /**

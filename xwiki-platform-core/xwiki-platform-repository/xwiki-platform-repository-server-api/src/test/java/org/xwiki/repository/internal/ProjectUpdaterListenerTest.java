@@ -24,6 +24,8 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.xwiki.bridge.event.DocumentCreatedEvent;
+import org.xwiki.bridge.event.DocumentDeletedEvent;
+import org.xwiki.bridge.event.DocumentUpdatedEvent;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.observation.ObservationContext;
 import org.xwiki.observation.remote.RemoteObservationManagerContext;
@@ -82,6 +84,33 @@ class ProjectUpdaterListenerTest
         this.listener.onEvent(new DocumentCreatedEvent(VERSION_REFERENCE), this.versionDocument, null);
 
         verify(this.repositoryManager).updateLastProjectVersion(PROJECT_REFERENCE);
+    }
+
+    @Test
+    void updateDeprecatedExtensionsAfterProjectPageUpdate() throws Exception
+    {
+        XWikiDocument projectDocument = mockProjectDocument();
+
+        this.listener.onEvent(new DocumentUpdatedEvent(PROJECT_REFERENCE), projectDocument, null);
+
+        verify(this.repositoryManager).updateDeprecatedExtensions(projectDocument);
+    }
+
+    @Test
+    void ignoreDeletedProjectPage() throws Exception
+    {
+        this.listener.onEvent(new DocumentDeletedEvent(PROJECT_REFERENCE), mockProjectDocument(), null);
+
+        verify(this.repositoryManager, never()).updateDeprecatedExtensions(any());
+    }
+
+    private XWikiDocument mockProjectDocument()
+    {
+        XWikiDocument projectDocument = mock();
+        BaseObject projectObject = mock();
+        when(projectDocument.getXObject(XWikiRepositoryModel.PROJECT_CLASSREFERENCE)).thenReturn(projectObject);
+
+        return projectDocument;
     }
 
     @Test

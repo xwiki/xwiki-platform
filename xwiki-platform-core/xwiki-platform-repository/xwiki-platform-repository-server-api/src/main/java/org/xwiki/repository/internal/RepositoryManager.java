@@ -239,6 +239,10 @@ public class RepositoryManager
             needSave = true;
         }
 
+        // Update deprecated field
+
+        needSave |= inheritDeprecated(document, extensionObject, xcontext);
+
         // Update last version field
 
         String lastVersion = StringUtils.defaultString(findExtensionLastVersion(document));
@@ -274,6 +278,73 @@ public class RepositoryManager
         // Save document
         if (save && needSave) {
             xcontext.getWiki().saveDocument(document, "Validated extension", true, xcontext);
+        }
+    }
+
+    /**
+     * Mark the extension as deprecated if its project is deprecated.
+     *
+     * @return true if the extension object was modified
+     */
+    private boolean inheritDeprecated(XWikiDocument document, BaseObject extensionObject, XWikiContext xcontext)
+        throws XWikiException
+    {
+        if (this.extensionStore.getBooleanValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_DEPRECATED, false)
+            || !this.extensionStore.isInDeprecatedProject(document)) {
+            return false;
+        }
+
+        extensionObject.set(XWikiRepositoryModel.PROP_EXTENSION_DEPRECATED, "1", xcontext);
+
+        return true;
+    }
+
+    /**
+     * Apply the deprecated status of a project to all its extensions, if it was just modified.
+     *
+     * @param projectDocument the project document which was just saved
+     * @throws QueryException when failing to search for the extensions of the project
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public void updateDeprecatedExtensions(XWikiDocument projectDocument) throws QueryException
+    {
+        boolean deprecated = this.extensionStore.isDeprecatedProject(projectDocument);
+
+        // Don't touch the extensions when the status of the project did not change, to not lose the status of the
+        // extensions which are individually deprecated
+        if (!this.extensionStore.isProject(projectDocument)
+            || this.extensionStore.isDeprecatedProject(projectDocument.getOriginalDocument()) == deprecated) {
+            return;
+        }
+
+        for (DocumentReference extensionReference : this.extensionStore
+            .getProjectExtensionReferences(projectDocument.getDocumentReference())) {
+            try {
+                updateDeprecatedExtension(extensionReference, deprecated);
+            } catch (Exception e) {
+                this.logger.error("Failed to update the deprecated status of the extension [{}] from project [{}]",
+                    extensionReference, projectDocument.getDocumentReference(), e);
+            }
+        }
+    }
+
+    private void updateDeprecatedExtension(DocumentReference extensionReference, boolean deprecated)
+        throws XWikiException
+    {
+        XWikiContext xcontext = this.xcontextProvider.get();
+
+        // Avoid modifying the cached document
+        XWikiDocument extensionDocument = xcontext.getWiki().getDocument(extensionReference, xcontext).clone();
+        BaseObject extensionObject = this.extensionStore.getExtensionObject(extensionDocument);
+
+        if (extensionObject != null && this.extensionStore.getBooleanValue(extensionObject,
+            XWikiRepositoryModel.PROP_EXTENSION_DEPRECATED, false) != deprecated) {
+            extensionObject.set(XWikiRepositoryModel.PROP_EXTENSION_DEPRECATED, deprecated ? "1" : "0", xcontext);
+
+            // The rest of the metadata (especially the validity) is updated by the listener called during the save
+            xcontext.getWiki().saveDocument(extensionDocument,
+                "Updated the deprecated status from the one of the project", true, xcontext);
         }
     }
 

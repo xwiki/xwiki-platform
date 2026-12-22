@@ -28,8 +28,11 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.groovy.internal.DefaultGroovyConfiguration;
 import org.xwiki.groovy.internal.GroovyScriptEngineFactory;
+import org.xwiki.localization.macro.internal.TranslationMacro;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.rendering.RenderingScriptServiceComponentList;
 import org.xwiki.rendering.async.internal.AsyncMacro;
@@ -40,6 +43,7 @@ import org.xwiki.rendering.internal.macro.context.ContextMacro;
 import org.xwiki.rendering.internal.macro.context.ContextMacroDocument;
 import org.xwiki.rendering.internal.macro.groovy.GroovyMacro;
 import org.xwiki.rendering.internal.macro.message.InfoMessageMacro;
+import org.xwiki.rendering.internal.macro.message.WarningMessageMacro;
 import org.xwiki.rendering.internal.macro.script.PermissionCheckerListener;
 import org.xwiki.rendering.internal.macro.script.source.ScriptMacroContentWikiSourceFactory;
 import org.xwiki.rendering.internal.macro.source.DefaultMacroWikiContentSourceFactory;
@@ -92,7 +96,9 @@ import static org.mockito.Mockito.when;
     InfoMessageMacro.class,
     PermissionCheckerListener.class,
     TestNoScriptMacro.class,
-    TocMacro.class
+    TocMacro.class,
+    TranslationMacro.class,
+    WarningMessageMacro.class
 })
 @WCAG
 class ProjectSheetPageTest extends PageTest
@@ -167,5 +173,17 @@ class ProjectSheetPageTest extends PageTest
         Element websiteLink = document.selectFirst(".extensionInfo a[href=\"%s\"]".formatted(WEBSITE));
         assertNotNull(websiteLink, document::html);
         assertEquals(WEBSITE.substring(0, 40) + "...", websiteLink.text(), websiteLink::outerHtml);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void deprecatedWarning(boolean deprecated) throws Exception
+    {
+        this.projectDocument.getXObject(PROJECT_CLASS).setIntValue("deprecated", deprecated ? 1 : 0);
+
+        Document document = renderHTMLPage(this.projectSheetDocument);
+
+        assertEquals(deprecated ? 1 : 0, document.select(".projectDeprecated").size(), document::html);
+        assertEquals(deprecated, document.text().contains("repository.project.sheet.deprecated"), document::text);
     }
 }

@@ -26,11 +26,14 @@ import javax.inject.Provider;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.xwiki.cache.CacheManager;
 import org.xwiki.cache.internal.MapCache;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.DocumentReferenceResolver;
+import org.xwiki.model.reference.EntityReferenceSerializer;
 import org.xwiki.model.reference.ObjectPropertyReference;
 import org.xwiki.model.reference.ObjectReference;
 import org.xwiki.observation.EventListener;
@@ -42,10 +45,14 @@ import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 
+import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.internal.event.XObjectPropertyUpdatedEvent;
+import com.xpn.xwiki.objects.BaseObject;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -69,6 +76,11 @@ class ExtensionStoreTest
     private static final DocumentReference PROJECT_REFERENCE =
         new DocumentReference("wiki", List.of("Extension", "Project"), "WebHome");
 
+    private static final String PROJECT = "Extension.Project.WebHome";
+
+    private static final DocumentReference MODULE_REFERENCE =
+        new DocumentReference("wiki", List.of("Extension", "Module"), "WebHome");
+
     private static final String PROJECT_FULLNAME = "Extension.Project.WebHome";
 
     @InjectMockComponents
@@ -89,6 +101,10 @@ class ExtensionStoreTest
     @MockComponent
     @Named("current")
     private DocumentReferenceResolver<String> currentStringResolver;
+
+    @MockComponent
+    @Named("local")
+    private EntityReferenceSerializer<String> localSerializer;
 
     private Query extensionQuery;
 
@@ -154,5 +170,69 @@ class ExtensionStoreTest
         listener.onEvent(event, null, null);
 
         assertEquals(PROJECT_REFERENCE, this.extensionStore.getExistingProjectDocumentReferenceById(ID));
+    }
+
+    @Test
+    void getProjectExtensionReferences() throws Exception
+    {
+        when(this.localSerializer.serialize(PROJECT_REFERENCE)).thenReturn(PROJECT);
+        when(this.extensionQuery.execute()).thenReturn(List.of("Extension.Module.WebHome"));
+        when(this.currentStringResolver.resolve("Extension.Module.WebHome", PROJECT_REFERENCE))
+            .thenReturn(MODULE_REFERENCE);
+
+        assertEquals(List.of(MODULE_REFERENCE),
+            this.extensionStore.getProjectExtensionReferences(PROJECT_REFERENCE));
+
+        verify(this.extensionQuery).bindValue("project", PROJECT);
+        verify(this.extensionQuery).setWiki("wiki");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        // project deprecated, project page is also an extension page, expected
+        "true, false, true",
+        "false, false, false",
+        "true, true, false"
+    })
+    void isInDeprecatedProject(boolean deprecated, boolean extensionPage, boolean expected) throws Exception
+    {
+        XWiki xwiki = mock();
+        XWikiContext xcontext = this.xcontextProvider.get();
+        when(xcontext.getWiki()).thenReturn(xwiki);
+
+        BaseObject projectObject = new BaseObject();
+        projectObject.setIntValue(XWikiRepositoryModel.PROP_PROJECT_DEPRECATED, deprecated ? 1 : 0);
+        XWikiDocument projectDocument = mock();
+        when(projectDocument.getXObject(XWikiRepositoryModel.PROJECT_CLASSREFERENCE)).thenReturn(projectObject);
+        if (extensionPage) {
+            BaseObject projectExtensionObject = new BaseObject();
+            when(projectDocument.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE))
+                .thenReturn(projectExtensionObject);
+        }
+        when(this.currentStringResolver.resolve(PROJECT, MODULE_REFERENCE)).thenReturn(PROJECT_REFERENCE);
+        when(xwiki.getDocument(PROJECT_REFERENCE, xcontext)).thenReturn(projectDocument);
+
+        assertEquals(expected, this.extensionStore.isInDeprecatedProject(mockModuleDocument(PROJECT)));
+    }
+
+    @Test
+    void isInDeprecatedProjectWithoutProject() throws Exception
+    {
+        assertFalse(this.extensionStore.isInDeprecatedProject(mockModuleDocument("")));
+
+        // Not an extension
+        XWikiDocument document = mock();
+        assertFalse(this.extensionStore.isInDeprecatedProject(document));
+    }
+
+    private XWikiDocument mockModuleDocument(String project)
+    {
+        BaseObject extensionObject = new BaseObject();
+        extensionObject.setStringValue(XWikiRepositoryModel.PROP_EXTENSION_PROJECT, project);
+        XWikiDocument extensionDocument = mock();
+        when(extensionDocument.getDocumentReference()).thenReturn(MODULE_REFERENCE);
+        when(extensionDocument.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE)).thenReturn(extensionObject);
+
+        return extensionDocument;
     }
 }

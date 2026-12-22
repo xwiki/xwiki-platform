@@ -26,6 +26,7 @@ import javax.inject.Provider;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.extension.DefaultExtensionSupportPlans;
 import org.xwiki.extension.Extension;
@@ -233,6 +234,85 @@ class RepositoryManagerTest
         } else {
             verify(extensionObject, never()).set(eq(XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION), any(),
                 any());
+            verify(xwiki, never()).saveDocument(any(), anyString(), anyBoolean(), any());
+        }
+    }
+
+    @Test
+    void validateExtensionDeprecatesExtensionOfDeprecatedProject() throws Exception
+    {
+        XWikiContext xcontext = mock();
+        when(this.xcontextProvider.get()).thenReturn(xcontext);
+        DocumentReference extensionReference =
+            new DocumentReference("wiki", List.of("Extension", "MyProject", "MyExt"), "WebHome");
+        XWikiDocument extensionDocument = mock();
+        when(extensionDocument.getDocumentReference()).thenReturn(extensionReference);
+        BaseObject extensionObject = mock();
+        when(extensionDocument.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE)).thenReturn(extensionObject);
+        when(this.extensionStore.resolveExtensionSupportPlans(any()))
+            .thenReturn(new DefaultExtensionSupportPlans(List.of()));
+        when(this.extensionStore.isVersionPageEnabled(extensionDocument)).thenReturn(true);
+        when(this.extensionStore.getExtensionId(extensionDocument)).thenReturn("my-ext");
+        when(this.extensionStore.getExtensionLastVersion("my-ext")).thenReturn("1.0");
+        when(this.extensionStore.getBooleanValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION,
+            false)).thenReturn(true);
+        when(this.extensionStore.isInDeprecatedProject(extensionDocument)).thenReturn(true);
+
+        this.repositoryManager.validateExtension(extensionDocument, false);
+
+        verify(extensionObject).set(XWikiRepositoryModel.PROP_EXTENSION_DEPRECATED, "1", xcontext);
+        verify(extensionObject).set(XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION, "0", xcontext);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        // project deprecated before, project deprecated now, extension already deprecated, expected new value
+        "false, true, false, 1",
+        "false, true, true, ",
+        "true, false, true, 0",
+        "true, false, false, ",
+        "true, true, false, ",
+        "false, false, true, "
+    })
+    void updateDeprecatedExtensions(boolean before, boolean now, boolean extensionDeprecated, String expected)
+        throws Exception
+    {
+        XWikiContext xcontext = mock();
+        XWiki xwiki = mock();
+        when(this.xcontextProvider.get()).thenReturn(xcontext);
+        when(xcontext.getWiki()).thenReturn(xwiki);
+
+        DocumentReference projectReference =
+            new DocumentReference("wiki", List.of("Extension", "MyProject"), "WebHome");
+        XWikiDocument projectDocument = mock();
+        XWikiDocument originalDocument = mock();
+        when(projectDocument.getDocumentReference()).thenReturn(projectReference);
+        when(projectDocument.getOriginalDocument()).thenReturn(originalDocument);
+        when(this.extensionStore.isProject(projectDocument)).thenReturn(true);
+        when(this.extensionStore.isDeprecatedProject(projectDocument)).thenReturn(now);
+        when(this.extensionStore.isDeprecatedProject(originalDocument)).thenReturn(before);
+
+        DocumentReference extensionReference =
+            new DocumentReference("wiki", List.of("Extension", "MyProject", "MyExt"), "WebHome");
+        when(this.extensionStore.getProjectExtensionReferences(projectReference))
+            .thenReturn(List.of(extensionReference));
+        XWikiDocument cachedDocument = mock();
+        XWikiDocument extensionDocument = mock();
+        when(cachedDocument.clone()).thenReturn(extensionDocument);
+        when(xwiki.getDocument(extensionReference, xcontext)).thenReturn(cachedDocument);
+        BaseObject extensionObject = mock();
+        when(this.extensionStore.getExtensionObject(extensionDocument)).thenReturn(extensionObject);
+        when(this.extensionStore.getBooleanValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_DEPRECATED,
+            false)).thenReturn(extensionDeprecated);
+
+        this.repositoryManager.updateDeprecatedExtensions(projectDocument);
+
+        if (expected != null) {
+            verify(extensionObject).set(XWikiRepositoryModel.PROP_EXTENSION_DEPRECATED, expected, xcontext);
+            verify(xwiki).saveDocument(extensionDocument,
+                "Updated the deprecated status from the one of the project", true, xcontext);
+        } else {
+            verify(extensionObject, never()).set(any(), any(), any());
             verify(xwiki, never()).saveDocument(any(), anyString(), anyBoolean(), any());
         }
     }

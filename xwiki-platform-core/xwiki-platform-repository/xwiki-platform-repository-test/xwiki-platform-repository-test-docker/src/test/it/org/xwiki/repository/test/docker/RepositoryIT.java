@@ -60,10 +60,12 @@ import org.xwiki.repository.test.po.ExtensionSupportPlanPage;
 import org.xwiki.repository.test.po.ExtensionSupporterPage;
 import org.xwiki.repository.test.po.ExtensionsLiveTableElement;
 import org.xwiki.repository.test.po.ExtensionsPage;
+import org.xwiki.repository.test.po.ProjectPage;
 import org.xwiki.repository.test.po.RepositoryAdminPage;
 import org.xwiki.repository.test.po.edit.ExtensionInlinePage;
 import org.xwiki.repository.test.po.edit.ExtensionSupportPlanInlinePage;
 import org.xwiki.repository.test.po.edit.ExtensionSupporterInlinePage;
+import org.xwiki.repository.test.po.edit.ProjectInlinePage;
 import org.xwiki.rest.model.jaxb.Objects;
 import org.xwiki.rest.model.jaxb.Page;
 import org.xwiki.test.docker.junit5.UITest;
@@ -169,6 +171,7 @@ class RepositoryIT
         addExtension();
         validateDependenciesOfOldRevision();
         validateDeprecation();
+        validateProjectDeprecation();
         validateManualDownloadsNotAccepted();
         ExtensionPage importedExtensionPage = importExtension();
         enableProxying(importedExtensionPage);
@@ -591,6 +594,100 @@ class RepositoryIT
         extensionEdit.setDeprecated(deprecated);
 
         return extensionEdit.clickSaveAndView();
+    }
+
+    /**
+     * The deprecated status of a project is applied to all its extensions, and only to them.
+     */
+    private void validateProjectDeprecation() throws Exception
+    {
+        String projectName = "My Project";
+        LocalDocumentReference project = new LocalDocumentReference(List.of("Extension", projectName), "WebHome");
+        LocalDocumentReference module = getModuleReference(projectName, "Module");
+        LocalDocumentReference newModule = getModuleReference(projectName, "NewModule");
+        LocalDocumentReference otherModule = getModuleReference("Other Project", "Module");
+
+        Page projectPage = this.setup.rest().page(project);
+        projectPage.setObjects(new Objects());
+        org.xwiki.rest.model.jaxb.Object projectObject = object(XWikiRepositoryModel.PROJECT_CLASSNAME);
+        projectObject.getProperties().addAll(List.of(property(XWikiRepositoryModel.PROP_PROJECT_ID, "my:project"),
+            property(XWikiRepositoryModel.PROP_EXTENSION_NAME, projectName),
+            property(XWikiRepositoryModel.PROP_EXTENSION_SUMMARY, "project summary")));
+        projectPage.getObjects().getObjectSummaries().add(projectObject);
+        this.setup.rest().save(projectPage, TestUtils.STATUS_CREATED);
+        createModule(module, "my:module", project);
+        createModule(otherModule, "other:module",
+            new LocalDocumentReference(List.of("Extension", "Other Project"), "WebHome"));
+
+        assertFalse(ProjectPage.gotoPage(projectName).isDeprecated());
+        assertInstallable(module);
+        assertInstallable(otherModule);
+
+        assertTrue(setProjectDeprecated(projectName, true).isDeprecated());
+        assertDeprecated(module);
+        assertInstallable(otherModule);
+
+        // An extension added to a deprecated project is deprecated too
+        createModule(newModule, "my:newmodule", project);
+        assertDeprecated(newModule);
+
+        assertFalse(setProjectDeprecated(projectName, false).isDeprecated());
+        assertInstallable(module);
+        assertInstallable(newModule);
+
+        // Don't list these extensions in the following steps
+        for (LocalDocumentReference reference : List.of(module, newModule, otherModule)) {
+            this.setup.rest().delete(reference);
+        }
+        repositoryTestUtils.deleteExtension(projectName);
+    }
+
+    private LocalDocumentReference getModuleReference(String projectName, String moduleName)
+    {
+        return new LocalDocumentReference(List.of("Extension", projectName, moduleName), "WebHome");
+    }
+
+    private void createModule(LocalDocumentReference reference, String extensionId, LocalDocumentReference project)
+        throws Exception
+    {
+        Page modulePage = this.setup.rest().page(reference);
+        modulePage.setObjects(new Objects());
+        org.xwiki.rest.model.jaxb.Object extensionObject = object(XWikiRepositoryModel.EXTENSION_CLASSNAME);
+        extensionObject.getProperties().addAll(List.of(
+            property(XWikiRepositoryModel.PROP_EXTENSION_ID, extensionId),
+            property(XWikiRepositoryModel.PROP_EXTENSION_NAME, extensionId),
+            property(XWikiRepositoryModel.PROP_EXTENSION_PROJECT, this.setup.serializeLocalReference(project)),
+            property(XWikiRepositoryModel.PROP_EXTENSION_TYPE, "jar")));
+        org.xwiki.rest.model.jaxb.Object versionObject =
+            RepositoryTestUtils.extensionVersionObject("1.0", "https://www.example.org/module-1.0.jar", null);
+        versionObject.getProperties().add(property(XWikiRepositoryModel.PROP_VERSION_ID, extensionId));
+        modulePage.getObjects().getObjectSummaries().addAll(List.of(extensionObject, versionObject));
+        this.setup.rest().save(modulePage, TestUtils.STATUS_CREATED);
+    }
+
+    private ProjectPage setProjectDeprecated(String projectName, boolean deprecated)
+    {
+        ProjectPage.gotoPage(projectName).edit();
+        ProjectInlinePage projectEdit = new ProjectInlinePage();
+        projectEdit.setDeprecated(deprecated);
+
+        return projectEdit.clickSaveAndView();
+    }
+
+    private void assertInstallable(LocalDocumentReference extensionReference)
+    {
+        this.setup.gotoPage(extensionReference);
+        ExtensionPage extensionPage = new ExtensionPage();
+        assertTrue(extensionPage.isValidExtension());
+        assertFalse(extensionPage.isDeprecated());
+    }
+
+    private void assertDeprecated(LocalDocumentReference extensionReference)
+    {
+        this.setup.gotoPage(extensionReference);
+        ExtensionPage extensionPage = new ExtensionPage();
+        assertTrue(extensionPage.isDeprecated());
+        assertTrue(extensionPage.isNotInstallableWarningDisplayed());
     }
 
     private ExtensionPage importExtension() throws Exception

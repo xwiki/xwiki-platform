@@ -85,8 +85,10 @@ class InlineEditIT
             viewPage = setup.gotoPage(testReference);
             assertTrue(viewPage.hasBreadcrumbContent("Inline Parent", false));
 
-            // Editing inline preserves the title and the parent.
-            viewPage = viewPage.editInline().clickSaveAndView();
+            // Editing inline preserves the title and the parent. The page has no sheet so the Edit menu doesn't offer
+            // the inline form.
+            setup.gotoPage(testReference, EDIT, "editor=inline");
+            viewPage = new InlinePage().clickSaveAndView();
             assertEquals("Inline Title", viewPage.getDocumentTitle());
             assertTrue(viewPage.hasBreadcrumbContent("Inline Parent", false));
 

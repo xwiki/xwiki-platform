@@ -35,6 +35,7 @@ import org.xwiki.tag.test.po.TaggablePage;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
+import org.xwiki.test.ui.po.InlinePage;
 
 import static org.apache.commons.lang3.RandomStringUtils.secure;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -133,8 +134,10 @@ class TagIT
         assertTrue(taggablePage.hasTag(firstTag));
         assertTrue(taggablePage.hasTag(secondTag));
 
-        // Editing the page inline preserves its tags.
-        taggablePage.editInline().clickSaveAndView();
+        // Editing the page inline preserves its tags. The page has no sheet so the Edit menu doesn't offer the inline
+        // form.
+        setup.gotoPage(testReference, "edit", "editor=inline");
+        new InlinePage().clickSaveAndView();
         taggablePage = new TaggablePage();
         assertTrue(taggablePage.hasTag(firstTag));
         assertTrue(taggablePage.hasTag(secondTag));

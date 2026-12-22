@@ -178,6 +178,12 @@ public final class XWikiRepositoryModel
      */
     public static final String PROP_EXTENSION_PROJECT = "project";
 
+    /**
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public static final String PROP_PROJECT_DEPRECATED = "deprecated";
+
     public static final String PROP_EXTENSION_TYPE = "type";
 
     public static final String PROP_EXTENSION_LICENSENAME = "licenseName";

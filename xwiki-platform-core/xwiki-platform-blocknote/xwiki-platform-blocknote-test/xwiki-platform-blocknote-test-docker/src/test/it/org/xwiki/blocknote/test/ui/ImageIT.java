@@ -571,11 +571,11 @@ class ImageIT extends AbstractBlockNoteIT
 
         page.save();
 
-        // Both images get a block after the paragraph the caret was in, in the reverse order of the transfer since
-        // each one is inserted after that same paragraph. Both are renamed, as any pasted file is.
+        // Both images get a block after the paragraph the caret was in, in the order of the transfer. Both are renamed,
+        // as any pasted file is.
         assertThat(page.editWiki().getContent(),
             matchesPattern("Before\\.\n\nPlease review before the meeting\\.\n\n"
-                + "\\[\\[image:\\d+-\\d+\\.png\\]\\]\n\n\\[\\[image:\\d+-\\d+\\.gif\\]\\]"
+                + "\\[\\[image:\\d+-\\d+\\.gif\\]\\]\n\n\\[\\[image:\\d+-\\d+\\.png\\]\\]"
                 + "\n\nAfter\\."));
     }
 
@@ -627,13 +627,11 @@ class ImageIT extends AbstractBlockNoteIT
         page.save();
 
         // Both files land next to the paragraph the caret was in, as they do for a drop. A paste has no pointer,
-        // so BlockNote always puts them after it, and each file is inserted after that same paragraph, which leaves
-        // them in the reverse order of the transfer. That ordering is a BlockNote bug, pinned here and in
-        // dropImageAndFileBelowTheMiddle so that we're told when it is fixed:
-        // https://github.com/TypeCellOS/BlockNote/issues/3326. Both are renamed, as any pasted file is.
+        // so BlockNote always puts them after it, in the order of the transfer. Both are renamed, as any pasted file
+        // is.
         assertThat(page.editWiki().getContent(),
             matchesPattern("Before\\.\n\nPlease review before the meeting\\.\n\n"
-                + "\\[\\[attach:\\d+-\\d+\\.txt\\]\\]\n\n\\[\\[image:\\d+-\\d+\\.gif\\]\\]"
+                + "\\[\\[image:\\d+-\\d+\\.gif\\]\\]\n\n\\[\\[attach:\\d+-\\d+\\.txt\\]\\]"
                 + "\n\nAfter\\."));
     }
 
@@ -655,10 +653,8 @@ class ImageIT extends AbstractBlockNoteIT
         page.save();
 
         // Dropped below the middle of the paragraph the blocks follow it, where a drop in its upper half puts them
-        // above it, and they come out in the reverse order of the transfer: each file is inserted after that same
-        // paragraph, so the next one lands between them. That ordering is a BlockNote bug, pinned here so that we
-        // are told when it is fixed: https://github.com/TypeCellOS/BlockNote/issues/3326.
-        assertEquals("Before.\n\n" + LONG_SENTENCE + "\n\n[[attach:notes.txt]]\n\n[[image:image.gif]]\n\nAfter.",
+        // above it. Either way, they keep the order of the transfer.
+        assertEquals("Before.\n\n" + LONG_SENTENCE + "\n\n[[image:image.gif]]\n\n[[attach:notes.txt]]\n\nAfter.",
             page.editWiki().getContent());
     }
 }

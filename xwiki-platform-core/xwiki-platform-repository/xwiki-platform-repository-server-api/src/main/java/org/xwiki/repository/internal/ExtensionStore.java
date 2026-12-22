@@ -703,6 +703,15 @@ public class ExtensionStore implements Initializable, Disposable
             .equals(getValue(extensionProxyObject, XWikiRepositoryModel.PROP_PROXY_PROXYLEVEL, (String) null));
     }
 
+    private Query createDocumentQuery(String clazz, String property, String value) throws QueryException
+    {
+        Query query = this.queryManager.createQuery("select doc.fullName from Document doc, doc.object(" + clazz
+            + ") as extension where extension." + property + " = :" + property, Query.XWQL);
+        query.bindValue(property, value);
+
+        return query;
+    }
+
     private DocumentReference getExistingDocumentReferenceById(String extensionId, String clazz) throws QueryException
     {
         // An extension and a project can share the same id, and each wiki has its own pages
@@ -711,11 +720,7 @@ public class ExtensionStore implements Initializable, Disposable
         DocumentReference[] cachedDocumentReference = this.documentReferenceCache.get(cacheKey);
 
         if (cachedDocumentReference == null) {
-            Query query = this.queryManager.createQuery(
-                "select doc.fullName from Document doc, doc.object(" + clazz + ") as extension where extension."
-                    + XWikiRepositoryModel.PROP_EXTENSION_ID + " = :" + XWikiRepositoryModel.PROP_EXTENSION_ID,
-                Query.XWQL);
-            query.bindValue(XWikiRepositoryModel.PROP_EXTENSION_ID, extensionId);
+            Query query = createDocumentQuery(clazz, XWikiRepositoryModel.PROP_EXTENSION_ID, extensionId);
             query.setLimit(1);
 
             List<String> documentReferences = query.execute();
@@ -995,5 +1000,70 @@ public class ExtensionStore implements Initializable, Disposable
         query.bindValue("spaceLike").like(this.localSerializer.serialize(spaceReference) + ".%");
 
         return query.execute();
+    }
+
+    /**
+     * @param projectReference the reference of the main page of the project
+     * @return the references of the pages of the extensions which indicate this project as their project
+     * @throws QueryException when failing to search for the extension pages
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public List<DocumentReference> getProjectExtensionReferences(DocumentReference projectReference)
+        throws QueryException
+    {
+        Query query = createDocumentQuery(XWikiRepositoryModel.EXTENSION_CLASSNAME,
+            XWikiRepositoryModel.PROP_EXTENSION_PROJECT, this.localSerializer.serialize(projectReference));
+        query.setWiki(projectReference.getWikiReference().getName());
+
+        return query.<String>execute().stream()
+            .map(fullName -> this.currentStringResolver.resolve(fullName, projectReference)).toList();
+    }
+
+    /**
+     * @param document the document to check
+     * @return true if the document is the main page of a project, false if it's not or if it's first of all the page of
+     *         an extension (in which case the project object is only there to list it among the projects)
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public boolean isProject(XWikiDocument document)
+    {
+        return getProjectObject(document) != null && getExtensionObject(document) == null;
+    }
+
+    /**
+     * @param document the document to check
+     * @return true if the document is the main page of a project which is deprecated
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public boolean isDeprecatedProject(XWikiDocument document)
+    {
+        return isProject(document)
+            && getBooleanValue(getProjectObject(document), XWikiRepositoryModel.PROP_PROJECT_DEPRECATED, false);
+    }
+
+    /**
+     * @param extensionDocument the main page of the extension
+     * @return true if the project of the extension is deprecated
+     * @throws XWikiException when failing to load the page of the project
+     * @since 19.0.0RC1
+     * @since 18.10.2
+     */
+    public boolean isInDeprecatedProject(XWikiDocument extensionDocument) throws XWikiException
+    {
+        BaseObject extensionObject = getExtensionObject(extensionDocument);
+        String project = extensionObject != null
+            ? getValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_PROJECT, "") : null;
+        if (StringUtils.isEmpty(project)) {
+            return false;
+        }
+
+        XWikiContext xcontext = this.xcontextProvider.get();
+        DocumentReference projectReference =
+            this.currentStringResolver.resolve(project, extensionDocument.getDocumentReference());
+
+        return isDeprecatedProject(xcontext.getWiki().getDocument(projectReference, xcontext));
     }
 }

@@ -484,6 +484,24 @@ class XWikiHibernateStoreTest
         verify(query).setParameter("fullName", fullName);
     }
 
+    /**
+     * Hibernate takes care of escaping the backslashes of the literals when generating the SQL.
+     */
+    @Test
+    void searchDoesNotModifyBackslashes() throws Exception
+    {
+        String where = "where doc.name = 'a\\b' or doc.name like 'a\\%b' escape '\\'";
+        String statement = "select doc.name from XWikiDocument as doc " + where;
+        Query query = mock(Query.class);
+        when(this.session.createQuery(statement, Object.class)).thenReturn(query);
+        when(this.session.createQuery("select distinct doc.fullName from XWikiDocument as doc " + where, Object.class))
+            .thenReturn(query);
+        when(query.list()).thenReturn(List.of("Space.Page"));
+
+        assertEquals(List.of("Space.Page"), this.store.search(statement, 0, 0, this.xcontext));
+        assertEquals(List.of("Space.Page"), this.store.searchDocumentsNames(where, 0, 0, this.xcontext));
+    }
+
     @Test
     void existsWithNonRootLocale() throws Exception
     {

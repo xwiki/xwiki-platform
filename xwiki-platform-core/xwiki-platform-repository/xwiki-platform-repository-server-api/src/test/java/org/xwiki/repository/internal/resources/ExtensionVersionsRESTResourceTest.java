@@ -40,6 +40,7 @@ import org.xwiki.query.QueryManager;
 import org.xwiki.repository.internal.ExtensionStore;
 import org.xwiki.repository.internal.RepositoryConfiguration;
 import org.xwiki.repository.internal.RepositoryManager;
+import org.xwiki.repository.internal.XWikiRepositoryModel;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.test.annotation.BeforeComponent;
@@ -50,6 +51,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.objects.BaseObject;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.eq;
@@ -96,7 +98,8 @@ class ExtensionVersionsRESTResourceTest
     @BeforeComponent
     void beforeComponent()
     {
-        when(this.xcontextProvider.get()).thenReturn(mock(XWikiContext.class));
+        XWikiContext xcontext = mock(XWikiContext.class);
+        when(this.xcontextProvider.get()).thenReturn(xcontext);
     }
 
     @BeforeEach
@@ -106,6 +109,11 @@ class ExtensionVersionsRESTResourceTest
         DocumentReference extensionReference = new DocumentReference("wiki", "Extension", "WebHome");
         when(this.extensionDocument.getDocumentReference()).thenReturn(extensionReference);
         when(this.extensionStore.getExistingExtensionDocumentById(EXTENSION_ID)).thenReturn(this.extensionDocument);
+        BaseObject extensionObject = new BaseObject();
+        when(this.extensionDocument.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE))
+            .thenReturn(extensionObject);
+        when(this.extensionStore.getBooleanValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION,
+            false)).thenReturn(true);
         when(this.authorization.hasAccess(Right.VIEW, extensionReference)).thenReturn(true);
 
         // The downloads stored in the version metadata: 2.0 was published by hand

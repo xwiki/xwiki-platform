@@ -83,7 +83,8 @@ class ExtensionVersionRESTResourceTest
     @BeforeComponent
     void beforeComponent()
     {
-        when(this.xcontextProvider.get()).thenReturn(mock(XWikiContext.class));
+        XWikiContext xcontext = mock(XWikiContext.class);
+        when(this.xcontextProvider.get()).thenReturn(xcontext);
     }
 
     @ParameterizedTest
@@ -93,15 +94,19 @@ class ExtensionVersionRESTResourceTest
         XWikiDocument extensionDocument = mock(XWikiDocument.class);
         DocumentReference extensionReference = new DocumentReference("wiki", "Extension", "WebHome");
         when(extensionDocument.getDocumentReference()).thenReturn(extensionReference);
-        when(extensionDocument.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE)).thenReturn(new BaseObject());
+        BaseObject extensionObject = new BaseObject();
+        when(extensionDocument.getXObject(XWikiRepositoryModel.EXTENSION_CLASSREFERENCE)).thenReturn(extensionObject);
+        when(this.extensionStore.getBooleanValue(extensionObject, XWikiRepositoryModel.PROP_EXTENSION_VALIDEXTENSION,
+            false)).thenReturn(true);
         when(this.extensionStore.getExistingExtensionDocumentById(EXTENSION_ID)).thenReturn(extensionDocument);
         when(this.authorization.hasAccess(Right.VIEW, extensionReference)).thenReturn(true);
         BaseObject versionObject = new BaseObject();
         when(this.repositoryManager.getExtensionVersionObject(eq(extensionDocument), eq("1.0"), any()))
             .thenReturn(versionObject);
         when(this.extensionStore.getValue(versionObject, XWikiRepositoryModel.PROP_VERSION_VERSION)).thenReturn("1.0");
+        XWikiDocument versionDocument = mock(XWikiDocument.class);
         when(this.extensionStore.getExtensionVersionDocument(eq(extensionDocument), eq("1.0"), any()))
-            .thenReturn(mock(XWikiDocument.class));
+            .thenReturn(versionDocument);
         // The rating is irrelevant here: an unavailable ratings manager falls back to an empty rating.
         when(this.ratingsManagerFactory.getRatingsManager(RatingsManagerFactory.DEFAULT_APP_HINT))
             .thenThrow(new RatingsException("Ratings are unavailable"));

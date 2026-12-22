@@ -1621,8 +1621,15 @@ $url#if ($url.contains('?'))&amp;#else?#end$escapetool.url($params)
 {{velocity}}
 {{html clean="false"}}
 #if ($services.edit.document.inPlaceEditingEnabled() &amp;&amp; $hasEdit &amp;&amp; $xcontext.action == 'view' &amp;&amp; !$doc.isNew())
-  ## We support in-place editing only for the WYSIWYG edit mode ATM.
+  ## We support in-place editing only for the WYSIWYG edit mode ATM. We load it when the current user prefers the WYSIWYG
+  ## edit mode, or when the WYSIWYG editor to use is specified in the query string (e.g. by the Edit menu entries), so
+  ## that users who prefer another edit mode can still edit in-place, without loading the in-place editing for them on
+  ## every page view.
   #getDefaultDocumentEditor($defaultEditMode)
+  #if ($defaultEditMode == 'wiki' &amp;&amp; "$!request.getParameter('SyntaxContent.wysiwyg.editor')" != ''
+      &amp;&amp; $services.wysiwyg.isSyntaxSupported($tdoc.syntax.toIdString()))
+    #set ($defaultEditMode = 'wysiwyg')
+  #end
   #if ($defaultEditMode == 'wysiwyg')
     #set ($l10nKeys = [
       'edit.inplace.page.renderFailed',

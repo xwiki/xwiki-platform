@@ -572,8 +572,10 @@
         shortcut.add("$services.localization.render('core.shortcuts.view.wiki')",function() { location.href=$('tmEditWiki').href; }, { 'disable_in_input':true });
         ## The WYSIWYG and the inline edit menu entries are not available for all pages (e.g. the inline one is
         ## available only for pages with a sheet).
-        shortcut.add("$services.localization.render('core.shortcuts.view.wysiwyg')",function() { var editWysiwyg = $('tmEditWysiwyg'); editWysiwyg && (location.href = editWysiwyg.href); }, { 'disable_in_input':true });
-        shortcut.add("$services.localization.render('core.shortcuts.view.inline')",function() { var editInline = $('tmEditInline'); editInline && (location.href = editInline.href); }, { 'disable_in_input':true });
+        shortcut.add("$services.localization.render('core.shortcuts.view.wysiwyg')",
+          () => document.getElementById('tmEditWysiwyg')?.click(), {'disable_in_input': true});
+        shortcut.add("$services.localization.render('core.shortcuts.view.inline')",
+          () => document.getElementById('tmEditInline')?.click(), {'disable_in_input': true});
         shortcut.add("$services.localization.render('core.shortcuts.view.rights')",function() { var editRights = $('tmEditRights'); location.href= editRights ? editRights.href : "$xwiki.getURL($spacePreferencesDocumentReference, 'admin', 'category=1')";}, { 'disable_in_input':true });
         shortcut.add("$services.localization.render('core.shortcuts.view.objects')",function() { location.href=$('tmEditObject').href; }, { 'disable_in_input':true });
         #if($hasAdmin)

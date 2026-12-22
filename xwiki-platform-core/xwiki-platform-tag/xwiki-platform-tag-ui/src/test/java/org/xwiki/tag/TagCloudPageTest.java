@@ -57,6 +57,7 @@ import com.xpn.xwiki.plugin.tag.TagQueryUtils;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -197,6 +198,49 @@ class TagCloudPageTest extends PageTest
             assertEquals("xe.tag.tooltip [1]", a0.attr("title"));
             assertEquals("tag1", a0.text());
         }
+    }
+
+    @Test
+    void withSpaceAndNoTags() throws Exception
+    {
+        when(this.query.execute()).thenReturn(List.of());
+        XWikiDocument xwikiDocument =
+            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Page"), this.context);
+        xwikiDocument.setSyntax(Syntax.XWIKI_2_1);
+        xwikiDocument.setContent("{{tagcloud space=\"My_Space\"/}}");
+        this.xwiki.saveDocument(xwikiDocument, this.context);
+
+        Document document = renderHTMLPage(xwikiDocument);
+
+        assertEquals("xe.tag.notagsforspace [My_Space]", document.selectFirst("p.noitems").text());
+        // The escape character must be explicitly indicated since the default one is not the same on all databases
+        verify(this.oldcore.getQueryManager()).createQuery(contains("doc.space LIKE ?2 ESCAPE '!'"), any(String.class));
+        verify(this.query).bindValues(List.of("My_Space", "My!_Space.%"));
+    }
+
+    @Test
+    void withSpaces() throws Exception
+    {
+        when(this.query.execute()).thenReturn(List.of(
+            new Object[] { "xwiki:My_Space.TaggedPage1", "tag1" },
+            new Object[] { "xwiki:Space2.TaggedPage2", "tag1" }
+        ));
+        XWikiDocument xwikiDocument =
+            this.xwiki.getDocument(new DocumentReference("xwiki", "XWiki", "Page"), this.context);
+        xwikiDocument.setSyntax(Syntax.XWIKI_2_1);
+        xwikiDocument.setContent("{{tagcloud spaces=\"'My_Space','Space2'\"/}}");
+        this.xwiki.saveDocument(xwikiDocument, this.context);
+
+        Document document = renderHTMLPage(xwikiDocument);
+
+        Elements lis = document.select("ol.tagCloud li");
+        assertEquals(1, lis.size());
+        assertEquals("tag1", lis.get(0).selectFirst("a").text());
+        // The escape character must be explicitly indicated for each space
+        verify(this.oldcore.getQueryManager()).createQuery(
+            contains("doc.space LIKE ?2 ESCAPE '!' OR doc.space = ?3 OR doc.space LIKE ?4 ESCAPE '!'"),
+            any(String.class));
+        verify(this.query).bindValues(List.of("My_Space", "My!_Space.%", "Space2", "Space2.%"));
     }
 
     @Test

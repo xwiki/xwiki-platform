@@ -37,6 +37,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.mockito.MockitoComponentManager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -110,11 +111,14 @@ class SolrIndexVersionManagerTest
     void getIndexVersionWhenContributorFails() throws Exception
     {
         when(register("core").getVersion(WIKI_REFERENCE)).thenReturn("1");
-        when(register("failing").getVersion(WIKI_REFERENCE)).thenThrow(new RuntimeException("error"));
+        when(register("failing").getVersion(WIKI_REFERENCE)).thenThrow(new RuntimeException("error")).thenReturn("2");
 
-        assertEquals("core=1", this.manager.getIndexVersion(WIKI));
+        assertNull(this.manager.getIndexVersion(WIKI));
         assertEquals("Failed to get the part [failing] of the Solr index version of wiki [wiki]:"
             + " RuntimeException: error", this.logCapture.getMessage(0));
+
+        // The failure isn't cached.
+        assertEquals("core=1&failing=2", this.manager.getIndexVersion(WIKI));
     }
 
     @Test
@@ -136,10 +140,13 @@ class SolrIndexVersionManagerTest
         ComponentManager wikiComponentManager = mock();
         when(this.componentManagerManager.getComponentManager("wiki:wiki", false)).thenReturn(wikiComponentManager);
         when(wikiComponentManager.getInstanceMap(SolrIndexVersionContributor.class))
-            .thenThrow(new ComponentLookupException("error"));
+            .thenThrow(new ComponentLookupException("error")).thenReturn(Map.of());
 
-        assertEquals("", this.manager.getIndexVersion(WIKI));
+        assertNull(this.manager.getIndexVersion(WIKI));
         assertEquals("Failed to get the parts of the Solr index version of wiki [wiki]",
             this.logCapture.getMessage(0));
+
+        // The failure isn't cached.
+        assertEquals("", this.manager.getIndexVersion(WIKI));
     }
 }

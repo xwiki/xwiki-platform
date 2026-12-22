@@ -21,10 +21,7 @@ package org.xwiki.search.solr.internal;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -38,6 +35,7 @@ import javax.inject.Inject;
 import javax.inject.Provider;
 import javax.inject.Singleton;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.solr.common.SolrInputDocument;
 import org.slf4j.Logger;
 import org.xwiki.bridge.internal.DocumentContextExecutor;
@@ -54,7 +52,6 @@ import org.xwiki.context.ExecutionContext;
 import org.xwiki.context.ExecutionContextManager;
 import org.xwiki.job.JobException;
 import org.xwiki.job.JobExecutor;
-import org.xwiki.job.event.status.JobStatus;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.internal.reference.EntityReferenceFactory;
 import org.xwiki.model.reference.EntityReference;
@@ -64,8 +61,6 @@ import org.xwiki.search.solr.internal.api.SolrConfiguration;
 import org.xwiki.search.solr.internal.api.SolrIndexer;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
 import org.xwiki.search.solr.internal.api.SolrInstance;
-import org.xwiki.search.solr.internal.job.IndexVersionJob;
-import org.xwiki.search.solr.internal.job.IndexVersionRequest;
 import org.xwiki.search.solr.internal.job.IndexerJob;
 import org.xwiki.search.solr.internal.job.IndexerRequest;
 import org.xwiki.search.solr.internal.metadata.SolrMetadataExtractor;
@@ -472,11 +467,6 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
     private int batchLength;
 
     /**
-     * The last started index version update job of each wiki, with the empty string for all wikis.
-     */
-    private final Map<String, IndexVersionJob> indexVersionJobs = new HashMap<>();
-
-    /**
      * The size of the batch that is currently being sent and committed.
      */
     private volatile int committingBatchSize;
@@ -795,7 +785,7 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
         // If the entity type is supported, use the extractor to get the SolrInputDocuent.
         if (metadataExtractor != null) {
             // Get the index version before extracting the data: if it changes in the meantime, the entry is only
-            // indexed once more.
+            // indexed once more. When the index version is unknown, the entry gets none and is thus outdated.
             String indexVersion =
                 this.indexVersionManager.getIndexVersion(reference.extractReference(EntityType.WIKI).getName());
 
@@ -807,7 +797,7 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
 
                 XWikiSolrInputDocument solrDocument =
                     this.documentContextExecutor.call(() -> metadataExtractor.getSolrDocument(reference), document);
-                if (solrDocument != null && !indexVersion.isEmpty()) {
+                if (solrDocument != null && StringUtils.isNotEmpty(indexVersion)) {
                     solrDocument.setField(FieldUtils.INDEX_VERSION, indexVersion);
                 }
 
@@ -904,36 +894,6 @@ public class DefaultSolrIndexer implements SolrIndexer, Initializable, Disposabl
         } catch (JobException e) {
             throw new SolrIndexerException("Failed to start index job", e);
         }
-    }
-
-    @Override
-    public synchronized IndexVersionJob startIndexVersionUpdate(String wiki) throws SolrIndexerException
-    {
-        // A job reads the index versions once it runs, so a job that is still waiting covers the new request.
-        IndexVersionJob waitingJob = getWaitingIndexVersionJob(null);
-        if (waitingJob == null && wiki != null) {
-            waitingJob = getWaitingIndexVersionJob(wiki);
-        }
-        if (waitingJob != null) {
-            return waitingJob;
-        }
-
-        try {
-            IndexVersionJob job =
-                (IndexVersionJob) this.jobs.execute(IndexVersionJob.JOBTYPE, new IndexVersionRequest(wiki));
-            this.indexVersionJobs.put(Objects.toString(wiki, ""), job);
-
-            return job;
-        } catch (JobException e) {
-            throw new SolrIndexerException("Failed to start the index version update job", e);
-        }
-    }
-
-    private IndexVersionJob getWaitingIndexVersionJob(String wiki)
-    {
-        IndexVersionJob job = this.indexVersionJobs.get(Objects.toString(wiki, ""));
-
-        return job != null && job.getStatus().getState() == JobStatus.State.NONE ? job : null;
     }
 
     @Override

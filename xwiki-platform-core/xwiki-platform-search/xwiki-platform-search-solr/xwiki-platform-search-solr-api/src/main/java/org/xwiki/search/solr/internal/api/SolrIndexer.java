@@ -21,7 +21,6 @@ package org.xwiki.search.solr.internal.api;
 
 import org.xwiki.component.annotation.Role;
 import org.xwiki.model.reference.EntityReference;
-import org.xwiki.search.solr.internal.job.IndexVersionJob;
 import org.xwiki.search.solr.internal.job.IndexerJob;
 import org.xwiki.search.solr.internal.job.IndexerRequest;
 import org.xwiki.store.ReadyIndicator;
@@ -81,19 +80,6 @@ public interface SolrIndexer
      * @throws SolrIndexerException when failing to create the job
      */
     IndexerJob startIndex(IndexerRequest request) throws SolrIndexerException;
-
-    /**
-     * Start the update of the entries whose index version differs from the current one of their wiki.
-     * <p>
-     * No job is created when a job that also covers the wiki is still waiting to run, since it reads the index versions
-     * only once it runs.
-     *
-     * @param wiki the identifier of the wiki whose entries to update, {@code null} for all wikis
-     * @return the job to follow the progress, created or still waiting to run
-     * @throws SolrIndexerException when failing to create the job
-     * @since 19.0.0RC1
-     */
-    IndexVersionJob startIndexVersionUpdate(String wiki) throws SolrIndexerException;
 
     /**
      * @return a ready indicator that indicates if all requests that have been submitted before it have been completed

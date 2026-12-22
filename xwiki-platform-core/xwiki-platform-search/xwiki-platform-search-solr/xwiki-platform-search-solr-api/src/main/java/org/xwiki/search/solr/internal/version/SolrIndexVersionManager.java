@@ -41,7 +41,8 @@ import org.xwiki.search.solr.SolrIndexVersionContributor;
  * <p>
  * The index version is a canonical string of the values of all contributors, sorted by name, in the form
  * {@code name1=value1&name2=value2}. In a value, {@code %}, {@code &} and {@code =} are percent-encoded. The index
- * version of each wiki is cached until {@link #forget(String)} or {@link #forgetAll()} is called.
+ * version of each wiki is cached until {@link #forget(String)} or {@link #forgetAll()} is called. It is not cached when
+ * a contributor fails, so that it is computed again the next time.
  *
  * @version $Id$
  * @since 19.0.0RC1
@@ -63,12 +64,14 @@ public class SolrIndexVersionManager
 
     /**
      * @param wiki the identifier of the wiki
-     * @return the current index version of the wiki, which every entry of this wiki should have
+     * @return the current index version of the wiki, which every entry of this wiki should have, or {@code null} when
+     *         it is currently unknown because a contributor failed
      */
     public String getIndexVersion(String wiki)
     {
         // Removing the entry of the wiki waits for a computation in progress, so a value computed before a change of a
         // contributor can't be cached after forget() cleared the cache because of that change.
+        // Nothing is cached when the computation returns null.
         return this.versions.computeIfAbsent(wiki, this::compute);
     }
 
@@ -95,8 +98,27 @@ public class SolrIndexVersionManager
         WikiReference wikiReference = new WikiReference(wiki);
         StringBuilder builder = new StringBuilder();
 
-        for (Map.Entry<String, SolrIndexVersionContributor> entry : getContributors(wiki).entrySet()) {
-            String value = getValue(entry.getKey(), entry.getValue(), wikiReference);
+        Map<String, SolrIndexVersionContributor> contributors;
+        try {
+            contributors = getContributors(wiki);
+        } catch (ComponentLookupException e) {
+            this.logger.error("Failed to get the parts of the Solr index version of wiki [{}]", wiki, e);
+
+            return null;
+        }
+
+        for (Map.Entry<String, SolrIndexVersionContributor> entry : contributors.entrySet()) {
+            String value;
+            try {
+                value = entry.getValue().getVersion(wikiReference);
+            } catch (Exception e) {
+                // An index version without this part would cause indexing all entries of the wiki again, and once more
+                // when the contributor works again.
+                this.logger.warn("Failed to get the part [{}] of the Solr index version of wiki [{}]: {}",
+                    entry.getKey(), wiki, ExceptionUtils.getRootCauseMessage(e));
+
+                return null;
+            }
 
             if (value != null) {
                 if (!builder.isEmpty()) {
@@ -111,20 +133,7 @@ public class SolrIndexVersionManager
         return builder.toString();
     }
 
-    private String getValue(String name, SolrIndexVersionContributor contributor, WikiReference wiki)
-    {
-        try {
-            return contributor.getVersion(wiki);
-        } catch (Exception e) {
-            // Leave the part out until the contributor changes: the entries of the wiki get indexed again then.
-            this.logger.warn("Failed to get the part [{}] of the Solr index version of wiki [{}]: {}", name,
-                wiki.getName(), ExceptionUtils.getRootCauseMessage(e));
-
-            return null;
-        }
-    }
-
-    private Map<String, SolrIndexVersionContributor> getContributors(String wiki)
+    private Map<String, SolrIndexVersionContributor> getContributors(String wiki) throws ComponentLookupException
     {
         // Include the contributors of extensions installed on the wiki only.
         ComponentManager componentManager =
@@ -133,13 +142,7 @@ public class SolrIndexVersionManager
             componentManager = this.rootComponentManager;
         }
 
-        try {
-            return new TreeMap<>(componentManager.getInstanceMap(SolrIndexVersionContributor.class));
-        } catch (ComponentLookupException e) {
-            this.logger.error("Failed to get the parts of the Solr index version of wiki [{}]", wiki, e);
-
-            return Map.of();
-        }
+        return new TreeMap<>(componentManager.getInstanceMap(SolrIndexVersionContributor.class));
     }
 
     private static String encode(String value)

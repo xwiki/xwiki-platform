@@ -18,6 +18,7 @@ org.xwiki.search.solr.internal.SolrSchemaUtils
 org.xwiki.search.solr.internal.SolrSearchCoreUtils
 org.xwiki.search.solr.internal.job.IndexerJob
 org.xwiki.search.solr.internal.job.IndexVersionJob
+org.xwiki.search.solr.internal.job.IndexVersionJobStarter
 org.xwiki.search.solr.internal.job.DatabaseDocumentIterator
 org.xwiki.search.solr.internal.job.SolrDocumentIterator
 org.xwiki.search.solr.internal.metadata.AttachmentSolrMetadataExtractor

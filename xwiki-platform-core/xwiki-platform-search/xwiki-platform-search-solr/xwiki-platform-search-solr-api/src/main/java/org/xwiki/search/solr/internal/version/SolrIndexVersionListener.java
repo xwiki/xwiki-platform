@@ -35,15 +35,16 @@ import org.xwiki.observation.AbstractEventListener;
 import org.xwiki.observation.event.Event;
 import org.xwiki.search.solr.SolrIndexVersionChangedEvent;
 import org.xwiki.search.solr.SolrIndexVersionContributor;
-import org.xwiki.search.solr.internal.api.SolrIndexer;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
+import org.xwiki.search.solr.internal.job.IndexVersionJobStarter;
 
 /**
  * Computes the index version again when it may have changed, and starts the update of the entries indexed with a
  * different index version.
  * <p>
  * The entries are also updated at startup, after the synchronization of the index with the database (see
- * {@code SolrIndexInitializeListener}), so the changes before the application is ready are ignored.
+ * {@code SolrIndexInitializeListener}), so the changes before the application is ready only clear the cached index
+ * version, which the indexer may already have computed for the documents saved during the initialization.
  *
  * @version $Id$
  * @since 19.0.0RC1
@@ -62,10 +63,10 @@ public class SolrIndexVersionListener extends AbstractEventListener
     private SolrIndexVersionManager versionManager;
 
     /**
-     * Lazily initialize the {@link SolrIndexer} to not initialize it too early.
+     * Lazily initialized to not initialize the job executor too early.
      */
     @Inject
-    private Provider<SolrIndexer> solrIndexer;
+    private Provider<IndexVersionJobStarter> jobStarter;
 
     @Inject
     private Logger logger;
@@ -89,23 +90,29 @@ public class SolrIndexVersionListener extends AbstractEventListener
             this.ready = true;
         } else if (event instanceof WikiDeletedEvent wikiDeletedEvent) {
             this.versionManager.forget(wikiDeletedEvent.getWikiId());
-        } else if (this.ready) {
+        } else {
             String wiki = event instanceof SolrIndexVersionChangedEvent versionEvent ? versionEvent.getWiki() : null;
 
-            // Always look for outdated entries instead of comparing the index version with the cached one: another
-            // thread (e.g., the indexer) may have computed and cached the new index version between the change and this
-            // event. The job only queries the entries with another index version, so it's cheap when nothing changed.
             if (wiki != null) {
                 this.versionManager.forget(wiki);
             } else {
                 this.versionManager.forgetAll();
             }
 
-            try {
-                this.solrIndexer.get().startIndexVersionUpdate(wiki);
-            } catch (SolrIndexerException e) {
-                this.logger.error("Failed to update the Solr index after a change of the index version", e);
+            // The cached index version doesn't tell which index version the entries have, so always start the job: it
+            // only queries the outdated entries, which is cheap when there are none.
+            if (this.ready) {
+                startUpdate(wiki);
             }
+        }
+    }
+
+    private void startUpdate(String wiki)
+    {
+        try {
+            this.jobStarter.get().start(wiki);
+        } catch (SolrIndexerException e) {
+            this.logger.error("Failed to update the Solr index after a change of the index version", e);
         }
     }
 }

@@ -20,10 +20,8 @@
 package org.xwiki.search.solr.internal;
 
 import org.junit.jupiter.api.Test;
-import org.xwiki.bridge.event.DocumentCreatedEvent;
-import org.xwiki.bridge.event.DocumentDeletedEvent;
-import org.xwiki.bridge.event.DocumentUpdatedEvent;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.ObjectReference;
 import org.xwiki.observation.ObservationManager;
 import org.xwiki.search.solr.SolrIndexVersionChangedEvent;
 import org.xwiki.test.junit5.mockito.ComponentTest;
@@ -31,9 +29,14 @@ import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 
 import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.internal.event.XObjectAddedEvent;
+import com.xpn.xwiki.internal.event.XObjectDeletedEvent;
+import com.xpn.xwiki.internal.event.XObjectUpdatedEvent;
 import com.xpn.xwiki.internal.mandatory.XWikiPreferencesDocumentInitializer;
 import com.xpn.xwiki.objects.BaseObject;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -56,13 +59,30 @@ class SolrIndexAvailableLocalesListenerTest
     private static final DocumentReference PREFERENCES_REFERENCE =
         new DocumentReference("wiki", "XWiki", "XWikiPreferences");
 
+    private boolean isListeningTo(DocumentReference document, String className)
+    {
+        ObjectReference object = new ObjectReference("wiki:XWiki." + className + "[0]", document);
+
+        return this.listener.getEvents().stream().anyMatch(event -> event.matches(new XObjectUpdatedEvent(object)));
+    }
+
+    @Test
+    void listenOnlyToWikiPreferences()
+    {
+        assertTrue(isListeningTo(PREFERENCES_REFERENCE, "XWikiPreferences"));
+        assertFalse(isListeningTo(PREFERENCES_REFERENCE, "XWikiRights"));
+        // The preferences of a space use the same class.
+        assertFalse(isListeningTo(new DocumentReference("wiki", "XWiki", "WebPreferences"), "XWikiPreferences"));
+        assertFalse(isListeningTo(new DocumentReference("wiki", "Space", "XWikiPreferences"), "XWikiPreferences"));
+    }
+
     @Test
     void onLocalesUpdated()
     {
         XWikiDocument original = mockPreferences(null, "en", "en");
         XWikiDocument document = mockPreferences(original, "en", "en,fr");
 
-        this.listener.onEvent(new DocumentUpdatedEvent(), document, null);
+        this.listener.onEvent(new XObjectUpdatedEvent(), document, null);
 
         verify(this.observationManager).notify(new SolrIndexVersionChangedEvent("wiki"), null);
     }
@@ -73,7 +93,7 @@ class SolrIndexAvailableLocalesListenerTest
         XWikiDocument original = mockPreferences(null, "en", "en,fr");
         XWikiDocument document = mockPreferences(original, "fr", "en,fr");
 
-        this.listener.onEvent(new DocumentUpdatedEvent(), document, null);
+        this.listener.onEvent(new XObjectUpdatedEvent(), document, null);
 
         verify(this.observationManager).notify(new SolrIndexVersionChangedEvent("wiki"), null);
     }
@@ -84,7 +104,7 @@ class SolrIndexAvailableLocalesListenerTest
         XWikiDocument original = mockPreferences(null, "en", "en,fr");
         XWikiDocument document = mockPreferences(original, "en", "en,fr");
 
-        this.listener.onEvent(new DocumentUpdatedEvent(), document, null);
+        this.listener.onEvent(new XObjectUpdatedEvent(), document, null);
 
         verifyNoInteractions(this.observationManager);
     }
@@ -95,7 +115,7 @@ class SolrIndexAvailableLocalesListenerTest
         XWikiDocument original = mock();
         XWikiDocument document = mockPreferences(original, "en", "en,fr");
 
-        this.listener.onEvent(new DocumentCreatedEvent(), document, null);
+        this.listener.onEvent(new XObjectAddedEvent(), document, null);
 
         verify(this.observationManager).notify(new SolrIndexVersionChangedEvent("wiki"), null);
     }
@@ -108,7 +128,7 @@ class SolrIndexAvailableLocalesListenerTest
         when(document.getDocumentReference()).thenReturn(PREFERENCES_REFERENCE);
         when(document.getOriginalDocument()).thenReturn(original);
 
-        this.listener.onEvent(new DocumentDeletedEvent(), document, null);
+        this.listener.onEvent(new XObjectDeletedEvent(), document, null);
 
         verify(this.observationManager).notify(new SolrIndexVersionChangedEvent("wiki"), null);
     }

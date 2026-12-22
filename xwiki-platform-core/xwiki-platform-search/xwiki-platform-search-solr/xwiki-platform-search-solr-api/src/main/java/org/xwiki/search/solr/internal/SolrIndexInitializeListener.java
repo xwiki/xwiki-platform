@@ -39,6 +39,7 @@ import org.xwiki.observation.event.Event;
 import org.xwiki.search.solr.internal.api.SolrConfiguration;
 import org.xwiki.search.solr.internal.api.SolrIndexer;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
+import org.xwiki.search.solr.internal.job.IndexVersionJobStarter;
 import org.xwiki.search.solr.internal.job.IndexerRequest;
 import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 import org.xwiki.wiki.manager.WikiManagerException;
@@ -74,6 +75,12 @@ public class SolrIndexInitializeListener implements EventListener
      */
     @Inject
     private Provider<SolrIndexer> solrIndexer;
+
+    /**
+     * Lazily initialized to not initialize the job executor too early.
+     */
+    @Inject
+    private Provider<IndexVersionJobStarter> indexVersionJobStarter;
 
     @Inject
     private SolrConfiguration configuration;
@@ -124,7 +131,7 @@ public class SolrIndexInitializeListener implements EventListener
             // that the documents modified while XWiki was stopped are indexed first. Unlike the synchronization, this
             // can't be disabled: it is how XWiki updates the index after a change of what it indexes, and it only
             // costs a query when there is nothing to update.
-            this.solrIndexer.get().startIndexVersionUpdate(wikiReference != null ? wikiReference.getName() : null);
+            this.indexVersionJobStarter.get().start(wikiReference != null ? wikiReference.getName() : null);
         } catch (SolrIndexerException | WikiManagerException e) {
             this.logger.error("Failed to start initial Solr index synchronization", e);
         }

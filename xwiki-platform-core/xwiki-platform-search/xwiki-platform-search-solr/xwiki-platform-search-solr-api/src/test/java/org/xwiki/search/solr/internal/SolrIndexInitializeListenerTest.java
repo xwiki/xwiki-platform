@@ -34,6 +34,7 @@ import org.xwiki.model.reference.WikiReference;
 import org.xwiki.search.solr.internal.api.SolrConfiguration;
 import org.xwiki.search.solr.internal.api.SolrIndexer;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
+import org.xwiki.search.solr.internal.job.IndexVersionJobStarter;
 import org.xwiki.search.solr.internal.job.IndexerRequest;
 import org.xwiki.test.LogLevel;
 import org.xwiki.test.junit5.LogCaptureExtension;
@@ -72,6 +73,12 @@ class SolrIndexInitializeListenerTest
     private SolrIndexer solrIndexer;
 
     @MockComponent
+    private Provider<IndexVersionJobStarter> jobStarterProvider;
+
+    @MockComponent
+    private IndexVersionJobStarter jobStarter;
+
+    @MockComponent
     private SolrConfiguration configuration;
 
     @MockComponent
@@ -88,6 +95,7 @@ class SolrIndexInitializeListenerTest
     void setup()
     {
         when(solrIndexerProvider.get()).thenReturn(solrIndexer);
+        when(this.jobStarterProvider.get()).thenReturn(this.jobStarter);
     }
 
     @Test
@@ -106,7 +114,7 @@ class SolrIndexInitializeListenerTest
         verify(this.solrIndexer).startIndex(indexerRequest);
 
         // The index version update runs whether the synchronization is enabled or not.
-        verify(this.solrIndexer, times(2)).startIndexVersionUpdate(null);
+        verify(this.jobStarter, times(2)).start(null);
     }
 
     @Test
@@ -125,11 +133,11 @@ class SolrIndexInitializeListenerTest
         indexerRequest.setRootReference(new WikiReference("mywiki"));
         indexerRequest.setId(List.of("solr", "indexer", "wiki:mywiki"));
         // The index version update is started after the synchronization, so it runs after it in their job group.
-        InOrder inOrder = inOrder(this.solrIndexer);
+        InOrder inOrder = inOrder(this.solrIndexer, this.jobStarter);
         inOrder.verify(this.solrIndexer).startIndex(indexerRequest);
-        inOrder.verify(this.solrIndexer).startIndexVersionUpdate("mywiki");
+        inOrder.verify(this.jobStarter).start("mywiki");
 
-        verify(this.solrIndexer, times(2)).startIndexVersionUpdate("mywiki");
+        verify(this.jobStarter, times(2)).start("mywiki");
     }
 
     @Test
@@ -144,7 +152,7 @@ class SolrIndexInitializeListenerTest
         when(this.configuration.synchronizeAtStartup()).thenReturn(true);
         this.solrIndexInitializeListener.onEvent(new WikiReadyEvent("foo"), null, null);
         verify(this.solrIndexer, never()).startIndex(any());
-        verify(this.solrIndexer, never()).startIndexVersionUpdate(any());
+        verify(this.jobStarter, never()).start(any());
     }
 
     @Test
@@ -168,14 +176,14 @@ class SolrIndexInitializeListenerTest
         indexerRequest.setRootReference(wikiReference);
         indexerRequest.setId(List.of("solr", "indexer", "wiki:foo"));
         verify(this.solrIndexer).startIndex(indexerRequest);
-        verify(this.solrIndexer, times(2)).startIndexVersionUpdate("foo");
+        verify(this.jobStarter, times(2)).start("foo");
     }
 
     @Test
     void onEventFailure() throws SolrIndexerException
     {
         when(this.configuration.synchronizeAtStartupMode()).thenReturn(SolrConfiguration.SynchronizeAtStartupMode.FARM);
-        when(this.solrIndexer.startIndexVersionUpdate(null)).thenThrow(new SolrIndexerException("error"));
+        when(this.jobStarter.start(null)).thenThrow(new SolrIndexerException("error"));
 
         this.solrIndexInitializeListener.onEvent(new ApplicationReadyEvent(), null, null);
 

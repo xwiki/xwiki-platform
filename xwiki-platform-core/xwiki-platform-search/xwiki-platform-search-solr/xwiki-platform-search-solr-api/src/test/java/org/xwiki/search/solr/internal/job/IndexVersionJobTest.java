@@ -215,6 +215,27 @@ class IndexVersionJobTest
     }
 
     @Test
+    void skipWikiWithUnknownIndexVersion() throws Exception
+    {
+        when(this.versionManager.getIndexVersion("failing")).thenReturn(null);
+        when(this.wikiDescriptorManager.getAllIds()).thenReturn(List.of("failing", WIKI));
+        addPage(1, "a");
+
+        run(null);
+
+        // Only the entries of the other wiki are updated.
+        verify(this.indexer).refresh(reference("a"), "a");
+        assertEquals(List.of("wiki:wiki", "-indexversion:core=1\\&locales=en"),
+            List.of(this.queries.get(0).getFilterQueries()));
+        assertEquals("The index version of wiki [failing] is unknown, its outdated Solr index entries will be updated "
+            + "after the next change of the index version or restart.", this.logCapture.getMessage(0));
+        assertEquals("Updating [1] Solr index entries of wiki [wiki] to the index version [core=1&locales=en].",
+            this.logCapture.getMessage(1));
+        assertEquals("[1] Solr index entries of wiki [wiki] have been queued for update.",
+            this.logCapture.getMessage(2));
+    }
+
+    @Test
     void stopWhenIndexVersionChanges() throws Exception
     {
         // The index version changes while the first page is indexed.

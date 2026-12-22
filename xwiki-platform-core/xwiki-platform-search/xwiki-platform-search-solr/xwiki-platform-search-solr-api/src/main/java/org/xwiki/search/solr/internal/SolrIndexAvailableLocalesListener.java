@@ -22,25 +22,31 @@ package org.xwiki.search.solr.internal;
 import java.util.List;
 import java.util.Objects;
 
+import javax.annotation.Priority;
+
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
 
-import org.xwiki.bridge.event.DocumentCreatedEvent;
-import org.xwiki.bridge.event.DocumentDeletedEvent;
-import org.xwiki.bridge.event.DocumentUpdatedEvent;
 import org.xwiki.component.annotation.Component;
+import org.xwiki.component.descriptor.ComponentDescriptor;
+import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.EntityReference;
+import org.xwiki.model.reference.PartialEntityReference;
 import org.xwiki.observation.EventListener;
 import org.xwiki.observation.ObservationManager;
 import org.xwiki.observation.event.Event;
-import org.xwiki.observation.event.filter.RegexEventFilter;
 import org.xwiki.search.solr.SolrIndexVersionChangedEvent;
 
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.internal.event.XObjectAddedEvent;
+import com.xpn.xwiki.internal.event.XObjectDeletedEvent;
+import com.xpn.xwiki.internal.event.XObjectUpdatedEvent;
 import com.xpn.xwiki.internal.mandatory.XWikiPreferencesDocumentInitializer;
 import com.xpn.xwiki.objects.BaseObject;
+import com.xpn.xwiki.objects.BaseObjectReference;
 
 /**
  * Update the indexed entries when the locales of a wiki change.
@@ -48,6 +54,10 @@ import com.xpn.xwiki.objects.BaseObject;
  * The locales are part of the index version (see {@code LocalesSolrIndexVersionContributor}), so this listener only
  * notifies that the index version of the wiki changed when its locale preferences change: the entries are then indexed
  * again in the background.
+ * <p>
+ * The index version is computed from the wiki preferences configuration source, which clears its cache on the same
+ * events with the default priority. This listener has a later priority: otherwise, the index version could be computed,
+ * and cached, with the previous locales.
  * 
  * @version $Id$
  * @since 5.1RC1
@@ -55,20 +65,31 @@ import com.xpn.xwiki.objects.BaseObject;
 @Component
 @Named("solr.availablelocales")
 @Singleton
+@Priority(SolrIndexAvailableLocalesListener.PRIORITY)
 public class SolrIndexAvailableLocalesListener implements EventListener
 {
     /**
-     * The regex used to match preferences documents.
+     * The priority of this listener, after the listeners with the default priority.
+     *
+     * @since 19.0.0RC1
      */
-    private static final String PREFERENCEDOCUMENT_REGEX = ".*:XWiki.XWikiPreferences";
+    public static final int PRIORITY = ComponentDescriptor.DEFAULT_PRIORITY + 1000;
+
+    /**
+     * Matches the xobjects holding the preferences of a wiki, but not those holding the preferences of a space.
+     */
+    private static final EntityReference PREFERENCES_OBJECT = BaseObjectReference.any(
+        XWikiPreferencesDocumentInitializer.LOCAL_REFERENCE_STRING,
+        new PartialEntityReference(XWikiPreferencesDocumentInitializer.LOCAL_REFERENCE.getName(), EntityType.DOCUMENT,
+            new PartialEntityReference(XWiki.SYSTEM_SPACE, EntityType.SPACE)));
 
     /**
      * The events to listen to that trigger the index update.
      */
     private static final List<Event> EVENTS = List.of(
-        new DocumentUpdatedEvent(new RegexEventFilter(PREFERENCEDOCUMENT_REGEX)),
-        new DocumentCreatedEvent(new RegexEventFilter(PREFERENCEDOCUMENT_REGEX)),
-        new DocumentDeletedEvent(new RegexEventFilter(PREFERENCEDOCUMENT_REGEX))
+        new XObjectAddedEvent(PREFERENCES_OBJECT),
+        new XObjectUpdatedEvent(PREFERENCES_OBJECT),
+        new XObjectDeletedEvent(PREFERENCES_OBJECT)
     );
 
     /**

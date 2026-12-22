@@ -31,21 +31,19 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.mockito.ArgumentCaptor;
 import org.xwiki.bridge.internal.DocumentContextExecutor;
 import org.xwiki.context.Execution;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.context.ExecutionContextManager;
-import org.xwiki.job.DefaultJobStatus;
 import org.xwiki.job.JobExecutor;
-import org.xwiki.job.event.status.JobStatus;
 import org.xwiki.model.internal.reference.EntityReferenceFactory;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.search.solr.internal.api.FieldUtils;
 import org.xwiki.search.solr.internal.api.SolrConfiguration;
 import org.xwiki.search.solr.internal.api.SolrInstance;
-import org.xwiki.search.solr.internal.job.IndexVersionJob;
-import org.xwiki.search.solr.internal.job.IndexVersionRequest;
 import org.xwiki.search.solr.internal.metadata.SolrMetadataExtractor;
 import org.xwiki.search.solr.internal.metadata.XWikiSolrInputDocument;
 import org.xwiki.search.solr.internal.version.SolrIndexVersionManager;
@@ -66,15 +64,12 @@ import com.xpn.xwiki.web.Utils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -180,46 +175,6 @@ class DefaultSolrIndexerTest
         return captor.getValue();
     }
 
-    private IndexVersionJob indexVersionJob(JobStatus.State state)
-    {
-        DefaultJobStatus<IndexVersionRequest> status = mock();
-        when(status.getState()).thenReturn(state);
-        IndexVersionJob job = mock();
-        when(job.getStatus()).thenReturn(status);
-        return job;
-    }
-
-    @Test
-    void startIndexVersionUpdateReusesWaitingJob() throws Exception
-    {
-        IndexVersionJob waitingJob = indexVersionJob(JobStatus.State.NONE);
-        IndexVersionJob nextJob = indexVersionJob(JobStatus.State.NONE);
-        when(this.jobs.execute(eq(IndexVersionJob.JOBTYPE), any())).thenReturn(waitingJob, nextJob);
-
-        assertSame(waitingJob, this.indexer.startIndexVersionUpdate("wiki"));
-        assertSame(waitingJob, this.indexer.startIndexVersionUpdate("wiki"));
-        verify(this.jobs).execute(IndexVersionJob.JOBTYPE, new IndexVersionRequest("wiki"));
-
-        // A running job may have read the index version before the change.
-        when(waitingJob.getStatus().getState()).thenReturn(JobStatus.State.RUNNING);
-        assertSame(nextJob, this.indexer.startIndexVersionUpdate("wiki"));
-    }
-
-    @Test
-    void startIndexVersionUpdateWithWaitingJobForAllWikis() throws Exception
-    {
-        IndexVersionJob wikiJob = indexVersionJob(JobStatus.State.NONE);
-        IndexVersionJob allWikisJob = indexVersionJob(JobStatus.State.NONE);
-        when(this.jobs.execute(eq(IndexVersionJob.JOBTYPE), any())).thenReturn(wikiJob, allWikisJob);
-
-        assertSame(wikiJob, this.indexer.startIndexVersionUpdate("wiki"));
-        // A job for a single wiki doesn't cover all wikis.
-        assertSame(allWikisJob, this.indexer.startIndexVersionUpdate(null));
-        assertSame(allWikisJob, this.indexer.startIndexVersionUpdate("other"));
-        assertSame(allWikisJob, this.indexer.startIndexVersionUpdate(null));
-        verify(this.jobs, times(2)).execute(eq(IndexVersionJob.JOBTYPE), any());
-    }
-
     @Test
     void indexSetsIndexVersion() throws Exception
     {
@@ -233,10 +188,11 @@ class DefaultSolrIndexerTest
         assertEquals("core=1", added.get(0).getFieldValue(FieldUtils.INDEX_VERSION));
     }
 
-    @Test
-    void indexWithoutIndexVersion() throws Exception
+    @ParameterizedTest
+    @NullAndEmptySource
+    void indexWithoutIndexVersion(String indexVersion) throws Exception
     {
-        when(this.indexVersionManager.getIndexVersion("wiki")).thenReturn("");
+        when(this.indexVersionManager.getIndexVersion("wiki")).thenReturn(indexVersion);
         when(this.documentExtractor.getSolrDocument(DOCUMENT)).thenReturn(extracted("id"));
 
         this.indexer.index(DOCUMENT, false);

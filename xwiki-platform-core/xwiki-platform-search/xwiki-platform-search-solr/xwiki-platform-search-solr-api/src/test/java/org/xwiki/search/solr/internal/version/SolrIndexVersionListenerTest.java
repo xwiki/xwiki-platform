@@ -30,8 +30,8 @@ import org.xwiki.bridge.event.WikiDeletedEvent;
 import org.xwiki.component.event.ComponentDescriptorAddedEvent;
 import org.xwiki.search.solr.SolrIndexVersionChangedEvent;
 import org.xwiki.search.solr.SolrIndexVersionContributor;
-import org.xwiki.search.solr.internal.api.SolrIndexer;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
+import org.xwiki.search.solr.internal.job.IndexVersionJobStarter;
 import org.xwiki.test.LogLevel;
 import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
@@ -57,10 +57,10 @@ class SolrIndexVersionListenerTest
     private SolrIndexVersionManager versionManager;
 
     @MockComponent
-    private Provider<SolrIndexer> solrIndexerProvider;
+    private Provider<IndexVersionJobStarter> jobStarterProvider;
 
     @MockComponent
-    private SolrIndexer solrIndexer;
+    private IndexVersionJobStarter jobStarter;
 
     @InjectMockComponents
     private SolrIndexVersionListener listener;
@@ -72,16 +72,20 @@ class SolrIndexVersionListenerTest
     @BeforeEach
     void setUp()
     {
-        when(this.solrIndexerProvider.get()).thenReturn(this.solrIndexer);
+        when(this.jobStarterProvider.get()).thenReturn(this.jobStarter);
     }
 
     @Test
-    void ignoredBeforeApplicationReady()
+    void onlyForgetBeforeApplicationReady()
     {
         this.listener.onEvent(new SolrIndexVersionChangedEvent("wiki"), null, null);
+        this.listener.onEvent(new ComponentDescriptorAddedEvent(SolrIndexVersionContributor.class), null, null);
 
-        verifyNoInteractions(this.versionManager);
-        verifyNoInteractions(this.solrIndexer);
+        // The indexer may already have computed the index version for the documents saved during the initialization.
+        verify(this.versionManager).forget("wiki");
+        verify(this.versionManager).forgetAll();
+        // The entries are updated at startup.
+        verifyNoInteractions(this.jobStarter);
     }
 
     @Test
@@ -92,9 +96,9 @@ class SolrIndexVersionListenerTest
         this.listener.onEvent(new SolrIndexVersionChangedEvent("wiki"), null, null);
 
         // The cached index version may already be the new one, so the entries are always checked.
-        InOrder inOrder = inOrder(this.versionManager, this.solrIndexer);
+        InOrder inOrder = inOrder(this.versionManager, this.jobStarter);
         inOrder.verify(this.versionManager).forget("wiki");
-        inOrder.verify(this.solrIndexer).startIndexVersionUpdate("wiki");
+        inOrder.verify(this.jobStarter).start("wiki");
     }
 
     @Test
@@ -104,9 +108,9 @@ class SolrIndexVersionListenerTest
 
         this.listener.onEvent(new SolrIndexVersionChangedEvent(), null, null);
 
-        InOrder inOrder = inOrder(this.versionManager, this.solrIndexer);
+        InOrder inOrder = inOrder(this.versionManager, this.jobStarter);
         inOrder.verify(this.versionManager).forgetAll();
-        inOrder.verify(this.solrIndexer).startIndexVersionUpdate(null);
+        inOrder.verify(this.jobStarter).start(null);
     }
 
     @Test
@@ -117,7 +121,7 @@ class SolrIndexVersionListenerTest
         this.listener.onEvent(new ComponentDescriptorAddedEvent(SolrIndexVersionContributor.class), null, null);
 
         verify(this.versionManager).forgetAll();
-        verify(this.solrIndexer).startIndexVersionUpdate(null);
+        verify(this.jobStarter).start(null);
     }
 
     @Test
@@ -132,7 +136,7 @@ class SolrIndexVersionListenerTest
     void startFailure() throws Exception
     {
         this.listener.onEvent(new ApplicationReadyEvent(), null, null);
-        when(this.solrIndexer.startIndexVersionUpdate(any())).thenThrow(new SolrIndexerException("error"));
+        when(this.jobStarter.start(any())).thenThrow(new SolrIndexerException("error"));
 
         this.listener.onEvent(new SolrIndexVersionChangedEvent("wiki"), null, null);
 

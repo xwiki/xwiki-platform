@@ -139,7 +139,7 @@ public class IndexVersionJob extends AbstractJob<IndexVersionRequest, DefaultJob
         try {
             for (String wiki : wikis) {
                 this.progressManager.startStep(this);
-                boolean completed = updateWiki(wiki);
+                boolean completed = updateWiki(wiki, this.versionManager.getIndexVersion(wiki));
                 this.progressManager.endStep(this);
 
                 if (!completed) {
@@ -151,10 +151,23 @@ public class IndexVersionJob extends AbstractJob<IndexVersionRequest, DefaultJob
         }
     }
 
-    private boolean updateWiki(String wiki)
+    private boolean updateWiki(String wiki, String indexVersion)
         throws SolrServerException, IOException, InterruptedException, ExecutionException
     {
-        String indexVersion = this.versionManager.getIndexVersion(wiki);
+        if (indexVersion == null) {
+            // Without the index version, there is no way to know which entries are outdated.
+            this.logger.warn("The index version of wiki [{}] is unknown, its outdated Solr index entries will be "
+                + "updated after the next change of the index version or restart.", wiki);
+
+            return true;
+        }
+
+        return updateOutdatedEntries(wiki, indexVersion);
+    }
+
+    private boolean updateOutdatedEntries(String wiki, String indexVersion)
+        throws SolrServerException, IOException, InterruptedException, ExecutionException
+    {
         SolrQuery query = createQuery(wiki, indexVersion);
 
         String cursorMark = CursorMarkParams.CURSOR_MARK_START;

@@ -38,14 +38,14 @@
   <hidden>true</hidden>
   <content>{{template name="extensionHistory.vm" output="false"/}}
 
-{{velocity}}
-{{html clean="false"}}
+{{velocity rawSyntax="html/5.0"}}
+## Output raw HTML instead of using the HTML macro: the displayed job log can be huge, and parsing it as wiki syntax and
+## cleaning it as HTML would need many times its size in memory.
 #if ($request.extensionId &amp;&amp; ($request.extensionVersion || $request.extensionVersionConstraint))
   #handleExtensionRequest
 #else
   #handleExtensionHistoryRequest
 #end
-{{/html}}
 {{/velocity}}</content>
   <object>
     <name>XWiki.ExtensionHistory</name>

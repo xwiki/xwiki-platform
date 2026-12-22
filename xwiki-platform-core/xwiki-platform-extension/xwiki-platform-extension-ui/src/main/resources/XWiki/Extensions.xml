@@ -38,9 +38,9 @@
   <hidden>true</hidden>
   <content>{{template name="extension.vm" output="false"/}}
 
-{{velocity}}
-## HTML cleaner messes up the content of the legend tag.
-{{html clean="false"}}
+{{velocity rawSyntax="html/5.0"}}
+## Output raw HTML instead of using the HTML macro: the displayed job log can be huge, and parsing it as wiki syntax and
+## cleaning it as HTML would need many times its size in memory.
 #if ($isAjaxRequest)
   #handleExtensionRequest()
 #else
@@ -210,7 +210,6 @@
   #end
   &lt;/div&gt;
 #end
-{{/html}}
 {{/velocity}}</content>
   <attachment>
     <filename>icon.svg</filename>

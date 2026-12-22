@@ -119,6 +119,8 @@ export { ComponentInit } from "./componentInit";
 
 export { codeBlocksFeature } from "./features/codeBlocks/codeBlocks";
 
+export { cssColorsToPalette, paletteColorsToCSS } from "./misc/colors";
+
 export { fileTransferFeature } from "./features/fileTransfer/fileTransfer";
 
 export { imagesFeature } from "./features/images/images";

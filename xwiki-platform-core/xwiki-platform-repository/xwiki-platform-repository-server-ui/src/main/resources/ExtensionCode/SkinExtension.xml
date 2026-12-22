@@ -248,6 +248,12 @@
     min-height: 135px;
 }
 
+.extension-link.add-extension {
+  /* Wrap the text of the contribute box (e.g. its message when only imports are accepted) instead of widening the
+     box, so that it keeps the width of the other boxes and stays on their row. */
+  max-width: 310px;
+}
+
 .extension-link form {
   padding-bottom: 0.5em;
 }

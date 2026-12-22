@@ -39,6 +39,8 @@
   <content>{{template name="extension.vm" output="false"/}}
 
 {{velocity rawSyntax="html/5.0"}}
+## Output raw HTML instead of using the HTML macro: the displayed job log can be huge, and parsing it as wiki syntax and
+## cleaning it as HTML would need many times its size in memory.
 #if ($isAjaxRequest)
   #if ($request.extensionId)
     #handleExtensionRequest()

@@ -43,6 +43,8 @@
 {{/velocity}}
 
 {{velocity rawSyntax="html/5.0"}}
+## Output raw HTML instead of using the HTML macro: the displayed job log can be huge, and parsing it as wiki syntax and
+## cleaning it as HTML would need many times its size in memory.
   &lt;div id="filter_job_status"&gt;
     #set($job = $services.filter.currentJob)
     #if ($job)

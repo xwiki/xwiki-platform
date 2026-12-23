@@ -297,8 +297,11 @@ public class CKEditorToolBar extends BaseElement
     public void toggleSourceMode()
     {
         clickButton(SOURCE);
-        // Wait for the conversion between HTML and wiki syntax (source) to be done.
-        getDriver().waitUntilElementDisappears(this.container, By.cssSelector(".cke_button__source_icon.loading"));
+        // Wait for the conversion between HTML and wiki syntax (source) to be done. Check that the loading marker is
+        // removed, not only hidden, because the floating tool bar is hidden when the editor loses the focus, which can
+        // happen while the conversion is still in progress.
+        getDriver().waitUntilCondition(driver -> !getDriver().hasElementWithoutWaiting(this.container,
+            By.cssSelector(".cke_button__source_icon.loading")));
     }
 
     /**

@@ -3306,7 +3306,7 @@ public class Document extends Api
      * @deprecated use the Refactoring Script Service instead as it's more complete and more recent, and it is the
      *             recommended api to use
      */
-    @Deprecated(since = "17.5RC1")
+    @Deprecated(since = "17.5.0")
     public void rename(DocumentReference newReference) throws XWikiException
     {
         XWiki xWiki = this.context.getWiki();
@@ -3343,7 +3343,7 @@ public class Document extends Api
      * @deprecated use the Refactoring Script Service instead as it's more complete and more recent, and it is the
      *             recommended api to use
      */
-    @Deprecated(since = "17.5RC1")
+    @Deprecated(since = "17.5.0")
     public void rename(String newDocumentName, List<String> backlinkDocumentNames) throws XWikiException
     {
         rename(newDocumentName, backlinkDocumentNames, Collections.emptyList());
@@ -3364,7 +3364,7 @@ public class Document extends Api
      * @deprecated use the Refactoring Script Service instead as it's more complete and more recent, and it is the
      *             recommended api to use
      */
-    @Deprecated(since = "17.5RC1")
+    @Deprecated(since = "17.5.0")
     public void rename(String newDocumentName, List<String> backlinkDocumentNames, List<String> childDocumentNames)
         throws XWikiException
     {
@@ -3399,7 +3399,7 @@ public class Document extends Api
      * @deprecated use the Refactoring Script Service instead as it's more complete and more recent, and it is the
      *             recommended api to use
      */
-    @Deprecated(since = "17.5RC1")
+    @Deprecated(since = "17.5.0")
     public void rename(DocumentReference newReference, List<DocumentReference> backlinkDocumentNames,
         List<DocumentReference> childDocumentNames) throws XWikiException
     {

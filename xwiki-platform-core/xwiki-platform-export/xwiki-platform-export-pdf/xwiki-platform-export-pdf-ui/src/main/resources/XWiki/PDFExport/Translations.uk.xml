@@ -109,5 +109,11 @@ XWiki.PDFExport.ConfigurationClass_maxContentSize=Максимальний ро�
 XWiki.PDFExport.ConfigurationClass_maxContentSize.hint=Максимальний розмір вмісту в кілобайтах (КБ), який можна включити в один експортований файл PDF. Щоб вимкнути обмеження, використовуйте 0.
 XWiki.PDFExport.ConfigurationClass_replaceFOP=Замінити FOP
 XWiki.PDFExport.ConfigurationClass_replaceFOP.hint=Замінити старий експорт PDF на основі Apache FOP.
+rendering.macro.pdftoc.name=Зміст PDF
+rendering.macro.pdftoc.description=Генерує зміст для експорту в PDF.
+rendering.macro.pdftoc.parameter.jobId.name=Ідентифікатор завдання
+rendering.macro.pdftoc.parameter.jobId.description=Ідентифікатор завдання експорту в PDF, для якого потрібно згенерувати зміст.
+rendering.macro.pdftoc.parameter.depth.name=Глибина
+rendering.macro.pdftoc.parameter.depth.description=Максимальний рівень розділів. Наприклад, якщо вказано 3, розділи четвертого та наступних рівнів не відображатимуться у змісті.
 </content>
 </xwikidoc>

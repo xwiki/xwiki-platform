@@ -39,11 +39,11 @@
   <content>## Translations for the livetables column titles
 ### Missing: extension.repository.emptyvalue=
 extension.repository.name=Navn
-extension.repository.summary=Resume
+extension.repository.summary=Resumé
 extension.repository.type=Type
 extension.repository.category=Kategori
 extension.repository.authors=Forfattere
-extension.repository.doc.creationDate=Opretttet
+extension.repository.doc.creationDate=Oprettet
 extension.repository.doc.date=Senest rettet
 extension.repository.rating=Bedømmelse
 extension.repository.installedCount=Installationer

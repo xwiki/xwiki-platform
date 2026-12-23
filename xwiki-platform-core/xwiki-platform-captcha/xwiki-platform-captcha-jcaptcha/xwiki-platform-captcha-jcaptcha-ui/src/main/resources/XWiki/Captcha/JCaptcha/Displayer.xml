@@ -37,7 +37,8 @@
   <syntaxId>xwiki/2.1</syntaxId>
   <hidden>true</hidden>
   <content>{{velocity}}
-#set ($discard = $xwiki.linkx.use($services.webjars.url('org.xwiki.platform:xwiki-platform-captcha-jcaptcha-webjar','captcha.css'), {'type': 'text/css', 'rel': 'stylesheet'}))
+#set ($discard = $xwiki.linkx.use($services.webjars.url('org.xwiki.platform:xwiki-platform-captcha-jcaptcha-webjar',
+  "captcha#if ($services.debug.minify).min#{end}.css"), {'type': 'text/css', 'rel': 'stylesheet'}))
 #set ($type = $captchaParameters.type)
 #set ($engine = $captchaParameters.engine)
 #set ($params = {})

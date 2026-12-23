@@ -40,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Tests the ability to add custom document extra tabs.
  *
  * @version $Id$
- * @since 17.9.0-rc-1
+ * @since 17.9.0RC1
  * @since 17.4.6
  * @since 16.10.13
  */

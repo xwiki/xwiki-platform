@@ -19,6 +19,8 @@
  */
 package org.xwiki.edit.test.ui;
 
+import java.awt.Insets;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +36,7 @@ import org.xwiki.edit.test.po.InplaceEditablePage;
 import org.xwiki.flamingo.skin.test.po.AttachmentsPane;
 import org.xwiki.flamingo.skin.test.po.AttachmentsViewPage;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.test.docker.junit5.ScreenshotComparator;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
@@ -70,6 +73,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 )
 class InplaceEditIT
 {
+    private static final Insets TITLE_MARGIN = new Insets(5, 20, 5, 20);
+
     @BeforeAll
     static void beforeAll(TestUtils setup)
     {
@@ -213,10 +218,16 @@ class InplaceEditIT
 
     @Test
     @Order(3)
-    void editInPlaceWithMandatoryTitle(TestUtils setup, TestReference testReference) throws Exception
+    void editInPlaceWithMandatoryTitle(TestUtils setup, TestReference testReference,
+        ScreenshotComparator screenshots) throws Exception
     {
-        // First of all, test that we can save with an empty title.
         InplaceEditablePage viewPage = new InplaceEditablePage().editInplace();
+        // The title input is displayed as the page heading, which overflows its container on the left to align the
+        // input text with the content.
+        screenshots.assertMatches("documentTitle", viewPage.blurDocumentTitle().getDocumentTitleContainer(),
+            TITLE_MARGIN);
+
+        // First of all, test that we can save with an empty title.
         viewPage.setDocumentTitle("");
         assertEquals(testReference.getLastSpaceReference().getName(), viewPage.getDocumentTitlePlaceholder());
         assertFalse(viewPage.isDocumentTitleInvalid());
@@ -232,6 +243,8 @@ class InplaceEditIT
 
         // The title should be empty thus invalid.
         assertTrue(viewPage.isDocumentTitleInvalid());
+        screenshots.assertMatches("documentTitleInvalid", viewPage.blurDocumentTitle().getDocumentTitleContainer(),
+            TITLE_MARGIN);
         // We don't use a placeholder when document title is mandatory because it creates confusion.
         assertNull(viewPage.getDocumentTitlePlaceholder());
 

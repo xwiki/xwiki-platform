@@ -33,9 +33,13 @@ import org.xwiki.test.docker.junit5.ScreenshotComparator;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.BreadcrumbElement;
+import org.xwiki.test.ui.po.DocumentSyntaxPropertyPane;
 import org.xwiki.test.ui.po.DrawerMenu;
 import org.xwiki.test.ui.po.ViewPage;
+import org.xwiki.test.ui.po.editor.WikiEditPage;
 import org.xwiki.tree.test.po.TreeElement;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Verify the styles of the skin by comparing screenshots of the page with reference screenshots committed in the test
@@ -209,5 +213,61 @@ class SkinVisualIT
         } finally {
             setup.maximizeBrowserWindow();
         }
+    }
+
+    /**
+     * Verify the save bar of the edit form: docked below the editor, then fixed at the bottom of the window when the
+     * editor doesn't fit in it, on a large screen and on a small screen where the fixed bar hides the comment and
+     * autosave fields.
+     */
+    @Test
+    @Order(7)
+    void saveBar(TestUtils setup, ScreenshotComparator screenshots) throws Exception
+    {
+        // A page created by the test, because editing a page provided by an extension needs a confirmation.
+        LocalDocumentReference saveBarPage = new LocalDocumentReference(SPACE, "SaveBar");
+        setup.rest().savePage(saveBarPage, "Content of the page.", "Save bar");
+        setup.gotoPage(saveBarPage, "edit", "editor=wiki");
+        WikiEditPage editPage = new WikiEditPage();
+        screenshots.assertMatches("saveBar", editPage.getSaveBarContainer());
+
+        try {
+            // A window too short for the editor, so that the save bar gets fixed at its bottom.
+            setup.setBrowserWindowHeight(500);
+            assertTrue(editPage.scrollToTop().isSaveBarFixed());
+            screenshots.assertMatches("saveBarFixed", editPage.getSaveBarContainer());
+
+            setup.setBrowserWindowWidth(700);
+            assertTrue(editPage.scrollToTop().isSaveBarFixed());
+            screenshots.assertMatches("saveBarFixedSmallScreen", editPage.getSaveBarContainer());
+        } finally {
+            setup.maximizeBrowserWindow();
+        }
+    }
+
+    /**
+     * Verify the action buttons of an editable property of the information pane: at rest, with the edit button
+     * focused, while the property is being edited, and with the save button focused.
+     */
+    @Test
+    @Order(8)
+    void editableProperties(TestUtils setup, ScreenshotComparator screenshots) throws Exception
+    {
+        LocalDocumentReference page = new LocalDocumentReference(SPACE, "EditableProperties");
+        setup.rest().savePage(page, "", "Editable properties");
+        setup.gotoPage(page).openInformationDocExtraPane();
+
+        DocumentSyntaxPropertyPane syntax = new DocumentSyntaxPropertyPane();
+        screenshots.assertMatches("editableProperty", syntax.getContainer());
+
+        // The focused buttons look the same as the hovered ones, without depending on the mouse position.
+        syntax.focusEditButton();
+        screenshots.assertMatches("editablePropertyEditFocused", syntax.getContainer());
+
+        syntax.clickEdit();
+        screenshots.assertMatches("editablePropertyEditing", syntax.getContainer());
+
+        syntax.focusSaveButton();
+        screenshots.assertMatches("editablePropertySaveFocused", syntax.getContainer());
     }
 }

@@ -285,15 +285,16 @@ public class ResourceReferenceRenamer
     /**
      * @param resourceReference the resource reference to check
      * @param linkReference the entity the resource reference resolves to, relative to the document holding it
-     * @param documentReference the document reference to compare with
+     * @param oldReference the old reference of the renamed document
+     * @param newReference the new reference of the renamed document
      * @return {@code true} if the resource reference targets the given document (or an entity it holds, such as an
      *     attachment) and is absolute, i.e. its resolution doesn't depend on the document holding it
      */
     private boolean isAbsoluteReferenceToDocument(ResourceReference resourceReference, EntityReference linkReference,
-        DocumentReference documentReference)
+        DocumentReference oldReference, DocumentReference newReference)
     {
-        return documentReference.equals(this.defaultReferenceDocumentReferenceResolver.resolve(linkReference))
-            && linkReference.equals(this.entityReferenceResolver.resolve(resourceReference, null));
+        return oldReference.equals(this.defaultReferenceDocumentReferenceResolver.resolve(linkReference))
+            && linkReference.equals(resolveBeforeRename(resourceReference, oldReference, newReference, null));
     }
 
     private <T extends EntityReference> boolean updateRelativeResourceReference(ResourceReference resourceReference,
@@ -308,7 +309,8 @@ public class ResourceReferenceRenamer
             this.entityReferenceResolver.resolve(resourceReference, null, oldReference);
 
         if (oldReference instanceof DocumentReference oldDocumentReference
-            && isAbsoluteReferenceToDocument(resourceReference, oldLinkReference, oldDocumentReference)) {
+            && isAbsoluteReferenceToDocument(resourceReference, oldLinkReference, oldDocumentReference,
+                (DocumentReference) newReference)) {
             // An absolute reference to the moved document itself (or to one of its attachments) is not affected by
             // the change of location of the document holding it, so it needs to be explicitly redirected to the new
             // location. It's serialized relative to the wiki only, to keep it absolute as it was written.

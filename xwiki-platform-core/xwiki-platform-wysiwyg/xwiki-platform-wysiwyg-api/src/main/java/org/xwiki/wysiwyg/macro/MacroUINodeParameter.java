@@ -46,6 +46,8 @@ public class MacroUINodeParameter extends AbstractMacroUINode
 
     private String editTemplate;
 
+    private String placeholder;
+
     /**
      * Default constructor.
      *
@@ -189,6 +191,30 @@ public class MacroUINodeParameter extends AbstractMacroUINode
         return this;
     }
 
+    /**
+     * @return the hint shown in the empty input of the parameter, or {@code null} when the parameter has none
+     * @since 18.10.2
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public String getPlaceholder()
+    {
+        return placeholder;
+    }
+
+    /**
+     * @param placeholder see {@link #getPlaceholder()}
+     * @return the current instance
+     * @since 18.10.2
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public MacroUINodeParameter setPlaceholder(String placeholder)
+    {
+        this.placeholder = placeholder;
+        return this;
+    }
+
     @Override
     public boolean equals(Object o)
     {
@@ -211,6 +237,7 @@ public class MacroUINodeParameter extends AbstractMacroUINode
             .append(displayType, that.displayType)
             .append(defaultValue, that.defaultValue)
             .append(editTemplate, that.editTemplate)
+            .append(placeholder, that.placeholder)
             .isEquals();
     }
 
@@ -225,7 +252,8 @@ public class MacroUINodeParameter extends AbstractMacroUINode
             .append(defaultValue)
             .append(caseInsensitive)
             .append(collection)
-            .append(editTemplate).toHashCode();
+            .append(editTemplate)
+            .append(placeholder).toHashCode();
     }
 
     @Override
@@ -240,6 +268,7 @@ public class MacroUINodeParameter extends AbstractMacroUINode
             .append("caseInsensitive", caseInsensitive)
             .append("collection", collection)
             .append("editTemplate", editTemplate)
+            .append("placeholder", placeholder)
             .toString();
     }
 }

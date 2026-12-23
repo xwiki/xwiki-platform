@@ -75,6 +75,13 @@ ckeditor.plugin.macro.installFailed=Failed to install {0} {1}.
 ckeditor.plugin.macro.badge.paragraph=Paragraph
 ckeditor.plugin.macro.badge.paragraph.description=Inserted as its own paragraph
 
+ckeditor.plugin.macro.nestedEditablePlaceholder.$content=Type the content here.
+
+rendering.macro.info.content.placeholder=Type your information message here.
+rendering.macro.success.content.placeholder=Type your success message here.
+rendering.macro.warning.content.placeholder=Type your warning message here.
+rendering.macro.error.content.placeholder=Type your error message here.
+
 ckeditor.plugin.office.importer.title=Import Office File
 ckeditor.plugin.office.importer.inProgress=Importing office file...
 ckeditor.plugin.office.importer.done=Office file successfully imported.
@@ -141,13 +148,9 @@ ckeditor.plugin.slash.action.table.hint=Add simple tabular content to your page.
 ckeditor.plugin.slash.action.blockquote.name=Quote
 ckeditor.plugin.slash.action.blockquote.hint=Mark a quotation.
 ckeditor.plugin.slash.action.info.hint=Emphasize an important message.
-ckeditor.plugin.slash.action.info.defaultContent=Type your information message here.
 ckeditor.plugin.slash.action.success.hint=Mark work done.
-ckeditor.plugin.slash.action.success.defaultContent=Type your success message here.
 ckeditor.plugin.slash.action.warning.hint=Write a warning message.
-ckeditor.plugin.slash.action.warning.defaultContent=Type your warning message here.
 ckeditor.plugin.slash.action.error.hint=Write an error message.
-ckeditor.plugin.slash.action.error.defaultContent=Type your error message here.
 ckeditor.plugin.slash.action.hr.hint=Mark a thematic break between blocks of content: for example, a change of scene in a story, or a shift of topic within a section.
 ckeditor.plugin.slash.action.a.hint=Create a link to another page.
 ckeditor.plugin.slash.action.img.hint=Embed or upload an image.
@@ -302,6 +305,16 @@ ckeditor.plugin.office.importer.useOfficeViewer=Use the Office Viewer
 ckeditor.plugin.office.importer.useOfficeViewer.hint=Check this option if you don't plan to edit the content of the office file after the import or if you don't want to mix the content of the office file with the content that you are currently editing.
 #@deprecated wysiwyg.officeImporter.required
 ckeditor.plugin.office.importer.required=Required
+
+## Deprecated since 18.10.2, 19.0.0RC1
+#@deprecated rendering.macro.info.content.placeholder
+ckeditor.plugin.slash.action.info.defaultContent=Type your information message here.
+#@deprecated rendering.macro.success.content.placeholder
+ckeditor.plugin.slash.action.success.defaultContent=Type your success message here.
+#@deprecated rendering.macro.warning.content.placeholder
+ckeditor.plugin.slash.action.warning.defaultContent=Type your warning message here.
+#@deprecated rendering.macro.error.content.placeholder
+ckeditor.plugin.slash.action.error.defaultContent=Type your error message here.
 
 ## Deprecated since 18.10.2, 19.0.0RC1
 #@deprecated wysiwyg.officeImporter.import

@@ -173,7 +173,7 @@
       var success = true;
       fullData = fullData === true;
       this.getEditors().forEach(function(editor) {
-        if ((editor.elementMode === CKEDITOR.ELEMENT_MODE_REPLACE || editor.element.is('textarea')) &&
+        if ((editor.elementMode === CKEDITOR.ELEMENT_MODE_REPLACE || editor.element?.is('textarea')) &&
             !this.updateContent(editor, fullData)) {
           success = false;
         }

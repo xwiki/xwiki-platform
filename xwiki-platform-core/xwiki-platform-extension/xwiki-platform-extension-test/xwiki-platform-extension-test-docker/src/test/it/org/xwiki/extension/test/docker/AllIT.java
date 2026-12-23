@@ -35,4 +35,9 @@ public class AllIT
     class NestedExtensionIT extends ExtensionIT
     {
     }
+
+    @Nested
+    class NestedDistributionWizardIT extends DistributionWizardIT
+    {
+    }
 }

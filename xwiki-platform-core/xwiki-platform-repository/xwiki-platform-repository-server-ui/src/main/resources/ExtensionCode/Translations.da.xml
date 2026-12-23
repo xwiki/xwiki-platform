@@ -39,11 +39,11 @@
   <content>## Translations for the livetables column titles
 ### Missing: extension.repository.emptyvalue=
 extension.repository.name=Navn
-extension.repository.summary=Resume
+extension.repository.summary=Resumé
 extension.repository.type=Type
 extension.repository.category=Kategori
 extension.repository.authors=Forfattere
-extension.repository.doc.creationDate=Opretttet
+extension.repository.doc.creationDate=Oprettet
 extension.repository.doc.date=Senest rettet
 extension.repository.rating=Bedømmelse
 extension.repository.installedCount=Installationer
@@ -97,7 +97,8 @@ repository.extension.sheet.support=Support
 repository.extension.sheet.activeInstalls=Aktive installationer
 repository.extension.sheet.license=Licens
 repository.extension.sheet.installable=Kan installeres med Udvidelseshåndtering
-repository.extension.sheet.notInstallable=Kan ikke installeres med Extension Manager
+repository.extension.sheet.notInstallable=Kan ikke installeres med Udvidelseshåndtering
+repository.extension.sheet.notInstallableManualDownload=Udvidelsen er udgivet ved at vedhæfte filen til denne side eller ved at angive en URL til hentning. Udvidelser kan kun installeres, når de er importeret fra et Maven-repository.
 repository.extension.sheet.documentation=Dokumentation
 repository.extension.sheet.sources=Kildekode
 repository.extension.sheet.issues=Fejl og ønsker
@@ -127,6 +128,10 @@ repository.extension.sheet.dependencies=Afhængigheder
 repository.extension.sheet.dependenciesIntro=Afhængigheder for denne udvidelse ({0}):
 repository.extension.sheet.currentDownloads=Aktuelle filer til hentning
 repository.extension.sheet.addDownloads=Tilføj filer til hentning
+repository.extension.sheet.downloads=Filer til hentning
+repository.extension.sheet.manualDownloadsNotAccepted=Filerne til hentning kommer med, når udvidelsen importeres fra et Maven-repository. Hverken filer, der er vedhæftet denne side, eller en angivet URL til hentning bliver brugt. {0}Importér en udvidelse{1}
+repository.home.contribute.importOnly=Udvidelser udgives ved at importere dem fra et Maven-repository.
+repository.admin.allowManualDownloads.hint=Når feltet ikke er markeret, kan kun udvidelser, der er importeret fra et Maven-repository, installeres. Filer, der er vedhæftet en udvidelsesside, og URL'er til hentning ignoreres, når udvidelser valideres. De kan heller ikke hentes, og brugerfladen tilbyder ikke længere at tilføje dem. Klik på "Validate extensions" nedenfor, når du har ændret indstillingen.
 repository.extension.sheet.addDownloadsSaveFirst=Hvis du vil tilføje oplysninger om hentning for denne udvidelse, skal du først gemme siden og derefter redigere den igen.
 repository.extension.sheet.addDownloadsWarning=Hvis du har ændret noget i formularen, så gem siden, før du klikker på linkene nedenfor. Ellers mister du de oplysninger, du har indtastet.
 repository.extension.sheet.addDownloadsProcess=Der er endnu ikke en god brugerflade til at tilføje nye versioner til hentning eller redigere eksisterende, så indtil videre foregår det i to trin:
@@ -143,5 +148,8 @@ repository.extension.sheet.addDependenciesVersion=Udvidelsesversion er den versi
 repository.extension.sheet.addDependenciesId=Afhængighedens id er id'et for den udvidelse, der er afhængighed, i det repository, hvor den ligger
 repository.extension.sheet.addDependenciesConstraint=Versionsbetingelsen for afhængigheden er oplysningerne om dens version. Det kan være en version (fx 1.0) eller et eller flere versionsintervaller i Mavens standardsyntaks (fx [1.0,), som betyder mindst 1.0)
 repository.extension.sheet.wrongObject=Denne visningsside skal anvendes på en side, der indeholder et ExtensionCode.ExtensionClass-objekt
+repository.project.sheet.deprecatedLabel=Forældet
+repository.project.sheet.deprecatedHint=Når du ændrer feltet, ændres status som forældet også for alle projektets udvidelser.
+repository.project.sheet.deprecated=Projektet er forældet: Det vedligeholdes ikke længere, og dets udvidelser får ingen fejl- eller sikkerhedsrettelser. De anbefales ikke til nye installationer, og bruger du dem allerede, bør du overveje at skifte til et alternativ.
 </content>
 </xwikidoc>

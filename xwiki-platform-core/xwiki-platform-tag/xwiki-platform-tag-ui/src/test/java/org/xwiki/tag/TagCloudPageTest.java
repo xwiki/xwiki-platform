@@ -303,7 +303,7 @@ class TagCloudPageTest extends PageTest
         when(this.query.execute()).thenReturn(List.of());
         renderContent("{{tagcloud spaces=\"'O''Brien','Par\\.ent'\"/}}");
 
-        verify(this.query).bindValues(List.of("O'Brien", "O'Brien.%", "Par\\.ent", "Par\\\\.ent.%"));
+        verify(this.query).bindValues(List.of("O'Brien", "O'Brien.%", "Par\\.ent", "Par\\.ent.%"));
         // The macro editor shows spaces as a text field, which keeps the value as typed.
         assertEquals(String.class, getParameterType("spaces"));
         assertEquals(new DefaultParameterizedType(null, List.class, SpaceReference.class),
@@ -324,7 +324,7 @@ class TagCloudPageTest extends PageTest
         assertEquals(List.of("tag1"), document.select("ol.tagCloud li a").eachText());
         assertNull(document.selectFirst(".warningmessage"));
         verify(this.query).bindValues(List.of("Sandbox", "Sandbox.%", "My, Space", "My, Space.%", "O'Brien",
-            "O'Brien.%", "Say \"hi\"", "Say \"hi\".%", "Par\\.ent", "Par\\\\.ent.%"));
+            "O'Brien.%", "Say \"hi\"", "Say \"hi\".%", "Par\\.ent", "Par\\.ent.%"));
     }
 
     @ParameterizedTest

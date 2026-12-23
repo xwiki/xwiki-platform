@@ -69,6 +69,7 @@ tour.popover.show.hint=Ви можете перезапустити тур в б
 # Steps
 TourCode.StepClass_order=Порядок
 TourCode.StepClass_element=Елемент (CSS-селектор, що ідентифікує елемент)
+TourCode.StepClass_element.hint=Екрануйте спеціальні символи CSS, наприклад крапки в ідентифікаторах, за допомогою зворотної косої риски.
 TourCode.StepClass_title=Заголовок
 TourCode.StepClass_content=Зміст
 TourCode.StepClass_backdrop=Задній фон

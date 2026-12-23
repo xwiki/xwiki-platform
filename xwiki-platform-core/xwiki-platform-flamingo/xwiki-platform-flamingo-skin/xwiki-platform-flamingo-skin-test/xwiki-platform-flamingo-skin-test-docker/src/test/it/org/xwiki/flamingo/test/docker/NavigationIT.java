@@ -105,6 +105,16 @@ public class NavigationIT
         testUtils.deletePage(terminalPageReference);
         testUtils.createPage(terminalPageReference, "Terminal page content", "Terminal page title");
 
+        // The Inline Form edit mode is available only for pages that have a sheet.
+        DocumentReference sheetReference = new DocumentReference("Sheet", testReference.getLastSpaceReference());
+        testUtils.createPage(sheetReference, "Sheet content", "Sheet title");
+        DocumentReference structuredPageReference =
+            new DocumentReference("Structured", testReference.getLastSpaceReference());
+        testUtils.deletePage(structuredPageReference);
+        testUtils.createPage(structuredPageReference, "Structured page content", "Structured page title");
+        testUtils.addObject(structuredPageReference, "XWiki.DocumentSheetBinding", "sheet",
+            testUtils.serializeLocalReference(sheetReference));
+
         testUtils.gotoPage(testReference);
         ViewPage viewPage = new ViewPage();
 
@@ -125,8 +135,8 @@ public class NavigationIT
         viewPage.useShortcutKeyForWysiwygEditing();
         assertTrue(testUtils.isInWYSIWYGEditMode());
 
-        // Test Inline Form edit mode key
-        viewPage = testUtils.gotoPage(testReference);
+        // Test Inline Form edit mode key on a page that has a sheet
+        viewPage = testUtils.gotoPage(structuredPageReference);
         viewPage.useShortcutKeyForInlineEditing();
         assertTrue(testUtils.isInInlineEditMode());
 

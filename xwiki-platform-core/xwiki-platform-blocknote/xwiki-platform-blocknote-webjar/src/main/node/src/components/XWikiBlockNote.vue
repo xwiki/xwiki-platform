@@ -19,9 +19,13 @@
 -->
 <template>
   <div class="xwiki-blocknote" v-if="!isLoading">
+    <!-- Shown in place of the editor when it fails, e.g. when the content uses something the editor doesn't support. -->
+    <div v-if="failed" class="box errormessage" role="alert">
+      {{ failureMessage }}
+    </div>
     <!-- Wraps the form fields that macros output in the edited content, so that they are disabled when the form is
       submitted and skipped when looking for the fields of the edit form. -->
-    <fieldset class="xwiki-blocknote-content xwiki-form-ignore">
+    <fieldset v-else class="xwiki-blocknote-content xwiki-form-ignore">
       <suspense>
         <BlocknoteEditor
           v-if="editorContent && editorOptions"
@@ -31,6 +35,7 @@
           @instant-change="dirty = true"
           @debounced-change="updateValue"
           @local-instant-change="onLocalInstantChange"
+          @error="onEditorError"
         ></BlocknoteEditor>
       </suspense>
     </fieldset>
@@ -41,7 +46,7 @@
       :name
       :value
       :form
-      :disabled
+      :disabled="submitDisabled"
     />
     <input
       v-if="name"
@@ -49,7 +54,7 @@
       name="RequiresConversion"
       :value="name"
       :form
-      :disabled
+      :disabled="submitDisabled"
     />
     <input
       v-if="name"
@@ -57,7 +62,7 @@
       :name="name + '_inputSyntax'"
       :value="BLOCKNOTE_SYNTAX"
       :form
-      :disabled
+      :disabled="submitDisabled"
     />
     <input
       v-if="name"
@@ -65,7 +70,7 @@
       :name="name + '_outputSyntax'"
       :value="outputSyntax"
       :form
-      :disabled
+      :disabled="submitDisabled"
     />
     <!-- Tells the server who contributed to the content edited in realtime, so that it doesn't save it with the rights
       of the current user if some of the collaborators have less rights. -->
@@ -75,7 +80,7 @@
       name="collaboration"
       :value="collaboration.token.value"
       :form
-      :disabled
+      :disabled="submitDisabled"
     />
     <!-- The files uploaded to the temporary store, which the save request attaches to the edited document. -->
     <input
@@ -85,7 +90,7 @@
       name="uploadedFiles"
       :value="fileName"
       :form
-      :disabled
+      :disabled="submitDisabled"
     />
   </div>
 </template>
@@ -105,6 +110,7 @@ import { toCristalEntityReference } from "@xwiki/platform-model-xwiki";
 import { EntityType, Model } from "@xwiki/platform-xwiki-model-api";
 import { Container } from "inversify";
 import {
+  computed,
   inject,
   onBeforeMount,
   onUnmounted,
@@ -213,6 +219,12 @@ const sourceDocumentReference =
 const value = ref(initialValue);
 const dirty = ref(false);
 const isLoading = ref(true);
+// Whether the editor failed (e.g. it couldn't load the content), in which case the edited content is unknown and must
+// not be saved.
+const failed = ref(false);
+const failureMessage = ref("");
+// Nothing is submitted when the editor failed, so that the save keeps the content of the edited field as it is.
+const submitDisabled = computed(() => disabled || failed.value);
 
 let blockNoteDocument: BlockNoteDocument | undefined;
 
@@ -385,6 +397,28 @@ onUnmounted(async () => {
 });
 
 /**
+ * Called when the editor fails, e.g. when the content uses something the editor doesn't support. The editor is removed,
+ * and its content must not be saved, neither by the auto-save nor when the user saves.
+ *
+ * @param error - the error that stopped the editor
+ */
+async function onEditorError(error: unknown): Promise<void> {
+  console.error("The editor failed. The edited content won't be saved.", error);
+  failed.value = true;
+  dirty.value = false;
+  // The auto-saver is stopped when the last editor leaves the realtime collaboration session.
+  try {
+    (await formCollaboration)?.leave();
+  } catch (leaveError) {
+    console.debug("Failed to leave the collaboration session.", leaveError);
+  }
+  failureMessage.value = await translate(
+    "load.failed",
+    "The content can't be edited with this editor because it uses something the editor doesn't support yet.",
+  );
+}
+
+/**
  * Tell the auto-saver that the local user changed the content. The editor reports only the local changes here, so
  * neither the initial content load nor the updates received from the other collaborators are counted.
  */
@@ -450,8 +484,8 @@ watch(editorInstance, (editor) => {
 //
 // eslint-disable-next-line max-statements
 function updateValue(editorContent?: BlockType[]): string {
-  if (!dirty.value) {
-    // The value is already up-to-date.
+  if (!dirty.value || failed.value) {
+    // The value is already up-to-date, or the editor failed and the initial value is kept.
     return value.value;
   }
 

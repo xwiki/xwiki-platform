@@ -84,6 +84,7 @@ export type BlockNoteViewWrapperProps = {
     options: EditorOptions;
     content: BlockType[];
     onChange?: (editor: EditorType) => void;
+    onError?: (error: unknown) => void;
     refs?: {
         setInstance?: (instance: EditorInstance) => void;
     };

@@ -68,6 +68,8 @@ class ApplicationTest extends AbstractVelocityEscapingTest
     {
         // for tests using "language" parameter
         AbstractEscapingTest.setMultiLanguageMode(true);
+
+        AbstractEscapingTest.warmUpCodeHighlighting();
     }
 
     @AfterAll

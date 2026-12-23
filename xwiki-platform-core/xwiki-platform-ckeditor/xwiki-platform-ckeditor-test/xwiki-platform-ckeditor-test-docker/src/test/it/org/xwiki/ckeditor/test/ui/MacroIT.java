@@ -231,12 +231,38 @@ class MacroIT extends AbstractCKEditorIT
         assertEquals("This is an info macro!", infoBox.getText());
     }
 
+    /**
+     * Verifies that a macro inserted from the "Other Macros" dialog can be edited in-line, and that clicking Bold or
+     * Italic a second time on a selected text removes the style it applied.
+     * <ol>
+     * <li>Edit a page in CKEditor and type some text.</li>
+     * <li>Select the text, then click Bold twice and Italic twice, checking that the text stays selected.</li>
+     * <li>Insert an Info Message macro, with a title and some content, from the "Other Macros" dialog.</li>
+     * <li>Edit the macro title and content in-line, and make the last word of the content bold, italic and
+     * underlined.</li>
+     * <li>Check the source: the text typed first has no style, only the last word of the macro content has.</li>
+     * <li>Save and check the rendered info box.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/CKEditor/Apply%20Bold%20Styling">Manual test: Apply Bold
+     *     Styling</a>
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/CKEditor/Apply%20Italic%20Styling">Manual test: Apply Italic
+     *     Styling</a>
+     */
     @Test
     @Order(6)
     void inlineEditMacroInsertedFromOtherMacros(TestUtils setup, TestReference testReference)
     {
         WYSIWYGEditPage editPage = edit(setup, testReference, true);
-        this.textArea.sendKeys("before", Keys.ENTER);
+
+        this.textArea.sendKeys("before", Keys.chord(Keys.SHIFT, Keys.HOME));
+        assertEquals("before", this.textArea.getSelectedText());
+        // Each click waits for the button state to be toggled, and the source assertion below expects a plain
+        // "before", so the style must be removed by the second click.
+        this.editor.getToolBar().bold().bold();
+        assertEquals("before", this.textArea.getSelectedText());
+        this.editor.getToolBar().italic().italic();
+        this.textArea.sendKeys(Keys.END, Keys.ENTER);
 
         // The Page Tree macro is found by its id.
         MacroDialogEditModal macroEditModal =

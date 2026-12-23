@@ -207,12 +207,13 @@
     </class>
     <property>
       <content>{{velocity}}
-#set($tagSpace = $NULL)
+#set($tagLocation = $NULL)
 #if ($doc.space != "Main")
-  #set($tagSpace = $services.rendering.escape($doc.space, 'xwiki/2.1'))
+  #set($tagLocations = $services.tag.serializeLocations([$doc.documentReference.lastSpaceReference]))
+  #set($tagLocation = $services.rendering.escape($tagLocations, 'xwiki/2.1'))
 #end
 
-{{tagcloud  space="$!tagSpace" /}}
+{{tagcloud locations="$!tagLocation" /}}
 {{/velocity}}</content>
     </property>
     <property>

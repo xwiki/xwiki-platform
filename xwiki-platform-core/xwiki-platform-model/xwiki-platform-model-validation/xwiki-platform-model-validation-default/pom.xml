@@ -59,4 +59,41 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/model/validation/edit/internal/DefaultEditConfirmationCheckersManager.class</exclude>
+                <exclude>org/xwiki/model/validation/edit/internal/DefaultEditConfirmationCheckersManager$*.class</exclude>
+                <exclude>org/xwiki/model/validation/edit/internal/DefaultEditConfirmationCheckersManagerTest.class</exclude>
+                <exclude>org/xwiki/model/validation/edit/internal/DefaultEditConfirmationCheckersManagerTest$*.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/DefaultEntityNameValidationConfiguration.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/DefaultEntityNameValidationConfiguration$*.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/DefaultEntityNameValidationManager.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/DefaultEntityNameValidationManager$*.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/DefaultReplaceCharacterEntityNameValidationConfiguration.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/DefaultReplaceCharacterEntityNameValidationConfiguration$*.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/DefaultReplaceCharacterEntityNameValidationConfigurationTest.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/DefaultReplaceCharacterEntityNameValidationConfigurationTest$*.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/DefaultSlugEntityNameValidationConfiguration.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/DefaultSlugEntityNameValidationConfiguration$*.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/EntityNameValidationConfigurationSource.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/EntityNameValidationConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/ReplaceCharacterEntityNameValidation.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/ReplaceCharacterEntityNameValidation$*.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/SlugEntityNameValidation.class</exclude>
+                <exclude>org/xwiki/model/validation/internal/SlugEntityNameValidation$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

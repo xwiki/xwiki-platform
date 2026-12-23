@@ -167,6 +167,35 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/mail/internal/DatabaseMailListener.class</exclude>
+                <exclude>org/xwiki/mail/internal/DatabaseMailListener$*.class</exclude>
+                <exclude>org/xwiki/mail/internal/DatabaseMailResender.class</exclude>
+                <exclude>org/xwiki/mail/internal/DatabaseMailResender$*.class</exclude>
+                <exclude>org/xwiki/mail/internal/DatabaseMailStatusStore.class</exclude>
+                <exclude>org/xwiki/mail/internal/DatabaseMailStatusStore$*.class</exclude>
+                <exclude>org/xwiki/mail/internal/DefaultMailStorageConfiguration.class</exclude>
+                <exclude>org/xwiki/mail/internal/DefaultMailStorageConfiguration$*.class</exclude>
+                <exclude>org/xwiki/mail/internal/DefaultMailStorageConfigurationTest.class</exclude>
+                <exclude>org/xwiki/mail/internal/DefaultMailStorageConfigurationTest$*.class</exclude>
+                <exclude>org/xwiki/mail/script/DeprecatedMailStorageScriptService.class</exclude>
+                <exclude>org/xwiki/mail/script/DeprecatedMailStorageScriptService$*.class</exclude>
+                <exclude>org/xwiki/mail/script/DeprecatedMailStorageScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/mail/script/DeprecatedMailStorageScriptServiceTest$*.class</exclude>
+                <exclude>org/xwiki/mail/script/MailStorageScriptService.class</exclude>
+                <exclude>org/xwiki/mail/script/MailStorageScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

@@ -22,6 +22,7 @@ package org.xwiki.wysiwyg.converter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.xwiki.stability.SuppressForbidden;
 import org.xwiki.wysiwyg.filter.MutableServletRequest;
 import org.xwiki.wysiwyg.internal.filter.http.JavaxToJakartaMutableHttpServletRequest;
 
@@ -35,6 +36,8 @@ import org.xwiki.wysiwyg.internal.filter.http.JavaxToJakartaMutableHttpServletRe
  * @deprecated use {@link JakartaRequestParameterConversionResult} instead
  */
 @Deprecated(since = "17.0.0RC1")
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public class RequestParameterConversionResult
 {
     private MutableServletRequest request;

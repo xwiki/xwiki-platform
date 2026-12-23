@@ -91,4 +91,47 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/filter/xar/internal/input/AbstractReader.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/AbstractReader$*.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/AbstractWikiObjectPropertyReader.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/AbstractWikiObjectPropertyReader$*.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/AttachmentReader.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/AttachmentReader$*.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/ClassPropertyReader.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/ClassPropertyReader$*.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/ClassReader.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/ClassReader$*.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/DocumentLocaleReader.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/DocumentLocaleReader$*.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/WikiObjectPropertyReader.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/WikiObjectPropertyReader$*.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/WikiObjectReader.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/WikiObjectReader$*.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/WikiReader.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/WikiReader$*.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/XARInputFilterStream.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/XARInputFilterStream$*.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/XARInputFilterStreamFactory.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/input/XARInputFilterStreamFactory$*.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/output/XAROutputFilterStream.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/output/XAROutputFilterStream$*.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/output/XAROutputFilterStreamFactory.class</exclude>
+                <exclude>org/xwiki/filter/xar/internal/output/XAROutputFilterStreamFactory$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

@@ -66,4 +66,33 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/tag/internal/selector/AbstractTagsSelector.class</exclude>
+                <exclude>org/xwiki/tag/internal/selector/AbstractTagsSelector$*.class</exclude>
+                <exclude>org/xwiki/tag/internal/selector/DefaultTagsSelector.class</exclude>
+                <exclude>org/xwiki/tag/internal/selector/DefaultTagsSelector$*.class</exclude>
+                <exclude>org/xwiki/tag/internal/selector/ExhaustiveCheckTagsSelector.class</exclude>
+                <exclude>org/xwiki/tag/internal/selector/ExhaustiveCheckTagsSelector$*.class</exclude>
+                <exclude>org/xwiki/tag/internal/selector/ExhaustiveCheckTagsSelectorTest.class</exclude>
+                <exclude>org/xwiki/tag/internal/selector/ExhaustiveCheckTagsSelectorTest$*.class</exclude>
+                <exclude>org/xwiki/tag/internal/selector/UnsafeTagsSelector.class</exclude>
+                <exclude>org/xwiki/tag/internal/selector/UnsafeTagsSelector$*.class</exclude>
+                <exclude>org/xwiki/tag/internal/selector/UnsafeTagsSelectorTest.class</exclude>
+                <exclude>org/xwiki/tag/internal/selector/UnsafeTagsSelectorTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

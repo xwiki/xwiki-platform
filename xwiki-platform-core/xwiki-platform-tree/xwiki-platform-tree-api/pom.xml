@@ -60,4 +60,31 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/tree/AbstractEntityTreeFilter.class</exclude>
+                <exclude>org/xwiki/tree/AbstractEntityTreeFilter$*.class</exclude>
+                <exclude>org/xwiki/tree/AbstractTreeNode.class</exclude>
+                <exclude>org/xwiki/tree/AbstractTreeNode$*.class</exclude>
+                <exclude>org/xwiki/tree/internal/EntityTreeNodeIdConverter.class</exclude>
+                <exclude>org/xwiki/tree/internal/EntityTreeNodeIdConverter$*.class</exclude>
+                <exclude>org/xwiki/tree/internal/EntityTreeNodeIdConverterTest.class</exclude>
+                <exclude>org/xwiki/tree/internal/EntityTreeNodeIdConverterTest$*.class</exclude>
+                <exclude>org/xwiki/tree/script/TreeScriptService.class</exclude>
+                <exclude>org/xwiki/tree/script/TreeScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

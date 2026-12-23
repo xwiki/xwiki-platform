@@ -103,6 +103,49 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/notifications/sources/internal/AbstractQueryGeneratorTest.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/AbstractQueryGeneratorTest$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/DefaultGroupingEventManager.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/DefaultGroupingEventManager$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/DefaultNotificationParametersFactory.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/DefaultNotificationParametersFactory$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/DefaultNotificationParametersFactoryTest.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/DefaultNotificationParametersFactoryTest$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/DefaultParametrizedNotificationManager.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/DefaultParametrizedNotificationManager$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/EventQueryGenerator.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/EventQueryGenerator$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/EventSearcher.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/EventSearcher$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/ExpressionNodeToEventQueryConverter.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/ExpressionNodeToEventQueryConverter$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/PreferenceDateNotificationFilter.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/PreferenceDateNotificationFilter$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/QueryExpressionGenerator.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/QueryExpressionGenerator$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/RecordableEventDescriptorHelper.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/RecordableEventDescriptorHelper$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/TagNotificationFilter.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/TagNotificationFilter$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/UsersParameterHandler.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/UsersParameterHandler$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/UsersParameterHandlerTest.class</exclude>
+                <exclude>org/xwiki/notifications/sources/internal/UsersParameterHandlerTest$*.class</exclude>
+                <exclude>org/xwiki/notifications/sources/script/NotificationSourcesScriptService.class</exclude>
+                <exclude>org/xwiki/notifications/sources/script/NotificationSourcesScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

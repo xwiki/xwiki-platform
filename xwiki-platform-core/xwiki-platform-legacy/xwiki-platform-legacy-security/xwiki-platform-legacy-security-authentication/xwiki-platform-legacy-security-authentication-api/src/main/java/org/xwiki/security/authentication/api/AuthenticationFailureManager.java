@@ -23,6 +23,7 @@ import javax.servlet.http.HttpServletRequest;
 
 import org.xwiki.component.annotation.Role;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Manager of the authentication failures strategies.
@@ -33,6 +34,8 @@ import org.xwiki.model.reference.DocumentReference;
  */
 @Deprecated(since = "13.1RC1")
 @Role
+// Deprecated backward compatible API that exposes javax.servlet types.
+@SuppressForbidden
 public interface AuthenticationFailureManager
 {
     /**

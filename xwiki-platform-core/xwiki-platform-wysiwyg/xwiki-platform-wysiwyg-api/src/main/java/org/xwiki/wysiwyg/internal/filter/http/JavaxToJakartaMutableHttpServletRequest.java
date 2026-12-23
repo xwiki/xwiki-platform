@@ -26,12 +26,15 @@ import javax.servlet.ServletResponse;
 
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
 import org.xwiki.jakartabridge.servlet.internal.JavaxToJakartaServletRequest;
+import org.xwiki.stability.SuppressForbidden;
 import org.xwiki.wysiwyg.filter.MutableJakartaServletRequest;
 import org.xwiki.wysiwyg.filter.MutableServletRequest;
 
 /**
  * @version $Id$
  */
+// Converts between the javax.servlet and jakarta.servlet request types.
+@SuppressForbidden
 public class JavaxToJakartaMutableHttpServletRequest extends JavaxToJakartaServletRequest<MutableJakartaServletRequest>
     implements MutableServletRequest
 {

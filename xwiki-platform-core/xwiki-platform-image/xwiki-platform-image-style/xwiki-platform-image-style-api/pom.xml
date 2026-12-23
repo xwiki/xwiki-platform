@@ -85,4 +85,47 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/image/style/ImageStyleScriptService.class</exclude>
+                <exclude>org/xwiki/image/style/ImageStyleScriptService$*.class</exclude>
+                <exclude>org/xwiki/image/style/ImageStyleScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/image/style/ImageStyleScriptServiceTest$*.class</exclude>
+                <exclude>org/xwiki/image/style/internal/DefaultImageStyleManager.class</exclude>
+                <exclude>org/xwiki/image/style/internal/DefaultImageStyleManager$*.class</exclude>
+                <exclude>org/xwiki/image/style/internal/DefaultImageStyleManagerTest.class</exclude>
+                <exclude>org/xwiki/image/style/internal/DefaultImageStyleManagerTest$*.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/DefaultImageStyleConfiguration.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/DefaultImageStyleConfiguration$*.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/DefaultImageStyleConfigurationTest.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/DefaultImageStyleConfigurationTest$*.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/source/AbstractXClassConfigurationSource.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/source/AbstractXClassConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/source/CurrentWikiImageStyleConfigurationSource.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/source/CurrentWikiImageStyleConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/source/ImageStyleConfigurationSource.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/source/ImageStyleConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/source/SpaceImageStyleConfigurationSource.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/source/SpaceImageStyleConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/source/SpacesImageStyleConfigurationSource.class</exclude>
+                <exclude>org/xwiki/image/style/internal/configuration/source/SpacesImageStyleConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/image/style/internal/rendering/CaptionedImageParseListenerProvider.class</exclude>
+                <exclude>org/xwiki/image/style/internal/rendering/CaptionedImageParseListenerProvider$*.class</exclude>
+                <exclude>org/xwiki/image/style/internal/rendering/CaptionedImageRenderListenerProvider.class</exclude>
+                <exclude>org/xwiki/image/style/internal/rendering/CaptionedImageRenderListenerProvider$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

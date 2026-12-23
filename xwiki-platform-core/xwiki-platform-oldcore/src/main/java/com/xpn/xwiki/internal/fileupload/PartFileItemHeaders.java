@@ -24,6 +24,7 @@ import java.util.Iterator;
 import javax.servlet.http.Part;
 
 import org.apache.commons.fileupload.FileItemHeaders;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Implement a {@link FileItemHeaders} based on a {@link Part}.
@@ -31,6 +32,8 @@ import org.apache.commons.fileupload.FileItemHeaders;
  * @version $Id$
  * @since 13.0
  */
+// Bridges the javax.servlet.http.Part API required by commons-fileupload.
+@SuppressForbidden
 public class PartFileItemHeaders implements FileItemHeaders
 {
     private final Part part;

@@ -169,6 +169,23 @@
           </visibleTechnicalPages>
         </configuration>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/repository/server/ui/ExtensionSheetPageTest.class</exclude>
+                <exclude>org/xwiki/repository/server/ui/ExtensionSheetPageTest$*.class</exclude>
+                <exclude>org/xwiki/repository/server/ui/ImportExtensionPageTest.class</exclude>
+                <exclude>org/xwiki/repository/server/ui/ImportExtensionPageTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

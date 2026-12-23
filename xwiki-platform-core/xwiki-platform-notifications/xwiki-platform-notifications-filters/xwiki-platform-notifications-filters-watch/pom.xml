@@ -56,4 +56,35 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/notifications/filters/watch/internal/AutomaticWatchModeClassDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/notifications/filters/watch/internal/AutomaticWatchModeClassDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/watch/internal/AutomaticWatchModeListener.class</exclude>
+                <exclude>org/xwiki/notifications/filters/watch/internal/AutomaticWatchModeListener$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/watch/internal/DefaultWatchedEntitiesConfiguration.class</exclude>
+                <exclude>org/xwiki/notifications/filters/watch/internal/DefaultWatchedEntitiesConfiguration$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/watch/internal/DefaultWatchedEntitiesManager.class</exclude>
+                <exclude>org/xwiki/notifications/filters/watch/internal/DefaultWatchedEntitiesManager$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/watch/internal/DefaultWatchedEntitiesManagerTest.class</exclude>
+                <exclude>org/xwiki/notifications/filters/watch/internal/DefaultWatchedEntitiesManagerTest$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/watch/internal/DefaultWatchedEntityFactory.class</exclude>
+                <exclude>org/xwiki/notifications/filters/watch/internal/DefaultWatchedEntityFactory$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/watch/script/NotificationWatchScriptService.class</exclude>
+                <exclude>org/xwiki/notifications/filters/watch/script/NotificationWatchScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

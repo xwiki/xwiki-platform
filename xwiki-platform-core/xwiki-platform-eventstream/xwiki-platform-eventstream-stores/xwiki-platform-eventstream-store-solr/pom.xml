@@ -107,6 +107,31 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/eventstream/store/solr/internal/EventsSolrCoreInitializer.class</exclude>
+                <exclude>org/xwiki/eventstream/store/solr/internal/EventsSolrCoreInitializer$*.class</exclude>
+                <exclude>org/xwiki/eventstream/store/solr/internal/SolrEventStore.class</exclude>
+                <exclude>org/xwiki/eventstream/store/solr/internal/SolrEventStore$*.class</exclude>
+                <exclude>org/xwiki/eventstream/store/solr/internal/WikiDeletedListener.class</exclude>
+                <exclude>org/xwiki/eventstream/store/solr/internal/WikiDeletedListener$*.class</exclude>
+                <exclude>org/xwiki/eventstream/store/solr/internal/migration/SolrDocumentMigration171001000.class</exclude>
+                <exclude>org/xwiki/eventstream/store/solr/internal/migration/SolrDocumentMigration171001000$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
   <profiles>
     <profile>
       <id>clover</id>

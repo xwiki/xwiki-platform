@@ -213,4 +213,52 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/web/AttachmentMacrosPageTest.class</exclude>
+                <exclude>org/xwiki/web/AttachmentMacrosPageTest$*.class</exclude>
+                <exclude>org/xwiki/web/CreateInlinePageTest.class</exclude>
+                <exclude>org/xwiki/web/CreateInlinePageTest$*.class</exclude>
+                <exclude>org/xwiki/web/DisplayPageTest.class</exclude>
+                <exclude>org/xwiki/web/DisplayPageTest$*.class</exclude>
+                <exclude>org/xwiki/web/DisplaycontentPageTest.class</exclude>
+                <exclude>org/xwiki/web/DisplaycontentPageTest$*.class</exclude>
+                <exclude>org/xwiki/web/DistributionPageTest.class</exclude>
+                <exclude>org/xwiki/web/DistributionPageTest$*.class</exclude>
+                <exclude>org/xwiki/web/EditMacrosPageTest.class</exclude>
+                <exclude>org/xwiki/web/EditMacrosPageTest$*.class</exclude>
+                <exclude>org/xwiki/web/ForgotusernamePageTest.class</exclude>
+                <exclude>org/xwiki/web/ForgotusernamePageTest$*.class</exclude>
+                <exclude>org/xwiki/web/JobStatusJSONPageTest.class</exclude>
+                <exclude>org/xwiki/web/JobStatusJSONPageTest$*.class</exclude>
+                <exclude>org/xwiki/web/LoggingMacrosPageTest.class</exclude>
+                <exclude>org/xwiki/web/LoggingMacrosPageTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <execution>
+            <id>forbidden-javax-servlet</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/web/DisplayPageTest.class</exclude>
+                <exclude>org/xwiki/web/DisplayPageTest$*.class</exclude>
+                <exclude>org/xwiki/web/DisplaycontentPageTest.class</exclude>
+                <exclude>org/xwiki/web/DisplaycontentPageTest$*.class</exclude>
+                <exclude>org/xwiki/web/MacrosTest.class</exclude>
+                <exclude>org/xwiki/web/MacrosTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

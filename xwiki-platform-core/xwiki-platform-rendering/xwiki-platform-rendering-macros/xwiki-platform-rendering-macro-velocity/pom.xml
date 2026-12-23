@@ -110,6 +110,35 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/DefaultVelocityMacroConfiguration.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/DefaultVelocityMacroConfiguration$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/VelocityMacro.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/VelocityMacro$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/VelocityMacroPermissionPolicy.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/VelocityMacroPermissionPolicy$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/filter/HTMLVelocityMacroFilter.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/filter/HTMLVelocityMacroFilter$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/filter/IndentVelocityMacroFilter.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/filter/IndentVelocityMacroFilter$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/filter/NoneVelocityMacroFilter.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/filter/NoneVelocityMacroFilter$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/filter/VelocityMacroTest.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/velocity/filter/VelocityMacroTest$*.class</exclude>
+                <exclude>org/xwiki/rendering/macro/velocity/VelocityMacroIsolationTest.class</exclude>
+                <exclude>org/xwiki/rendering/macro/velocity/VelocityMacroIsolationTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

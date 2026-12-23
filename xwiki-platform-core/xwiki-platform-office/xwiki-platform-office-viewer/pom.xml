@@ -95,4 +95,29 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/office/viewer/internal/DefaultOfficeResourceViewer.class</exclude>
+                <exclude>org/xwiki/office/viewer/internal/DefaultOfficeResourceViewer$*.class</exclude>
+                <exclude>org/xwiki/office/viewer/internal/DefaultOfficeResourceViewerTest.class</exclude>
+                <exclude>org/xwiki/office/viewer/internal/DefaultOfficeResourceViewerTest$*.class</exclude>
+                <exclude>org/xwiki/office/viewer/script/DefaultOfficeViewerScriptService.class</exclude>
+                <exclude>org/xwiki/office/viewer/script/DefaultOfficeViewerScriptService$*.class</exclude>
+                <exclude>org/xwiki/office/viewer/script/DefaultOfficeViewerScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/office/viewer/script/DefaultOfficeViewerScriptServiceTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

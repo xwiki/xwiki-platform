@@ -86,6 +86,63 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/activeinstalls2/internal/ActiveInstallsInitializerListener.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/ActiveInstallsInitializerListener$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/DefaultActiveInstallsConfiguration.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/DefaultActiveInstallsConfiguration$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/DefaultDataManager.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/DefaultDataManager$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/DefaultElasticsearchClientManager.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/DefaultElasticsearchClientManager$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/DefaultPingSender.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/DefaultPingSender$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/DefaultPingSetup.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/DefaultPingSetup$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/PingSenderIT.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/PingSenderIT$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/AbstractPingDataProvider.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/AbstractPingDataProvider$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/DatabasePingDataProvider.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/DatabasePingDataProvider$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/DatePingDataProvider.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/DatePingDataProvider$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/DistributionPingDataProvider.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/DistributionPingDataProvider$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/DocumentsPingDataProvider.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/DocumentsPingDataProvider$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/ExtensionPingDataProvider.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/ExtensionPingDataProvider$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/JavaPingDataProvider.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/JavaPingDataProvider$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/MemoryPingDataProvider.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/MemoryPingDataProvider$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/OsPingDataProvider.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/OsPingDataProvider$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/ServletContainerPingDataProvider.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/ServletContainerPingDataProvider$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/UsersPingDataProvider.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/UsersPingDataProvider$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/WikisPingDataProvider.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/internal/data/WikisPingDataProvider$*.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/script/ActiveInstallsScriptService.class</exclude>
+                <exclude>org/xwiki/activeinstalls2/script/ActiveInstallsScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
   <profiles>
     <profile>
       <id>integration-tests</id>

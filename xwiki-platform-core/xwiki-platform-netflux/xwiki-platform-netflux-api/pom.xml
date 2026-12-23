@@ -105,4 +105,29 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/netflux/internal/EntityChannelScriptAuthorListener.class</exclude>
+                <exclude>org/xwiki/netflux/internal/EntityChannelScriptAuthorListener$*.class</exclude>
+                <exclude>org/xwiki/netflux/internal/EntityChannelScriptAuthorTrackerTest.class</exclude>
+                <exclude>org/xwiki/netflux/internal/EntityChannelScriptAuthorTrackerTest$*.class</exclude>
+                <exclude>org/xwiki/netflux/internal/EntityChannelsListener.class</exclude>
+                <exclude>org/xwiki/netflux/internal/EntityChannelsListener$*.class</exclude>
+                <exclude>org/xwiki/netflux/script/NetfluxScriptService.class</exclude>
+                <exclude>org/xwiki/netflux/script/NetfluxScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

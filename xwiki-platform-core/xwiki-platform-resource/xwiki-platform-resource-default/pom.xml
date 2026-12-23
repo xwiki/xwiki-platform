@@ -69,4 +69,33 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/resource/internal/AbstractResourceReferenceHandlerManager.class</exclude>
+                <exclude>org/xwiki/resource/internal/AbstractResourceReferenceHandlerManager$*.class</exclude>
+                <exclude>org/xwiki/resource/internal/DefaultResourceReferenceManager.class</exclude>
+                <exclude>org/xwiki/resource/internal/DefaultResourceReferenceManager$*.class</exclude>
+                <exclude>org/xwiki/resource/internal/MainResourceReferenceHandlerManager.class</exclude>
+                <exclude>org/xwiki/resource/internal/MainResourceReferenceHandlerManager$*.class</exclude>
+                <exclude>org/xwiki/resource/internal/entity/EntityResourceLoader.class</exclude>
+                <exclude>org/xwiki/resource/internal/entity/EntityResourceLoader$*.class</exclude>
+                <exclude>org/xwiki/resource/internal/entity/EntityResourceReferenceHandler.class</exclude>
+                <exclude>org/xwiki/resource/internal/entity/EntityResourceReferenceHandler$*.class</exclude>
+                <exclude>org/xwiki/resource/internal/entity/EntityResourceReferenceHandlerManager.class</exclude>
+                <exclude>org/xwiki/resource/internal/entity/EntityResourceReferenceHandlerManager$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

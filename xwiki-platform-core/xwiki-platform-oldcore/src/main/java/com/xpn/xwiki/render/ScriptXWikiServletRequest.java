@@ -29,6 +29,7 @@ import javax.servlet.http.HttpSession;
 import org.xwiki.jakartabridge.servlet.internal.JakartaToJavaxHttpServletRequest;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.stability.SuppressForbidden;
 
 import com.xpn.xwiki.web.WrappingXWikiRequest;
 import com.xpn.xwiki.web.XWikiRequest;
@@ -45,6 +46,8 @@ import com.xpn.xwiki.web.XWikiServletRequest;
  */
 // TODO: uncomment the annotation when XWiki Standard scripts are fully migrated to the new API
 // @Deprecated(since = "17.0.0RC1")
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public class ScriptXWikiServletRequest extends WrappingXWikiRequest
 {
     /**

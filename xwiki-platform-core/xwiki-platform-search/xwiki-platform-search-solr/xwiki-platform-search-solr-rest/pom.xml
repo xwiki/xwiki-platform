@@ -84,6 +84,27 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/search/solr/internal/rest/SOLRSearchSource.class</exclude>
+                <exclude>org/xwiki/search/solr/internal/rest/SOLRSearchSource$*.class</exclude>
+                <exclude>org/xwiki/search/solr/internal/rest/SearchResultConverter.class</exclude>
+                <exclude>org/xwiki/search/solr/internal/rest/SearchResultConverter$*.class</exclude>
+                <exclude>org/xwiki/search/solr/internal/rest/SolrKeywordSearchSourceTest.class</exclude>
+                <exclude>org/xwiki/search/solr/internal/rest/SolrKeywordSearchSourceTest$*.class</exclude>
+                <exclude>org/xwiki/search/solr/internal/rest/WikisSearchQueryResourceImpl.class</exclude>
+                <exclude>org/xwiki/search/solr/internal/rest/WikisSearchQueryResourceImpl$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

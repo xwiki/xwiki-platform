@@ -75,4 +75,41 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/model/reference/internal/CurrentSignedMacroBlockReferenceResolver.class</exclude>
+                <exclude>org/xwiki/model/reference/internal/CurrentSignedMacroBlockReferenceResolver$*.class</exclude>
+                <exclude>org/xwiki/model/reference/internal/SignedMacroBlockReferenceResolver.class</exclude>
+                <exclude>org/xwiki/model/reference/internal/SignedMacroBlockReferenceResolver$*.class</exclude>
+                <exclude>org/xwiki/model/reference/internal/SignedMacroBlockReferenceResolverTest.class</exclude>
+                <exclude>org/xwiki/model/reference/internal/SignedMacroBlockReferenceResolverTest$*.class</exclude>
+                <exclude>org/xwiki/rendering/macro/AbstractSignableMacro.class</exclude>
+                <exclude>org/xwiki/rendering/macro/AbstractSignableMacro$*.class</exclude>
+                <exclude>org/xwiki/rendering/macro/internal/SignableMacroTest.class</exclude>
+                <exclude>org/xwiki/rendering/macro/internal/SignableMacroTest$*.class</exclude>
+                <exclude>org/xwiki/rendering/signature/internal/MacroBlockDumper.class</exclude>
+                <exclude>org/xwiki/rendering/signature/internal/MacroBlockDumper$*.class</exclude>
+                <exclude>org/xwiki/rendering/signature/internal/MacroBlockSignatureGenerator.class</exclude>
+                <exclude>org/xwiki/rendering/signature/internal/MacroBlockSignatureGenerator$*.class</exclude>
+                <exclude>org/xwiki/rendering/signature/internal/MacroBlockSignatureGeneratorTest.class</exclude>
+                <exclude>org/xwiki/rendering/signature/internal/MacroBlockSignatureGeneratorTest$*.class</exclude>
+                <exclude>org/xwiki/rendering/signature/internal/MacroBlockSignatureVerifier.class</exclude>
+                <exclude>org/xwiki/rendering/signature/internal/MacroBlockSignatureVerifier$*.class</exclude>
+                <exclude>org/xwiki/rendering/signature/internal/MacroBlockSignatureVerifierTest.class</exclude>
+                <exclude>org/xwiki/rendering/signature/internal/MacroBlockSignatureVerifierTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

@@ -49,6 +49,7 @@ import org.xwiki.test.ui.TestUtils;
 import org.xwiki.validator.ValidationError;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Abstract base class for escaping tests. Implements common initialization pattern and some utility methods like URL
@@ -147,6 +148,24 @@ public abstract class AbstractEscapingTest
         // set language=en to prevent false positives coming from the cookies
         String langUrl = AbstractEscapingTest.URL_START + "view/Main/?" + LANGUAGE + "=en";
         AbstractEscapingTest.getUrlContent(langUrl);
+    }
+
+    /**
+     * Highlight some code without specifying its language, which makes Pygments load all its lexers. This takes 10 to 20
+     * seconds the first time, depending on the load of the machine, and would otherwise make the first tested page
+     * displaying such code reach the timeout of the tests. Note: XWiki server must already be started.
+     */
+    protected static void warmUpCodeHighlighting()
+    {
+        String url = createUrl("preview", "Main", "CodeHighlighting", Map.of("content", "{{code}}code{{/code}}"));
+        try (XWikiHTTPClient warmUpClient = new XWikiHTTPClient("XWiki", 120000)) {
+            warmUpClient.setDefaultCredentials(TestUtils.ADMIN_CREDENTIALS);
+            String content = warmUpClient.executeGet(url,
+                (response, context) -> EntityUtils.toString(response.getEntity()));
+            assertTrue(content.contains("class=\"code\""), "The code macro was not executed for URL: " + url);
+        } catch (IOException exception) {
+            throw new RuntimeException("Error retrieving URL: " + url, exception);
+        }
     }
 
     /**

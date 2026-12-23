@@ -90,6 +90,9 @@
               <excludes>
                 <!-- Exclude a test vm file since the tests don't execute velocity on it -->
                 <exclude>src/test/**/style.less.vm</exclude>
+                <!-- The tests compare the exact content of these files. -->
+                <exclude>src/test/**/*.less</exclude>
+                <exclude>src/test/**/*.css</exclude>
               </excludes>
             </licenseSet>
           </licenseSets>

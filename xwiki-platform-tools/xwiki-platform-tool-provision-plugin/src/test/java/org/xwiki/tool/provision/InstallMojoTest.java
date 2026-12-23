@@ -27,7 +27,10 @@ import org.xwiki.extension.repository.xwiki.model.jaxb.ExtensionId;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.put;
+import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 /**

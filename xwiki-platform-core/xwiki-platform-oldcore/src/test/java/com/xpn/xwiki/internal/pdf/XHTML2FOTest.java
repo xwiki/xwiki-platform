@@ -65,7 +65,8 @@ import com.xpn.xwiki.test.junit5.mockito.OldcoreTest;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Integration tests to verify that the {@code html2fo.xsl} XSL stylesheet works.

@@ -40,7 +40,8 @@ import org.xwiki.url.internal.standard.StandardURLConfiguration;
 import org.xwiki.url.internal.standard.WikiReferenceExtractor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Unit tests for {@link org.xwiki.url.internal.standard.entity.WikiEntityResourceReferenceResolver}.

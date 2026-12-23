@@ -28,7 +28,8 @@ import com.xpn.xwiki.objects.BaseProperty;
 import com.xpn.xwiki.objects.PasswordProperty;
 import com.xpn.xwiki.objects.classes.PasswordClass;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 /**
  * Tests for {@link PasswordPropertyParser}.

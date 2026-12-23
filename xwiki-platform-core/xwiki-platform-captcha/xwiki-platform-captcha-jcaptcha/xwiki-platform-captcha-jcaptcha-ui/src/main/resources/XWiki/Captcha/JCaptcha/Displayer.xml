@@ -67,7 +67,9 @@
   ## Use an explicit empty value="" to avoid caching.
   &lt;input type="text" autocomplete="off" class="captcha captcha-answer" name="captchaAnswer" value="" placeholder="Answer" /&gt;
 #end
-&lt;script src="$services.webjars.url('org.xwiki.platform:xwiki-platform-captcha-jcaptcha-webjar','captcha.js')"&gt;&lt;/script&gt;
+#set ($captchaJSURL = $services.webjars.url('org.xwiki.platform:xwiki-platform-captcha-jcaptcha-webjar',
+  "captcha#if ($services.debug.minify).min#{end}.js"))
+&lt;script src="$captchaJSURL"&gt;&lt;/script&gt;
 {{/html}}
 {{/velocity}}</content>
 </xwikidoc>

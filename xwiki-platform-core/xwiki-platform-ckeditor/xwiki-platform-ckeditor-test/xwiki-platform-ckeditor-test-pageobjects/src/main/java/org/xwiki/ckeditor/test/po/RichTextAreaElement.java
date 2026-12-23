@@ -298,7 +298,7 @@ public class RichTextAreaElement extends BaseElement
      * Waits until the rich text area contains the specified plain text.
      * 
      * @param textFragment the text fragment to wait for
-     * @since 16.0
+     * @since 16.0.0
      * @since 15.10.6
      */
     public void waitUntilTextContains(String textFragment)

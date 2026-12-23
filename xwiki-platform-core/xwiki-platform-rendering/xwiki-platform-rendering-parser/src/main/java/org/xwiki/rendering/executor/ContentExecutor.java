@@ -43,7 +43,9 @@ public interface ContentExecutor<T>
     /**
      * Type instance for {@code ContentExecutor<MacroTransformationContext>}.
      *
-     * @since 12.0RC1, 11.10.3, 11.3.7
+     * @since 12.0RC1
+     * @since 11.10.3
+     * @since 11.3.7
      */
     ParameterizedType TYPE_MACRO_TRANSFORMATION = new DefaultParameterizedType(null, ContentExecutor.class,
         MacroTransformationContext.class);

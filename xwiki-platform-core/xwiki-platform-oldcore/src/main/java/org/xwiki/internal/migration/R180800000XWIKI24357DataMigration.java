@@ -98,8 +98,8 @@ public class R180800000XWIKI24357DataMigration extends AbstractHibernateDataMigr
             do {
                 Query query =
                     store.getQueryManager()
-                        .createQuery("select id.id, id.name, value from PasswordProperty where length(value) > 0 "
-                                + "order by id",
+                        .createQuery("select id, name, value from PasswordProperty where length(value) > 0 "
+                                + "order by id, name",
                             Query.HQL)
                         .setLimit(batchSize)
                         .setOffset(offset);

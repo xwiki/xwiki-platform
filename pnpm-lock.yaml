@@ -118,8 +118,8 @@ catalogs:
       specifier: 10.1.0
       version: 10.1.0
     diff-dom:
-      specifier: 5.2.1
-      version: 5.2.1
+      specifier: 5.2.4
+      version: 5.2.4
     dompurify:
       specifier: 3.5.1
       version: 3.5.1
@@ -339,7 +339,7 @@ importers:
         version: typescript@7.1.2
       nx:
         specifier: 'catalog:'
-        version: 24.1.1(typescript@6.0.3)
+        version: 24.1.1
       publint:
         specifier: 'catalog:'
         version: 0.3.25
@@ -577,7 +577,7 @@ importers:
         version: link:../../../../../xwiki-platform-node/src/main/node/tools/tool-eslintconfig
       diff-dom:
         specifier: 'catalog:'
-        version: 5.2.1
+        version: 5.2.4
       eslint:
         specifier: 'catalog:'
         version: 10.17.0(jiti@2.7.0)(supports-color@8.1.1)
@@ -4478,7 +4478,7 @@ importers:
         version: 5.3.2
       diff-dom:
         specifier: 'catalog:'
-        version: 5.2.1
+        version: 5.2.4
       eslint:
         specifier: 'catalog:'
         version: 10.17.0(jiti@2.7.0)(supports-color@8.1.1)
@@ -6376,8 +6376,8 @@ packages:
   devlop@1.1.0:
     resolution: {integrity: sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA==}
 
-  diff-dom@5.2.1:
-    resolution: {integrity: sha512-G6WquwIa/XOxiYDYRMxfJj+c+a6LXMv7zgXoAQ3eRjTYkc8Lc4Aq97krTu/B15r243FR7dyeSxDenzKtO6sbfA==}
+  diff-dom@5.2.4:
+    resolution: {integrity: sha512-L2xCa5rlERKwUDXpMDmGsKM50pD6SoHt2e04uZCy217hnFTlMXF4fTqC6CRBwXl3EWk/pWI48F2HYkZNHsM1zg==}
 
   diff@8.0.4:
     resolution: {integrity: sha512-DPi0FmjiSU5EvQV0++GFDOJ9ASQUVFh5kD+OzOnYdi7n3Wpm9hWWGfB/O2blfHcMVTL5WkQXSnRiK9makhrcnw==}
@@ -10153,7 +10153,7 @@ snapshots:
     dependencies:
       dequal: 2.0.3
 
-  diff-dom@5.2.1: {}
+  diff-dom@5.2.4: {}
 
   diff@8.0.4: {}
 
@@ -11233,7 +11233,7 @@ snapshots:
     dependencies:
       boolbase: 1.0.0
 
-  nx@24.1.1(typescript@6.0.3):
+  nx@24.1.1:
     dependencies:
       '@clack/core': 1.4.3
       '@clack/prompts': 1.7.0
@@ -11335,7 +11335,6 @@ snapshots:
       '@nx/nx-linux-x64-musl': 24.1.1
       '@nx/nx-win32-arm64-msvc': 24.1.1
       '@nx/nx-win32-x64-msvc': 24.1.1
-      typescript: 6.0.3
 
   obug@3.0.0: {}
 

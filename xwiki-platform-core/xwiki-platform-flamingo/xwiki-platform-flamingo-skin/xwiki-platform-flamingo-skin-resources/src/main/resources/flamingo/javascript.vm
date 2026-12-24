@@ -26,7 +26,9 @@
 ## JavaScript libraries
 ##
 ## We load RequireJS first because it is used by other JavaScript modules to load their dependencies.
-<script src="$escapetool.xml($services.webjars.url('requirejs', "require$jsExtension"))" data-wysiwyg="true"></script>
+## The RequireJS WebJar has the minified and the unminified versions in separate folders, using the same file name.
+#set ($requireJSPath = "#if ($services.debug.minify)minified#{else}comments#end/require.js")
+<script src="$escapetool.xml($services.webjars.url('requirejs', $requireJSPath))" data-wysiwyg="true"></script>
 ## Load the JavaScript module used to determine when the page is ready (no pending HTTP requests or promises).
 <script src="$escapetool.xml($xwiki.getSkinFile('uicomponents/tools/pageReady.js'))" data-wysiwyg="true"></script>
 ## Fix some Prototype.js breaking changes. 

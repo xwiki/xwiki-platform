@@ -20,10 +20,15 @@
 package org.xwiki.mail.internal.thread;
 
 import javax.inject.Inject;
+import javax.inject.Named;
 
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
 import org.xwiki.context.Execution;
+import org.xwiki.mail.MailContentStore;
+import org.xwiki.mail.MailListener;
 import org.xwiki.mail.MailSenderConfiguration;
+import org.xwiki.mail.MailStoreException;
 
 /**
  * Common code that sets up a XWiki Context in a Thread.
@@ -47,9 +52,31 @@ public abstract class AbstractMailRunnable implements MailRunnable
     @Inject
     protected Execution execution;
 
+    @Inject
+    @Named("filesystem")
+    protected MailContentStore mailContentStore;
+
     protected void removeContext()
     {
         this.execution.removeContext();
+    }
+
+    protected void deleteMailContentOnError(MailListener listener, String batchId, String uniqueMessageId)
+    {
+        if (listener == null || !listener.shouldKeepMailContentOnError()) {
+            deleteMailContent(batchId, uniqueMessageId);
+        }
+    }
+
+    protected void deleteMailContent(String batchId, String uniqueMessageId)
+    {
+        try {
+            this.mailContentStore.delete(batchId, uniqueMessageId);
+        } catch (MailStoreException e) {
+            // Failed to delete saved mail, raise a warning but continue since it's not critical
+            this.logger.warn("Failed to remove message [{}] (batch id [{}]) from the mail content store. Reason [{}].",
+                uniqueMessageId, batchId, ExceptionUtils.getRootCauseMessage(e));
+        }
     }
 
     @Override

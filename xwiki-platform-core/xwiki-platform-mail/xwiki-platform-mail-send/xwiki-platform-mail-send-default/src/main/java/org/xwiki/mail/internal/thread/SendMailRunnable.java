@@ -35,7 +35,6 @@ import org.xwiki.context.ExecutionContext;
 import org.xwiki.context.ExecutionContextException;
 import org.xwiki.context.ExecutionContextManager;
 import org.xwiki.mail.ExtendedMimeMessage;
-import org.xwiki.mail.MailContentStore;
 import org.xwiki.mail.MailListener;
 
 import com.xpn.xwiki.XWikiContext;
@@ -53,10 +52,6 @@ public class SendMailRunnable extends AbstractMailRunnable
 {
     @Inject
     private MailQueueManager<SendMailQueueItem> sendMailQueueManager;
-
-    @Inject
-    @Named("filesystem")
-    private MailContentStore mailContentStore;
 
     @Inject
     private ExecutionContextManager executionContextManager;
@@ -151,6 +146,7 @@ public class SendMailRunnable extends AbstractMailRunnable
             // Step 1: Load the message from the filesystem store
             message = this.mailContentStore.load(item.getSession(), item.getBatchId(), item.getUniqueMessageId());
         } catch (Exception e) {
+            deleteMailContentOnError(listener, item.getBatchId(), item.getUniqueMessageId());
             if (listener != null) {
                 listener.onSendMessageFatalError(item.getUniqueMessageId(), e, Collections.emptyMap());
             }
@@ -176,17 +172,24 @@ public class SendMailRunnable extends AbstractMailRunnable
             // message; this prevent the MessageID header to be changed.
             this.currentTransport.sendMessage(message, message.getAllRecipients());
             this.count++;
-
-            // Step 4: Notify the user of the success if a listener has been provided
-            // Note that the listener is in charge of deleting the message from the mail content store.
-            if (listener != null) {
-                listener.onSendMessageSuccess(message, Collections.emptyMap());
-            }
         } catch (Exception e) {
-            // An error occurred, notify the user if a listener has been provided.
+            // An error occurred: remove the serialized content unless the listener wants to keep it (e.g., to allow
+            // resending later), then notify the user if a listener has been provided.
+            deleteMailContentOnError(listener, item.getBatchId(), item.getUniqueMessageId());
             if (listener != null) {
                 listener.onSendMessageError(message, e, Collections.emptyMap());
             }
+            return;
+        }
+
+        // Step 4: Since the mail was sent successfully we don't need to keep its serialized content.
+        // Delete before notifying the listener so that synchronous callers waiting on waitTillProcessed() see a clean
+        // mail content store as soon as they wake up.
+        deleteMailContent(item.getBatchId(), item.getUniqueMessageId());
+
+        // Step 5: Notify the user of the success if a listener has been provided.
+        if (listener != null) {
+            listener.onSendMessageSuccess(message, Collections.emptyMap());
         }
     }
 

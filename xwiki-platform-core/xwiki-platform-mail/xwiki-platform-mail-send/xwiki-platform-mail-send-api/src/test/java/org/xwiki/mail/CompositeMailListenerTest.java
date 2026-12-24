@@ -22,9 +22,12 @@ package org.xwiki.mail;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 /**
  * Validate {@link CompositeMailListener}.
@@ -139,5 +142,18 @@ class CompositeMailListenerTest
         verify(this.mainListener).getMailStatusResult();
         verifyNoInteractions(this.listener1);
         verifyNoInteractions(this.listener2);
+    }
+
+    @Test
+    void shouldKeepMailContentOnError()
+    {
+        assertFalse(this.compositeListener.shouldKeepMailContentOnError());
+
+        when(this.listener2.shouldKeepMailContentOnError()).thenReturn(true);
+        assertTrue(this.compositeListener.shouldKeepMailContentOnError());
+
+        when(this.listener2.shouldKeepMailContentOnError()).thenReturn(false);
+        when(this.mainListener.shouldKeepMailContentOnError()).thenReturn(true);
+        assertTrue(this.compositeListener.shouldKeepMailContentOnError());
     }
 }

@@ -22,6 +22,7 @@ package org.xwiki.mail;
 import java.util.Map;
 
 import org.xwiki.component.annotation.Role;
+import org.xwiki.stability.Unstable;
 
 /**
  * Allows listening to Mail sending results.
@@ -116,4 +117,23 @@ public interface MailListener
      * @since 6.4M3
      */
     MailStatusResult getMailStatusResult();
+
+    /**
+     * Indicates whether the serialized mail content should be kept in the {@link MailContentStore} when sending fails
+     * or when the mail cannot be queued for sending (for example, so that the mail can be resent later using persisted
+     * mail statuses).
+     * <p>
+     * By default, returns {@code false}, meaning the mail sender will delete the mail content from the store once
+     * sending has been attempted (whether it succeeded or failed) or if the mail could not be queued for sending.
+     * Implementations that persist mail statuses and support resending (such as the database mail listener) should
+     * override this method to return {@code true}.
+     *
+     * @return {@code true} if the mail content should be kept in the store on failure, {@code false} otherwise
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    default boolean shouldKeepMailContentOnError()
+    {
+        return false;
+    }
 }

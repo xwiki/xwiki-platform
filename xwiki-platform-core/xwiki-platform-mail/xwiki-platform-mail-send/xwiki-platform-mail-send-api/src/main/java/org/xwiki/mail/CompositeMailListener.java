@@ -102,4 +102,10 @@ public class CompositeMailListener implements MailListener
     {
         return this.mainListener.getMailStatusResult();
     }
+
+    @Override
+    public boolean shouldKeepMailContentOnError()
+    {
+        return this.listeners.stream().anyMatch(MailListener::shouldKeepMailContentOnError);
+    }
 }

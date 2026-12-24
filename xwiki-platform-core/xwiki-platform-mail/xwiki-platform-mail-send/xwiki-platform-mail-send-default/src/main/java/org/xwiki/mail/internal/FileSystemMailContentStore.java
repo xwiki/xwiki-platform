@@ -23,6 +23,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.ArrayList;
@@ -94,7 +95,9 @@ public class FileSystemMailContentStore implements MailContentStore, Initializab
                 messageFile = getMessageFile(batchId, uniqueMessageId);
             }
 
-            message.writeTo(new FileOutputStream(messageFile));
+            try (OutputStream os = new FileOutputStream(messageFile)) {
+                message.writeTo(os);
+            }
 
             // Delete any found temporary attachment files
             for (File temporaryFile : temporaryFiles) {
@@ -113,8 +116,9 @@ public class FileSystemMailContentStore implements MailContentStore, Initializab
         File messageFile = null;
         try {
             messageFile = getMessageFile(batchId, uniqueMessageId);
-            InputStream is = new FileInputStream(messageFile);
-            return new ExtendedMimeMessage(session, is);
+            try (InputStream is = new FileInputStream(messageFile)) {
+                return new ExtendedMimeMessage(session, is);
+            }
         } catch (Exception e) {
             throw new MailStoreException(String.format(
                 "Failed to load message (id [%s], batch id [%s]) from file [%s]",

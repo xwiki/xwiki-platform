@@ -218,5 +218,29 @@ class FileSystemMailContentStoreTest
         this.store.delete(batchId, messageId);
 
         assertFalse(messageFile.exists());
+        assertFalse(batchDirectory.exists());
+    }
+
+    @Test
+    void saveLoadAndDeleteMessage() throws Exception
+    {
+        String batchId = UUID.randomUUID().toString();
+        Session session = Session.getInstance(new Properties());
+
+        ExtendedMimeMessage message = new ExtendedMimeMessage();
+        message.setText("Lorem ipsum dolor sit amet");
+
+        this.store.save(batchId, message);
+        String uniqueMessageId = message.getUniqueMessageId();
+
+        ExtendedMimeMessage loaded = this.store.load(session, batchId, uniqueMessageId);
+        assertEquals("Lorem ipsum dolor sit amet", loaded.getContent());
+
+        this.store.delete(batchId, uniqueMessageId);
+
+        File batchDirectory =
+            new File(new File(this.tmpDir, FileSystemMailContentStore.ROOT_DIRECTORY),
+                URLEncoder.encode(batchId, "UTF-8"));
+        assertFalse(batchDirectory.exists());
     }
 }

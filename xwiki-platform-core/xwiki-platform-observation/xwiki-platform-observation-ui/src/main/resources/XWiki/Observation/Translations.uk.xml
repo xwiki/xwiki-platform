@@ -36,15 +36,15 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>### Missing: observation.remote.admin.intro=
-### Missing: observation.remote.admin.id=
-### Missing: observation.remote.admin.networkAdapter=
-### Missing: observation.remote.admin.networkAdapter.jgroups.name=
-### Missing: observation.remote.admin.channels=
-### Missing: observation.remote.admin.channels.none=
-### Missing: observation.remote.admin.channel.id=
-### Missing: observation.remote.admin.channel.leader=
-### Missing: observation.remote.admin.channel.leader.current=
-### Missing: observation.remote.admin.channel.members=
+  <content>observation.remote.admin.intro=Можна налаштувати кластер екземплярів XWiki. У такій конфігурації екземпляри XWiki використовують спільну базу даних і взаємодіють через мережу віддаленого спостереження (типова реалізація якої ґрунтується на JGroups).
+observation.remote.admin.id=Ідентифікатор спостереження
+observation.remote.admin.networkAdapter=Мережевий адаптер
+observation.remote.admin.networkAdapter.jgroups.name=JGroups
+observation.remote.admin.channels=Канали
+observation.remote.admin.channels.none=Не ввімкнено жодного каналу.
+observation.remote.admin.channel.id=Ідентифікатор каналу
+observation.remote.admin.channel.leader=Лідер
+observation.remote.admin.channel.leader.current=Поточний екземпляр
+observation.remote.admin.channel.members=Учасники
 </content>
 </xwikidoc>

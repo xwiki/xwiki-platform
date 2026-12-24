@@ -36,21 +36,21 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>### Missing: rendering.macro.activity.name=
-### Missing: rendering.macro.activity.description=
-### Missing: rendering.macro.activity.parameter.entries.name=
-### Missing: rendering.macro.activity.parameter.entries.description=
-### Missing: rendering.macro.activity.parameter.wikis.name=
-### Missing: rendering.macro.activity.parameter.wikis.description=
-### Missing: rendering.macro.activity.parameter.spaces.name=
-### Missing: rendering.macro.activity.parameter.spaces.description=
-### Missing: rendering.macro.activity.parameter.authors.name=
-### Missing: rendering.macro.activity.parameter.authors.description=
-### Missing: rendering.macro.activity.parameter.tags.name=
-### Missing: rendering.macro.activity.parameter.tags.description=
-### Missing: rendering.macro.activity.parameter.minor.name=
-### Missing: rendering.macro.activity.parameter.minor.description=
-### Missing: rendering.macro.activity.parameter.rss.name=
-### Missing: rendering.macro.activity.parameter.rss.description=
+  <content>rendering.macro.activity.name=Активність (застарілий макрос)
+rendering.macro.activity.description=Макрос, реалізований на основі застосунку сповіщень для забезпечення зворотної сумісності зі стрічкою активності.
+rendering.macro.activity.parameter.entries.name=Записи
+rendering.macro.activity.parameter.entries.description=Кількість записів про активність, які потрібно відобразити.
+rendering.macro.activity.parameter.wikis.name=Вікі
+rendering.macro.activity.parameter.wikis.description=Список вікі, розділених комами, активність у яких потрібно відобразити.
+rendering.macro.activity.parameter.spaces.name=Простори
+rendering.macro.activity.parameter.spaces.description=Список розділених комами локальних серіалізованих посилань на простори, активність у яких потрібно відобразити.
+rendering.macro.activity.parameter.authors.name=Автори
+rendering.macro.activity.parameter.authors.description=Список авторів, розділених комами, зміни яких потрібно відобразити.
+rendering.macro.activity.parameter.tags.name=Теги
+rendering.macro.activity.parameter.tags.description=Список тегів, розділених комами, за якими потрібно відобразити активність.
+rendering.macro.activity.parameter.minor.name=Незначні зміни
+rendering.macro.activity.parameter.minor.description=Чи відображати зміни, унаслідок яких створюються незначні версії.
+rendering.macro.activity.parameter.rss.name=RSS
+rendering.macro.activity.parameter.rss.description=Чи відображати посилання на RSS-стрічку активності.
 </content>
 </xwikidoc>

@@ -208,7 +208,7 @@ XWiki.Notifications.Code.AutomaticWatchModeClass_automaticWatchMode_NEW=Only whe
 
 ## Common notification settings errors
 notifications.settings.error.userReferenceNotSupported=The given user reference is not supported, only DocumentUserReference are supported for now.
-notifications.settings.error.userReferenceAdminForbidden=You don't have administration right for the given user: {0}.
+notifications.settings.error.userReferenceAdminForbidden=You don''t have administration right for the given user: {0}.
 notifications.settings.error.badCSRF=Bad CSRF token.
 notifications.settings.badParameters=Bad request parameters.
 

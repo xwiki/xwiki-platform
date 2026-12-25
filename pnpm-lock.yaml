@@ -292,8 +292,8 @@ catalogs:
       specifier: 10.5.1
       version: 10.5.1
     vue-i18n:
-      specifier: 11.5.2
-      version: 11.5.2
+      specifier: 11.6.0
+      version: 11.6.0
     vue-router:
       specifier: 5.7.1
       version: 5.7.1
@@ -339,7 +339,7 @@ importers:
         version: typescript@7.1.2
       nx:
         specifier: 'catalog:'
-        version: 24.1.1(typescript@6.0.3)
+        version: 24.1.1
       publint:
         specifier: 'catalog:'
         version: 0.3.25
@@ -465,7 +465,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       vue-i18n:
         specifier: 'catalog:'
-        version: 11.5.2(vue@3.5.48(@typescript/typescript6@6.0.2))
+        version: 11.6.0(vue@3.5.48(@typescript/typescript6@6.0.2))
       xwiki-platform-localization-webjar:
         specifier: workspace:*
         version: link:../../../../../xwiki-platform-localization/xwiki-platform-localization-webjar/src/main/node
@@ -743,7 +743,7 @@ importers:
         version: link:../../../../../xwiki-platform-node/src/main/node/core/localization/localization-api
       vue-i18n:
         specifier: 'catalog:'
-        version: 11.5.2(vue@3.5.48(@typescript/typescript6@6.0.2))
+        version: 11.6.0(vue@3.5.48(@typescript/typescript6@6.0.2))
       vue3-touch-events:
         specifier: 'catalog:'
         version: 5.0.15(vue@3.5.48(@typescript/typescript6@6.0.2))
@@ -1488,7 +1488,7 @@ importers:
         version: 3.5.48(@typescript/typescript6@6.0.2)
       vue-i18n:
         specifier: 'catalog:'
-        version: 11.5.2(vue@3.5.48(@typescript/typescript6@6.0.2))
+        version: 11.6.0(vue@3.5.48(@typescript/typescript6@6.0.2))
       vue-tsc:
         specifier: 'catalog:'
         version: 3.4.3(@typescript/typescript6@6.0.2)
@@ -2169,7 +2169,7 @@ importers:
         version: 4.18.1
       vue-i18n:
         specifier: 'catalog:'
-        version: 11.5.2(vue@3.5.48(@typescript/typescript6@6.0.2))
+        version: 11.6.0(vue@3.5.48(@typescript/typescript6@6.0.2))
     devDependencies:
       '@microsoft/api-extractor':
         specifier: 'catalog:'
@@ -2468,7 +2468,7 @@ importers:
         version: link:../../model/model-reference/model-reference-api
       vue-i18n:
         specifier: 'catalog:'
-        version: 11.5.2(vue@3.5.48(@typescript/typescript6@6.0.2))
+        version: 11.6.0(vue@3.5.48(@typescript/typescript6@6.0.2))
     devDependencies:
       '@microsoft/api-extractor':
         specifier: 'catalog:'
@@ -2686,7 +2686,7 @@ importers:
         version: 3.5.48(@typescript/typescript6@6.0.2)
       vue-i18n:
         specifier: 'catalog:'
-        version: 11.5.2(vue@3.5.48(@typescript/typescript6@6.0.2))
+        version: 11.6.0(vue@3.5.48(@typescript/typescript6@6.0.2))
       vue-tsc:
         specifier: 'catalog:'
         version: 3.4.3(@typescript/typescript6@6.0.2)
@@ -2741,7 +2741,7 @@ importers:
         version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(yaml@2.9.0))
       vue-i18n:
         specifier: 'catalog:'
-        version: 11.5.2(vue@3.5.48(@typescript/typescript6@6.0.2))
+        version: 11.6.0(vue@3.5.48(@typescript/typescript6@6.0.2))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/localization/localization-adapters/localization-adapter-vue:
     dependencies:
@@ -2790,7 +2790,7 @@ importers:
         version: 3.5.48(@typescript/typescript6@6.0.2)
       vue-i18n:
         specifier: 'catalog:'
-        version: 11.5.2(vue@3.5.48(@typescript/typescript6@6.0.2))
+        version: 11.6.0(vue@3.5.48(@typescript/typescript6@6.0.2))
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/localization/localization-api:
     devDependencies:
@@ -4048,7 +4048,7 @@ importers:
         version: 4.18.1
       vue-i18n:
         specifier: 'catalog:'
-        version: 11.5.2(vue@3.5.48(@typescript/typescript6@6.0.2))
+        version: 11.6.0(vue@3.5.48(@typescript/typescript6@6.0.2))
     devDependencies:
       '@microsoft/api-extractor':
         specifier: 'catalog:'
@@ -5037,20 +5037,20 @@ packages:
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
 
-  '@intlify/core-base@11.5.2':
-    resolution: {integrity: sha512-pUqQ1/7mge9QUinpKfBnucyQxblHyYiX8+5r5wZvqzmOycphD6cZyWS4olAwpq6ZFnHGojTII+ZqVs35hKD1YQ==}
+  '@intlify/core-base@11.6.0':
+    resolution: {integrity: sha512-5v+i88tHejLpY1ERiuqZbWzh/qbOB0KsswoynRJ/TXsWOyiWTB5UM9iis3FKcAX5LEMz+BVSeRTDhl122Sm+6g==}
     engines: {node: '>= 22'}
 
-  '@intlify/devtools-types@11.5.2':
-    resolution: {integrity: sha512-PCtkkX9KTSXAf+Ef0G4RlnSvzMiqTKrBR8n6q768Jxh9NDOZ+IWmryqTYrV1m0urpZASvhXtvqhKaicJ7r+wFQ==}
+  '@intlify/devtools-types@11.6.0':
+    resolution: {integrity: sha512-LAAiDxPEXJaC96JYJ4Ig3zNijMjwdp0crPnoV57FybjYSzUSemgaueSw4B1IvwMKy+v6Tuuc24fFtkOYFE82IQ==}
     engines: {node: '>= 22'}
 
-  '@intlify/message-compiler@11.5.2':
-    resolution: {integrity: sha512-WJqA3lrcPsBr4Jp4R/wX4WyrSkEvdlJPkRo79VR9Wvpq0y4bh2bcRRDoidHP2mPdZOc9d0fa4A6MMtxif9nIVA==}
+  '@intlify/message-compiler@11.6.0':
+    resolution: {integrity: sha512-5NEVUXqEmCDhg/uqp07V8POOon/98gXOYpMp4cP5yGsEufcBRRDVvosh+3wPj5vc2a0FnB8KYL7WxvdROW8hrg==}
     engines: {node: '>= 22'}
 
-  '@intlify/shared@11.5.2':
-    resolution: {integrity: sha512-0j6RSCiZKHRX2x3ZOgisAsqPHt1SRpo83qSQcNpWB/F4Sl5qAj9GHzwmgV1/xFEgtmPziNxutHpsndK1ktL/gw==}
+  '@intlify/shared@11.6.0':
+    resolution: {integrity: sha512-Qy11Iz3r+Ku0KmbdXUz+yRLvcoZL36mRQpMCkZRhPFSkwW8Q/wtpuHlm8Y9PpAEoYLGqLEEUDvAQG5Rn1APcZw==}
     engines: {node: '>= 22'}
 
   '@inversifyjs/common@2.0.3':
@@ -8368,8 +8368,8 @@ packages:
     peerDependencies:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
 
-  vue-i18n@11.5.2:
-    resolution: {integrity: sha512-dkhKRzb8KyhJSJbpT8RIuuRqfDQZR5cX7RYr3cfrEjwIj08KhybkYFdfJTo888XZOBT4vohYQq6y9wdD4KsZjw==}
+  vue-i18n@11.6.0:
+    resolution: {integrity: sha512-iTzg0Wzy1GNCY4uW0IgmsKGx/qzsHrFbQalo2pLGZ9b8IQLftIhiOJRfEP5Q3jSsmvwfNKoB7VHlQMZnkP6ZXg==}
     engines: {node: '>= 22'}
     peerDependencies:
       vue: ^3.0.0
@@ -8883,23 +8883,23 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@intlify/core-base@11.5.2':
+  '@intlify/core-base@11.6.0':
     dependencies:
-      '@intlify/devtools-types': 11.5.2
-      '@intlify/message-compiler': 11.5.2
-      '@intlify/shared': 11.5.2
+      '@intlify/devtools-types': 11.6.0
+      '@intlify/message-compiler': 11.6.0
+      '@intlify/shared': 11.6.0
 
-  '@intlify/devtools-types@11.5.2':
+  '@intlify/devtools-types@11.6.0':
     dependencies:
-      '@intlify/core-base': 11.5.2
-      '@intlify/shared': 11.5.2
+      '@intlify/core-base': 11.6.0
+      '@intlify/shared': 11.6.0
 
-  '@intlify/message-compiler@11.5.2':
+  '@intlify/message-compiler@11.6.0':
     dependencies:
-      '@intlify/shared': 11.5.2
+      '@intlify/shared': 11.6.0
       source-map-js: 1.3.0
 
-  '@intlify/shared@11.5.2': {}
+  '@intlify/shared@11.6.0': {}
 
   '@inversifyjs/common@2.0.3': {}
 
@@ -11233,7 +11233,7 @@ snapshots:
     dependencies:
       boolbase: 1.0.0
 
-  nx@24.1.1(typescript@6.0.3):
+  nx@24.1.1:
     dependencies:
       '@clack/core': 1.4.3
       '@clack/prompts': 1.7.0
@@ -11335,7 +11335,6 @@ snapshots:
       '@nx/nx-linux-x64-musl': 24.1.1
       '@nx/nx-win32-arm64-msvc': 24.1.1
       '@nx/nx-win32-x64-msvc': 24.1.1
-      typescript: 6.0.3
 
   obug@3.0.0: {}
 
@@ -12272,11 +12271,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  vue-i18n@11.5.2(vue@3.5.48(@typescript/typescript6@6.0.2)):
+  vue-i18n@11.6.0(vue@3.5.48(@typescript/typescript6@6.0.2)):
     dependencies:
-      '@intlify/core-base': 11.5.2
-      '@intlify/devtools-types': 11.5.2
-      '@intlify/shared': 11.5.2
+      '@intlify/core-base': 11.6.0
+      '@intlify/devtools-types': 11.6.0
+      '@intlify/shared': 11.6.0
       '@vue/devtools-api': 6.6.4
       vue: 3.5.48(@typescript/typescript6@6.0.2)
 

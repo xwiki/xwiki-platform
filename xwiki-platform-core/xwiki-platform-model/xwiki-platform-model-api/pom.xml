@@ -35,8 +35,6 @@
     <xwiki.jacoco.instructionRatio>0.79</xwiki.jacoco.instructionRatio>
     <!-- Define the old name of this module for extensions using it  -->
     <xwiki.extension.features>org.xwiki.platform:xwiki-platform-model</xwiki.extension.features>
-    <!-- revapi call skipped since there's a legacy module -->
-    <xwiki.revapi.skip>true</xwiki.revapi.skip>
   </properties>
   <dependencies>
     <dependency>

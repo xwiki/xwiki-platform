@@ -149,13 +149,44 @@
               </differences>
             </revapi.differences>
             -->
-            
-            
-            
-            
-            
-            
-            
+            <revapi.differences>
+              <justification>
+                Not a break: only the value of @Deprecated(since) changed, from 17.5RC1 to the 17.5.0 version format
+                now enforced (XCOMMONS-3993); the deprecation and the API itself are unchanged.
+              </justification>
+              <criticality>allowed</criticality>
+              <attachments>
+                <observedInVersions>19.0.0-rc-1,18.10.2,17.10.17</observedInVersions>
+              </attachments>
+              <differences>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.attributeValueChanged</code>
+                  <old>method void com.xpn.xwiki.api.Document::rename(java.lang.String, java.util.List&lt;java.lang.String&gt;) throws com.xpn.xwiki.XWikiException</old>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.attributeValueChanged</code>
+                  <old>method void com.xpn.xwiki.api.Document::rename(java.lang.String, java.util.List&lt;java.lang.String&gt;, java.util.List&lt;java.lang.String&gt;) throws com.xpn.xwiki.XWikiException</old>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.attributeValueChanged</code>
+                  <old>method void com.xpn.xwiki.api.Document::rename(org.xwiki.model.reference.DocumentReference) throws com.xpn.xwiki.XWikiException</old>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.attributeValueChanged</code>
+                  <old>method void com.xpn.xwiki.api.Document::rename(org.xwiki.model.reference.DocumentReference, java.util.List&lt;org.xwiki.model.reference.DocumentReference&gt;, java.util.List&lt;org.xwiki.model.reference.DocumentReference&gt;) throws com.xpn.xwiki.XWikiException</old>
+                </item>
+                <item>
+                  <ignore>true</ignore>
+                  <code>java.annotation.attributeValueChanged</code>
+                  <regex>true</regex>
+                  <old>method boolean com\.xpn\.xwiki\.api\.XWiki::renameDocument\(.*</old>
+                </item>
+              </differences>
+            </revapi.differences>
           </analysisConfiguration>
         </configuration>
       </plugin>

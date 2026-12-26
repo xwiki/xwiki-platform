@@ -68,8 +68,10 @@ public class BootstrapSelect
      */
     public List<String> getSelectedValues()
     {
-        return this.driver.findElementsWithoutWaiting(this.hiddenSelect, By.tagName("option")).stream()
-            .filter(option -> option.getAttribute("selected") != null).map(option -> {
+        // Let the browser filter the selected options because the list of all options can be huge (e.g. when selecting a
+        // language) and checking each of them separately can take tens of seconds.
+        return this.driver.findElementsWithoutWaiting(this.hiddenSelect, By.cssSelector("option:checked")).stream()
+            .map(option -> {
                 String value = option.getAttribute("value");
                 if (value == null) {
                     value = option.getText();

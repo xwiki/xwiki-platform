@@ -235,8 +235,8 @@ catalogs:
       specifier: 19.3.1
       version: 19.3.1
     react-i18next:
-      specifier: 18.0.3
-      version: 18.0.3
+      specifier: 18.0.5
+      version: 18.0.5
     react-icons:
       specifier: 5.7.0
       version: 5.7.0
@@ -339,7 +339,7 @@ importers:
         version: typescript@7.1.2
       nx:
         specifier: 'catalog:'
-        version: 24.1.1(typescript@6.0.3)
+        version: 24.1.1
       publint:
         specifier: 'catalog:'
         version: 0.3.25
@@ -4214,7 +4214,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-i18next:
         specifier: 'catalog:'
-        version: 18.0.3(@types/react@19.3.4)(@typescript/typescript6@6.0.2)(i18next@27.2.13(@typescript/typescript6@6.0.2))(react@19.3.1)
+        version: 18.0.5(@types/react@19.3.4)(@typescript/typescript6@6.0.2)(i18next@27.2.13(@typescript/typescript6@6.0.2))(react@19.3.1)
       react-icons:
         specifier: 'catalog:'
         version: 5.7.0(react@19.3.1)
@@ -7691,8 +7691,8 @@ packages:
   react-fast-compare@3.2.4:
     resolution: {integrity: sha512-YbkgZfjvuokdt6zR8Oki8Bt4QXAZim/9HKSUr5J23GVyX2o8sYD/JlKSFrJvEFIPjotWvkGY7DgUS+udyr8cEw==}
 
-  react-i18next@18.0.3:
-    resolution: {integrity: sha512-S84rtVuaKuiRtoCOspbGEaDlFjka+KvK/A5YCOr4LQ41XF3iJOrJ5rqQTD/jJHFVUf6X1i4ZMN5PGGgpz8NN6g==}
+  react-i18next@18.0.5:
+    resolution: {integrity: sha512-XS4NF9IjE5BbQuRrK5kmcr+p3INDvUhOJZTYnrDx6R36onK61f142x9e3b/OmnAaD8c99n61fKe7guovi8Tjmg==}
     engines: {node: '>=22'}
     peerDependencies:
       '@types/react': '*'
@@ -11233,7 +11233,7 @@ snapshots:
     dependencies:
       boolbase: 1.0.0
 
-  nx@24.1.1(typescript@6.0.3):
+  nx@24.1.1:
     dependencies:
       '@clack/core': 1.4.3
       '@clack/prompts': 1.7.0
@@ -11335,7 +11335,6 @@ snapshots:
       '@nx/nx-linux-x64-musl': 24.1.1
       '@nx/nx-win32-arm64-msvc': 24.1.1
       '@nx/nx-win32-x64-msvc': 24.1.1
-      typescript: 6.0.3
 
   obug@3.0.0: {}
 
@@ -11646,7 +11645,7 @@ snapshots:
 
   react-fast-compare@3.2.4: {}
 
-  react-i18next@18.0.3(@types/react@19.3.4)(@typescript/typescript6@6.0.2)(i18next@27.2.13(@typescript/typescript6@6.0.2))(react@19.3.1):
+  react-i18next@18.0.5(@types/react@19.3.4)(@typescript/typescript6@6.0.2)(i18next@27.2.13(@typescript/typescript6@6.0.2))(react@19.3.1):
     dependencies:
       html-parse-stringify: 4.0.1
       i18next: 27.2.13(@typescript/typescript6@6.0.2)

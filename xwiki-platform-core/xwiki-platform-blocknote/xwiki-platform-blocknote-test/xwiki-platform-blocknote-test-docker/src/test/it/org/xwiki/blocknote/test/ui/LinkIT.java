@@ -62,7 +62,7 @@ class LinkIT extends AbstractBlockNoteIT
         BlockNoteRichTextArea textArea = editor.getRichTextArea();
 
         // Select the word "second" using the keyboard.
-        textArea.click().select(6, 6);
+        textArea.select(6, 6);
 
         // Create a link targeting a URL from the selection.
         editor.getToolBar().createLink().setTargetAndSubmit("https://xwiki.org");
@@ -88,7 +88,7 @@ class LinkIT extends AbstractBlockNoteIT
         // Move the caret inside the link, using the keyboard, to trigger the link toolbar (we can't click the link
         // because the browser would follow it, and hovering it with synthetic mouse events is not reliable), then
         // change the link title.
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         editor.getToolBar().editLink().setTitleAndSubmit("2nd");
 
         // The link title must be updated without touching the rest of the line.
@@ -116,7 +116,7 @@ class LinkIT extends AbstractBlockNoteIT
         BlockNoteRichTextArea textArea = editor.getRichTextArea();
 
         // Select the word "second" using the keyboard.
-        textArea.click().select(6, 6);
+        textArea.select(6, 6);
 
         // Open the link modal, fill it in, but cancel it instead of submitting.
         BlockNoteLinkModal linkModal = editor.getToolBar().createLink();
@@ -143,7 +143,7 @@ class LinkIT extends AbstractBlockNoteIT
         page.editInplace();
         editor = page.getContentEditor();
         textArea = editor.getRichTextArea();
-        textArea.click().select(6, 6);
+        textArea.select(6, 6);
         editor.getToolBar().createLink().setTargetAndSubmit("https://xwiki.org");
 
         page.save();
@@ -166,7 +166,7 @@ class LinkIT extends AbstractBlockNoteIT
 
         // Move the caret inside the link, using the keyboard, to trigger the link toolbar, then open the link modal,
         // change the title, but cancel the modal instead of submitting.
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         BlockNoteLinkModal linkModal = editor.getToolBar().editLink();
         linkModal.setDisplayText("2nd");
         linkModal.cancel();
@@ -205,7 +205,7 @@ class LinkIT extends AbstractBlockNoteIT
         BlockNoteRichTextArea textArea = editor.getRichTextArea();
 
         // Select the word "second" using the keyboard.
-        textArea.click().select(6, 6);
+        textArea.select(6, 6);
 
         // Create a link targeting a page from the selection. The page search box is pre-filled with the selected text,
         // so that the matching pages are suggested right away. Search by title since suggestions are matched (and
@@ -245,7 +245,7 @@ class LinkIT extends AbstractBlockNoteIT
         BlockNoteRichTextArea textArea = editor.getRichTextArea();
 
         // Select the word "second" using the keyboard.
-        textArea.click().select(6, 6);
+        textArea.select(6, 6);
 
         // Create a link targeting an attachment from the selection. Search by filename (as a real user would), but
         // disambiguate the suggestion to select using the test page name, since other tests running in the same wiki
@@ -273,7 +273,7 @@ class LinkIT extends AbstractBlockNoteIT
         BlockNoteRichTextArea textArea = editor.getRichTextArea();
 
         // Select the word "second" using the keyboard.
-        textArea.click().select(6, 6);
+        textArea.select(6, 6);
 
         // Create a link targeting an e-mail address from the selection.
         editor.getToolBar().createLink().setEmailTargetAndSubmit("second@xwiki.org");
@@ -299,7 +299,7 @@ class LinkIT extends AbstractBlockNoteIT
 
         // Move the caret inside the link, using the keyboard, to trigger the link toolbar, then open the link modal
         // and switch the target type from URL to E-mail.
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         editor.getToolBar().editLink().setEmailTargetAndSubmit("second@xwiki.org");
 
         // Save and check the source: the link text is left untouched.
@@ -323,7 +323,7 @@ class LinkIT extends AbstractBlockNoteIT
 
         // Move the caret inside the link, using the keyboard, to trigger the link toolbar, then open the link modal
         // and change the target to a relative URL.
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         editor.getToolBar().editLink().setTargetAndSubmit("/xwiki/bin/view/Main/");
 
         // Save and check the source (which also shows that the link label is left untouched): the relative URL is kept
@@ -336,7 +336,7 @@ class LinkIT extends AbstractBlockNoteIT
         page = BlockNoteInplaceEditPage.gotoPage(testReference).editInplace();
         editor = page.getContentEditor();
         textArea = editor.getRichTextArea();
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         BlockNoteLinkModal linkModal = editor.getToolBar().editLink();
         assertEquals("Path", linkModal.getTargetType());
         assertEquals("/xwiki/bin/view/Main/", linkModal.getTarget());
@@ -379,7 +379,7 @@ class LinkIT extends AbstractBlockNoteIT
         // Move the caret inside the link, using the keyboard, to trigger the link toolbar, then open the link modal
         // and change the target page. Search by title since suggestions are matched (and rendered) using the page
         // title, not its reference.
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         editor.getToolBar().editLink().setPageTargetAndSubmit("New Page Link Target", "New Page Link Target");
 
         // Save and check the source: the link text is left untouched.
@@ -418,7 +418,7 @@ class LinkIT extends AbstractBlockNoteIT
         // and change the target attachment. Search by filename (as a real user would), but disambiguate the suggestion
         // to select using the test page name, since other tests running in the same wiki may also attach a file with
         // the same name.
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         editor.getToolBar().editLink().setAttachmentTargetAndSubmit(attachmentName, attachmentName,
             testReference.getLastSpaceReference().getName());
 
@@ -443,7 +443,7 @@ class LinkIT extends AbstractBlockNoteIT
 
         // Move the caret inside the link, using the keyboard, to trigger the link toolbar, then open the link modal
         // and change the target e-mail address.
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         editor.getToolBar().editLink().setEmailTargetAndSubmit("other@xwiki.org");
 
         // Save and check the source: the link text is left untouched.
@@ -468,7 +468,7 @@ class LinkIT extends AbstractBlockNoteIT
         BlockNoteRichTextArea textArea = editor.getRichTextArea();
 
         // Place the caret after the first link.
-        textArea.click().moveCaretTo(0).sendKeys(Keys.chord(Keys.CONTROL, Keys.RIGHT, Keys.RIGHT));
+        textArea.moveCaretTo(0).sendKeys(Keys.chord(Keys.CONTROL, Keys.RIGHT, Keys.RIGHT));
 
         // Change the generated link label
         textArea.sendKeys(Keys.LEFT, Keys.BACK_SPACE, "z");
@@ -500,7 +500,7 @@ class LinkIT extends AbstractBlockNoteIT
 
         // Move the caret inside the link, using the keyboard, to trigger the link toolbar, then open the link modal
         // and change the target page.
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         editor.getToolBar().editLink().setPageTargetAndSubmit("New Link Target", "New Link Target");
 
         // Save and check the source: the link text is left untouched.
@@ -599,7 +599,7 @@ class LinkIT extends AbstractBlockNoteIT
         // Move the caret inside the link, using the keyboard, to trigger the link toolbar, then open the link modal.
         // The page search box is focused, which lists the pages matching the current reference: close these
         // suggestions, which cover the link options.
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         BlockNoteLinkModal linkModal = editor.getToolBar().editLink();
         linkModal.closeSuggestions();
 
@@ -624,7 +624,7 @@ class LinkIT extends AbstractBlockNoteIT
         page = BlockNoteInplaceEditPage.gotoPage(testReference).editInplace();
         editor = page.getContentEditor();
         textArea = editor.getRichTextArea();
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         linkModal = editor.getToolBar().editLink();
         linkModal.closeSuggestions();
         linkModal.expandOptions();
@@ -647,7 +647,7 @@ class LinkIT extends AbstractBlockNoteIT
 
         // Move the caret inside the link, using the keyboard, to trigger the link toolbar, then open the link modal:
         // the display text is empty, since the link label is generated.
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         BlockNoteLinkModal linkModal = editor.getToolBar().editLink();
         assertEquals("", linkModal.getDisplayText());
 
@@ -681,7 +681,7 @@ class LinkIT extends AbstractBlockNoteIT
 
         // Select the word "second" using the keyboard, then open the link modal and submit it without a target
         // attachment: the browser reports the missing target and the link modal stays open.
-        textArea.click().select(6, 6);
+        textArea.select(6, 6);
         BlockNoteLinkModal linkModal = editor.getToolBar().createLink();
         linkModal.selectTargetType("Attachment");
         linkModal.trySubmit();
@@ -715,7 +715,7 @@ class LinkIT extends AbstractBlockNoteIT
         // Select the bold word using the keyboard, then create a link from the selection, changing its display text.
         // The page search box, pre-filled with the selected text, is focused, which lists the matching pages: close
         // these suggestions, which cover the link options.
-        textArea.click().select(6, 6);
+        textArea.select(6, 6);
         BlockNoteLinkModal linkModal = editor.getToolBar().createLink();
         linkModal.closeSuggestions();
         linkModal.setDisplayText("2nd");
@@ -741,7 +741,7 @@ class LinkIT extends AbstractBlockNoteIT
 
         // Move the caret inside the link, using the keyboard, to trigger the link toolbar, then open the link modal
         // and change only the link target.
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         editor.getToolBar().editLink().setTargetAndSubmit("https://www.xwiki.org");
 
         // Save and check the source: the link text keeps its formatting.
@@ -765,7 +765,7 @@ class LinkIT extends AbstractBlockNoteIT
         // Move the caret inside the link, using the keyboard, to trigger the link toolbar, then open the link modal.
         // The page search box is focused, which lists the pages matching the current reference: close these
         // suggestions, which cover the link options, then type the display text, the same as the generated label.
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         BlockNoteLinkModal linkModal = editor.getToolBar().editLink();
         linkModal.closeSuggestions();
         linkModal.setTitleAndSubmit("Alice");
@@ -791,7 +791,7 @@ class LinkIT extends AbstractBlockNoteIT
         // Select the word "second" using the keyboard, then create a link from the selection, emptying its display
         // text: the selection is replaced with the label generated from the link target. Close first the suggestions
         // of the page search box, pre-filled with the selected text, which cover the link options.
-        textArea.click().select(6, 6);
+        textArea.select(6, 6);
         BlockNoteLinkModal linkModal = editor.getToolBar().createLink();
         linkModal.closeSuggestions();
         linkModal.setDisplayText("");
@@ -818,7 +818,7 @@ class LinkIT extends AbstractBlockNoteIT
 
         // Select the word "second" using the keyboard, then create a link from the selection, emptying the page
         // reference (pre-filled with the selected text) and setting only the anchor.
-        textArea.click().select(6, 6);
+        textArea.select(6, 6);
         BlockNoteLinkModal linkModal = editor.getToolBar().createLink();
         linkModal.closeSuggestions();
         linkModal.setTarget("");
@@ -834,7 +834,7 @@ class LinkIT extends AbstractBlockNoteIT
         page = BlockNoteInplaceEditPage.gotoPage(testReference).editInplace();
         editor = page.getContentEditor();
         textArea = editor.getRichTextArea();
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         linkModal = editor.getToolBar().editLink();
         assertEquals("Page", linkModal.getTargetType());
         assertEquals("", linkModal.getTarget());
@@ -933,7 +933,7 @@ class LinkIT extends AbstractBlockNoteIT
 
         // Change the target page and the label of the link. The target is changed first, because the suggestions of the
         // page reference (focused when the link modal opens) cover the link options until a page is selected.
-        textArea.click().moveCaretTo(8);
+        textArea.moveCaretTo(8);
         BlockNoteLinkModal linkModal = editor.getToolBar().editLink();
         linkModal.setPageReference("Undo Link New Target", "Undo Link New Target");
         linkModal.setDisplayText("2nd");

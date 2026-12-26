@@ -87,7 +87,6 @@ class AutoSaveIT extends AbstractBlockNoteIT
         new ViewPage().editWYSIWYG();
         BlockNoteEditor editor = new BlockNoteEditor("content").setAutoSaveInterval(AUTO_SAVE_INTERVAL);
         BlockNoteRichTextArea textArea = editor.getRichTextArea();
-        textArea.click();
         textArea.sendKeys(Keys.END, " two");
 
         // Nobody clicks any save button: the edit form must be submitted on its own.
@@ -142,7 +141,6 @@ class AutoSaveIT extends AbstractBlockNoteIT
         // Typing starts the auto-save countdown, so both editors are loaded before anyone types: otherwise a slow
         // second load could let the first client save before the second one types, and the second client would
         // rightfully save its own later changes as another version.
-        firstTextArea.click();
         firstTextArea.sendKeys(Keys.END, " two");
 
         //
@@ -151,7 +149,6 @@ class AutoSaveIT extends AbstractBlockNoteIT
 
         multiUserSetup.switchToBrowserTab(secondTabHandle);
         secondTextArea.waitUntilTextContains("one two");
-        secondTextArea.click();
         secondTextArea.sendKeys(Keys.END, " three");
 
         //

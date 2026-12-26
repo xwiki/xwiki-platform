@@ -87,7 +87,6 @@ class CollaborationIT extends AbstractBlockNoteIT
         new ViewPage().editWYSIWYG();
         BlockNoteEditor firstEditor = new BlockNoteEditor("content");
         BlockNoteRichTextArea firstTextArea = firstEditor.getRichTextArea();
-        firstTextArea.click();
         firstTextArea.sendKeys("John:");
 
         //
@@ -161,7 +160,6 @@ class CollaborationIT extends AbstractBlockNoteIT
         new InplaceEditablePage().editInplace();
         BlockNoteEditor firstEditor = new BlockNoteEditor("content");
         BlockNoteRichTextArea firstTextArea = firstEditor.getRichTextArea();
-        firstTextArea.click();
         firstTextArea.sendKeys("Separator.", Keys.HOME);
 
         //
@@ -174,7 +172,6 @@ class CollaborationIT extends AbstractBlockNoteIT
         BlockNoteEditor secondEditor = secondEditPage.getContentEditor();
         BlockNoteRichTextArea secondTextArea = secondEditor.getRichTextArea();
         secondTextArea.waitUntilTextContains("Separator.");
-        secondTextArea.click();
         secondTextArea.sendKeys(Keys.PAGE_UP, Keys.END);
 
         String text = "The quick brown fox jumps over the lazy dog.";
@@ -229,7 +226,6 @@ class CollaborationIT extends AbstractBlockNoteIT
         BlockNoteInplaceEditPage firstEditPage = new BlockNoteInplaceEditPage().editInplace();
         BlockNoteEditor firstEditor = firstEditPage.getContentEditor();
         BlockNoteRichTextArea firstTextArea = firstEditor.getRichTextArea();
-        firstTextArea.click();
         firstTextArea.sendKeys("bold italic");
         // Move the caret at the beginning of the "italic" word.
         firstTextArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.LEFT));
@@ -243,7 +239,6 @@ class CollaborationIT extends AbstractBlockNoteIT
             BlockNoteInplaceEditPage.gotoPage(testReference).editInplace().getContentEditor();
         BlockNoteRichTextArea secondTextArea = secondEditor.getRichTextArea();
         secondTextArea.waitUntilTextContains("italic");
-        secondTextArea.click();
         secondTextArea.sendKeys(Keys.PAGE_UP, Keys.END, " underline");
         // Select the "underline" word.
         secondTextArea.sendKeys(Keys.chord(Keys.SHIFT, Keys.CONTROL, Keys.ARROW_LEFT));
@@ -314,7 +309,6 @@ class CollaborationIT extends AbstractBlockNoteIT
         new InplaceEditablePage().editInplace();
         BlockNoteEditor firstEditor = new BlockNoteEditor("content");
         BlockNoteRichTextArea firstTextArea = firstEditor.getRichTextArea();
-        firstTextArea.click();
         firstTextArea.sendKeys("one |", Keys.LEFT);
 
         //
@@ -327,7 +321,6 @@ class CollaborationIT extends AbstractBlockNoteIT
         setup.gotoPage(testReference).editWYSIWYG();
         BlockNoteEditor secondEditor = new BlockNoteEditor("content");
         BlockNoteRichTextArea secondTextArea = secondEditor.getRichTextArea();
-        secondTextArea.click();
         secondTextArea.waitUntilTextContains("|");
         secondTextArea.sendKeys(Keys.PAGE_UP, Keys.END, " red");
 
@@ -440,7 +433,7 @@ class CollaborationIT extends AbstractBlockNoteIT
         BlockNoteInplaceEditPage firstEditPage = new BlockNoteInplaceEditPage().editInplace();
         BlockNoteEditor firstEditor = firstEditPage.getContentEditor();
         BlockNoteRichTextArea firstTextArea = firstEditor.getRichTextArea();
-        firstTextArea.click().sendKeys(Keys.PAGE_UP, Keys.END, " two");
+        firstTextArea.sendKeys(Keys.PAGE_UP, Keys.END, " two");
 
         //
         // Second Tab
@@ -458,7 +451,7 @@ class CollaborationIT extends AbstractBlockNoteIT
         BlockNoteStandaloneEditPage secondEditPage = new BlockNoteStandaloneEditPage();
         BlockNoteEditor secondEditor = secondEditPage.getContentEditor();
         BlockNoteRichTextArea secondTextArea = secondEditor.getRichTextArea();
-        secondTextArea.click().waitUntilTextContains("two");
+        secondTextArea.waitUntilTextContains("two");
         secondTextArea.sendKeys(Keys.PAGE_UP, Keys.END, " three");
 
         //
@@ -476,7 +469,7 @@ class CollaborationIT extends AbstractBlockNoteIT
         firstEditPage = new BlockNoteInplaceEditPage().editInplace();
         firstEditor = firstEditPage.getContentEditor();
         firstTextArea = firstEditor.getRichTextArea();
-        firstTextArea.click().sendKeys(Keys.PAGE_UP, Keys.END, " zwei");
+        firstTextArea.sendKeys(Keys.PAGE_UP, Keys.END, " zwei");
 
         //
         // Second Tab
@@ -492,7 +485,7 @@ class CollaborationIT extends AbstractBlockNoteIT
         secondEditPage = new BlockNoteStandaloneEditPage();
         secondEditor = secondEditPage.getContentEditor();
         secondTextArea = secondEditor.getRichTextArea();
-        secondTextArea.click().waitUntilTextContains("zwei");
+        secondTextArea.waitUntilTextContains("zwei");
         secondTextArea.sendKeys(Keys.PAGE_UP, Keys.END, " drei");
 
         //
@@ -507,7 +500,7 @@ class CollaborationIT extends AbstractBlockNoteIT
         firstEditPage.cancel().openInformationDocExtraPane().clickTranslationLink(Locale.CANADA_FRENCH);
         firstEditor = firstEditPage.getContentEditor();
         firstTextArea = firstEditor.getRichTextArea();
-        firstTextArea.click().assertTextIs("One");
+        firstTextArea.assertTextIs("One");
         firstTextArea.sendKeys(Keys.chord(Keys.CONTROL, "a")).sendKeys("Un deux");
 
         //
@@ -524,7 +517,7 @@ class CollaborationIT extends AbstractBlockNoteIT
         secondEditPage = new BlockNoteStandaloneEditPage();
         secondEditor = secondEditPage.getContentEditor();
         secondTextArea = secondEditor.getRichTextArea();
-        secondTextArea.waitUntilTextContains("Un deux").click();
+        secondTextArea.waitUntilTextContains("Un deux");
         secondTextArea.sendKeys(Keys.PAGE_UP, Keys.END, " trois");
 
         //
@@ -700,7 +693,7 @@ class CollaborationIT extends AbstractBlockNoteIT
 
         // Verify the save status and the Save & Continue shortcut key.
         BlockNoteRichTextArea textArea = editPage.getContentEditor().getRichTextArea();
-        textArea.click().sendKeys("one");
+        textArea.sendKeys("one");
         toolbar.waitForSaveStatus(SaveStatus.UNSAVED);
         editPage.save();
         assertEquals(SaveStatus.SAVED, toolbar.getSaveStatus());
@@ -783,7 +776,7 @@ class CollaborationIT extends AbstractBlockNoteIT
         assertEquals("Jo", self.getAbbreviation());
         assertEquals(2, secondEditPage.getToolbar().getVisibleCoeditorCount());
 
-        secondTextArea.click().sendKeys("second");
+        secondTextArea.sendKeys("second");
 
         //
         // First Tab
@@ -851,7 +844,7 @@ class CollaborationIT extends AbstractBlockNoteIT
         loginAsAlice(setup);
         BlockNoteStandaloneEditPage secondEditPage = BlockNoteStandaloneEditPage.gotoPage(testReference);
         BlockNoteRichTextArea secondTextArea = secondEditPage.getContentEditor().getRichTextArea();
-        secondTextArea.click().sendKeys("one");
+        secondTextArea.sendKeys("one");
         secondEditPage.save();
 
         // The new version is listed in the history dropdown, with its author.
@@ -922,7 +915,7 @@ class CollaborationIT extends AbstractBlockNoteIT
         String secondTabHandle = setup.getDriver().switchTo().newWindow(WindowType.TAB).getWindowHandle();
         BlockNoteInplaceEditPage secondEditPage = BlockNoteInplaceEditPage.gotoPage(testReference).editInplace();
         BlockNoteRichTextArea secondTextArea = secondEditPage.getContentEditor().getRichTextArea();
-        secondTextArea.click().sendKeys("second");
+        secondTextArea.sendKeys("second");
         secondEditPage.done();
 
         //
@@ -931,7 +924,7 @@ class CollaborationIT extends AbstractBlockNoteIT
 
         multiUserSetup.switchToBrowserTab(multiUserSetup.getFirstTabHandle());
         firstTextArea.waitUntilTextContains("second");
-        firstTextArea.click().sendKeys(Keys.HOME, "first ");
+        firstTextArea.sendKeys(Keys.HOME, "first ");
         // Use the shortcut key so that we don't lose the caret position.
         firstEditPage.save();
 
@@ -962,7 +955,7 @@ class CollaborationIT extends AbstractBlockNoteIT
         multiUserSetup.switchToBrowserTab(secondTabHandle);
         // The caret of the first user is removed when they leave.
         secondTextArea.waitUntilTextIs("first then second");
-        secondTextArea.click().sendKeys(Keys.END, " done");
+        secondTextArea.sendKeys(Keys.END, " done");
         assertEquals("first then second done", secondEditPage.done().getContent());
     }
 
@@ -988,7 +981,7 @@ class CollaborationIT extends AbstractBlockNoteIT
             assertTrue(toolbar.getHistoryDropdown().hasSummarizeChangesAction());
 
             BlockNoteRichTextArea textArea = editPage.getContentEditor().getRichTextArea();
-            textArea.click().sendKeys("one");
+            textArea.sendKeys("one");
 
             // The version summary is required.
             toolbar.clickDone();
@@ -1257,7 +1250,6 @@ class CollaborationIT extends AbstractBlockNoteIT
             BlockNoteInplaceEditPage.gotoPage(testReference).editInplace().getContentEditor().getRichTextArea();
         firstTextArea.waitUntilTextContains("not **bold**");
         // Change the paragraph that has parameters, so that the content of the session differs from the saved content.
-        firstTextArea.click();
         firstTextArea.sendKeys(Keys.PAGE_UP, Keys.END, " four");
         firstTextArea.waitUntilTextContains("three four");
 

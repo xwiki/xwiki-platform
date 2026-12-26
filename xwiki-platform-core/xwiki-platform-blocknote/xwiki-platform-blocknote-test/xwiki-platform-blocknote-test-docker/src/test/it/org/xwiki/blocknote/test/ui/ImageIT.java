@@ -251,7 +251,7 @@ class ImageIT extends AbstractBlockNoteIT
         BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea();
 
         byte[] content = FileUtils.readFileToByteArray(setup.getResourceFile("/image.gif"));
-        textArea.click().moveCaretTo(2).pasteFiles("/image.gif");
+        textArea.moveCaretTo(2).pasteFiles("/image.gif");
         // Shown only once uploaded, since that's when the URL is known.
         textArea.waitUntilImageIsLoaded(0);
 
@@ -282,7 +282,7 @@ class ImageIT extends AbstractBlockNoteIT
         byte[] content = FileUtils.readFileToByteArray(setup.getResourceFile("/notes.txt"));
         // A drop goes where the pointer is, so the caret stays at the start of the line to prove it.
         // Unlike a pasted file, a dropped file keeps the name the user gave it.
-        textArea.click().moveCaretTo(0).dropFiles(OFFSET, "/notes.txt");
+        textArea.moveCaretTo(0).dropFiles(OFFSET, "/notes.txt");
         // The link replaces the inserted block only once uploaded.
         textArea.waitUntilLinkIsPresent("notes.txt");
 
@@ -312,7 +312,7 @@ class ImageIT extends AbstractBlockNoteIT
         BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea();
 
         byte[] after = FileUtils.readFileToByteArray(setup.getResourceFile("/notes.txt"));
-        textArea.click().moveCaretTo(0).dropFiles(OFFSET, "/notes.txt");
+        textArea.moveCaretTo(0).dropFiles(OFFSET, "/notes.txt");
         textArea.waitUntilLinkIsPresent("notes.txt");
 
         page.save();
@@ -348,7 +348,7 @@ class ImageIT extends AbstractBlockNoteIT
 
         BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea();
         byte[] content = FileUtils.readFileToByteArray(setup.getResourceFile("/notes.txt"));
-        textArea.click().moveCaretTo(0).dropFiles(OFFSET, "/notes.txt");
+        textArea.moveCaretTo(0).dropFiles(OFFSET, "/notes.txt");
         textArea.waitUntilLinkIsPresent("notes.txt");
 
         // Out of a realtime session the file waits in the temporary store, so it isn't attached yet.
@@ -397,7 +397,7 @@ class ImageIT extends AbstractBlockNoteIT
         BlockNoteInplaceEditPage page = new BlockNoteInplaceEditPage().editInplace();
         BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea();
 
-        textArea.click().moveCaretTo(OFFSET).pasteFiles("/notes.txt");
+        textArea.moveCaretTo(OFFSET).pasteFiles("/notes.txt");
         textArea.waitUntilLinkIsPresent();
 
         page.save();
@@ -424,7 +424,7 @@ class ImageIT extends AbstractBlockNoteIT
         BlockNoteRichTextArea textArea = editor.getRichTextArea();
 
         // The image quick action shows the image suggestions.
-        textArea.click().sendKeys("/");
+        textArea.sendKeys("/");
         SlashMenu slashMenu = new SlashMenu();
         textArea.sendKeys("image");
         slashMenu.waitForItemSelected("Image");
@@ -457,7 +457,7 @@ class ImageIT extends AbstractBlockNoteIT
         BlockNoteRichTextArea textArea = editor.getRichTextArea();
 
         // The image quick action shows the action to browse the images first, selected.
-        textArea.click().sendKeys("/");
+        textArea.sendKeys("/");
         SlashMenu slashMenu = new SlashMenu();
         textArea.sendKeys("image");
         slashMenu.waitForItemSelected("Image");
@@ -489,7 +489,7 @@ class ImageIT extends AbstractBlockNoteIT
         BlockNoteInplaceEditPage page = new BlockNoteInplaceEditPage().editInplace();
         BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea();
 
-        textArea.click().moveCaretTo(0).dropFiles(OFFSET, "/notes.txt", "/agenda.txt");
+        textArea.moveCaretTo(0).dropFiles(OFFSET, "/notes.txt", "/agenda.txt");
         // The last one to be uploaded, so waiting for it waits for both.
         textArea.waitUntilLinkIsPresent("agenda.txt");
 
@@ -515,7 +515,7 @@ class ImageIT extends AbstractBlockNoteIT
         BlockNoteInplaceEditPage page = new BlockNoteInplaceEditPage().editInplace();
         BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea();
 
-        textArea.click().moveCaretTo(OFFSET).pasteFiles("/notes.txt", "/agenda.txt");
+        textArea.moveCaretTo(OFFSET).pasteFiles("/notes.txt", "/agenda.txt");
         textArea.waitUntilLinkCountIs(2);
 
         page.save();

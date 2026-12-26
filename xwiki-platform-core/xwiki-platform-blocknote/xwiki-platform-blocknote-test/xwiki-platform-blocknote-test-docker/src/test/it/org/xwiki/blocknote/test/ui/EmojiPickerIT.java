@@ -55,7 +55,7 @@ class EmojiPickerIT extends AbstractBlockNoteIT
 
         // The colon has to be typed on its own, otherwise it goes in too fast to be seen as a trigger character. The
         // emoji picker then needs at least two more characters before it starts suggesting.
-        textArea.click().sendKeys(":");
+        textArea.sendKeys(":");
         textArea.sendKeys("smile");
         // Which emoji comes first depends on the emoji database, so we assert on whatever is suggested.
         String emoji = new EmojiPicker().getSelectedEmoji();
@@ -79,7 +79,7 @@ class EmojiPickerIT extends AbstractBlockNoteIT
 
         // BlockNote closes the picker once the query grows more than 3 characters past the last one that matched, so
         // the query has to stay short: "xyz" matches no emoji yet is never long enough to close the picker.
-        textArea.click().sendKeys(":");
+        textArea.sendKeys(":");
         textArea.sendKeys("xyz");
         assertEquals("No emoji found", new EmojiPicker().getNoResultsMessage());
     }
@@ -95,7 +95,7 @@ class EmojiPickerIT extends AbstractBlockNoteIT
         BlockNoteInplaceEditPage page = new BlockNoteInplaceEditPage().editInplace();
         BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea();
 
-        textArea.click().sendKeys("/");
+        textArea.sendKeys("/");
         SlashMenu slashMenu = new SlashMenu();
         textArea.sendKeys("emoji");
         slashMenu.waitForItemSelected("Emoji");

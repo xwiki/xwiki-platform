@@ -247,7 +247,7 @@ class MacroIT extends AbstractBlockNoteIT
 
         // Insert a macro using the slash menu. The page is empty, which used to squeeze the slash menu to the height of
         // the page content in the in-place edit mode.
-        textArea.click().sendKeys("/");
+        textArea.sendKeys("/");
         SlashMenu slashMenu = new SlashMenu();
         assertTrue(slashMenu.isSelectedItemInView(), "The selected slash menu item is out of view.");
         textArea.sendKeys("macro");
@@ -284,7 +284,7 @@ class MacroIT extends AbstractBlockNoteIT
         BlockNoteRichTextArea textArea = editor.getRichTextArea();
 
         // Insert a macro using the toolbar. We need to select some text in order to get the toolbar.
-        textArea.click().sendKeys("text").sendKeys(Keys.chord(Keys.SHIFT, Keys.CONTROL, Keys.LEFT));
+        textArea.sendKeys("text").sendKeys(Keys.chord(Keys.SHIFT, Keys.CONTROL, Keys.LEFT));
 
         MacroDialogSelectModal macroSelectModal = editor.getToolBar().insertMacro();
         macroSelectModal.filterByText("success", 1).getFirstMacro().orElseThrow().click();

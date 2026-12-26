@@ -161,7 +161,7 @@ class MentionIT extends AbstractBlockNoteIT
     void mentionBeforeAnExistingSpace(TestUtils setup, TestReference testReference)
     {
         BlockNoteInplaceEditPage page = editFreshPageInplace(setup, testReference);
-        BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea().click();
+        BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea();
         // Put the caret before a space the sentence already has, which is the case the mention doesn't add one in.
         textArea.sendKeys(TEXT_BEFORE + " ");
         textArea.sendKeys(Keys.ARROW_LEFT);
@@ -191,7 +191,7 @@ class MentionIT extends AbstractBlockNoteIT
             BlockNoteInplaceEditPage.gotoPage(testReference).editInplace();
         BlockNoteRichTextArea textArea = reloaded.getContentEditor().getRichTextArea();
         // The line holds the mention and the space that keeps it inline, so its end is two positions in.
-        textArea.click().moveCaretTo(2);
+        textArea.moveCaretTo(2);
         textArea.sendKeys(TEXT_AFTER);
         reloaded.save();
 
@@ -204,7 +204,7 @@ class MentionIT extends AbstractBlockNoteIT
     void insertMentionFromSlashMenu(TestUtils setup, TestReference testReference)
     {
         BlockNoteInplaceEditPage page = editFreshPageInplace(setup, testReference);
-        BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea().click();
+        BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea();
         textArea.sendKeys(TEXT_BEFORE);
         // Same reason as in startMention(): the trigger has to reach the editor as a text input of its own.
         textArea.sendKeys("/");
@@ -249,7 +249,7 @@ class MentionIT extends AbstractBlockNoteIT
      */
     private SlashMenu startMention(BlockNoteInplaceEditPage page, String textBefore)
     {
-        BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea().click();
+        BlockNoteRichTextArea textArea = page.getContentEditor().getRichTextArea();
         if (!textBefore.isEmpty()) {
             textArea.sendKeys(textBefore);
         }

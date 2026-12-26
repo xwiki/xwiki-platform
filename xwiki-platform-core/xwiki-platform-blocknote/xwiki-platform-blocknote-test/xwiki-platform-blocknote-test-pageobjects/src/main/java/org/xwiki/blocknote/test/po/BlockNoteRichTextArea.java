@@ -119,7 +119,8 @@ public class BlockNoteRichTextArea extends BaseElement
     }
 
     /**
-     * Clicks in the middle of the specified block, e.g. to place the caret inside its text.
+     * Clicks in the middle of the specified block, e.g. to place the caret inside its text, and waits for the editor to
+     * have its selection in that block.
      *
      * @param index the index of the block to click, starting from 0
      * @return this rich text area instance
@@ -127,13 +128,37 @@ public class BlockNoteRichTextArea extends BaseElement
      */
     public BlockNoteRichTextArea clickBlock(int index)
     {
+        // Don't let the click give the focus to the editor. The browser moves the caret before the editor finds out
+        // about it, and if the editor is updated in between, while handling the focus, it puts the caret back where it
+        // was.
+        focus();
         getBlock(index).click();
-        waitUntilFocused();
+        waitUntilSelectionIsInBlock(index);
         return this;
     }
 
     /**
-     * Simulate typing in the rich text area.
+     * Waits until the editor has its selection in the specified block, or has the block itself selected.
+     *
+     * @param index the index of the block, starting from 0
+     */
+    private void waitUntilSelectionIsInBlock(int index)
+    {
+        String script = """
+            const [richTextArea, block] = arguments;
+            const view = richTextArea.editor.view;
+            const {from, node} = view.state.selection;
+            const selected = node ? view.nodeDOM(from) : view.domAtPos(from).node;
+            return block.contains(selected) || (!!node && !!selected?.contains(block));
+            """;
+        // Look up the block each time because the editor can render it again when it's selected.
+        getDriver().waitUntilCondition(
+            driver -> (boolean) getDriver().executeScript(script, this.container, getBlock(index)));
+    }
+
+    /**
+     * Simulate typing in the rich text area, at the current caret position. The rich text area is focused first, if
+     * needed, which preserves the caret position (the start of the content if the editor has just been loaded).
      * 
      * @param keysToSend the sequence of keys to by typed
      * @return this rich text area instance
@@ -141,7 +166,10 @@ public class BlockNoteRichTextArea extends BaseElement
     public BlockNoteRichTextArea sendKeys(CharSequence... keysToSend)
     {
         if (keysToSend.length > 0) {
-            getActiveElement().sendKeys(keysToSend);
+            focus();
+            // Unlike CKEditor, BlockNote has a single editable element, the root one, which has the focus wherever the
+            // caret is, so this is always where the keys have to be sent.
+            this.container.sendKeys(keysToSend);
         }
         return this;
     }
@@ -174,27 +202,23 @@ public class BlockNoteRichTextArea extends BaseElement
     }
 
     /**
-     * @return the element that has the focus in the rich text area
+     * Focuses the rich text area, if it's not already focused, preserving the caret position.
      */
-    private WebElement getActiveElement()
+    private void focus()
     {
-        // Chrome expects us to send the keys directly to the nested editable where we want to type. If we send the
-        // keys to the root editable then they are inserted directly in the root editable (e.g. when editing a macro
-        // inline the characters we type will be inserted outside the macro content nested editable).
-        WebElement activeElement = getDriver().switchTo().activeElement();
-        boolean rootEditableElementIsOrContainsActiveElement = (boolean) getDriver()
-            .executeScript("return arguments[0].contains(arguments[1])", this.container, activeElement);
-        if (!rootEditableElementIsOrContainsActiveElement) {
-            activeElement = this.container;
+        // Use the editor API because it sets the browser selection from the editor selection, so that they match, and
+        // because clicking could activate something from the edited content (e.g. select a macro).
+        boolean alreadyFocused = (boolean) getDriver().executeScript("""
+            const view = arguments[0].editor.view;
+            const alreadyFocused = view.hasFocus();
+            if (!alreadyFocused) {
+              view.focus();
+            }
+            return alreadyFocused;
+            """, this.container);
+        if (!alreadyFocused) {
+            waitUntilFocused();
         }
-        // Firefox ignores the sent keys if the target element is not focused.
-        focus(activeElement);
-        return activeElement;
-    }
-
-    private void focus(WebElement element)
-    {
-        getDriver().executeScript("arguments[0].focus()", element);
     }
 
     /**

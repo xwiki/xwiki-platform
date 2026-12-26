@@ -237,6 +237,13 @@
       <version>${project.version}</version>
       <type>xar</type>
     </dependency>
+    <!-- BlockNote is experimental, so administrators must be able to uninstall it without uninstalling the flavor. -->
+    <dependency>
+      <groupId>org.xwiki.platform</groupId>
+      <artifactId>xwiki-platform-blocknote-api</artifactId>
+      <version>${project.version}</version>
+      <optional>true</optional>
+    </dependency>
     <dependency>
       <groupId>org.xwiki.platform</groupId>
       <artifactId>xwiki-platform-export-pdf-ui</artifactId>

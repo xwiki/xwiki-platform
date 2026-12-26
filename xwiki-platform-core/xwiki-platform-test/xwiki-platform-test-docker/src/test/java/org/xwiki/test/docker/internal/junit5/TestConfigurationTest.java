@@ -39,6 +39,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasEntry;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -264,6 +265,24 @@ class TestConfigurationTest
         TestConfiguration single = resolver.resolve(EmptyAnnotation.class.getAnnotation(UITest.class));
         single.setBlobStore(BlobStore.FILESYSTEM);
         assertFalse(single.isSharedFileSystemBlobStore());
+    }
+
+    @Test
+    void getOutputDirectoryDependsOnTheBlobStore()
+    {
+        UITestTestConfigurationResolver resolver = new UITestTestConfigurationResolver();
+        TestConfiguration single = resolver.resolve(EmptyAnnotation.class.getAnnotation(UITest.class));
+        TestConfiguration cluster = resolver.resolve(ClusterAnnotation.class.getAnnotation(UITest.class));
+
+        // The WAR generated for the default blob store of a cluster (S3) contains an additional JAR, so it cannot be
+        // shared with the tests that use the filesystem blob store.
+        assertEquals("hsqldb-default-default-jetty_standalone-default-firefox", single.getName());
+        assertEquals("hsqldb-default-default-jetty_standalone-default-firefox-s3", cluster.getName());
+        assertNotEquals(single.getOutputDirectory(), cluster.getOutputDirectory());
+
+        // Only the blob store matters, not the number of instances.
+        cluster.setBlobStore(BlobStore.FILESYSTEM);
+        assertEquals(single.getOutputDirectory(), cluster.getOutputDirectory());
     }
 
     @Test

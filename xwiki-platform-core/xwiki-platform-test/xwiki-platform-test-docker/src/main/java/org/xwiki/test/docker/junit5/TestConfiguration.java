@@ -903,17 +903,19 @@ public class TestConfiguration
      */
     public String getName()
     {
-        // Note: the standardFlavor mode is part of the name so that the minimal-WAR and standard-flavor variants get
-        // distinct output directories (and thus distinct build.marker files). Otherwise switching modes for the same
-        // db/servlet/browser combination would reuse a stale WAR.
-        return String.format("%s-%s-%s-%s-%s-%s%s",
+        // Note: the standardFlavor mode and the blob store are part of the name because the content of the WAR depends
+        // on them (the S3 blob store is an additional JAR). The variants thus get distinct output directories (and
+        // distinct build.marker files). Otherwise switching between them for the same db/servlet/browser combination
+        // would reuse a stale WAR.
+        return String.format("%s-%s-%s-%s-%s-%s%s%s",
             getDatabase().name().toLowerCase(),
             StringUtils.isEmpty(getDatabaseTag()) ? DEFAULT : getDatabaseTag(),
             StringUtils.isEmpty(getJDBCDriverVersion()) ? DEFAULT : getDatabaseTag(),
             getServletEngine().name().toLowerCase(),
             StringUtils.isEmpty(getServletEngineTag()) ? DEFAULT : getServletEngineTag(),
             getBrowser().name().toLowerCase(),
-            isStandardFlavor() ? "-standardflavor" : "");
+            isStandardFlavor() ? "-standardflavor" : "",
+            getBlobStore() == BlobStore.S3 ? "-s3" : "");
     }
 
     /**

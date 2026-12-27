@@ -134,6 +134,10 @@ public enum Browser
             "--no-sandbox",
             "--disable-extensions"
         );
+        // The test users have weak passwords that Chrome finds in its list of leaked passwords. This makes Chrome open,
+        // some time after the login, a native "Change your password" dialog that prevents the tests from interacting
+        // with the page.
+        options.setExperimentalOption("prefs", Map.of("profile.password_manager_leak_detection", false));
         return options;
     }
 }

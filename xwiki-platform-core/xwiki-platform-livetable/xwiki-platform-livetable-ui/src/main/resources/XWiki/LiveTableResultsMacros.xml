@@ -506,8 +506,10 @@
     #set($fieldProperty = $fieldObject.getProperty($colname))
     #set($fieldValue = "$!fieldProperty.getObfuscatedValue()")
     #set($fieldDisplayValue = "#unwrapXPropertyDisplay($itemDoc.display($colname, 'view'))")
-    #if($fieldDisplayValue == '')
-      #set($fieldDisplayValue = $services.localization.render("${request.transprefix}emptyvalue"))
+    ## The translation prefix is optional. Without it, an empty value is left blank unless the wiki defines the
+    ## "emptyvalue" translation.
+    #if ($fieldDisplayValue == '' &amp;&amp; ("$!request.transprefix" != '' || $services.localization.get('emptyvalue')))
+      #set ($fieldDisplayValue = $services.localization.render("$!{request.transprefix}emptyvalue"))
     #end
     #set($fieldUrl = '')
     ## Only retrieve an URL for a DBListClass item

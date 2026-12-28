@@ -154,8 +154,8 @@ catalogs:
       specifier: 5.0.4
       version: 5.0.4
     globals:
-      specifier: 17.15.0
-      version: 17.15.0
+      specifier: 17.15.1
+      version: 17.15.1
     i18next:
       specifier: 27.2.13
       version: 27.2.13
@@ -339,7 +339,7 @@ importers:
         version: typescript@7.1.2
       nx:
         specifier: 'catalog:'
-        version: 24.1.1(typescript@6.0.3)
+        version: 24.1.1
       publint:
         specifier: 'catalog:'
         version: 0.3.25
@@ -505,7 +505,7 @@ importers:
         version: 10.17.0(jiti@2.7.0)(supports-color@8.1.1)
       globals:
         specifier: 'catalog:'
-        version: 17.15.0
+        version: 17.15.1
       jiti:
         specifier: 'catalog:'
         version: 2.7.0
@@ -547,7 +547,7 @@ importers:
         version: 10.17.0(jiti@2.7.0)(supports-color@8.1.1)
       globals:
         specifier: 'catalog:'
-        version: 17.15.0
+        version: 17.15.1
       jquery:
         specifier: 'catalog:'
         version: 4.1.0
@@ -871,7 +871,7 @@ importers:
         version: 10.17.0(jiti@2.7.0)(supports-color@8.1.1)
       globals:
         specifier: 'catalog:'
-        version: 17.15.0
+        version: 17.15.1
       npm-package-json-lint:
         specifier: 'catalog:'
         version: 11.6.0(supports-color@8.1.1)
@@ -6727,8 +6727,8 @@ packages:
     resolution: {integrity: sha512-mjC33OaVpvGP6fgQfG4IC/NdDnC50EgW0mTvOqMdW43l8UW7tU5iSUEhR8YgZ3z8lEiCCJKVocWcTmQgpnLIzw==}
     engines: {node: 20 || >=22}
 
-  globals@17.15.0:
-    resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
+  globals@17.15.1:
+    resolution: {integrity: sha512-F38EYmQkyFjZRJYF47oJBW7OrGX7bwqDeMJVty5FjcsaP7yxt32w+cx+4unNrLBwfkGTiyDu1S+cHj+/ZL+7gQ==}
     engines: {node: '>=18'}
 
   globalyzer@0.1.0:
@@ -10515,7 +10515,7 @@ snapshots:
       minimatch: 11.0.13
       path-scurry: 4.1.2
 
-  globals@17.15.0: {}
+  globals@17.15.1: {}
 
   globalyzer@0.1.0: {}
 
@@ -11233,7 +11233,7 @@ snapshots:
     dependencies:
       boolbase: 1.0.0
 
-  nx@24.1.1(typescript@6.0.3):
+  nx@24.1.1:
     dependencies:
       '@clack/core': 1.4.3
       '@clack/prompts': 1.7.0
@@ -11335,7 +11335,6 @@ snapshots:
       '@nx/nx-linux-x64-musl': 24.1.1
       '@nx/nx-win32-arm64-msvc': 24.1.1
       '@nx/nx-win32-x64-msvc': 24.1.1
-      typescript: 6.0.3
 
   obug@3.0.0: {}
 

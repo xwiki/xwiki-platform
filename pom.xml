@@ -506,6 +506,13 @@
         </exclusions>
       </dependency>
 
+      <!-- Brought in different versions by TrueCommons (VFS) and Testcontainers -->
+      <dependency>
+        <groupId>net.java.dev.jna</groupId>
+        <artifactId>jna</artifactId>
+        <version>5.19.1</version>
+      </dependency>
+
       <dependency>
         <groupId>org.quartz-scheduler</groupId>
         <artifactId>quartz</artifactId>

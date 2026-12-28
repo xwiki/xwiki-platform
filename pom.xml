@@ -680,6 +680,13 @@
         <version>4.3</version>
       </dependency>
 
+      <!-- Brought in different versions by several dependencies (Selenium, Testcontainers, etc.) -->
+      <dependency>
+        <groupId>org.jetbrains</groupId>
+        <artifactId>annotations</artifactId>
+        <version>26.1.0</version>
+      </dependency>
+
       <!-- Used by solr-core and closure-compiler -->
       <dependency>
         <groupId>com.google.re2j</groupId>

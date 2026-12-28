@@ -209,6 +209,7 @@
                 <include>**/notification.js</include>
                 <include>**/xlist.js</include>
                 <include>**/suggest.js</include>
+                <include>**/checkList.js</include>
               </includes>
               <skipMerge>false</skipMerge>
               <targetDir>resources/js/xwiki</targetDir>

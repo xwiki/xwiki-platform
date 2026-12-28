@@ -170,7 +170,7 @@ catalog:
   pinia: 4.1.1
   postcss: 8.5.35
   postcss-preset-mantine: 1.18.0
-  prosemirror-model: 1.25.13
+  prosemirror-model: 1.26.0
   prosemirror-state: 1.4.4
   publint: 0.3.25
   qunit: 3.0.0

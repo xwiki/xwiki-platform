@@ -191,6 +191,14 @@ define('xwiki-selectize', [
     });
   };
 
+  function updateLiveRegion(tomSelect) {
+    // Tom Select can have an active option even when the dropdown is closed (e.g. after the suggestions are loaded or
+    // after one of them is picked), or when the open dropdown doesn't contain it anymore (e.g. after the last suggestion
+    // is picked in a multiple picker), but assistive technologies would read it as text next to the input.
+    const activeOption = tomSelect.activeOption;
+    tomSelect.liveRegion?.text(tomSelect.canSelect(activeOption) ? $(activeOption).text() : '');
+  }
+
   function customize(input) {
     const tomSelect = input.selectize;
     const oldPositionDropdown = tomSelect.positionDropdown;
@@ -211,15 +219,18 @@ define('xwiki-selectize', [
 
     const oldSetActiveOption = tomSelect.setActiveOption;
     tomSelect.setActiveOption = function(option, ...args) {
-      this.liveRegion?.text($(option).text());
-      return oldSetActiveOption.call(this, option, ...args);
+      const result = oldSetActiveOption.call(this, option, ...args);
+      updateLiveRegion(this);
+      return result;
     }
 
-    // Create a live region to store the value of the currently active option.
+    // Create a live region to store the value of the currently active option, while the dropdown is open.
     tomSelect.liveRegion = $('<span>');
     tomSelect.liveRegion.attr('aria-live', 'assertive');
     tomSelect.liveRegion.addClass('sr-only');
     tomSelect.get$('input').after(tomSelect.liveRegion);
+    // Tom Select can open the dropdown without setting the active option, when there is one already.
+    tomSelect.on('dropdown_open dropdown_close', () => updateLiveRegion(tomSelect));
 
     setDropDownAlignment(tomSelect);
     if (tomSelect.settings.takeInputWidth) {

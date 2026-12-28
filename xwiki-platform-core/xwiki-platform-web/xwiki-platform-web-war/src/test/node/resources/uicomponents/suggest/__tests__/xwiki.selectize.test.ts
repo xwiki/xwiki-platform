@@ -30,7 +30,9 @@ type Settings = {
   options?: Option[];
   maxItems?: number;
   create?: boolean;
+  load?: (text: string, callback: (options: Option[]) => void) => void;
   loadSelected?: (text: string, callback: (options: Option[]) => void) => void;
+  loadThrottle?: number;
 };
 type EnhancedInput = HTMLInputElement & { selectize: TomSelect };
 
@@ -50,6 +52,17 @@ function enhance(value: string, settings: Settings): TomSelect {
 // Wait for the labels of the selected values to be loaded.
 async function waitForSelectedValues(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve));
+}
+
+// The text that assistive technologies find in the live region of the picker, next to its input.
+function getLiveRegionText(): string {
+  return document.querySelector("[aria-live]")?.textContent ?? "";
+}
+
+function pressKey(tomSelect: TomSelect, key: string, keyCode: number): void {
+  tomSelect.control_input.dispatchEvent(
+    new KeyboardEvent("keydown", { key, keyCode, bubbles: true }),
+  );
 }
 
 describe("xwiki-selectize", () => {
@@ -201,6 +214,129 @@ describe("xwiki-selectize", () => {
       input.selectize.destroy();
 
       expect(input.getAttribute("aria-hidden")).toBe("false");
+    });
+  });
+
+  describe("live region", () => {
+    const options = [
+      { value: "Sandbox.First", label: "First page" },
+      { value: "Sandbox.Second", label: "Second page" },
+    ];
+
+    it("holds the highlighted suggestion only until the list is closed without picking", () => {
+      const tomSelect = enhance("", { options, maxItems: 1 });
+      tomSelect.open();
+      tomSelect.refreshOptions();
+      pressKey(tomSelect, "ArrowDown", 40);
+      expect(tomSelect.isOpen).toBe(true);
+      expect(getLiveRegionText()).toBe("Second page");
+
+      pressKey(tomSelect, "Escape", 27);
+      expect(tomSelect.isOpen).toBe(false);
+      expect(tomSelect.items).toEqual([]);
+      expect(
+        getLiveRegionText(),
+        "live region text after the list is closed",
+      ).toBe("");
+    });
+
+    it("holds the highlighted suggestion again when the list is reopened", () => {
+      const tomSelect = enhance("", { options, maxItems: 1 });
+      tomSelect.open();
+      tomSelect.refreshOptions();
+      pressKey(tomSelect, "ArrowDown", 40);
+      pressKey(tomSelect, "Escape", 27);
+      expect(
+        getLiveRegionText(),
+        "live region text before the list is reopened",
+      ).toBe("");
+
+      pressKey(tomSelect, "ArrowDown", 40);
+      expect(tomSelect.isOpen).toBe(true);
+      expect(tomSelect.activeOption?.textContent).toBe("Second page");
+      expect(getLiveRegionText()).toBe("Second page");
+    });
+
+    it("is empty after a suggestion is picked with a click", () => {
+      const tomSelect = enhance("", { options, maxItems: 1 });
+      tomSelect.open();
+      tomSelect.refreshOptions();
+      tomSelect.getOption("Sandbox.Second")?.click();
+
+      expect(tomSelect.isOpen).toBe(false);
+      expect(tomSelect.items).toEqual(["Sandbox.Second"]);
+      expect(
+        getLiveRegionText(),
+        "live region text after a suggestion is picked",
+      ).toBe("");
+    });
+
+    it("is empty after the only matching suggestion is picked in a multiple picker", () => {
+      const tomSelect = enhance("", { options });
+      tomSelect.open();
+      tomSelect.setTextboxValue("sec");
+      tomSelect.refreshOptions();
+      expect(getLiveRegionText()).toBe("Second page");
+
+      pressKey(tomSelect, "Enter", 13);
+      expect(tomSelect.items).toEqual(["Sandbox.Second"]);
+      expect(tomSelect.isOpen).toBe(true);
+      expect(
+        getLiveRegionText(),
+        "live region text after the only matching suggestion is picked",
+      ).toBe("");
+    });
+
+    it("is empty after all the suggestions are picked in a multiple picker", () => {
+      const tomSelect = enhance("", { options });
+      tomSelect.open();
+      tomSelect.refreshOptions();
+      pressKey(tomSelect, "Enter", 13);
+      expect(tomSelect.items).toEqual(["Sandbox.First"]);
+      expect(getLiveRegionText()).toBe("Second page");
+
+      pressKey(tomSelect, "Enter", 13);
+      expect(tomSelect.items).toEqual(["Sandbox.First", "Sandbox.Second"]);
+      expect(tomSelect.isOpen).toBe(true);
+      expect(
+        getLiveRegionText(),
+        "live region text after all the suggestions are picked",
+      ).toBe("");
+    });
+
+    it("holds the label of the highlighted suggestion as plain text", () => {
+      const label = "<b>Second</b> page";
+      const tomSelect = enhance("", {
+        options: [{ value: "Sandbox.Second", label }],
+        maxItems: 1,
+      });
+      tomSelect.open();
+      tomSelect.refreshOptions();
+
+      expect(getLiveRegionText()).toBe(label);
+    });
+
+    it("stays empty when suggestions are loaded while the list is closed", async () => {
+      const tomSelect = enhance("", {
+        load: (_text, callback) => {
+          setTimeout(() => callback(options));
+        },
+        loadThrottle: 0,
+        maxItems: 1,
+      });
+      await new Promise<void>((resolve) => {
+        tomSelect.on("load", () => resolve());
+      });
+
+      expect(Object.keys(tomSelect.options)).toEqual([
+        "Sandbox.First",
+        "Sandbox.Second",
+      ]);
+      expect(tomSelect.isOpen).toBe(false);
+      expect(
+        getLiveRegionText(),
+        "live region text while the list was never opened",
+      ).toBe("");
     });
   });
 });

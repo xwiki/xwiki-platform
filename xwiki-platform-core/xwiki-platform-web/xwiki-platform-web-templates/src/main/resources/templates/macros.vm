@@ -2539,10 +2539,13 @@ $displayName##
   #if ($hasChildren)
     #set ($class = "$class group")
   #end
+  #set ($ariaCurrentAttribute = '')
   #if ($options.crtItemId == $item.id)
     #set ($class = "$class current")
+    #set ($ariaCurrentAttribute = ' aria-current="page"')
     #if ($hasChildren)
       #set ($class = "$class current-group")
+      #set ($ariaCurrentAttribute = ' aria-current="true"')
     #end
   #end
   #set ($class = $class.trim())
@@ -2558,7 +2561,7 @@ $displayName##
   #if ("$!{item.url}" != '')
     #set ($hrefAttribute = " href=""$escapedUrl""")
   #end
-  $level (% id="vertical-menu-${escapedId}" class="${escapedClass}" %){{html}}<a$hrefAttribute>$escapedName</a>{{/html}}
+  $level (% id="vertical-menu-${escapedId}" class="${escapedClass}" %){{html}}<a$hrefAttribute$ariaCurrentAttribute>$escapedName</a>{{/html}}
   #if ($hasChildren)
     #set ($children = [])
     #sortCollectionOfMapsByField($item.children, 'order', 99999, 'asc', $children)

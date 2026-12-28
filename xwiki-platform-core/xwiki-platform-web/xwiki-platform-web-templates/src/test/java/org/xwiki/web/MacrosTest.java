@@ -485,6 +485,62 @@ class MacrosTest extends PageTest
     }
 
     @Test
+    void verticalNavigationAnnouncesCurrentItem() throws Exception
+    {
+        VelocityContext velocityContext = this.velocityManager.getVelocityContext();
+        velocityContext.put("menu", List.of(
+            Map.of("id", "editing", "name", "Editing", "url", "/editing", "children", List.of(
+                Map.of("id", "headings", "name", "Headings", "url", "/headings", "order", 1),
+                Map.of("id", "paragraphs", "name", "Paragraphs", "url", "/paragraphs", "order", 2)))));
+
+        StringWriter writer = new StringWriter();
+        this.velocityManager.evaluate(writer, "verticalNavigation", new StringReader(
+            "#verticalNavigation($menu {'crtItemId': 'headings'})"));
+
+        String output = writer.toString();
+        assertTrue(output.contains("<a href=\"/headings\" aria-current=\"page\">Headings</a>"), output);
+        assertTrue(output.contains("<a href=\"/editing\">Editing</a>"), output);
+        assertTrue(output.contains("<a href=\"/paragraphs\">Paragraphs</a>"), output);
+        assertEquals(1L, Pattern.compile("aria-current=").matcher(output).results().count());
+    }
+
+    @Test
+    void verticalNavigationAnnouncesCurrentGroup() throws Exception
+    {
+        VelocityContext velocityContext = this.velocityManager.getVelocityContext();
+        velocityContext.put("menu", List.of(
+            Map.of("id", "editing", "name", "Editing", "url", "/editing", "children", List.of(
+                Map.of("id", "headings", "name", "Headings", "url", "/headings", "order", 1)))));
+
+        StringWriter writer = new StringWriter();
+        this.velocityManager.evaluate(writer, "verticalNavigation", new StringReader(
+            "#verticalNavigation($menu {'crtItemId': 'editing'})"));
+
+        String output = writer.toString();
+        assertTrue(output.contains("<a href=\"/editing\" aria-current=\"true\">Editing</a>"), output);
+        assertTrue(output.contains("<a href=\"/headings\">Headings</a>"), output);
+        assertEquals(1L, Pattern.compile("aria-current=").matcher(output).results().count());
+    }
+
+    @Test
+    void verticalNavigationAnnouncesCurrentGroupWithoutURL() throws Exception
+    {
+        VelocityContext velocityContext = this.velocityManager.getVelocityContext();
+        velocityContext.put("menu", List.of(
+            Map.of("id", "editing", "name", "Editing", "children", List.of(
+                Map.of("id", "headings", "name", "Headings", "url", "/headings", "order", 1)))));
+
+        StringWriter writer = new StringWriter();
+        this.velocityManager.evaluate(writer, "verticalNavigation", new StringReader(
+            "#verticalNavigation($menu {'crtItemId': 'editing'})"));
+
+        String output = writer.toString();
+        assertTrue(output.contains("<a aria-current=\"true\">Editing</a>"), output);
+        assertTrue(output.contains("<a href=\"/headings\">Headings</a>"), output);
+        assertEquals(1L, Pattern.compile("aria-current=").matcher(output).results().count());
+    }
+
+    @Test
     void verticalNavigationItemEscapesName() throws Exception
     {
         VelocityContext velocityContext = this.velocityManager.getVelocityContext();

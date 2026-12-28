@@ -25,6 +25,8 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
 import org.xwiki.index.tree.test.po.BreadcrumbTree;
 import org.xwiki.index.tree.test.po.DocumentTreeElement;
 import org.xwiki.livedata.test.po.LiveDataElement;
@@ -36,6 +38,8 @@ import org.xwiki.test.ui.po.BreadcrumbElement;
 import org.xwiki.test.ui.po.DrawerMenu;
 import org.xwiki.test.ui.po.ViewPage;
 import org.xwiki.tree.test.po.TreeElement;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Verify the styles of the skin by comparing screenshots of the page with reference screenshots committed in the test
@@ -100,7 +104,13 @@ class SkinVisualIT
     void verticalMenus(TestUtils setup, ScreenshotComparator screenshots) throws IOException
     {
         ViewPage viewPage = setup.gotoPage(new LocalDocumentReference(SPACE, "VerticalMenus"));
-        screenshots.assertMatches("verticalMenus", viewPage.getContentContainer());
+        WebElement content = viewPage.getContentContainer();
+        assertEquals("page", content.findElement(By.cssSelector(".vertical-menu .current:not(.group) > a"))
+            .getDomAttribute("aria-current"));
+        assertEquals("true", content.findElement(By.cssSelector(".vertical-menu .current-group > a"))
+            .getDomAttribute("aria-current"));
+        assertEquals(2, content.findElements(By.cssSelector(".vertical-menu a[aria-current]")).size());
+        screenshots.assertMatches("verticalMenus", content);
     }
 
     /**

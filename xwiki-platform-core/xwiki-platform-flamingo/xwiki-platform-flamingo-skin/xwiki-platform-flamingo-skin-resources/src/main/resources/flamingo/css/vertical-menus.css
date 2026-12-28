@@ -36,6 +36,21 @@
          Round it up the same way, so that the menu text has the size of the other small text. */
       font-size: round(up, var(--font-size-small), 1px);
 
+      /* Mark the current entry with a non-color cue, without overriding the link underlining preference.
+         The positioned group or list item contains the marker, so it does not affect the menu layout. */
+      .current::after {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        border-inline-start: 3px solid var(--component-active-color);
+        pointer-events: none;
+      }
+
+      .current-group::after {
+        border-inline-start-color: var(--navbar-default-link-active-color);
+      }
+
       /* Expanded from the Bootstrap list-group-item mixin, keeping only the rules that apply to the menu markup.
          The :last-child rules stay in each block, so that the :first-child reset of the items can override them.
          Use a CSS mixin instead once they are supported, see https://drafts.csswg.org/css-mixins-1/ */

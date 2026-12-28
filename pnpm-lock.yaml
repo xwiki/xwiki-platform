@@ -157,8 +157,8 @@ catalogs:
       specifier: 17.15.0
       version: 17.15.0
     i18next:
-      specifier: 27.2.13
-      version: 27.2.13
+      specifier: 27.2.17
+      version: 27.2.17
     inversify:
       specifier: 8.3.1
       version: 8.3.1
@@ -339,7 +339,7 @@ importers:
         version: typescript@7.1.2
       nx:
         specifier: 'catalog:'
-        version: 24.1.1(typescript@6.0.3)
+        version: 24.1.1
       publint:
         specifier: 'catalog:'
         version: 0.3.25
@@ -4196,7 +4196,7 @@ importers:
         version: 3.5.1
       i18next:
         specifier: 'catalog:'
-        version: 27.2.13(@typescript/typescript6@6.0.2)
+        version: 27.2.17(@typescript/typescript6@6.0.2)
       lib0:
         specifier: 'catalog:'
         version: 0.2.121
@@ -4214,7 +4214,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-i18next:
         specifier: 'catalog:'
-        version: 18.0.3(@types/react@19.3.4)(@typescript/typescript6@6.0.2)(i18next@27.2.13(@typescript/typescript6@6.0.2))(react@19.3.1)
+        version: 18.0.3(@types/react@19.3.4)(@typescript/typescript6@6.0.2)(i18next@27.2.17(@typescript/typescript6@6.0.2))(react@19.3.1)
       react-icons:
         specifier: 'catalog:'
         version: 5.7.0(react@19.3.1)
@@ -6796,8 +6796,8 @@ packages:
   html-void-elements@3.0.0:
     resolution: {integrity: sha512-bEqo66MRXsUGxWHV5IP0PUiAWwoEjba4VCzg0LjFJBpchPaTfyfCKTG6bc5F8ucKec3q5y6qOdGyYTSBEvhCrg==}
 
-  i18next@27.2.13:
-    resolution: {integrity: sha512-0B1hvWlkZiKAv42gbpafbzV/q6UIUv4p4ZuQgUOjNa66DvZRVzizA47gXTzA+dgJaUDAnX0YF2oUpC1P0QwSgw==}
+  i18next@27.2.17:
+    resolution: {integrity: sha512-VZAEDI25uGsPVmOAeYk8a29XSGmTrJEP83ajqUNXWO301xSAV7/tWMcobE3nkPnI74dZtyo+f7qBLxHCQJYF1w==}
     engines: {node: '>=22'}
     peerDependencies:
       typescript: ^5 || ^6 || ^7
@@ -10586,7 +10586,7 @@ snapshots:
 
   html-void-elements@3.0.0: {}
 
-  i18next@27.2.13(@typescript/typescript6@6.0.2):
+  i18next@27.2.17(@typescript/typescript6@6.0.2):
     optionalDependencies:
       typescript: '@typescript/typescript6@6.0.2'
 
@@ -11233,7 +11233,7 @@ snapshots:
     dependencies:
       boolbase: 1.0.0
 
-  nx@24.1.1(typescript@6.0.3):
+  nx@24.1.1:
     dependencies:
       '@clack/core': 1.4.3
       '@clack/prompts': 1.7.0
@@ -11335,7 +11335,6 @@ snapshots:
       '@nx/nx-linux-x64-musl': 24.1.1
       '@nx/nx-win32-arm64-msvc': 24.1.1
       '@nx/nx-win32-x64-msvc': 24.1.1
-      typescript: 6.0.3
 
   obug@3.0.0: {}
 
@@ -11646,10 +11645,10 @@ snapshots:
 
   react-fast-compare@3.2.4: {}
 
-  react-i18next@18.0.3(@types/react@19.3.4)(@typescript/typescript6@6.0.2)(i18next@27.2.13(@typescript/typescript6@6.0.2))(react@19.3.1):
+  react-i18next@18.0.3(@types/react@19.3.4)(@typescript/typescript6@6.0.2)(i18next@27.2.17(@typescript/typescript6@6.0.2))(react@19.3.1):
     dependencies:
       html-parse-stringify: 4.0.1
-      i18next: 27.2.13(@typescript/typescript6@6.0.2)
+      i18next: 27.2.17(@typescript/typescript6@6.0.2)
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4

@@ -90,15 +90,21 @@ public class DocumentContentAsyncRenderer extends AbstractBlockAsyncRenderer
 
         this.documentReference = document.getDocumentReference();
 
+        this.executor.initialize(transformationId, document, parameters, isAsyncAllowed());
+
         if (isAsyncAllowed() || isCacheAllowed()) {
+            // The reference does not contain the locale. The displayed document is the context document of an isolated
+            // execution, and the content can come from another translation, so the result depends on both locales.
+            // The content and its syntax can also be those of an old version, or unsaved ones when previewing the
+            // document.
             this.id = createId("display", "document", "content",
-                this.defaultEntityReferenceSerializer.serialize(this.documentReference), this.parameters.getSectionId(),
+                this.defaultEntityReferenceSerializer.serialize(this.documentReference), document.getLocale(),
+                this.executor.getContentLocale(), this.executor.getContentDigest(), this.executor.getContentSyntax(),
+                this.parameters.getSectionId(),
                 this.parameters.getTargetSyntax() != null ? this.parameters.getTargetSyntax().toIdString() : "",
                 transformationId, this.parameters.isContentTransformed(),
                 this.parameters.isTransformationContextRestricted(), this.parameters.isTransformationContextIsolated());
         }
-
-        this.executor.initialize(transformationId, document, parameters, isAsyncAllowed());
 
         return this.asyncProperties.getContextElements();
     }

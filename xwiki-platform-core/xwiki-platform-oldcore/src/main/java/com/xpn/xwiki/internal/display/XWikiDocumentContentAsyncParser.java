@@ -20,15 +20,22 @@
 package com.xpn.xwiki.internal.display;
 
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
+import javax.inject.Inject;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
+import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.slf4j.Logger;
 import org.xwiki.bridge.DocumentModelBridge;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.display.internal.DocumentContentAsyncParser;
 import org.xwiki.rendering.async.internal.AsyncProperties;
 
+import com.xpn.xwiki.XWikiContext;
+import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.internal.mandatory.AbstractAsyncClassDocumentInitializer;
 import com.xpn.xwiki.internal.mandatory.DocumentAsyncClassDocumentInitializer;
@@ -44,11 +51,17 @@ import com.xpn.xwiki.objects.BaseObject;
 @Singleton
 public class XWikiDocumentContentAsyncParser implements DocumentContentAsyncParser
 {
+    @Inject
+    private Provider<XWikiContext> xcontextProvider;
+
+    @Inject
+    private Logger logger;
+
     @Override
     public AsyncProperties getAsyncProperties(DocumentModelBridge document)
     {
         if (document instanceof XWikiDocument xdocument) {
-            BaseObject asyncObject = xdocument.getXObject(DocumentAsyncClassDocumentInitializer.CLASS_REFERENCE);
+            BaseObject asyncObject = getAsyncObject(xdocument);
             if (asyncObject != null) {
                 boolean asyncAllowed =
                     asyncObject.getIntValue(AbstractAsyncClassDocumentInitializer.XPROPERTY_ASYNC_ENABLED) == 1;
@@ -70,4 +83,22 @@ public class XWikiDocumentContentAsyncParser implements DocumentContentAsyncPars
         return new AsyncProperties();
     }
 
+    private BaseObject getAsyncObject(XWikiDocument document)
+    {
+        XWikiDocument defaultDocument = document;
+
+        // The objects of a page are only stored in its default translation.
+        if (!Locale.ROOT.equals(document.getLocale())) {
+            XWikiContext xcontext = this.xcontextProvider.get();
+            try {
+                defaultDocument = xcontext.getWiki().getDocument(document.getDocumentReference(), xcontext);
+            } catch (XWikiException e) {
+                this.logger.warn("Failed to load the default translation of [{}] to get its asynchronous rendering"
+                    + " configuration, rendering it synchronously and without cache. Root cause is [{}].",
+                    document.getDocumentReferenceWithLocale(), ExceptionUtils.getRootCauseMessage(e));
+            }
+        }
+
+        return defaultDocument.getXObject(DocumentAsyncClassDocumentInitializer.CLASS_REFERENCE);
+    }
 }

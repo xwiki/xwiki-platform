@@ -20,10 +20,12 @@
 package org.xwiki.display.internal;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import javax.inject.Inject;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
@@ -143,6 +145,33 @@ public class DocumentContentAsyncExecutor
         if (asyncAllowed && parameters.isExecutionContextIsolated()) {
             this.asyncDocument = ObjectUtils.cloneIfPossible(document);
         }
+    }
+
+    /**
+     * @return the locale of the document the executed content is taken from, which can be a translation of the
+     *         displayed document
+     */
+    Locale getContentLocale()
+    {
+        return this.contentDocument.getLocale();
+    }
+
+    /**
+     * @return a digest of the source of the document the executed content is taken from, which differs between the
+     *         versions of this document, saved or not, that have different contents
+     */
+    String getContentDigest()
+    {
+        return DigestUtils.sha256Hex(this.contentDocument.getContent());
+    }
+
+    /**
+     * @return the syntax of the executed content, which can differ between the versions of a document, saved or not,
+     *         that have the same content
+     */
+    Syntax getContentSyntax()
+    {
+        return this.syntax;
     }
 
     /**

@@ -19,24 +19,31 @@
  */
 package org.xwiki.display.internal;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.xwiki.bridge.DocumentModelBridge;
+import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.EntityReferenceSerializer;
 import org.xwiki.rendering.async.internal.AsyncProperties;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -56,6 +63,9 @@ class DocumentContentAsyncRendererTest
 
     @MockComponent
     private DocumentContentAsyncExecutor executor;
+
+    @MockComponent
+    private EntityReferenceSerializer<String> serializer;
 
     @Mock
     private DocumentModelBridge document;
@@ -90,5 +100,34 @@ class DocumentContentAsyncRendererTest
         assertFalse(this.renderer.isCacheAllowed());
         assertNull(this.renderer.getId());
         verify(this.executor).initialize(any(), same(this.document), same(parameters), eq(false));
+    }
+
+    @Test
+    void getIdDependsOnTheLocaleOfTheDisplayedDocument()
+    {
+        // The original document has an empty locale, and its content is in its default locale.
+        List<String> defaultId = getId(Locale.ROOT, Locale.ENGLISH);
+        List<String> frenchId = getId(Locale.FRENCH, Locale.FRENCH);
+
+        assertNotEquals(defaultId, frenchId,
+            "The French translation has the cache key of the default translation, so it can get its cached content");
+        assertEquals(frenchId, getId(Locale.FRENCH, Locale.FRENCH));
+    }
+
+    private List<String> getId(Locale locale, Locale realLocale)
+    {
+        // As for a real document, the reference does not contain the locale.
+        DocumentReference reference = new DocumentReference("wiki", "Space", "Page");
+        when(this.serializer.serialize(reference)).thenReturn("wiki:Space.Page");
+        DocumentModelBridge translation = mock();
+        when(translation.getDocumentReference()).thenReturn(reference);
+        when(translation.getLocale()).thenReturn(locale);
+        when(translation.getRealLanguage()).thenReturn(realLocale.toString());
+        when(this.asyncParser.getAsyncProperties(translation))
+            .thenReturn(new AsyncProperties(true, true, Set.of()));
+
+        this.renderer.initialize(translation, new DocumentDisplayerParameters());
+
+        return this.renderer.getId();
     }
 }

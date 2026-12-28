@@ -21,6 +21,7 @@ package com.xpn.xwiki;
 
 import java.io.ByteArrayInputStream;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
@@ -51,9 +52,11 @@ import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.LocalDocumentReference;
+import org.xwiki.observation.AbstractEventListener;
 import org.xwiki.observation.EventListener;
 import org.xwiki.observation.ObservationManager;
 import org.xwiki.observation.event.CancelableEvent;
+import org.xwiki.observation.event.Event;
 import org.xwiki.query.QueryExecutor;
 import org.xwiki.refactoring.ReferenceRenamer;
 import org.xwiki.refactoring.internal.ReferenceUpdater;
@@ -70,6 +73,7 @@ import org.xwiki.user.UserProperties;
 import com.xpn.xwiki.doc.XWikiAttachment;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.internal.XWikiCfgConfigurationSource;
+import com.xpn.xwiki.internal.event.AttachmentAddedEvent;
 import com.xpn.xwiki.internal.event.UserDeletingDocumentEvent;
 import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.store.AttachmentRecycleBinStore;
@@ -1581,6 +1585,247 @@ class XWikiTest
         String format = "EEEE dd MMMM YYYY HH:mm:ss";
         assertEquals("jeudi 20 juin 2024 12:45:39",
             this.xwiki.formatDate(date, format, this.oldcore.getXWikiContext()));
+    }
+
+    private void addListener(int priority, EventListener listener) throws Exception
+    {
+        this.oldcore.getMocker().<ObservationManager>getInstance(ObservationManager.class).addListener(listener,
+            priority);
+    }
+
+    /**
+     * Records, for each notified save, the title and content of the original document and of the saved document.
+     */
+    private List<String> recordSaves(int priority, Event... events) throws Exception
+    {
+        List<String> saves = new ArrayList<>();
+        addListener(priority, new AbstractEventListener("record" + priority, events)
+        {
+            @Override
+            public void onEvent(Event event, Object source, Object data)
+            {
+                XWikiDocument savedDocument = (XWikiDocument) source;
+                XWikiDocument originalDocument = savedDocument.getOriginalDocument();
+                saves.add(String.format("%s %s|%s -> %s|%s", event.getClass().getSimpleName(),
+                    originalDocument.getTitle(), originalDocument.getContent(), savedDocument.getTitle(),
+                    savedDocument.getContent()));
+            }
+        });
+
+        return saves;
+    }
+
+    /**
+     * Adds a listener that appends a character to the title of the saved document, or of a copy of it, and saves it
+     * again, until the title has the given length.
+     *
+     * @return the errors thrown when the listener saves the document
+     */
+    private List<XWikiException> saveAgainFromListener(Event event, boolean saveCopy, int titleLength)
+        throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+        List<XWikiException> errors = new ArrayList<>();
+        addListener(20, new AbstractEventListener("saveAgain", event)
+        {
+            @Override
+            public void onEvent(Event event, Object source, Object data)
+            {
+                XWikiDocument savedDocument = (XWikiDocument) source;
+                if (savedDocument.getTitle().length() < titleLength) {
+                    if (saveCopy) {
+                        savedDocument = savedDocument.clone();
+                    }
+                    savedDocument.setTitle(savedDocument.getTitle() + "x");
+                    try {
+                        xwiki.saveDocument(savedDocument, "listener", xcontext);
+                    } catch (XWikiException e) {
+                        errors.add(e);
+                    }
+                }
+            }
+        });
+
+        return errors;
+    }
+
+    @Test
+    void saveDocumentAgainFromUpdatedListener() throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+        DocumentReference reference = this.document.getDocumentReference();
+        DocumentUpdatedEvent event = new DocumentUpdatedEvent(reference);
+        List<String> savesBefore = recordSaves(10, event);
+        saveAgainFromListener(event, false, 1);
+        List<String> savesAfter = recordSaves(30, event);
+
+        XWikiDocument savedDocument = this.xwiki.getDocument(reference, xcontext).clone();
+        savedDocument.setContent("content");
+        this.xwiki.saveDocument(savedDocument, xcontext);
+
+        // The listeners called before the one saving the document again see each change once.
+        assertEquals(List.of("DocumentUpdatedEvent | -> |content", "DocumentUpdatedEvent |content -> x|content"),
+            savesBefore);
+        // The listeners called after it see the change of the listener twice, but don't miss the first change.
+        assertEquals(List.of("DocumentUpdatedEvent |content -> x|content", "DocumentUpdatedEvent | -> x|content"),
+            savesAfter);
+
+        // The saved instance is based on the version saved by the listener.
+        XWikiDocument storedDocument = this.xwiki.getDocument(reference, xcontext);
+        assertEquals("4.1", storedDocument.getVersion());
+        assertEquals("4.1", savedDocument.getOriginalDocument().getVersion());
+        assertEquals("x", savedDocument.getOriginalDocument().getTitle());
+        savesBefore.clear();
+        savedDocument.setContent("content 2");
+        this.xwiki.saveDocument(savedDocument, xcontext);
+        assertEquals(List.of("DocumentUpdatedEvent x|content -> x|content 2"), savesBefore);
+    }
+
+    @Test
+    void saveDocumentCopyFromUpdatedListener() throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+        DocumentReference reference = this.document.getDocumentReference();
+        DocumentUpdatedEvent event = new DocumentUpdatedEvent(reference);
+        List<String> savesBefore = recordSaves(10, event);
+        saveAgainFromListener(event, true, 1);
+        List<String> savesAfter = recordSaves(30, event);
+
+        XWikiDocument savedDocument = this.xwiki.getDocument(reference, xcontext).clone();
+        savedDocument.setContent("content");
+        this.xwiki.saveDocument(savedDocument, xcontext);
+
+        assertEquals(List.of("DocumentUpdatedEvent | -> |content", "DocumentUpdatedEvent |content -> x|content"),
+            savesBefore);
+        assertEquals(List.of("DocumentUpdatedEvent |content -> x|content", "DocumentUpdatedEvent | -> |content"),
+            savesAfter);
+
+        assertEquals("4.1", this.xwiki.getDocument(reference, xcontext).getVersion());
+        // The saved instance doesn't have the change of the copy saved by the listener.
+        assertEquals("3.1", savedDocument.getOriginalDocument().getVersion());
+    }
+
+    @Test
+    void saveDocumentAgainFromNestedListeners() throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+        DocumentReference reference = this.document.getDocumentReference();
+        DocumentUpdatedEvent event = new DocumentUpdatedEvent(reference);
+        List<String> savesBefore = recordSaves(10, event);
+        saveAgainFromListener(event, false, 2);
+
+        XWikiDocument savedDocument = this.xwiki.getDocument(reference, xcontext).clone();
+        savedDocument.setContent("content");
+        this.xwiki.saveDocument(savedDocument, xcontext);
+
+        assertEquals(List.of("DocumentUpdatedEvent | -> |content", "DocumentUpdatedEvent |content -> x|content",
+            "DocumentUpdatedEvent x|content -> xx|content"), savesBefore);
+        assertEquals("5.1", this.xwiki.getDocument(reference, xcontext).getVersion());
+        assertEquals("5.1", savedDocument.getOriginalDocument().getVersion());
+    }
+
+    @Test
+    void saveDocumentAgainFromCreatedListener() throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+        DocumentReference reference = new DocumentReference(DOCWIKI, DOCSPACE, "NewPage");
+        List<String> saves =
+            recordSaves(10, new DocumentCreatedEvent(reference), new DocumentUpdatedEvent(reference));
+        saveAgainFromListener(new DocumentCreatedEvent(reference), false, 1);
+
+        XWikiDocument newDocument = this.xwiki.getDocument(reference, xcontext).clone();
+        newDocument.setContent("content");
+        this.xwiki.saveDocument(newDocument, xcontext);
+
+        // The document saved again by the listener isn't created a second time.
+        assertEquals(List.of("DocumentCreatedEvent | -> |content", "DocumentUpdatedEvent |content -> x|content"),
+            saves);
+        assertEquals("2.1", newDocument.getOriginalDocument().getVersion());
+    }
+
+    @Test
+    void saveDocumentAgainFromListenerFails() throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+        DocumentReference reference = this.document.getDocumentReference();
+        DocumentUpdatedEvent event = new DocumentUpdatedEvent(reference);
+        List<XWikiException> listenerErrors = saveAgainFromListener(event, false, 1);
+        List<String> savesAfter = recordSaves(30, event);
+        // Cancel the save of the listener.
+        addListener(10, new AbstractEventListener("cancel", new DocumentUpdatingEvent(reference))
+        {
+            @Override
+            public void onEvent(Event event, Object source, Object data)
+            {
+                if (!((XWikiDocument) source).getTitle().isEmpty()) {
+                    ((CancelableEvent) event).cancel();
+                }
+            }
+        });
+
+        XWikiDocument savedDocument = this.xwiki.getDocument(reference, xcontext).clone();
+        savedDocument.setContent("content");
+        this.xwiki.saveDocument(savedDocument, xcontext);
+
+        assertEquals(1, listenerErrors.size());
+        // The listeners called after the failed save see the change of the listener as part of the first save.
+        assertEquals(List.of("DocumentUpdatedEvent | -> x|content"), savesAfter);
+        assertEquals("3.1", this.xwiki.getDocument(reference, xcontext).getVersion());
+        assertEquals("3.1", savedDocument.getOriginalDocument().getVersion());
+    }
+
+    @Test
+    void saveDocumentCopyAfterNotification() throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+        DocumentReference reference = this.document.getDocumentReference();
+        List<String> saves = recordSaves(10, new DocumentUpdatedEvent(reference));
+
+        XWikiDocument savedDocument = this.xwiki.getDocument(reference, xcontext).clone();
+        XWikiDocument copy = savedDocument.clone();
+        savedDocument.setContent("content");
+        this.xwiki.saveDocument(savedDocument, xcontext);
+        copy.setTitle("title");
+        this.xwiki.saveDocument(copy, xcontext);
+
+        // Outside of the notification of a save, a copy is still compared with the version it was loaded from.
+        assertEquals(List.of("DocumentUpdatedEvent | -> |content", "DocumentUpdatedEvent | -> title|"), saves);
+    }
+
+    @Test
+    void saveDocumentAgainFromAttachmentAddedListener() throws Exception
+    {
+        XWikiContext xcontext = this.oldcore.getXWikiContext();
+        DocumentReference reference = this.document.getDocumentReference();
+        List<String> addedAttachments = new ArrayList<>();
+        List<XWikiException> listenerErrors = new ArrayList<>();
+        // Same as the listener removing the attachment redirects, which saves the document again.
+        addListener(20, new AbstractEventListener("saveAgain", new AttachmentAddedEvent())
+        {
+            @Override
+            public void onEvent(Event event, Object source, Object data)
+            {
+                XWikiDocument savedDocument = (XWikiDocument) source;
+                addedAttachments.add(((AttachmentAddedEvent) event).getName());
+                if (savedDocument.getTitle().isEmpty()) {
+                    savedDocument.setTitle("title");
+                    try {
+                        xwiki.saveDocument(savedDocument, "listener", true, xcontext);
+                    } catch (XWikiException e) {
+                        listenerErrors.add(e);
+                    }
+                }
+            }
+        });
+
+        XWikiDocument savedDocument = this.xwiki.getDocument(reference, xcontext).clone();
+        savedDocument.setAttachment("file.txt", new ByteArrayInputStream(new byte[] { 1 }), xcontext);
+        this.xwiki.saveDocument(savedDocument, xcontext);
+
+        assertEquals(List.of(), listenerErrors);
+        // The attachment is notified once, the save of the listener doesn't add it.
+        assertEquals(List.of("file.txt"), addedAttachments);
+        assertEquals("title", this.xwiki.getDocument(reference, xcontext).getTitle());
     }
 
     @Test

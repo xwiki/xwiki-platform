@@ -47,6 +47,7 @@ import java.util.Date;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -314,6 +315,13 @@ public class XWiki implements EventListener
      * Logging helper object.
      */
     protected static final Logger LOGGER = LoggerFactory.getLogger(XWiki.class);
+
+    /**
+     * The saves whose listeners are being notified in the current thread, indexed by the original document the
+     * listeners see (the version before the save). See
+     * {@link #saveDocument(XWikiDocument, String, boolean, boolean, XWikiContext)}.
+     */
+    private final ThreadLocal<Map<XWikiDocument, NotifiedSave>> notifiedSaves = new ThreadLocal<>();
 
     /**
      * Frequently used Document reference, the class which holds virtual wiki definitions.
@@ -2155,47 +2163,38 @@ public class XWiki implements EventListener
             // Switch to document wiki
             context.setWikiId(document.getDocumentReference().getWikiReference().getName());
 
-            // Remember the dirty flags statuses so that they can be restored if needed
-            boolean metadataDirty = document.isMetaDataDirty();
-            boolean contentDirty = document.isContentDirty();
-
-            // Make sure the document is ready to be saved
-            XWikiDocument originalDocument = prepareDocumentForSave(document, comment, isMinorEdit, context);
-
-            // Notify listeners about the change made by the context user and give them a chance to cancel it
-            if (modifiedByContextUser) {
-                notifyUserDocumentEvent(context.getUserReference(), document, context);
+            // A listener notified about the save of a document can save this document again, or a copy of it. Its
+            // original document is then the version the listeners compare with (the version before the enclosing
+            // save), but it's based on the version stored by the enclosing save (or by a later nested save).
+            XWikiDocument notifiedOriginalDocument = document.getOriginalDocument();
+            NotifiedSave enclosingSave = getEnclosingSave(document);
+            if (enclosingSave != null) {
+                document.setOriginalDocument(enclosingSave.storedVersion.document);
             }
 
-            // Notify listeners about the document about to be created or updated
-
-            // Note that for the moment the event being send is a bridge event, as we are still passing around
-            // an XWikiDocument as source and an XWikiContext as data.
-            beforeSave(document, context);
-
-            // Delete existing document if we replace with a new one
-            if (document.isNew()) {
-                if (!originalDocument.isNew()) {
-                    // We don't want to notify about this delete since from outside world point of view it's an update
-                    // and not a delete+create
-                    deleteDocumentInternal(originalDocument, true, false, false, context);
+            XWikiDocument originalDocument;
+            try {
+                originalDocument = storeDocument(document, comment, isMinorEdit, modifiedByContextUser, context);
+            } catch (XWikiException | RuntimeException e) {
+                if (enclosingSave != null && enclosingSave.document == document) {
+                    // The listeners of the enclosing save still compare this instance with the version before it.
+                    document.setOriginalDocument(notifiedOriginalDocument);
                 }
-            } else {
-                saveRemovedAttachmentsToRecycleBin(document, context);
-            }
 
-            // Restore dirty flags #saveDocument was called with metadata dirty flag to false
-            if (!metadataDirty) {
-                document.setMetaDataDirty(metadataDirty);
-                document.setContentDirty(contentDirty);
+                throw e;
             }
-
-            // Actually save the document.
-            getStore().saveXWikiDoc(document, context);
 
             // Since the store#saveXWikiDoc resets originalDocument, we need to temporarily put it
             // back to send notifications.
             XWikiDocument newOriginal = document.getOriginalDocument();
+
+            // Further documents based on the version before this save (or before the enclosing ones) that are saved
+            // by the listeners are based on the version stored by this save.
+            StoredVersion storedVersion = enclosingSave != null ? enclosingSave.storedVersion : new StoredVersion();
+            storedVersion.document = newOriginal;
+            NotifiedSave save = new NotifiedSave(document, storedVersion, newOriginal);
+            Map<XWikiDocument, NotifiedSave> saves = getOrCreateNotifiedSaves();
+            NotifiedSave previousSave = saves.put(originalDocument, save);
 
             try {
                 document.setOriginalDocument(originalDocument);
@@ -2213,10 +2212,105 @@ public class XWiki implements EventListener
                 LOGGER.error("Failed to send document save notification for document [{}]",
                     getDefaultEntityReferenceSerializer().serialize(document.getDocumentReference()), ex);
             } finally {
-                document.setOriginalDocument(newOriginal);
+                restoreNotifiedSave(saves, originalDocument, previousSave);
+
+                if (enclosingSave != null && enclosingSave.document == document) {
+                    // The remaining listeners of the enclosing save still compare this instance with the version
+                    // before the enclosing save, which then sets the version saved here as its original document.
+                    document.setOriginalDocument(notifiedOriginalDocument);
+                    enclosingSave.savedVersion = save.savedVersion;
+                } else {
+                    // The version stored by this save, or by a listener saving this instance again.
+                    document.setOriginalDocument(save.savedVersion);
+                }
             }
         } finally {
             context.setWikiId(currentWiki);
+        }
+    }
+
+    private XWikiDocument storeDocument(XWikiDocument document, String comment, boolean isMinorEdit,
+        boolean modifiedByContextUser, XWikiContext context) throws XWikiException
+    {
+        // Remember the dirty flags statuses so that they can be restored if needed
+        boolean metadataDirty = document.isMetaDataDirty();
+        boolean contentDirty = document.isContentDirty();
+
+        // Make sure the document is ready to be saved
+        XWikiDocument originalDocument = prepareDocumentForSave(document, comment, isMinorEdit, context);
+
+        // Notify listeners about the change made by the context user and give them a chance to cancel it
+        if (modifiedByContextUser) {
+            notifyUserDocumentEvent(context.getUserReference(), document, context);
+        }
+
+        // Notify listeners about the document about to be created or updated
+
+        // Note that for the moment the event being send is a bridge event, as we are still passing around
+        // an XWikiDocument as source and an XWikiContext as data.
+        beforeSave(document, context);
+
+        // Delete existing document if we replace with a new one
+        if (document.isNew()) {
+            if (!originalDocument.isNew()) {
+                // We don't want to notify about this delete since from outside world point of view it's an update
+                // and not a delete+create
+                deleteDocumentInternal(originalDocument, true, false, false, context);
+            }
+        } else {
+            saveRemovedAttachmentsToRecycleBin(document, context);
+        }
+
+        // Restore dirty flags #saveDocument was called with metadata dirty flag to false
+        if (!metadataDirty) {
+            document.setMetaDataDirty(metadataDirty);
+            document.setContentDirty(contentDirty);
+        }
+
+        // Actually save the document.
+        getStore().saveXWikiDoc(document, context);
+
+        return originalDocument;
+    }
+
+    private NotifiedSave getEnclosingSave(XWikiDocument document)
+    {
+        Map<XWikiDocument, NotifiedSave> saves = this.notifiedSaves.get();
+        XWikiDocument originalDocument = document.getOriginalDocument();
+        NotifiedSave save = saves != null && originalDocument != null ? saves.get(originalDocument) : null;
+
+        // Ignore a copy of the document under another reference or locale that kept its original document.
+        if (save != null && !save.document.getDocumentReferenceWithLocale()
+            .equals(document.getDocumentReferenceWithLocale())) {
+            return null;
+        }
+
+        return save;
+    }
+
+    private Map<XWikiDocument, NotifiedSave> getOrCreateNotifiedSaves()
+    {
+        Map<XWikiDocument, NotifiedSave> saves = this.notifiedSaves.get();
+        if (saves == null) {
+            saves = new IdentityHashMap<>();
+            this.notifiedSaves.set(saves);
+        }
+
+        return saves;
+    }
+
+    private void restoreNotifiedSave(Map<XWikiDocument, NotifiedSave> saves, XWikiDocument originalDocument,
+        NotifiedSave previousSave)
+    {
+        if (previousSave != null) {
+            saves.put(originalDocument, previousSave);
+        } else {
+            saves.remove(originalDocument);
+        }
+
+        // Don't keep the map in threads that are reused (e.g. by the servlet container).
+        if (saves.isEmpty()) {
+            this.notifiedSaves.remove();
         }
     }
 
@@ -8512,5 +8606,42 @@ public class XWiki implements EventListener
     public boolean isPathBased()
     {
         return "1".equals(getConfiguration().getProperty("xwiki.virtual.usepath", "1"));
+    }
+
+    /**
+     * The latest version stored by a save and by the saves of the same document made by its listeners.
+     */
+    private static final class StoredVersion
+    {
+        private XWikiDocument document;
+    }
+
+    /**
+     * A save of a document whose listeners are being notified.
+     */
+    private static final class NotifiedSave
+    {
+        /**
+         * The document instance passed to the listeners.
+         */
+        private final XWikiDocument document;
+
+        /**
+         * The latest stored version, shared with the enclosing and nested saves of the same document.
+         */
+        private final StoredVersion storedVersion;
+
+        /**
+         * The latest version saved from {@link #document}, by this save or by a listener saving the same instance
+         * again.
+         */
+        private XWikiDocument savedVersion;
+
+        NotifiedSave(XWikiDocument document, StoredVersion storedVersion, XWikiDocument savedVersion)
+        {
+            this.document = document;
+            this.storedVersion = storedVersion;
+            this.savedVersion = savedVersion;
+        }
     }
 }

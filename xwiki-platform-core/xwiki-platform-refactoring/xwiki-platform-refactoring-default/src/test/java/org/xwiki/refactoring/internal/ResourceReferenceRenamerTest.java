@@ -373,7 +373,8 @@ class ResourceReferenceRenamerTest
 
         when(this.entityReferenceResolver.resolve(resourceReference, null, newReference)).thenReturn(oldReference);
         when(this.entityReferenceResolver.resolve(resourceReference, null, oldReference)).thenReturn(oldReference);
-        when(this.entityReferenceResolver.resolve(resourceReference, null)).thenReturn(oldReference);
+        when(this.entityReferenceResolver.resolve(resourceReference, null, null,
+            beforeRename(oldReference, newReference))).thenReturn(oldReference);
         when(this.defaultReferenceDocumentReferenceResolver.resolve(oldReference)).thenReturn(oldReference);
         when(this.relativeEntityReferenceResolver.resolve(resourceReference, null, null))
             .thenReturn(new EntityReference("WebHome", EntityType.DOCUMENT,
@@ -400,7 +401,8 @@ class ResourceReferenceRenamerTest
             .thenReturn(oldAttachmentReference);
         when(this.entityReferenceResolver.resolve(resourceReference, null, oldReference))
             .thenReturn(oldAttachmentReference);
-        when(this.entityReferenceResolver.resolve(resourceReference, null)).thenReturn(oldAttachmentReference);
+        when(this.entityReferenceResolver.resolve(resourceReference, null, null,
+            beforeRename(oldReference, newReference))).thenReturn(oldAttachmentReference);
         when(this.defaultReferenceDocumentReferenceResolver.resolve(oldAttachmentReference)).thenReturn(oldReference);
         when(this.relativeEntityReferenceResolver.resolve(resourceReference, null, null))
             .thenReturn(new EntityReference("image.jpg", EntityType.ATTACHMENT,
@@ -415,6 +417,38 @@ class ResourceReferenceRenamerTest
     }
 
     @Test
+    void updateResourceReferenceRelativeWithAbsoluteImageOfMovedTerminalDocument()
+    {
+        AttachmentResourceReference resourceReference = new AttachmentResourceReference("Sandbox.P1@image.png");
+        DocumentReference oldReference = new DocumentReference("xwiki", "Sandbox", "P1");
+        DocumentReference newReference = new DocumentReference("xwiki", List.of("Other", "P1"), "WebHome");
+        AttachmentReference oldAttachmentReference = new AttachmentReference("image.png", oldReference);
+        AttachmentReference newAttachmentReference = new AttachmentReference("image.png", newReference);
+        AttachmentReference fallbackAttachmentReference =
+            new AttachmentReference("image.png", new DocumentReference("xwiki", List.of("Sandbox", "P1"), "WebHome"));
+
+        // Without existence override, resolving without base falls back to Sandbox.P1.WebHome@image.png because
+        // Sandbox.P1 was moved without a redirect. With beforeRename(), it resolves to Sandbox.P1@image.png.
+        when(this.entityReferenceResolver.resolve(resourceReference, null, newReference))
+            .thenReturn(fallbackAttachmentReference);
+        when(this.entityReferenceResolver.resolve(resourceReference, null)).thenReturn(fallbackAttachmentReference);
+        when(this.entityReferenceResolver.resolve(resourceReference, null, oldReference))
+            .thenReturn(oldAttachmentReference);
+        when(this.entityReferenceResolver.resolve(resourceReference, null, null,
+            beforeRename(oldReference, newReference))).thenReturn(oldAttachmentReference);
+        when(this.defaultReferenceDocumentReferenceResolver.resolve(oldAttachmentReference)).thenReturn(oldReference);
+        when(this.relativeEntityReferenceResolver.resolve(resourceReference, null, null))
+            .thenReturn(new EntityReference("image.png", EntityType.ATTACHMENT,
+                new EntityReference("P1", EntityType.DOCUMENT, new EntityReference("Sandbox", EntityType.SPACE))));
+        when(this.compactEntityReferenceSerializer.serialize(newAttachmentReference, newReference.getWikiReference()))
+            .thenReturn("Other.P1.WebHome@image.png");
+
+        assertTrue(this.renamer.updateResourceReference(resourceReference, oldReference, newReference, newReference,
+            true, Map.of(oldReference, newReference)));
+        assertEquals(new AttachmentResourceReference("Other.P1.WebHome@image.png"), resourceReference);
+    }
+
+    @Test
     void updateResourceReferenceRelativeWithRelativeLinkToMovedDocument()
     {
         DocumentResourceReference resourceReference = new DocumentResourceReference("");
@@ -423,7 +457,8 @@ class ResourceReferenceRenamerTest
 
         when(this.entityReferenceResolver.resolve(resourceReference, null, newReference)).thenReturn(newReference);
         when(this.entityReferenceResolver.resolve(resourceReference, null, oldReference)).thenReturn(oldReference);
-        when(this.entityReferenceResolver.resolve(resourceReference, null))
+        when(this.entityReferenceResolver.resolve(resourceReference, null, null,
+            beforeRename(oldReference, newReference)))
             .thenReturn(new DocumentReference("wiki", "Main", "WebHome"));
         when(this.defaultReferenceDocumentReferenceResolver.resolve(oldReference)).thenReturn(oldReference);
 

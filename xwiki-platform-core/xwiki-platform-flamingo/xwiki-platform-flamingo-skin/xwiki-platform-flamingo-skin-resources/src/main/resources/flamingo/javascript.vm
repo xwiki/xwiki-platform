@@ -82,12 +82,12 @@
     }
   ],
   'paths': {
-    'await': $xwiki.getSkinFile('uicomponents/require/await.js'),
+    'await': "#removeJsSuffix($xwiki.getSkinFile('uicomponents/require/await.js'))",
     'bootstrap': "#removeJsSuffix($services.webjars.url('org.xwiki.platform:xwiki-platform-bootstrap', ""js/xwiki-bootstrap${jsExtension}""))",
-    'css': $xwiki.getSkinFile('uicomponents/require/css.js'),
-    'deferred': $xwiki.getSkinFile('uicomponents/require/deferred.js'),
-    'node-module': $xwiki.getSkinFile('uicomponents/require/node-module.js'),
-    'es-module': $xwiki.getSkinFile('uicomponents/require/es-module.js'),
+    'css': "#removeJsSuffix($xwiki.getSkinFile('uicomponents/require/css.js'))",
+    'deferred': "#removeJsSuffix($xwiki.getSkinFile('uicomponents/require/deferred.js'))",
+    'node-module': "#removeJsSuffix($xwiki.getSkinFile('uicomponents/require/node-module.js'))",
+    'es-module': "#removeJsSuffix($xwiki.getSkinFile('uicomponents/require/es-module.js'))",
     'iscroll': "#removeJsSuffix($services.webjars.url('org.webjars.npm:iscroll', 'build/iscroll-lite.js'))",
     'jquery': "#removeJsSuffix($services.webjars.url('jquery', ""jquery${jsExtension}""))",
     'jquery-migrate': "#removeJsSuffix($services.webjars.url($jqueryMigrateId, ""dist/jquery-migrate${jsExtension}""))",
@@ -98,21 +98,21 @@
     'moment-timezone': $services.webjars.url('org.webjars.npm:moment-timezone', 'builds/moment-timezone-with-data.min'),
     'prototype': "#removeJsSuffix($services.webjars.url('prototype', 'prototype.js'))",
     'tom-select': "#removeJsSuffix($services.webjars.url('org.webjars.npm:tom-select', ""dist/js/tom-select.complete${jsExtension}""))",
-    'xwiki-attachments-icon': $xwiki.getSkinFile('uicomponents/attachments/icons.js', true),
+    'xwiki-attachments-icon': "#removeJsSuffix($xwiki.getSkinFile('uicomponents/attachments/icons.js', true))",
     'xwiki-autosave': "#removeJsSuffix($services.webjars.url('org.xwiki.platform:xwiki-platform-web-webjar', ""autosave${jsExtension}""))",
     'xwiki-document': "#removeJsSuffix($services.webjars.url('org.xwiki.platform:xwiki-platform-web-webjar', ""document${jsExtension}""))",
-    'xwiki-document-lock': $xwiki.getSkinFile('uicomponents/lock/lock.js'),
-    'xwiki-events-bridge': $xwiki.getSkinFile('js/xwiki/eventsBridge.js'),
-    'xwiki-form-validation-async': $xwiki.getSkinFile('uicomponents/tools/formAsyncValidation.js'),
+    'xwiki-document-lock': "#removeJsSuffix($xwiki.getSkinFile('uicomponents/lock/lock.js'))",
+    'xwiki-events-bridge': "#removeJsSuffix($xwiki.getSkinFile('js/xwiki/eventsBridge.js'))",
+    'xwiki-form-validation-async': "#removeJsSuffix($xwiki.getSkinFile('uicomponents/tools/formAsyncValidation.js'))",
     'xwiki-icon': "#removeJsSuffix($services.webjars.url('org.xwiki.platform:xwiki-platform-icon-webjar', ""icon${jsExtension}""))",
     'xwiki-job-runner': "#removeJsSuffix($services.webjars.url('org.xwiki.platform:xwiki-platform-job-webjar', ""jobRunner${jsExtension}""))",
-    'xwiki-locale-picker': $xwiki.getSkinFile('localePicker.js', true),
-    'xwiki-meta': $xwiki.getSkinFile('js/xwiki/meta.js'),
-    'xwiki-selectize': $xwiki.getSkinFile('uicomponents/suggest/xwiki.selectize.js'),
-    'xwiki-suggestAttachments-bundle': $xwiki.getSkinFile('uicomponents/suggest/suggestAttachments.js'),
+    'xwiki-locale-picker': "#removeJsSuffix($xwiki.getSkinFile('localePicker.js', true))",
+    'xwiki-meta': "#removeJsSuffix($xwiki.getSkinFile('js/xwiki/meta.js'))",
+    'xwiki-selectize': "#removeJsSuffix($xwiki.getSkinFile('uicomponents/suggest/xwiki.selectize.js'))",
+    'xwiki-suggestAttachments-bundle': "#removeJsSuffix($xwiki.getSkinFile('uicomponents/suggest/suggestAttachments.js'))",
     'xwiki-tree-finder': "#removeJsSuffix($services.webjars.url('org.xwiki.platform:xwiki-platform-tree-webjar', ""finder${jsExtension}""))",
     'xwiki-tree': "#removeJsSuffix($services.webjars.url('org.xwiki.platform:xwiki-platform-tree-webjar', ""tree${jsExtension}""))",
-    'xwiki-edit-confirmation': $xwiki.getSkinFile('uicomponents/edit/editConfirmation.js')
+    'xwiki-edit-confirmation': "#removeJsSuffix($xwiki.getSkinFile('uicomponents/edit/editConfirmation.js'))"
   },
   'shim': {
     'bootstrap': ['jquery'],
@@ -182,7 +182,7 @@
   #set ($module = $uix.parameters)
   #if ("$!module.id" != '')
     #if ("$!module.path" != '')
-      #set ($discard = $requireConfig.paths.put($module.id, $module.path))
+      #set ($discard = $requireConfig.paths.put($module.id, "#removeJsSuffix($module.path)"))
     #end
     #if ("$!module.bundles" != '')
       #set ($discard = $requireConfig.bundles.put($module.id, $module.bundles.split('\s*,\s*')))

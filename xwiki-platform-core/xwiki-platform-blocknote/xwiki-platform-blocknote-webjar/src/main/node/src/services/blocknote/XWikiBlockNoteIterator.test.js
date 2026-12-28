@@ -107,6 +107,44 @@ describe("XWikiBlockNoteIterator", () => {
     ]);
   });
 
+  it("visits the editable areas of a macro block after its call, as part of the iterated content", () => {
+    const content = [
+      {
+        id: "b1",
+        type: "xwikiMacroBlock",
+        props: { call: JSON.stringify(boxCall()) },
+        children: [
+          {
+            id: "a1",
+            type: "xwikiMacroEditable",
+            props: { name: "" },
+            children: [
+              {
+                id: "b2",
+                type: "xwikiMacroBlock",
+                props: { call: JSON.stringify(errorCall) },
+                children: [],
+              },
+            ],
+          },
+        ],
+      },
+    ];
+
+    expect(visit(content)).toEqual([
+      ["xwikiMacroBlock", undefined],
+      ["xwikiInlineMacro", "b1"],
+      ["paragraph", "b1"],
+      ["xwikiInlineMacro", "b1"],
+      ["xwikiMacroEditable", undefined],
+      ["xwikiMacroBlock", undefined],
+    ]);
+    // The macro calls of the editable areas are block macro calls of the edited content.
+    expect(
+      getMacroCalls(content, new XWikiBlockNoteIterator()).map(({ id }) => id),
+    ).toEqual(["b1", "n1", "n2", "b2"]);
+  });
+
   it("doesn't enter a macro call when the visitor skips its children", () => {
     const content = [
       { id: "b1", type: "xwikiMacroBlock", props: { call: boxCall() } },

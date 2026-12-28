@@ -73,11 +73,12 @@ function context(
 }
 
 describe("macrosFeature", () => {
-  test("adds the macro calls to the schema, and the client-rendered macros to the slash menu", () => {
+  test("adds the macro calls (with their editable areas) to the schema, and the client-rendered macros to the slash menu", () => {
     const contribution = macrosFeature.contribute(context());
 
     expect(Object.keys(contribution?.schema?.blockSpecs ?? {})).toEqual([
       "xwikiMacroBlock",
+      "xwikiMacroEditable",
       "Macro_sample",
     ]);
     expect(Object.keys(contribution?.schema?.inlineContentSpecs ?? {})).toEqual(

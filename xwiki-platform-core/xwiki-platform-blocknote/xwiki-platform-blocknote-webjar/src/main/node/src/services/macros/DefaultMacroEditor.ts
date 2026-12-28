@@ -18,11 +18,17 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { BLOCKNOTE_SYNTAX } from "../blocknote/syntax";
-import { macroEditorName } from "@xwiki/platform-editors-blocknote-react";
+import {
+  BlockNoteDocument,
+  blockNoteProcessorName,
+  macroEditorName,
+} from "@xwiki/platform-editors-blocknote-react";
 import { toXWikiEntityReference } from "@xwiki/platform-model-xwiki";
-import { Container, inject, injectable } from "inversify";
+import { Container, inject, injectable, named } from "inversify";
 import type { MacroCall, MacroWizard, MacroWizardOptions } from "./MacroWizard";
 import type {
+  BlockNoteProcessor,
+  BlockType,
   EditorInstance,
   InlineMacroInvocation,
   MacroBlockInvocation,
@@ -54,6 +60,9 @@ export class DefaultMacroEditor implements MacroEditor {
   constructor(
     @inject("MacroWizard")
     private readonly macroWizard: MacroWizard,
+    @inject(blockNoteProcessorName)
+    @named("XWiki")
+    private readonly processor: BlockNoteProcessor,
   ) {}
 
   public edit(
@@ -158,8 +167,19 @@ export class DefaultMacroEditor implements MacroEditor {
     return inlineParameters;
   }
 
+  /**
+   * @param value - the value of a parameter, or the content, edited in place
+   * @returns the given value in the BlockNote syntax: a fragment is serialized like the edited content, because the
+   *   values of the editable areas of a macro block are blocks of the edited content
+   */
   private serializeInlineParameterValue(value: unknown): string {
-    return JSON.stringify(Array.isArray(value) ? value : [value]);
+    const fragment = Array.isArray(value) ? value : [value];
+    if (fragment.every((node) => node !== null && typeof node === "object")) {
+      return this.processor.save(
+        new BlockNoteDocument(fragment as BlockType[]),
+      );
+    }
+    return JSON.stringify(fragment);
   }
 
   private getMacroCall(

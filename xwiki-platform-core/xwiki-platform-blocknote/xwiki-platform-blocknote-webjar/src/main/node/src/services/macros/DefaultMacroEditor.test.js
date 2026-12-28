@@ -18,6 +18,8 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { DefaultMacroEditor } from "./DefaultMacroEditor";
+import { XWikiBlockNoteIterator } from "../blocknote/XWikiBlockNoteIterator";
+import { XWikiBlockNoteProcessor } from "../blocknote/XWikiBlockNoteProcessor";
 import { toCristalEntityReference } from "@xwiki/platform-model-xwiki";
 import { EntityType, Model } from "@xwiki/platform-xwiki-model-api";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -45,12 +47,15 @@ describe("DefaultMacroEditor", () => {
         content: "Some content",
         inline: false,
       });
-    macroEditor = new DefaultMacroEditor({
-      insertOrUpdate(macroCall, options) {
-        macroWizardCalls.push({ macroCall, options });
-        return macroWizardResult();
+    macroEditor = new DefaultMacroEditor(
+      {
+        insertOrUpdate(macroCall, options) {
+          macroWizardCalls.push({ macroCall, options });
+          return macroWizardResult();
+        },
       },
-    });
+      new XWikiBlockNoteProcessor(new XWikiBlockNoteIterator()),
+    );
 
     global.XWiki = {
       currentDocument: {
@@ -129,6 +134,52 @@ describe("DefaultMacroEditor", () => {
         "wiki:Space.Source",
       );
       expect(edited.id).toBe("info");
+    });
+
+    it("passes the parameters edited in place as they are saved", async () => {
+      // The value of an editable area: blocks of the edited content, holding a macro call (JSON) and its metadata.
+      const title = [
+        {
+          id: "p",
+          type: "paragraph",
+          props: { textAlignment: "left", metadata: "" },
+          content: [{ type: "text", text: "Title", styles: {} }],
+          children: [],
+        },
+        {
+          id: "m",
+          type: "xwikiMacroBlock",
+          props: {
+            call: JSON.stringify({ name: "velocity", parameters: {} }),
+            metadata: "",
+          },
+          children: [],
+        },
+      ];
+      await macroEditor.edit(instance, {
+        kind: "block",
+        id: "box",
+        params: { title },
+        body: { type: "none" },
+      });
+
+      expect(
+        JSON.parse(macroWizardCalls[0].options.inlineParameters.title),
+      ).toEqual([
+        {
+          id: "p",
+          type: "paragraph",
+          props: {},
+          content: [{ type: "text", text: "Title", styles: {} }],
+          children: [],
+        },
+        {
+          id: "m",
+          type: "xwikiMacroBlock",
+          props: { call: { name: "velocity", parameters: {} } },
+          children: [],
+        },
+      ]);
     });
 
     it("returns nothing when the user cancels", async () => {

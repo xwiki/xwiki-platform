@@ -25,8 +25,10 @@ import {
   XWIKI_METADATA_KEYS,
   blockNoteIteratorName,
   blockNoteProcessorName,
+  extractInPlaceEditables,
   getLinkMetadata,
   parseMetadata,
+  restoreInPlaceEditables,
   setLinkMetadata,
   stringifyMetadata,
   stripLinkMetadata,
@@ -85,6 +87,14 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
 
   public load(blockNoteJSON: string): BlockNoteDocument {
     const blockNoteContent = blockNoteJSON ? JSON.parse(blockNoteJSON) : [];
+    // The parameters and the content of the macro calls that are edited in place become child blocks of the macro
+    // blocks, so that they are pre-processed (below) like the rest of the content.
+    this.forEachBlock(blockNoteContent, "pre", (block) =>
+      extractInPlaceEditables(
+        block,
+        (block.props as { output?: unknown })?.output,
+      ),
+    );
     const blockNoteDocument = new BlockNoteDocument(blockNoteContent);
     // The macro nodes, including the ones nested in the parameters or content of other macro calls, in document order.
     const macroNodes: { node: Record<string, unknown>; nested: boolean }[] = [];
@@ -111,6 +121,34 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
         this.loadMacro(node, blockNoteDocument, nested),
       );
     return blockNoteDocument;
+  }
+
+  /**
+   * Calls the given function for each block of the given content, entering the child blocks but not the macro calls.
+   *
+   * @param blocks - the blocks to iterate
+   * @param order - whether a block is passed before its child blocks ("pre") or after them ("post")
+   * @param callback - the function to call for each block
+   */
+  private forEachBlock(
+    blocks: unknown,
+    order: "pre" | "post",
+    callback: (block: Record<string, unknown>) => void,
+  ): void {
+    if (!Array.isArray(blocks)) {
+      return;
+    }
+    blocks
+      .filter((block) => block !== null && typeof block === "object")
+      .forEach((block: Record<string, unknown>) => {
+        if (order === "pre") {
+          callback(block);
+        }
+        this.forEachBlock(block.children, order, callback);
+        if (order === "post") {
+          callback(block);
+        }
+      });
   }
 
   private loadNode(node: NodeType): boolean {
@@ -373,6 +411,11 @@ export class XWikiBlockNoteProcessor implements BlockNoteProcessor {
         return macro === undefined && this.saveNode(node);
       },
     });
+    // The blocks of the editable areas, post-processed like the rest of the content, go back into the macro calls, the
+    // nested macro blocks first.
+    this.forEachBlock(blockNoteContentCopy, "post", (block) =>
+      restoreInPlaceEditables(block),
+    );
     return JSON.stringify(blockNoteContentCopy);
   }
 

@@ -19,7 +19,7 @@
  */
 
 /*
- * Editor-chrome styles for the XWiki macro nodes rendered by macro.tsx. These target only the wrapper elements the
+ * Editor-chrome styles for the XWiki macro nodes rendered by macroSpec.tsx. These target only the wrapper elements the
  * component adds; the macro output injected inside them carries XWiki's own rendering classes and is styled by the
  * XWiki skin.
  */
@@ -27,6 +27,16 @@
 .xwiki-macro-block,
 .xwiki-macro-inline {
   cursor: pointer;
+}
+
+/*
+ * The macro block draws its own frame (it holds the editable areas of the macro), instead of the block content element
+ * of BlockNote, so the frame gets the same spacing.
+ */
+.xwiki-macro-block-frame {
+  display: flex;
+  padding: 3px 0;
+  line-height: 1.5;
 }
 
 .xwiki-macro-block {
@@ -44,6 +54,26 @@
   outline: 1px dashed var(--bn-colors-highlights-gray-text, #ccc);
   outline-offset: 2px;
   border-radius: var(--bn-border-radius);
+}
+
+/*
+ * The elements holding the editable areas of a macro block (the parameters and the content edited in place) are not
+ * boxes, so that the fragments of the macro output drawn by each editable area are laid out as in the macro output.
+ */
+.xwiki-macro-editables,
+.xwiki-macro-editable {
+  display: contents;
+}
+
+/* The blocks of an editable area, where the macro output uses the value of the parameter (or the content). */
+.xwiki-macro-editable-content {
+  cursor: text;
+}
+
+.xwiki-macro-editable-content:hover,
+.xwiki-macro-editable-content:focus-within {
+  outline: 1px solid var(--bn-colors-highlights-gray-text, #ccc);
+  outline-offset: 1px;
 }
 
 /*

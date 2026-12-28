@@ -17,33 +17,29 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
+import { MACRO_EDITABLE_TYPE } from "./macroEditables";
 import { useMacroEditing } from "./macroEditing";
+import { editMacroBlock } from "./macroSpec";
 import { MACRO_NAME_PREFIX } from "./utils";
 import { useEditor } from "../../hooks";
-import {
-  invocationToMacroCall,
-  macroCallToInvocation,
-} from "../../misc/macroInvocation";
 import { useComponentsContext } from "@blocknote/react";
 import { useTranslation } from "react-i18next";
 import { RiPencilFill } from "react-icons/ri";
-import type { MacroCall } from "../../misc/macroInvocation";
 import type {
   InlineMacroInvocation,
   MacroBlockInvocation,
   MacroCallParams,
 } from "../../services/macroEditor";
+import type { MacroEditing } from "./macroEditing";
 
-/** The invocation to edit for a selected macro block, and the writer that applies the wizard's result back to it. */
-type MacroEdit = {
-  invocation: MacroBlockInvocation | InlineMacroInvocation;
-  writeBack: (updated: MacroBlockInvocation | InlineMacroInvocation) => void;
-};
+/** Opens the macro editor for a macro block, applying the macro call it returns to the macro block. */
+type MacroEdit = (macroEditing: MacroEditing) => void;
 
 /**
  * Resolve the given selected block into a macro edit: a server-rendered `xwikiMacroBlock` (its call stored in the
- * `call` prop) or a client-rendered `Macro_<id>` block (its parameters stored directly in the props). Returns null for
- * any other block.
+ * `call` prop, with the values of its editable areas) or a client-rendered `Macro_<id>` block (its parameters stored
+ * directly in the props). A block inside an editable area of a server-rendered macro block resolves to that macro
+ * block. Returns null for any other block.
  */
 function resolveMacroEdit(
   editor: ReturnType<typeof useEditor>,
@@ -53,34 +49,43 @@ function resolveMacroEdit(
   const type: string = macroBlock.type;
   const props = macroBlock.props;
   if (type === "xwikiMacroBlock") {
-    return {
-      invocation: macroCallToInvocation(
-        JSON.parse(props.call) as MacroCall,
-        "block",
-      ),
-      writeBack: (updated) =>
-        editor.updateBlock(macroBlock.id, {
-          props: {
-            call: JSON.stringify(invocationToMacroCall(updated)),
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          } as any,
-        }),
-    };
+    return (macroEditing) =>
+      editMacroBlock(editor, macroBlock.id, macroEditing);
   }
   if (type.startsWith(MACRO_NAME_PREFIX)) {
-    return {
-      invocation: {
-        kind: "block",
-        id: type.slice(MACRO_NAME_PREFIX.length),
-        params: props as MacroCallParams,
-        body: { type: "none" },
-      },
-      writeBack: (updated) =>
+    const invocation: MacroBlockInvocation | InlineMacroInvocation = {
+      kind: "block",
+      id: type.slice(MACRO_NAME_PREFIX.length),
+      params: props as MacroCallParams,
+      body: { type: "none" },
+    };
+    return (macroEditing) =>
+      macroEditing.edit(invocation, (updated) =>
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         editor.updateBlock(macroBlock.id, { props: updated.params as any }),
-    };
+      );
   }
-  return null;
+  return getEditableAreaMacroEdit(editor, macroBlock.id);
+}
+
+/**
+ * @param editor - the editor
+ * @param blockId - the id of a block
+ * @returns the edit of the macro block whose editable area holds the given block, or null if the given block isn't in
+ *   an editable area
+ */
+function getEditableAreaMacroEdit(
+  editor: ReturnType<typeof useEditor>,
+  blockId: string,
+): MacroEdit | null {
+  let parent = editor.getParentBlock(blockId);
+  while (parent && (parent.type as string) !== MACRO_EDITABLE_TYPE) {
+    parent = editor.getParentBlock(parent.id);
+  }
+  const macroBlock = parent && editor.getParentBlock(parent.id);
+  return macroBlock
+    ? (macroEditing) => editMacroBlock(editor, macroBlock.id, macroEditing)
+    : null;
 }
 
 export const CustomMacroEditButton: React.FC = () => {
@@ -100,8 +105,8 @@ export const CustomMacroEditButton: React.FC = () => {
   // undo), so the macro call to edit is read when the button is clicked, not when the button is rendered.
   const openMacroEditor = () => {
     const edit = getMacroEdit();
-    if (edit) {
-      macroEditing?.edit(edit.invocation, edit.writeBack);
+    if (edit && macroEditing) {
+      edit(macroEditing);
     }
   };
 

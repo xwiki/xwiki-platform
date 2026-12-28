@@ -101,6 +101,7 @@ import {
   blockNoteProcessorName,
   fileUploadListenerName,
 } from "@xwiki/platform-editors-blocknote-react";
+import { localizationName } from "@xwiki/platform-localization-api";
 import { toCristalEntityReference } from "@xwiki/platform-model-xwiki";
 import { EntityType, Model } from "@xwiki/platform-xwiki-model-api";
 import { Container } from "inversify";
@@ -113,6 +114,7 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
+import { useI18n } from "vue-i18n";
 import type { Logic } from "../services/Logic";
 import type { TemporaryUploads } from "../services/attachments/temporaryUploads";
 import type { CristalApp } from "@xwiki/platform-api";
@@ -129,6 +131,7 @@ import type {
   EditorLanguage,
   FileUploadListener,
 } from "@xwiki/platform-editors-blocknote-react";
+import type { Localization } from "@xwiki/platform-localization-api";
 import type { DocumentReference } from "@xwiki/platform-model-api";
 import type { XWikiMeta } from "@xwiki/platform-xwiki-utils";
 import type { Ref } from "vue";
@@ -161,6 +164,7 @@ const {
   locale,
   startupFocus = undefined,
   restricted = false,
+  officeImport = false,
 } = defineProps<{
   // The key used to submit the edited content.
   name?: string;
@@ -201,6 +205,10 @@ const {
   // Whether the edited content is executed in a restricted context (e.g. a comment), where some macros are not
   // executed. It's a string when it comes from an HTML attribute.
   restricted?: boolean | string;
+
+  // Whether the content of office files can be imported, i.e. whether the office server is connected. It's a string
+  // when it comes from an HTML attribute.
+  officeImport?: boolean | string;
 }>();
 
 const actualLocale = locale || xwikiMeta.locale;
@@ -235,19 +243,31 @@ editorContainer.bind<TemporaryUploads>(temporaryUploadsName).toConstantValue({
   add: (fileName) => {
     temporaryAttachments.value.add(fileName);
   },
+  remove: (fileName) => temporaryAttachments.value.delete(fileName),
 });
+// The texts are translated synchronously, here and by the editor features (e.g. the slash menu items), because the
+// translations are loaded before the editor is created (see onBeforeMount).
+const { t, te } = useI18n();
+const localization: Localization = {
+  get: (key, ...params) =>
+    (t as (key: string, params: unknown[]) => string)(
+      `blocknote.${key}`,
+      params,
+    ),
+};
+editorContainer
+  .bind<Localization>(localizationName)
+  .toConstantValue(localization);
+
 // Tell the user about the files that can't be uploaded (the editor logs the error itself).
 editorContainer
   .bind<FileUploadListener>(fileUploadListenerName)
   .toConstantValue({
-    onUploadFailed: async (_instance, file) => {
-      try {
-        const message = await translate("upload.failed", undefined, file.name);
-        XWiki.widgets.Notification.show(message, "error");
-      } catch (notificationError) {
-        // Nobody awaits this callback, so an error here would go unhandled.
-        console.error("Failed to notify the user.", notificationError);
-      }
+    onUploadFailed: (_instance, file) => {
+      XWiki.widgets.Notification.show(
+        localization.get("upload.failed", file.name),
+        "error",
+      );
     },
   });
 
@@ -259,11 +279,17 @@ let formCollaboration: Promise<FormCollaboration> | undefined;
 // Set once the join completes, together with the collaboration passed to the BlockNote editor component.
 let joinedCollaboration: FormCollaboration | undefined;
 
+const officeImportEnabled = officeImport === true || officeImport === "true";
+
 onBeforeMount(async () => {
   blockNoteDocument = blockNoteProcessor.load(initialValue);
   editorContent.value = blockNoteDocument.content;
 
-  const label = await translate("editor.label", defaultLabel);
+  // The only wait for the translations: everything after it, the editor features included, translates synchronously.
+  await logic.translationsLoaded;
+  const label = te("blocknote.editor.label")
+    ? localization.get("editor.label")
+    : defaultLabel;
 
   if (collaborationURL && documentReference) {
     try {
@@ -336,6 +362,8 @@ function createEditorOptions(label: string): HeadlessEditorOptions {
         // shared with the other users when editing in realtime) because it was rendered for the current user.
         outputs: blockNoteDocument!.macroOutputs,
       },
+      // The office import needs the office server.
+      ...(officeImportEnabled ? {} : { officeImport: false }),
     },
   };
 }
@@ -347,8 +375,7 @@ async function joinCollaborationSession(): Promise<void> {
   const cristalApp = container.get<CristalApp>("CristalApp");
   cristalApp.getWikiConfig().realtimeURL = collaborationURL;
 
-  // Resolved before joining the collaboration session, so that starting the auto-save doesn't have to wait for it.
-  const autoSaveVersionSummary = await translate("autoSaveSummary");
+  const autoSaveVersionSummary = localization.get("autoSaveSummary");
   formCollaboration = joinFormCollaboration({
     collaborationManager: container
       .get<CollaborationManagerProvider>(collaborationManagerProviderName)
@@ -390,23 +417,6 @@ onUnmounted(async () => {
  */
 function onLocalInstantChange(): void {
   collaboration.value?.saver?.contentModifiedLocally();
-}
-
-/**
- * @param key - the translation key, without the prefix the localization module adds back
- * @param fallback - what to return when the key has no translation
- * @param params - the parameters of the translation message
- * @returns the translated message
- */
-async function translate(
-  key: string,
-  fallback?: string,
-  ...params: unknown[]
-): Promise<string> {
-  const fullKey = `blocknote.${key}`;
-  const translation = await logic.translate(fullKey, ...params);
-  // vue-i18n echoes the key back when it has no translation for it.
-  return translation === fullKey ? (fallback ?? translation) : translation;
 }
 
 /**

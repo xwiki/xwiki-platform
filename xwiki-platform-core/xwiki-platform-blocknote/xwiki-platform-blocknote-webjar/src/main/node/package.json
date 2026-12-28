@@ -29,6 +29,7 @@
     "@xwiki/platform-link-type-api": "workspace:*",
     "@xwiki/platform-link-type-default": "workspace:*",
     "@xwiki/platform-link-type-ui": "workspace:*",
+    "@xwiki/platform-localization-api": "workspace:*",
     "@xwiki/platform-markdown-syntax-config": "workspace:*",
     "@xwiki/platform-minimal-syntax-config": "workspace:*",
     "@xwiki/platform-model-api": "workspace:*",

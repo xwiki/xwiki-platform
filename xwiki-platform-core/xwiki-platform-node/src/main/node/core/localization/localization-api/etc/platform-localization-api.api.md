@@ -5,6 +5,14 @@
 ```ts
 
 // @beta
+export type Localization = {
+    get(key: string, ...params: unknown[]): string;
+};
+
+// @beta
+export const localizationName = "Localization";
+
+// @beta
 export type Query = string[] | {
     prefix?: string | undefined;
     keys: string[];

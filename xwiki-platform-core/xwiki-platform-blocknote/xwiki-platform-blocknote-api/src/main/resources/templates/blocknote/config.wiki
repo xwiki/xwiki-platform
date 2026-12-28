@@ -2,8 +2,12 @@
 {{velocity}}
 {{html clean="false"}}
 ## Base configuration for all BlockNote editor instances created on this web page.
+## The office import needs the office server, and the office manager script service is missing when the office
+## integration isn't installed.
+#set ($officeImport = "$!services.officemanager.isConnected()" == 'true')
 #set ($config = {
-  'collaborationURL': $services.websocket.url('yjs')
+  'collaborationURL': $services.websocket.url('yjs'),
+  'officeImport': $officeImport
 })
 <script id="blocknote-config" type="application/json">$jsontool.serialize($config).replace('<', '\u003C')</script>
 {{/html}}

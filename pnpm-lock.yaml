@@ -406,6 +406,9 @@ importers:
       '@xwiki/platform-link-type-ui':
         specifier: workspace:*
         version: link:../../../../../xwiki-platform-node/src/main/node/core/link-type/link-type-ui
+      '@xwiki/platform-localization-api':
+        specifier: workspace:*
+        version: link:../../../../../xwiki-platform-node/src/main/node/core/localization/localization-api
       '@xwiki/platform-markdown-syntax-config':
         specifier: workspace:*
         version: link:../../../../../xwiki-platform-node/src/main/node/core/syntaxes/markdown
@@ -2806,6 +2809,9 @@ importers:
       '@xwiki/platform-tool-tsdocconfig':
         specifier: workspace:*
         version: link:../../../tools/tool-tsdocconfig
+      '@xwiki/platform-tool-viteconfig':
+        specifier: workspace:*
+        version: link:../../../tools/tool-viteconfig
       eslint:
         specifier: 'catalog:'
         version: 10.17.0(jiti@2.7.0)(supports-color@8.1.1)
@@ -2815,6 +2821,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sugarss@5.0.1(postcss@8.5.35))(yaml@2.9.0)
 
   xwiki-platform-core/xwiki-platform-node/src/main/node/core/localization/localization-default:
     dependencies:

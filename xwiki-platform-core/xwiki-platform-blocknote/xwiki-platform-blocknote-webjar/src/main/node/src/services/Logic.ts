@@ -130,20 +130,11 @@ export class Logic {
   }
 
   /**
-   * Returns a translation only once the translations have been loaded from the server.
-   *
-   * @param key - the translation key to translate
-   * @param args - the arguments to pass to the translation function
+   * @returns a promise that resolves once the translations are loaded from the server (or failed to load), after which
+   *   they can be used synchronously
    */
-  async translate(key: string, ...args: unknown[]): Promise<string> {
-    // Make sure that the translations are loaded from the server before translating.
-    const i18n = await this._i18nPromise;
-    // FIXME: This type assertion shouldn't be necessary but I haven't found a way to avoid it. Using the Key type from
-    // vue-i18n doesn't help and, what's more strange, it fails to build even when calling i18n.global.t("some.key")
-    return (i18n.global.t as (key: string, params: unknown[]) => string)(
-      key,
-      args,
-    );
+  get translationsLoaded(): Promise<unknown> {
+    return this._i18nPromise;
   }
 
   /**

@@ -81,6 +81,19 @@
       <scope>runtime</scope>
       <type>xar</type>
     </dependency>
+    <!-- Used to test the import of office files, and to connect the office server from the administration. -->
+    <dependency>
+      <groupId>org.xwiki.platform</groupId>
+      <artifactId>xwiki-platform-office-ui</artifactId>
+      <version>${project.version}</version>
+      <type>xar</type>
+    </dependency>
+    <dependency>
+      <groupId>org.xwiki.platform</groupId>
+      <artifactId>xwiki-platform-office-importer</artifactId>
+      <version>${project.version}</version>
+      <scope>runtime</scope>
+    </dependency>
     <!-- We need an implementation of the WebSocket API (using XWiki components) for realtime collaboration. -->
     <dependency>
       <groupId>${project.groupId}</groupId>
@@ -114,6 +127,12 @@
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>org.xwiki.platform</groupId>
+      <artifactId>xwiki-platform-office-test-pageobjects</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
     <!-- Used to enable multilingual. -->
     <dependency>
       <groupId>org.xwiki.platform</groupId>
@@ -140,6 +159,14 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <!-- The office import tests need LibreOffice, which only a containerized servlet engine provides, so they
+            can't share the XWiki instance of AllIT. -->
+          <includes>
+            <include>**/AllIT.java</include>
+            <include>**/OfficeImportIT.java</include>
+          </includes>
+        </configuration>
       </plugin>
     </plugins>
   </build>

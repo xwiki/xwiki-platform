@@ -71,7 +71,32 @@ type Resolver = {
   resolve(query: Query): Promise<TranslationsWithMissed>;
 };
 
+/**
+ * Gives the translations that are already loaded, synchronously, e.g. to build a menu outside a Vue component.
+ * @since 19.0.0RC1
+ * @since 18.10.2
+ * @beta
+ */
+type Localization = {
+  /**
+   * @param key - the translation key
+   * @param params - the parameters of the translation message
+   * @returns the translated message, or the key when it has no translation, so that the user sees what is missing
+   */
+  get(key: string, ...params: unknown[]): string;
+};
+
+/**
+ * The name under which the {@link Localization} is bound.
+ * @since 19.0.0RC1
+ * @since 18.10.2
+ * @beta
+ */
+const localizationName = "Localization";
+
+export { localizationName };
 export type {
+  Localization,
   Query,
   Resolver,
   Translations,

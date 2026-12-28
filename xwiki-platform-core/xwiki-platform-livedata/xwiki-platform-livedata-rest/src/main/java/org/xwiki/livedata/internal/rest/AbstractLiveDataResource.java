@@ -26,13 +26,16 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import javax.inject.Inject;
 import javax.ws.rs.core.UriBuilder;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.xwiki.livedata.LiveDataConfiguration;
 import org.xwiki.livedata.LiveDataConfigurationResolver;
+import org.xwiki.livedata.LiveDataEntryStore;
 import org.xwiki.livedata.LiveDataException;
 import org.xwiki.livedata.LiveDataPropertyDescriptor;
 import org.xwiki.livedata.LiveDataQuery;
@@ -69,6 +72,28 @@ public abstract class AbstractLiveDataResource extends XWikiResource
 
     @Inject
     protected LiveDataConfigurationResolver<LiveDataConfiguration> defaultLiveDataConfigResolver;
+
+    /**
+     * Reads an entry back after saving it, to return it. The entry is saved at this point, so failing to read it back
+     * must not fail the request: the saved entry can be hidden from the current user or no longer match the source's
+     * query, and some entry stores can't look up a single entry.
+     *
+     * @param entryStore the entry store that saved the entry
+     * @param entryId the identifier of the saved entry
+     * @return the values of the saved entry, or an empty optional when it can't be read back
+     */
+    protected Optional<Map<String, Object>> getSavedEntry(LiveDataEntryStore entryStore, Object entryId)
+    {
+        try {
+            return entryStore.get(entryId);
+        } catch (UnsupportedOperationException e) {
+            return Optional.empty();
+        } catch (LiveDataException e) {
+            getLogger().warn("Failed to read the saved Live Data entry [{}]. Root cause: [{}]", entryId,
+                ExceptionUtils.getRootCauseMessage(e));
+            return Optional.empty();
+        }
+    }
 
     protected LiveDataConfiguration getLiveDataConfig(String sourceId) throws LiveDataException
     {

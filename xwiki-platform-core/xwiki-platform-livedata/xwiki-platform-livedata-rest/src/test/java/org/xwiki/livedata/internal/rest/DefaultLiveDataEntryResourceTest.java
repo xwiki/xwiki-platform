@@ -31,6 +31,7 @@ import javax.ws.rs.core.UriInfo;
 import org.apache.commons.lang3.reflect.FieldUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.Mock;
 import org.xwiki.component.manager.ComponentManager;
 import org.xwiki.context.Execution;
@@ -39,6 +40,7 @@ import org.xwiki.livedata.LiveDataConfiguration;
 import org.xwiki.livedata.LiveDataConfigurationResolver;
 import org.xwiki.livedata.LiveDataEntryDescriptor;
 import org.xwiki.livedata.LiveDataEntryStore;
+import org.xwiki.livedata.LiveDataException;
 import org.xwiki.livedata.LiveDataMeta;
 import org.xwiki.livedata.LiveDataPropertyDescriptor;
 import org.xwiki.livedata.LiveDataPropertyDescriptorStore;
@@ -47,7 +49,9 @@ import org.xwiki.livedata.LiveDataSource;
 import org.xwiki.livedata.LiveDataSourceManager;
 import org.xwiki.livedata.rest.model.jaxb.Entry;
 import org.xwiki.livedata.rest.model.jaxb.StringMap;
+import org.xwiki.test.LogLevel;
 import org.xwiki.test.annotation.BeforeComponent;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
@@ -60,6 +64,7 @@ import com.xpn.xwiki.XWikiContext;
 import static javax.ws.rs.core.Response.Status.ACCEPTED;
 import static javax.ws.rs.core.Response.Status.NOT_FOUND;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -75,6 +80,9 @@ import static org.mockito.Mockito.when;
 @ComponentTest
 class DefaultLiveDataEntryResourceTest
 {
+    @RegisterExtension
+    private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
+
     @InjectMockComponents
     private DefaultLiveDataEntryResource defaultLiveDataEntryPropertyResource;
 
@@ -187,5 +195,40 @@ class DefaultLiveDataEntryResourceTest
             new ObjectMapper().writeValueAsString(response.getEntity()));
         verify(this.liveDataEntryStore).save(entry.getValues());
         assertEquals("entryIdTest", entry.getValues().get("idPropertyTest"));
+    }
+
+    @Test
+    void updateEntryNotReadBack() throws Exception
+    {
+        Entry entry = new Entry();
+        entry.setValues(new StringMap());
+        when(this.liveDataSourceManager.get(this.source, null)).thenReturn(Optional.of(this.liveDataSource));
+        when(this.liveDataSource.getEntries()).thenReturn(this.liveDataEntryStore);
+        when(this.liveDataEntryStore.save(entry.getValues())).thenReturn(Optional.of("savedEntryId"));
+        when(this.liveDataEntryStore.get("savedEntryId")).thenReturn(Optional.empty());
+
+        // The entry is saved even if it isn't found afterwards (e.g. hidden from the current user).
+        Response response =
+            this.defaultLiveDataEntryPropertyResource.updateEntry("sourceIdTest", null, "entryIdTest", entry);
+        assertEquals(ACCEPTED.getStatusCode(), response.getStatus());
+        assertNull(response.getEntity());
+    }
+
+    @Test
+    void updateEntryReadBackFails() throws Exception
+    {
+        Entry entry = new Entry();
+        entry.setValues(new StringMap());
+        when(this.liveDataSourceManager.get(this.source, null)).thenReturn(Optional.of(this.liveDataSource));
+        when(this.liveDataSource.getEntries()).thenReturn(this.liveDataEntryStore);
+        when(this.liveDataEntryStore.save(entry.getValues())).thenReturn(Optional.of("savedEntryId"));
+        when(this.liveDataEntryStore.get("savedEntryId")).thenThrow(new LiveDataException("Query failed"));
+
+        Response response =
+            this.defaultLiveDataEntryPropertyResource.updateEntry("sourceIdTest", null, "entryIdTest", entry);
+        assertEquals(ACCEPTED.getStatusCode(), response.getStatus());
+        assertNull(response.getEntity());
+        assertEquals("Failed to read the saved Live Data entry [savedEntryId]. "
+            + "Root cause: [LiveDataException: Query failed]", this.logCapture.getMessage(0));
     }
 }

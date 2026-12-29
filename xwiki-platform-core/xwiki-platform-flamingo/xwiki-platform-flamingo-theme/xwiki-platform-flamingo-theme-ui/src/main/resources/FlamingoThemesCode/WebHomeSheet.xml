@@ -322,7 +322,7 @@
   #if("$!request.theme" != '')
   
     {{success}}
-      $services.localization.render('platform.flamingo.themes.home.set.success', [$xwiki.getDocument($request.theme).displayTitle])
+      #wikiTranslation('platform.flamingo.themes.home.set.success', [$xwiki.getDocument($request.theme).plainTitle])
     {{/success}}
     
   #end

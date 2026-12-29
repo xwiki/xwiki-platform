@@ -33,6 +33,7 @@ import org.apache.solr.client.solrj.response.QueryResponse;
 import org.apache.solr.common.SolrDocument;
 import org.apache.solr.common.SolrDocumentList;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.xwiki.localization.LocaleUtils;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.DocumentReferenceResolver;
@@ -42,6 +43,8 @@ import org.xwiki.search.solr.internal.api.SolrConfiguration;
 import org.xwiki.search.solr.internal.api.SolrInstance;
 import org.xwiki.search.solr.internal.job.AbstractDocumentIterator.DocumentIteratorEntry;
 import org.xwiki.search.solr.internal.reference.SolrReferenceResolver;
+import org.xwiki.test.LogLevel;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
@@ -78,6 +81,9 @@ class SolrDocumentIteratorTest
 
     @InjectMockComponents
     private SolrDocumentIterator solrIterator;
+
+    @RegisterExtension
+    private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
 
     private ImmutablePair<DocumentReference, DocumentIteratorEntry> entry(DocumentReference reference, long docId,
         String version)
@@ -164,6 +170,31 @@ class SolrDocumentIteratorTest
             query instanceof SolrQuery solrQuery && solrQuery.getRows() == limit));
     }
 
+    @Test
+    void iterateWithInvalidDocument() throws Exception
+    {
+        SolrDocument invalidDocument = createSolrDocument("chess", List.of("A"), "B", "", 1, "1.3");
+        when(this.solrDocumentReferenceResolver.resolve(invalidDocument))
+            .thenThrow(new IllegalArgumentException("Invalid locale format: wrong"));
+        SolrDocumentList results = new SolrDocumentList();
+        results.add(invalidDocument);
+        results.add(createSolrDocument("chess", List.of("M"), "N", "en", 2, "2.4"));
+
+        QueryResponse response = mock(QueryResponse.class);
+        when(response.getNextCursorMark()).thenReturn("foo");
+        when(response.getResults()).thenReturn(results);
+        when(this.solrInstance.query(any(SolrQuery.class))).thenReturn(response);
+
+        assertEquals(new ImmutablePair<>(null, new DocumentIteratorEntry(new WikiReference("chess"), 1, "1.3")),
+            this.solrIterator.next());
+        assertEquals(entry(new DocumentReference("chess", List.of("M"), "N", Locale.ENGLISH), 2, "2.4"),
+            this.solrIterator.next());
+
+        assertEquals("Found an invalid document in the Solr index: [" + invalidDocument
+            + "]. Root cause is [IllegalArgumentException: Invalid locale format: wrong].",
+            this.logCapture.getMessage(0));
+    }
+
     private SolrDocument createSolrDocument(String wiki, List<String> spaces, String name, String locale, long docId,
         String version)
     {
@@ -173,6 +204,7 @@ class SolrDocumentIteratorTest
             docRef = new DocumentReference(docRef, LocaleUtils.toLocale(locale));
         }
         when(this.solrDocumentReferenceResolver.resolve(doc)).thenReturn(docRef);
+        doc.setField(FieldUtils.WIKI, wiki);
         doc.setField(FieldUtils.DOC_ID, docId);
         doc.setField(FieldUtils.VERSION, version);
         return doc;

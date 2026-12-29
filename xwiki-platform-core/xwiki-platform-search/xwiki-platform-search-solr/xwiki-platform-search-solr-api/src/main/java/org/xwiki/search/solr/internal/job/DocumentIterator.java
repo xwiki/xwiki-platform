@@ -20,11 +20,13 @@
 package org.xwiki.search.solr.internal.job;
 
 import java.util.Iterator;
+import java.util.Set;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.xwiki.component.annotation.Role;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
+import org.xwiki.model.reference.WikiReference;
 
 /**
  * Iterates the documents from a store.
@@ -37,6 +39,14 @@ import org.xwiki.model.reference.EntityReference;
 public interface DocumentIterator<T> extends Iterator<Pair<DocumentReference, T>>
 {
     /**
+     * {@inheritDoc}
+     *
+     * @return the next entry; its reference is {@code null} when the stored data does not allow building a valid one
+     */
+    @Override
+    Pair<DocumentReference, T> next();
+
+    /**
      * Limit the iterator to the specified entity (e.g. a wiki or a space). If the passed reference is {@code null} (or
      * if you don't call this method) then all the documents from the underlying store are iterated. Otherwise, only the
      * documents that correspond to the specified entity are returned.
@@ -44,6 +54,19 @@ public interface DocumentIterator<T> extends Iterator<Pair<DocumentReference, T>
      * @param rootReference specifies the root entity (e.g. a wiki or a space) whose documents should be iterated
      */
     void setRootReference(EntityReference rootReference);
+
+    /**
+     * @return the wikis skipped so far because their documents could not be read: nothing can be concluded from the
+     *         absence of their documents
+     * @since 19.0.0RC1
+     * @since 18.10.3
+     * @since 18.4.11
+     * @since 17.10.17
+     */
+    default Set<WikiReference> getUnreadableWikis()
+    {
+        return Set.of();
+    }
 
     /**
      * @return estimate the size of the iterated store for showing progress information

@@ -42,11 +42,13 @@ import org.xwiki.extension.handler.ExtensionHandler;
 import org.xwiki.extension.handler.ExtensionHandlerManager;
 import org.xwiki.extension.job.InstallRequest;
 import org.xwiki.extension.repository.InstalledExtensionRepository;
+import org.xwiki.extension.repository.internal.installed.DefaultInstalledExtensionRepository;
 import org.xwiki.model.namespace.WikiNamespace;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.observation.AbstractEventListener;
 import org.xwiki.observation.ObservationManager;
 import org.xwiki.observation.event.Event;
+import org.xwiki.observation.remote.RemoteObservationManagerContext;
 
 import com.xpn.xwiki.XWikiContext;
 
@@ -80,6 +82,9 @@ public class WikiEventListener extends AbstractEventListener
     private ObservationManager observation;
 
     @Inject
+    private RemoteObservationManagerContext remoteContext;
+
+    @Inject
     private Logger logger;
 
     public WikiEventListener()
@@ -94,7 +99,10 @@ public class WikiEventListener extends AbstractEventListener
         if (event instanceof WikiCopiedEvent wikiCopiedEvent) {
             onWikiCopied(wikiCopiedEvent);
         } else if (event instanceof WikiCreatedEvent wikiCreatedEvent) {
-            onWikiCreated(wikiCreatedEvent, (XWikiContext) context);
+            // Only the member of the cluster which created the wiki imports the pages
+            if (!this.remoteContext.isRemoteState()) {
+                onWikiCreated(wikiCreatedEvent, (XWikiContext) context);
+            }
         } else if (event instanceof WikiDeletedEvent wikiDeletedEvent) {
             onWikiDeleted(wikiDeletedEvent);
         }
@@ -158,7 +166,13 @@ public class WikiEventListener extends AbstractEventListener
         for (InstalledExtension installedExtension : installedExtensions) {
             if (!installedExtension.isInstalled(null)) {
                 try {
-                    this.installedRepository.uninstallExtension(installedExtension, namespace);
+                    if (this.remoteContext.isRemoteState()) {
+                        // Only the member of the cluster which deleted the wiki modifies the storage
+                        ((DefaultInstalledExtensionRepository) this.installedRepository)
+                            .unloadInstalledExtension(installedExtension.getId(), namespace);
+                    } else {
+                        this.installedRepository.uninstallExtension(installedExtension, namespace);
+                    }
                 } catch (UninstallException e) {
                     this.logger.error("Failed to uninstall extension [{}] from namespace [{}]", installedExtension,
                         namespace, e);

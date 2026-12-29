@@ -19,42 +19,25 @@
  */
 package org.xwiki.extension.cluster.internal;
 
-import java.util.List;
-
-import org.xwiki.job.Request;
-import org.xwiki.job.event.JobStartedEvent;
+import java.io.Serializable;
 
 /**
- * Internal event used to start a new job.
- * 
+ * Identifies, in the whole cluster, an operation modifying the installed extensions. Keys are totally ordered, and
+ * every member of the cluster agrees on that order, which is what decides who goes first when several members want to
+ * modify extensions.
+ *
+ * @param clock the value of the logical clock of the member when the operation was created
+ * @param memberId the identifier of the member of the cluster in charge of the operation
  * @version $Id$
- * @since 9.7
+ * @since 19.0.0RC1
  */
-public class RemoteExtensionJobStartedEvent extends JobStartedEvent
+public record ClusterJobKey(long clock, String memberId) implements Comparable<ClusterJobKey>, Serializable
 {
-    /**
-     * Match any {@link RemoteExtensionJobStartedEvent}.
-     */
-    public RemoteExtensionJobStartedEvent()
+    @Override
+    public int compareTo(ClusterJobKey other)
     {
+        int result = Long.compare(this.clock, other.clock);
 
+        return result != 0 ? result : this.memberId.compareTo(other.memberId);
     }
-
-    /**
-     * @param jobType the event related job type
-     * @param request the event related job request
-     */
-    public RemoteExtensionJobStartedEvent(String jobType, Request request)
-    {
-        super((List<String>) null, jobType, request);
-    }
-
-    /**
-     * @param jobEvent the event to copy
-     */
-    public RemoteExtensionJobStartedEvent(JobStartedEvent jobEvent)
-    {
-        super(jobEvent);
-    }
-
 }

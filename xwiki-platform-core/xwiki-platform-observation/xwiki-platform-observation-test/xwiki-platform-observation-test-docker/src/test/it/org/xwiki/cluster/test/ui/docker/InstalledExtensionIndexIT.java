@@ -131,7 +131,7 @@ class InstalledExtensionIndexIT
         /////////////////////////////////////////////
         // Make sure it has been uninstalled from node 0
 
-        setup.switchExecutor(1);
+        setup.switchExecutor(0);
 
         t1 = System.currentTimeMillis();
         while (extensionUtils.isInstalled(extensionId, Namespace.ROOT)) {

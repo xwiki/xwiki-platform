@@ -1,2 +1,6 @@
-org.xwiki.extension.cluster.internal.ExtensionJobEventConverter
-org.xwiki.extension.cluster.internal.RemoteListener
+org.xwiki.extension.cluster.internal.ExtensionClusterListener
+org.xwiki.extension.cluster.internal.ExtensionClusterLock
+org.xwiki.extension.cluster.internal.ExtensionClusterNetwork
+org.xwiki.extension.cluster.internal.RemoteExtensionClusterListener
+org.xwiki.extension.cluster.internal.RemoteExtensionJob
+org.xwiki.extension.cluster.internal.RemoteExtensionJobs

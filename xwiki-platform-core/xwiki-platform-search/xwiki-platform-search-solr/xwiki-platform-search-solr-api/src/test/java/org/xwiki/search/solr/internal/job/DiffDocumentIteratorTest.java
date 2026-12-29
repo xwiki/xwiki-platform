@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
@@ -34,6 +35,7 @@ import org.xwiki.search.solr.internal.job.AbstractDocumentIterator.DocumentItera
 import org.xwiki.search.solr.internal.job.DiffDocumentIterator.Action;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -131,6 +133,45 @@ public class DiffDocumentIteratorTest
         expectedResult.add(new ImmutablePair<DocumentReference, Action>(next.get(3).getKey(), Action.ADD));
 
         assertEquals(expectedResult, actualResult);
+    }
+
+    @Test
+    public void iterateWhenLastPreviousEntryIsDeleted()
+    {
+        assertActions(List.of(1), List.of(2, 3), "1 DELETE", "2 ADD", "3 ADD");
+    }
+
+    @Test
+    public void iterateWhenLastNextEntryIsAdded()
+    {
+        assertActions(List.of(2, 3), List.of(1), "1 ADD", "2 DELETE", "3 DELETE");
+    }
+
+    @Test
+    public void iterateWhenLastEntryIsCommon()
+    {
+        assertActions(List.of(1, 3), List.of(2, 3), "1 DELETE", "2 ADD", "3 SKIP");
+    }
+
+    private void assertActions(List<Integer> previous, List<Integer> next, String... expected)
+    {
+        DiffDocumentIterator iterator = new DiffDocumentIterator(stub(previous), stub(next));
+
+        List<String> actual = new ArrayList<>();
+        while (iterator.hasNext()) {
+            Pair<DocumentReference, Action> entry = iterator.next();
+            actual.add(entry.getKey().getName() + ' ' + entry.getValue());
+        }
+
+        assertEquals(List.of(expected), actual);
+        assertThrows(NoSuchElementException.class, iterator::next);
+    }
+
+    private DocumentIterator<DocumentIteratorEntry> stub(List<Integer> ids)
+    {
+        return new DocumentIteratorStub<>(
+            ids.stream().map(id -> (Pair<DocumentReference, DocumentIteratorEntry>) entry("wiki", "A",
+                String.valueOf(id), id, "1.1")).toList());
     }
 
     @Test

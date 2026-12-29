@@ -39,6 +39,7 @@ import org.xwiki.job.JobGroupPath;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.EntityReferenceSerializer;
+import org.xwiki.search.solr.internal.StartupSynchronizationStatus;
 import org.xwiki.search.solr.internal.api.FieldUtils;
 import org.xwiki.search.solr.internal.api.SolrIndexer;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
@@ -96,6 +97,9 @@ public class IndexerJob extends AbstractJob<IndexerRequest, DefaultJobStatus<Ind
 
     @Inject
     private SolrReferenceResolver solrReferenceResolver;
+
+    @Inject
+    private StartupSynchronizationStatus startupSynchronizationStatus;
 
     @Override
     public String getType()
@@ -192,6 +196,8 @@ public class IndexerJob extends AbstractJob<IndexerRequest, DefaultJobStatus<Ind
             this.logger.info(
                 "{} documents added, {} deleted and {} updated during the synchronization of the Solr index.",
                 counter[Action.ADD.ordinal()], counter[Action.DELETE.ordinal()], counter[Action.UPDATE.ordinal()]);
+
+            this.startupSynchronizationStatus.onCompared(getRequest().getRootReference());
 
             if (getRequest().isCleanInvalid() && waitForIndexing()) {
                 // Remove invalid entries

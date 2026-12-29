@@ -38,6 +38,9 @@ import javax.ws.rs.core.Response.Status;
 import javax.ws.rs.core.StreamingOutput;
 
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.ArrayUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -81,6 +84,8 @@ import com.xpn.xwiki.objects.BaseObject;
 @Path(Resources.EXTENSION_VERSION_FILE)
 public class ExtensionVersionFileRESTResource extends AbstractExtensionRESTResource
 {
+    private static final String PATH_SEPARATOR = "/";
+
     @Inject
     private AttachmentReferenceResolver<String> attachmentResolver;
 
@@ -128,17 +133,55 @@ public class ExtensionVersionFileRESTResource extends AbstractExtensionRESTResou
             return true;
         }
 
+        URI uri;
+        try {
+            uri = new URI(repositoryURI);
+        } catch (URISyntaxException e) {
+            getLogger().debug("Invalid repository URI [{}]", repositoryURI, e);
+
+            return false;
+        }
+
         // Check if the URI matches one of the registered repositories
         for (ExtensionRepository repository : this.extensionRepositoryManager.getRepositories()) {
             ExtensionRepositoryDescriptor descriptor = repository.getDescriptor();
             if (descriptor != null && descriptor.getURI() != null
-                && repositoryURI.startsWith(descriptor.getURI().toString())) {
+                && isInRepository(uri, descriptor.getURI())) {
                 return true;
             }
         }
 
         // False if no standard repository matches the URI
         return false;
+    }
+
+    /**
+     * @param uri the URI to check
+     * @param repositoryURI the URI of a registered repository
+     * @return true if the URI is the one of the repository, or the one of a resource located in that repository
+     */
+    private boolean isInRepository(URI uri, URI repositoryURI)
+    {
+        if (!Strings.CI.equals(uri.getScheme(), repositoryURI.getScheme())
+            || !Strings.CI.equals(uri.getRawAuthority(), repositoryURI.getRawAuthority())) {
+            return false;
+        }
+
+        String path = uri.getPath();
+        String repositoryPath = repositoryURI.getPath();
+        if (path == null || repositoryPath == null) {
+            // Opaque URIs don't have any path
+            return uri.equals(repositoryURI);
+        }
+
+        // Only support resolved paths
+        if (ArrayUtils.contains(StringUtils.split(path, "/\\;"), "..")) {
+            return false;
+        }
+
+        String repositoryRoot = Strings.CS.removeEnd(repositoryPath, PATH_SEPARATOR);
+
+        return path.equals(repositoryRoot) || path.startsWith(repositoryRoot + PATH_SEPARATOR);
     }
 
     private ResponseBuilder downloadLocalExtension(String extensionId, String extensionVersion)

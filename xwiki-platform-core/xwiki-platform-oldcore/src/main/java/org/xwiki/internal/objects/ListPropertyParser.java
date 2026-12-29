@@ -71,7 +71,7 @@ public class ListPropertyParser implements ObjectPropertyParser
     public BaseProperty<?> fromString(String value) throws XWikiException
     {
         BaseProperty<?> result = createProperty();
-        result.setValue(ListClass.getListFromString(value));
+        result.setValue(ListClass.getListFromString(value, ListClass.DEFAULT_SEPARATOR, false));
         return result;
     }
 

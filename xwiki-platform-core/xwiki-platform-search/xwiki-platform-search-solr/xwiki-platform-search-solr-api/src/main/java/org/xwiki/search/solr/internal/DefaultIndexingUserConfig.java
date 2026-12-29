@@ -87,7 +87,7 @@ public class DefaultIndexingUserConfig implements IndexingUserConfig
 
         if (configObject != null) {
             String indexers = configObject.getLargeStringValue(CONFIG_USER_ATTRIBUTE);
-            for (String userRef : ListClass.getListFromString(indexers)) {
+            for (String userRef : ListClass.getListFromString(indexers, ListClass.DEFAULT_SEPARATOR, false)) {
                 if (StringUtils.isNotBlank(userRef)) {
                     indexingUser = documentReferenceResolver.resolve(userRef, mainWikiRef);
                     break;

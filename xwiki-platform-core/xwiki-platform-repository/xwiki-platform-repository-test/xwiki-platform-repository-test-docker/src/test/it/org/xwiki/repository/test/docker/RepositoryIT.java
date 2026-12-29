@@ -36,6 +36,7 @@ import org.xwiki.extension.ExtensionId;
 import org.xwiki.extension.ExtensionLicense;
 import org.xwiki.extension.repository.xwiki.model.jaxb.AbstractExtension;
 import org.xwiki.extension.repository.xwiki.model.jaxb.ExtensionDependency;
+import org.xwiki.extension.repository.xwiki.model.jaxb.ExtensionRepository;
 import org.xwiki.extension.repository.xwiki.model.jaxb.ExtensionVersion;
 import org.xwiki.extension.repository.xwiki.model.jaxb.Extensions;
 import org.xwiki.extension.repository.xwiki.model.jaxb.ExtensionsSearchResult;
@@ -722,6 +723,18 @@ class RepositoryIT
         return extensionPage;
     }
 
+    private void assertOtherRepository(List<ExtensionRepository> repositories)
+    {
+        ExtensionRepository repository =
+            repositories.stream().filter(r -> "other-repository".equals(r.getId())).findFirst().orElseThrow();
+
+        assertEquals("maven", repository.getType());
+        assertEquals("https://other-repository.invalid/maven", repository.getUri());
+        assertEquals(1, repository.getProperties().size());
+        assertEquals("maven.snapshot", repository.getProperties().get(0).getKey());
+        assertEquals("false", repository.getProperties().get(0).getStringValue());
+    }
+
     private void testRestAccessToImportedExtension(boolean proxy) throws Exception
     {
         // 2.0
@@ -756,6 +769,8 @@ class RepositoryIT
         assertEquals("2.0", extension.getDependencies().get(0).getConstraint());
         assertEquals(1, extension.getDependencies().get(0).getExclusions().size());
         assertEquals("groupid:artifactid", extension.getDependencies().get(0).getExclusions().get(0));
+        assertOtherRepository(extension.getRepositories());
+        assertOtherRepository(extension.getDependencies().get(0).getRepositories());
 
         assertEquals(fileSize,
             this.setup.rest().getBuffer(Resources.EXTENSION_VERSION_FILE, null, "maven:extension", "2.0").length);

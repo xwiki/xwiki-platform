@@ -55,6 +55,15 @@
         <name>LGPL 2.1</name>
       </license>
     </licenses>
+	<repositories>
+	  <repository>
+	    <id>other-repository</id>
+	    <url>https://other-repository.invalid/maven</url>
+	    <snapshots>
+	      <enabled>false</enabled>
+	    </snapshots>
+	  </repository>
+	</repositories>
 	<dependencies>
 	  <dependency>
 	    <groupId>maven</groupId>

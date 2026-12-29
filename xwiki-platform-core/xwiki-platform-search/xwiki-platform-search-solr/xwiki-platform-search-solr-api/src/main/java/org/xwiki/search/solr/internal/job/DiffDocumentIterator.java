@@ -115,12 +115,7 @@ public class DiffDocumentIterator extends AbstractDocumentIterator<DiffDocumentI
         Action action;
         if (diff == 0) {
             documentReference = nextEntry.getKey();
-            // Compare the document version.
-            if (nextEntry.getValue().equals(previousEntry.getValue())) {
-                action = Action.SKIP;
-            } else {
-                action = Action.UPDATE;
-            }
+            action = isUpToDate() ? Action.SKIP : Action.UPDATE;
         } else if (diff > 0) {
             documentReference = nextEntry.getKey();
             action = Action.ADD;
@@ -137,7 +132,14 @@ public class DiffDocumentIterator extends AbstractDocumentIterator<DiffDocumentI
             previousEntry = null;
         }
 
-        return new ImmutablePair<>(documentReference, action);
+        // Nothing can be done with a document which does not have a valid reference.
+        return new ImmutablePair<>(documentReference, documentReference != null ? action : Action.SKIP);
+    }
+
+    private boolean isUpToDate()
+    {
+        // Compare the document version. An entry without a valid reference always needs to be replaced.
+        return previousEntry.getKey() != null && nextEntry.getValue().equals(previousEntry.getValue());
     }
 
     private void fetchEntries()

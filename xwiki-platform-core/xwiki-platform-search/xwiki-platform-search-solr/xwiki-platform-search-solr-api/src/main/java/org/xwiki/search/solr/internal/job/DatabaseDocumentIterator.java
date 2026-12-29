@@ -20,20 +20,22 @@
 package org.xwiki.search.solr.internal.job;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Set;
 
 import javax.inject.Inject;
 import javax.inject.Named;
 
 import org.apache.commons.lang3.LocaleUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
+import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.component.annotation.InstantiationStrategy;
 import org.xwiki.component.descriptor.ComponentInstantiationStrategy;
@@ -90,6 +92,14 @@ public class DatabaseDocumentIterator extends AbstractDocumentIterator<DocumentI
     private String wiki;
 
     /**
+     * The wikis which could not be read.
+     */
+    private final Set<WikiReference> unreadableWikis = new HashSet<>();
+
+    @Inject
+    private Logger logger;
+
+    /**
      * The offset in the current wiki.
      */
     private int offset;
@@ -144,6 +154,28 @@ public class DatabaseDocumentIterator extends AbstractDocumentIterator<DocumentI
         // Get current element
         Object[] result = currentResults.get(index++);
 
+        String version = (String) result[3];
+        long docId = (long) result[4];
+
+        return new ImmutablePair<>(getDocumentReference(result),
+            new DocumentIteratorEntry(new WikiReference(this.wiki), docId, version));
+    }
+
+    private DocumentReference getDocumentReference(Object[] result)
+    {
+        try {
+            return resolveDocumentReference(result);
+        } catch (RuntimeException e) {
+            this.logger.warn("Skipping an invalid document in the database of the wiki [{}]"
+                + " (space: [{}], name: [{}], locale: [{}], id: [{}]). Root cause is [{}].", this.wiki, result[0],
+                result[1], result[2], result[4], ExceptionUtils.getRootCauseMessage(e));
+
+            return null;
+        }
+    }
+
+    private DocumentReference resolveDocumentReference(Object[] result)
+    {
         String localSpaceReference = (String) result[0];
         String name = (String) result[1];
         String locale = (String) result[2];
@@ -153,11 +185,8 @@ public class DatabaseDocumentIterator extends AbstractDocumentIterator<DocumentI
         if (!StringUtils.isEmpty(locale)) {
             documentReference = new DocumentReference(documentReference, LocaleUtils.toLocale(locale));
         }
-        String version = (String) result[3];
-        long docId = (long) result[4];
 
-        return new ImmutablePair<>(documentReference,
-            new DocumentIteratorEntry(documentReference.getWikiReference(), docId, version));
+        return documentReference;
     }
 
     @Override
@@ -169,13 +198,44 @@ public class DatabaseDocumentIterator extends AbstractDocumentIterator<DocumentI
             getQuery();
 
             for (String wikiName : getWikis()) {
-                size += (long) countQuery.setWiki(wikiName).execute().get(0);
+                size += getSize(wikiName);
             }
         } catch (QueryException e) {
             throw new IllegalStateException("Failed to count the documents.", e);
         }
 
         return size;
+    }
+
+    @Override
+    public Set<WikiReference> getUnreadableWikis()
+    {
+        return Collections.unmodifiableSet(this.unreadableWikis);
+    }
+
+    private long getSize(String wikiName) throws QueryException
+    {
+        try {
+            return (long) this.countQuery.setWiki(wikiName).execute().get(0);
+        } catch (QueryException e) {
+            onUnreadableWiki(wikiName, e);
+
+            return 0;
+        }
+    }
+
+    /**
+     * A wiki which cannot be read should not prevent iterating over the documents of the other wikis.
+     */
+    private void onUnreadableWiki(String wikiName, QueryException e) throws QueryException
+    {
+        if (this.rootReference != null) {
+            // There is no other wiki.
+            throw e;
+        }
+
+        this.logger.error("Failed to get the documents of the wiki [{}], skipping it.", wikiName, e);
+        this.unreadableWikis.add(new WikiReference(wikiName));
     }
 
     /**
@@ -212,10 +272,22 @@ public class DatabaseDocumentIterator extends AbstractDocumentIterator<DocumentI
             // We use basic pagination (absolute offset) because we don't expect the database to change too much while
             // the synchronization takes place. Also, the database is used as the reference store, meaning that we
             // update the Solr index to match the database, not the other way around.
-            results = getQuery().setWiki(wiki).setOffset(offset).execute();
+            results = getDocuments(getQuery());
             offset += getLimit();
         } catch (QueryException e) {
             throw new IllegalStateException("Failed to query the database.", e);
+        }
+    }
+
+    private List<Object[]> getDocuments(Query documentQuery) throws QueryException
+    {
+        try {
+            return documentQuery.setWiki(wiki).setOffset(offset).execute();
+        } catch (QueryException e) {
+            onUnreadableWiki(wiki, e);
+
+            // Move to the next wiki.
+            return Collections.emptyList();
         }
     }
 
@@ -249,17 +321,22 @@ public class DatabaseDocumentIterator extends AbstractDocumentIterator<DocumentI
             countQuery = queryManager.createQuery(whereClause, Query.HQL).addFilter(countFilter);
 
             if (spaceReference != null) {
-                query.bindValue("space", this.localEntityReferenceSerializer.serialize(spaceReference));
+                bindValue("space", this.localEntityReferenceSerializer.serialize(spaceReference));
                 if (documentReference != null) {
-                    query.bindValue("name", documentReference.getName());
+                    bindValue("name", documentReference.getName());
                 }
-            }
-
-            for (Map.Entry<String, Object> parameter : query.getNamedParameters().entrySet()) {
-                countQuery.bindValue(parameter.getKey(), parameter.getValue());
             }
         }
         return query;
+    }
+
+    /**
+     * The two queries have the same where clause, so they need the same values.
+     */
+    private void bindValue(String name, String value)
+    {
+        this.query.bindValue(name, value);
+        this.countQuery.bindValue(name, value);
     }
 
     /**
@@ -269,6 +346,7 @@ public class DatabaseDocumentIterator extends AbstractDocumentIterator<DocumentI
     {
         if (wikisIterator == null) {
             List<String> wikis = getWikis();
+            wikis.removeIf(wikiName -> this.unreadableWikis.contains(new WikiReference(wikiName)));
             Collections.sort(wikis);
             wikisIterator = wikis.iterator();
         }
@@ -293,7 +371,7 @@ public class DatabaseDocumentIterator extends AbstractDocumentIterator<DocumentI
 
             return wikis;
         } else {
-            return Arrays.asList(rootReference.extractReference(EntityType.WIKI).getName());
+            return new ArrayList<>(List.of(rootReference.extractReference(EntityType.WIKI).getName()));
         }
     }
 }

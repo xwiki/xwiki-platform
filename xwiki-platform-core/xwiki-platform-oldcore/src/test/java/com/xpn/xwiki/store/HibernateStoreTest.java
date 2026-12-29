@@ -24,6 +24,8 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 import org.hibernate.HibernateException;
+import org.hibernate.Session;
+import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
 import org.hibernate.cfg.Configuration;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,14 +39,18 @@ import org.xwiki.test.annotation.AfterComponent;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
+import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 
 import com.xpn.xwiki.internal.store.hibernate.HibernateConfiguration;
 import com.xpn.xwiki.internal.store.hibernate.HibernateStore;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ComponentTest
@@ -61,6 +67,9 @@ class HibernateStoreTest
 
     @MockComponent
     private HibernateConfiguration configuration;
+
+    @MockComponent
+    private WikiDescriptorManager wikis;
 
     @Mock
     private Transaction transaction;
@@ -98,6 +107,29 @@ class HibernateStoreTest
         assertEquals("Failed to commit or rollback transaction. Root cause [\n"
             + "SQL next exception = [java.sql.SQLException: nextexception1]\n"
             + "SQL next exception = [java.sql.SQLException: nextexception2]]", exception.getMessage());
+    }
+
+    @Test
+    void beginTransactionWhenTheTransactionCannotBeOpened()
+    {
+        ExecutionContext executionContext = new ExecutionContext();
+        when(this.execution.getContext()).thenReturn(executionContext);
+        when(this.wikis.getCurrentWikiId()).thenReturn("wiki");
+        when(this.wikis.isMainWiki("wiki")).thenReturn(true);
+        HibernateException exception = new HibernateException("No connection");
+        Session session = mock();
+        when(session.beginTransaction()).thenThrow(exception);
+        SessionFactory sessionFactory = mock();
+        when(sessionFactory.openSession()).thenReturn(session);
+
+        HibernateException actual =
+            assertThrows(HibernateException.class, () -> this.store.beginTransaction(sessionFactory));
+
+        assertSame(exception, actual);
+        // The session is closed and forgotten
+        assertNull(this.store.getCurrentSession());
+        assertNull(this.store.getCurrentTransaction());
+        verify(session).close();
     }
 
     @Test

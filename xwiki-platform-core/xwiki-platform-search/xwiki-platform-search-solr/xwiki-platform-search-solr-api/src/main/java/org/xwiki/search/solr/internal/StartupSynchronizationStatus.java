@@ -21,6 +21,7 @@ package org.xwiki.search.solr.internal;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -56,31 +57,44 @@ public class StartupSynchronizationStatus
      */
     private final Set<String> comparedWikis = ConcurrentHashMap.newKeySet();
 
+    /**
+     * The names of the wikis which were skipped when the whole farm was compared.
+     */
+    private final Set<String> skippedWikis = ConcurrentHashMap.newKeySet();
+
     private volatile boolean farmCompared;
 
     /**
      * @param wikiReference the reference of a wiki
      * @return {@code true} if the documents of that wiki are still going to be compared with the index by the
-     *         synchronization executed at startup; also {@code true} when that synchronization failed, since the
-     *         documents are then going to be compared at the next startup
+     *         synchronization executed at startup; also {@code true} when that synchronization failed or skipped that
+     *         wiki, since the documents are then going to be compared at the next startup
      */
     public boolean isPending(WikiReference wikiReference)
     {
-        return !this.farmCompared && this.configuration.synchronizeAtStartup()
-            && !this.comparedWikis.contains(wikiReference.getName());
+        String wikiName = wikiReference.getName();
+
+        return (!this.farmCompared || this.skippedWikis.contains(wikiName))
+            && this.configuration.synchronizeAtStartup() && !this.comparedWikis.contains(wikiName);
     }
 
     /**
      * Indicate that a synchronization is done comparing the documents with the index.
      *
      * @param rootReference the reference of the synchronized entity, {@code null} for the whole farm
+     * @param skippedWikis the wikis which were not (fully) compared because they could not be read, empty if there is
+     *            none
      */
-    public void onCompared(EntityReference rootReference)
+    public void onCompared(EntityReference rootReference, Set<WikiReference> skippedWikis)
     {
         if (rootReference == null) {
+            Set<String> names = skippedWikis.stream().map(WikiReference::getName).collect(Collectors.toSet());
+            this.skippedWikis.addAll(names);
+            this.skippedWikis.retainAll(names);
             this.farmCompared = true;
         } else if (rootReference.getType() == EntityType.WIKI
-            && this.configuration.synchronizeAtStartupMode() == SynchronizeAtStartupMode.WIKI)
+            && this.configuration.synchronizeAtStartupMode() == SynchronizeAtStartupMode.WIKI
+            && !skippedWikis.contains(new WikiReference(rootReference)))
         {
             // When the whole farm is synchronized at once, the synchronization of a single wiki (triggered manually) is
             // not enough since that wiki is going to be compared again.

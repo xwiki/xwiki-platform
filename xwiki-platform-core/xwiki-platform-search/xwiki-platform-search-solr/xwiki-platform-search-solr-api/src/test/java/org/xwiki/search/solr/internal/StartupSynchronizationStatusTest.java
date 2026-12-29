@@ -19,6 +19,8 @@
  */
 package org.xwiki.search.solr.internal;
 
+import java.util.Set;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.xwiki.model.reference.SpaceReference;
@@ -72,10 +74,10 @@ class StartupSynchronizationStatusTest
         assertTrue(this.status.isPending(WIKI1));
 
         // A single wiki synchronized manually is going to be compared again with the rest of the farm.
-        this.status.onCompared(WIKI1);
+        this.status.onCompared(WIKI1, Set.of());
         assertTrue(this.status.isPending(WIKI1));
 
-        this.status.onCompared(null);
+        this.status.onCompared(null, Set.of());
         assertFalse(this.status.isPending(WIKI1));
     }
 
@@ -84,14 +86,37 @@ class StartupSynchronizationStatusTest
     {
         when(this.configuration.synchronizeAtStartupMode()).thenReturn(SynchronizeAtStartupMode.WIKI);
 
-        this.status.onCompared(new SpaceReference("space", WIKI1));
+        this.status.onCompared(new SpaceReference("space", WIKI1), Set.of());
         assertTrue(this.status.isPending(WIKI1));
 
-        this.status.onCompared(WIKI1);
+        this.status.onCompared(WIKI1, Set.of());
         assertFalse(this.status.isPending(WIKI1));
         assertTrue(this.status.isPending(WIKI2));
 
-        this.status.onCompared(null);
+        this.status.onCompared(null, Set.of());
         assertFalse(this.status.isPending(WIKI2));
+    }
+
+    @Test
+    void isPendingInFarmModeWhenWikiSkipped()
+    {
+        this.status.onCompared(null, Set.of(WIKI1));
+        assertTrue(this.status.isPending(WIKI1));
+        assertFalse(this.status.isPending(WIKI2));
+
+        this.status.onCompared(null, Set.of());
+        assertFalse(this.status.isPending(WIKI1));
+    }
+
+    @Test
+    void isPendingInWikiModeWhenWikiSkipped()
+    {
+        when(this.configuration.synchronizeAtStartupMode()).thenReturn(SynchronizeAtStartupMode.WIKI);
+
+        this.status.onCompared(WIKI1, Set.of(WIKI1));
+        assertTrue(this.status.isPending(WIKI1));
+
+        this.status.onCompared(WIKI1, Set.of());
+        assertFalse(this.status.isPending(WIKI1));
     }
 }

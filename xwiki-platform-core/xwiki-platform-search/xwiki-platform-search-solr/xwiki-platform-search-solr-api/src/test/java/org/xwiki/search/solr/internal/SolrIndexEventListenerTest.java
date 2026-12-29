@@ -44,6 +44,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -59,6 +60,9 @@ class SolrIndexEventListenerTest
 
     @MockComponent
     private SolrIndexer indexer;
+
+    @MockComponent
+    private StartupSynchronizationStatus startupSynchronizationStatus;
 
     @Test
     void onDocumentDeleted()
@@ -110,6 +114,23 @@ class SolrIndexEventListenerTest
         verify(this.indexer).index(documentReference, false);
         verify(this.indexer).index(new DocumentReference(documentReference, Locale.FRENCH), false);
         verify(this.indexer).index(new DocumentReference(documentReference, Locale.GERMAN), false);
+    }
+
+    @Test
+    void onDocumentModifiedBeforeStartupSynchronization()
+    {
+        DocumentReference documentReference = new DocumentReference("wiki", "Path", "Page");
+        XWikiDocument document = mock(XWikiDocument.class);
+        when(document.getLocale()).thenReturn(Locale.ROOT);
+        when(document.getDocumentReference()).thenReturn(documentReference);
+        when(this.startupSynchronizationStatus.isPending(new WikiReference("wiki"))).thenReturn(true);
+
+        this.listener.onEvent(new DocumentUpdatedEvent(), document, null);
+        this.listener.onEvent(new DocumentCreatedEvent(), document, null);
+
+        // The document is indexed with its translations, attachments and objects.
+        verify(this.indexer, times(2)).index(documentReference, true);
+        verifyNoMoreInteractions(this.indexer);
     }
 
     @ParameterizedTest

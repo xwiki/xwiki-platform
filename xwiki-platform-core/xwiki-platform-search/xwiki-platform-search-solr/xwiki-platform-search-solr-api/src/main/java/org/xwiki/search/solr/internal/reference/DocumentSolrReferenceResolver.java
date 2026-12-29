@@ -95,8 +95,6 @@ public class DocumentSolrReferenceResolver extends AbstractSolrReferenceResolver
         }
 
         List<EntityReference> result = new ArrayList<>();
-        // Document itself
-        result.add(documentReference);
 
         // FIXME: Assumption - Only original documents contain objects and attachments, because objects are
         // not translatable.
@@ -130,6 +128,11 @@ public class DocumentSolrReferenceResolver extends AbstractSolrReferenceResolver
             // Objects
             addObjectsReferences(document, result);
         }
+
+        // Document itself. It needs to be the last one: a document found in the index with the right version is
+        // considered as fully indexed, so it must not be there if the indexing is interrupted before its children are
+        // indexed.
+        result.add(documentReference);
 
         return result;
     }

@@ -36,6 +36,7 @@ import org.xwiki.job.JobGroupPath;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.EntityReferenceSerializer;
+import org.xwiki.search.solr.internal.StartupSynchronizationStatus;
 import org.xwiki.search.solr.internal.api.SolrIndexer;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
 import org.xwiki.search.solr.internal.api.SolrInstance;
@@ -104,6 +105,9 @@ class IndexerJobTest
 
     @MockComponent
     private SolrInstance mockSolrInstance;
+
+    @MockComponent
+    private StartupSynchronizationStatus startupSynchronizationStatus;
 
     @InjectMockComponents
     private IndexerJob indexerJob;
@@ -222,6 +226,8 @@ class IndexerJobTest
 
         this.indexerJob.runInternal();
 
+        // The comparison itself was done.
+        verify(this.startupSynchronizationStatus).onCompared(null);
         // The invalid entries are not cleaned since the indexer stopped before applying the indexing.
         verifyNoInteractions(this.mockSolrInstance);
         assertLog(0, 0, 0);
@@ -243,6 +249,16 @@ class IndexerJobTest
         assertSame(cause, exception.getCause());
         verifyNoInteractions(this.mockSolrInstance);
         assertLog(0, 0, 0);
+    }
+
+    @Test
+    void runInternalUpdateSolrIndexWhenComparisonFails()
+    {
+        when(this.mockSolrIterator.hasNext()).thenThrow(new IllegalStateException("Failed to query the Solr index."));
+
+        assertThrows(IllegalStateException.class, () -> this.indexerJob.runInternal());
+
+        verifyNoInteractions(this.startupSynchronizationStatus);
     }
 
     private void mockWaitReady(Exception cause) throws Exception

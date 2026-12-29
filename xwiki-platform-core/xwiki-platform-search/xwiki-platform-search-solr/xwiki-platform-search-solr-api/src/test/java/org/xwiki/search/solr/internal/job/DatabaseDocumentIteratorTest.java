@@ -22,11 +22,10 @@ package org.xwiki.search.solr.internal.job;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Set;
 
 import javax.inject.Named;
 
@@ -35,22 +34,27 @@ import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReferenceResolver;
 import org.xwiki.model.reference.EntityReferenceSerializer;
+import org.xwiki.model.reference.WikiReference;
 import org.xwiki.query.Query;
 import org.xwiki.query.QueryException;
 import org.xwiki.query.QueryFilter;
 import org.xwiki.query.QueryManager;
 import org.xwiki.search.solr.internal.api.SolrConfiguration;
 import org.xwiki.search.solr.internal.job.AbstractDocumentIterator.DocumentIteratorEntry;
+import org.xwiki.test.LogLevel;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -94,6 +98,8 @@ class DatabaseDocumentIteratorTest
     @InjectMockComponents
     private DatabaseDocumentIterator databaseIterator;
 
+    @RegisterExtension
+    private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
 
     private ImmutablePair<DocumentReference, DocumentIteratorEntry> entry(DocumentReference reference, long docId,
         String version)
@@ -152,7 +158,6 @@ class DatabaseDocumentIteratorTest
 
         Query query = mock(Query.class);
         when(query.setLimit(anyInt())).thenReturn(query);
-        when(query.getNamedParameters()).thenReturn(Map.of());
         when(query.setWiki("chess")).thenReturn(chessQuery);
         when(query.setWiki("tennis")).thenReturn(tennisQuery);
 
@@ -210,11 +215,6 @@ class DatabaseDocumentIteratorTest
         when(query.setOffset(batchSize)).thenReturn(emptyQuery);
         when(query.execute()).thenReturn(Collections.singletonList(new Object[] { "A.B", "C", "de", "3.1", 1L }));
 
-        Map<String, Object> namedParameters = new HashMap<>();
-        namedParameters.put("space", "A.B");
-        namedParameters.put("name", "C");
-        when(query.getNamedParameters()).thenReturn(namedParameters);
-
         Query countQuery = mock(Query.class);
         when(countQuery.addFilter(this.countQueryFilter)).thenReturn(countQuery);
 
@@ -244,6 +244,133 @@ class DatabaseDocumentIteratorTest
 
         verify(countQuery).bindValue("space", "A.B");
         verify(countQuery).bindValue("name", "C");
+    }
+
+    @Test
+    void iterateWhenWikiCannotBeCounted() throws Exception
+    {
+        Query brokenQuery = mock(Query.class);
+        when(brokenQuery.execute()).thenThrow(new QueryException("No database", null, null));
+        Query tennisCountQuery = mock(Query.class);
+        when(tennisCountQuery.execute()).thenReturn(List.of(1L));
+
+        mockQueries(brokenQuery, tennisCountQuery, brokenQuery, mockTennisQuery());
+
+        assertEquals(1L, this.databaseIterator.size());
+        assertOnlyTennis();
+    }
+
+    @Test
+    void iterateWhenWikiCannotBeRead() throws Exception
+    {
+        Query countQuery = mock(Query.class);
+        when(countQuery.execute()).thenReturn(List.of(1L));
+        Query brokenQuery = mock(Query.class);
+        when(brokenQuery.setOffset(anyInt())).thenReturn(brokenQuery);
+        when(brokenQuery.execute()).thenThrow(new QueryException("No database", null, null));
+
+        mockQueries(countQuery, countQuery, brokenQuery, mockTennisQuery());
+
+        assertEquals(2L, this.databaseIterator.size());
+        assertOnlyTennis();
+    }
+
+    @Test
+    void iterateWhenWikiCannotBeReadAnymore() throws Exception
+    {
+        DocumentReference chess = createDocumentReference("chess", List.of("Main"), "Welcome", Locale.ENGLISH);
+        Query countQuery = mock(Query.class);
+        when(countQuery.execute()).thenReturn(List.of(1L));
+        Query brokenQuery = mock(Query.class);
+        when(brokenQuery.setOffset(anyInt())).thenReturn(brokenQuery);
+        when(brokenQuery.execute())
+            .thenReturn(Collections.singletonList(new Object[] {"Main", "Welcome", "en", "1.1", 1L}))
+            .thenThrow(new QueryException("No database", null, null));
+
+        mockQueries(countQuery, countQuery, brokenQuery, mockTennisQuery());
+
+        assertEquals(entry(chess, 1, "1.1"), this.databaseIterator.next());
+        assertOnlyTennis();
+    }
+
+    @Test
+    void iterateWhenRootWikiCannotBeRead() throws Exception
+    {
+        Query brokenQuery = mock(Query.class);
+        when(brokenQuery.setOffset(anyInt())).thenReturn(brokenQuery);
+        when(brokenQuery.execute()).thenThrow(new QueryException("No database", null, null));
+        mockQueries(brokenQuery, brokenQuery, brokenQuery, brokenQuery);
+        this.databaseIterator.setRootReference(new WikiReference("chess"));
+
+        assertThrows(IllegalStateException.class, () -> this.databaseIterator.size());
+        assertThrows(IllegalStateException.class, () -> this.databaseIterator.hasNext());
+    }
+
+    @Test
+    void iterateWithInvalidDocument() throws Exception
+    {
+        DocumentReference valid = createDocumentReference("tennis", List.of("Main"), "Welcome", Locale.ENGLISH);
+        Query emptyQuery = mock(Query.class);
+        when(emptyQuery.execute()).thenReturn(List.of());
+        Query tennisQuery = mock(Query.class);
+        when(tennisQuery.setOffset(0)).thenReturn(tennisQuery);
+        when(tennisQuery.execute()).thenReturn(List.of(new Object[] {"Main", "Welcome", "wrong", "1.1", 1L},
+            new Object[] {"Main", "Welcome", "en", "2.1", 2L}));
+        when(this.configuration.getSynchronizationBatchSize()).thenReturn(2);
+        when(this.wikiDescriptorManager.getAllIds()).thenReturn(List.of("tennis"));
+        mockQueries(emptyQuery, emptyQuery, emptyQuery, tennisQuery);
+
+        assertEquals(new ImmutablePair<>(null, new DocumentIteratorEntry(new WikiReference("tennis"), 1, "1.1")),
+            this.databaseIterator.next());
+        assertEquals(entry(valid, 2, "2.1"), this.databaseIterator.next());
+
+        assertEquals("Skipping an invalid document in the database of the wiki [tennis] (space: [Main],"
+            + " name: [Welcome], locale: [wrong], id: [1]). Root cause is [IllegalArgumentException: Invalid locale"
+            + " format: wrong].", this.logCapture.getMessage(0));
+    }
+
+    private void assertOnlyTennis()
+    {
+        DocumentReference tennis = createDocumentReference("tennis", List.of("Main"), "Welcome", Locale.ENGLISH);
+
+        assertEquals(entry(tennis, 1, "2.1"), this.databaseIterator.next());
+        assertFalse(this.databaseIterator.hasNext());
+
+        assertEquals(1, this.logCapture.size());
+        assertEquals("Failed to get the documents of the wiki [chess], skipping it.", this.logCapture.getMessage(0));
+        assertEquals(Set.of(new WikiReference("chess")), this.databaseIterator.getUnreadableWikis());
+    }
+
+    private Query mockTennisQuery() throws Exception
+    {
+        Query emptyQuery = mock(Query.class);
+        when(emptyQuery.execute()).thenReturn(List.of());
+        Query tennisQuery = mock(Query.class);
+        when(tennisQuery.setOffset(anyInt())).thenReturn(emptyQuery);
+        when(tennisQuery.setOffset(0)).thenReturn(tennisQuery);
+        when(tennisQuery.execute())
+            .thenReturn(Collections.singletonList(new Object[] {"Main", "Welcome", "en", "2.1", 1L}));
+
+        return tennisQuery;
+    }
+
+    private void mockQueries(Query chessCount, Query tennisCount, Query chess, Query tennis) throws Exception
+    {
+        when(this.configuration.getSynchronizationBatchSize()).thenReturn(10);
+
+        Query query = mock(Query.class);
+        when(query.setLimit(anyInt())).thenReturn(query);
+        when(query.setWiki("chess")).thenReturn(chess);
+        when(query.setWiki("tennis")).thenReturn(tennis);
+        when(this.queryManager.createQuery(
+            "select doc.space, doc.name, doc.language, doc.version, doc.id from XWikiDocument doc" + ORDER_CLAUSE,
+            Query.HQL)).thenReturn(query);
+
+        Query countQuery = mock(Query.class);
+        when(countQuery.addFilter(this.countQueryFilter)).thenReturn(countQuery);
+        when(countQuery.setWiki("chess")).thenReturn(chessCount);
+        when(countQuery.setWiki("tennis")).thenReturn(tennisCount);
+        when(this.queryManager.createQuery("", Query.HQL)).thenReturn(countQuery);
     }
 
     private DocumentReference createDocumentReference(String wiki, List<String> spaces, String name, Locale locale)

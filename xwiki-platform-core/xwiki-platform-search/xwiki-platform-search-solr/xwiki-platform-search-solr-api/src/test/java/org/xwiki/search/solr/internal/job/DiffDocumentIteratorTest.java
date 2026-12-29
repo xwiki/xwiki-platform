@@ -173,6 +173,38 @@ class DiffDocumentIteratorTest
     }
 
     @Test
+    void iterateWithInvalidReferences()
+    {
+        Pair<DocumentReference, DocumentIteratorEntry> valid1 = entry("wiki", "A", "1", 1, "1.1");
+        Pair<DocumentReference, DocumentIteratorEntry> valid2 = entry("wiki", "A", "2", 2, "1.1");
+        Pair<DocumentReference, DocumentIteratorEntry> valid5 = entry("wiki", "A", "5", 5, "1.1");
+        Pair<DocumentReference, DocumentIteratorEntry> valid6 = entry("wiki", "A", "6", 6, "1.1");
+
+        // 1: invalid in the index, 2: invalid in the database, 3: only in the index, 4: only in the database.
+        DiffDocumentIterator iterator = new DiffDocumentIterator(
+            new DocumentIteratorStub<>(List.of(invalid(valid1), valid2, invalid(entry("wiki", "A", "3", 3, "1.1")),
+                valid5, valid6)),
+            new DocumentIteratorStub<>(List.of(valid1, invalid(valid2), invalid(entry("wiki", "A", "4", 4, "1.1")),
+                valid5, valid6)));
+
+        List<Pair<DocumentReference, Action>> actualResult = new ArrayList<>();
+        while (iterator.hasNext()) {
+            actualResult.add(iterator.next());
+        }
+
+        // A valid document replaces an invalid index entry, even with the same version. Nothing is done for the others.
+        assertEquals(List.of(new ImmutablePair<>(valid1.getKey(), Action.UPDATE),
+            new ImmutablePair<>(null, Action.SKIP), new ImmutablePair<>(null, Action.SKIP),
+            new ImmutablePair<>(null, Action.SKIP), new ImmutablePair<>(valid5.getKey(), Action.SKIP),
+            new ImmutablePair<>(valid6.getKey(), Action.SKIP)), actualResult);
+    }
+
+    private Pair<DocumentReference, DocumentIteratorEntry> invalid(Pair<DocumentReference, DocumentIteratorEntry> entry)
+    {
+        return new ImmutablePair<>(null, entry.getValue());
+    }
+
+    @Test
     void deleteAll()
     {
         List<Pair<DocumentReference, DocumentIteratorEntry>> previous =

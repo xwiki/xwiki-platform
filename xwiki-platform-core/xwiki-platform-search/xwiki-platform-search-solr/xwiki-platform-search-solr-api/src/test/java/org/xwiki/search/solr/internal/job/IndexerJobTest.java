@@ -21,6 +21,7 @@ package org.xwiki.search.solr.internal.job;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
 import javax.inject.Named;
@@ -41,6 +42,7 @@ import org.xwiki.search.solr.internal.api.SolrIndexer;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
 import org.xwiki.search.solr.internal.api.SolrInstance;
 import org.xwiki.search.solr.internal.job.AbstractDocumentIterator.DocumentIteratorEntry;
+import org.xwiki.search.solr.internal.reference.SolrReferenceResolver;
 import org.xwiki.store.ReadyIndicator;
 import org.xwiki.store.StoreStoppedException;
 import org.xwiki.test.LogLevel;
@@ -52,7 +54,10 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -108,6 +113,9 @@ class IndexerJobTest
 
     @MockComponent
     private StartupSynchronizationStatus startupSynchronizationStatus;
+
+    @MockComponent
+    private SolrReferenceResolver mockSolrReferenceResolver;
 
     @InjectMockComponents
     private IndexerJob indexerJob;
@@ -204,6 +212,55 @@ class IndexerJobTest
     }
 
     @Test
+    void runInternalUpdateSolrIndexWhenWikiCannotBeRead() throws Exception
+    {
+        DocumentReference broken1 = new DocumentReference("broken", SPACE, "document1");
+        DocumentReference broken2 = new DocumentReference("broken", SPACE, "document2");
+        mockIterator(this.mockDatabaseIterator);
+        mockIterator(this.mockSolrIterator,
+            Pair.of(broken1, new DocumentIteratorEntry(broken1.getWikiReference(), 1, VERSION_ONE)),
+            Pair.of(broken2, new DocumentIteratorEntry(broken2.getWikiReference(), 2, VERSION_ONE)),
+            Pair.of(DOCUMENT_ONE, ENTRY_ONE));
+        when(this.mockDocumentAccessBridge.exists(broken1)).thenThrow(new Exception("No database"));
+
+        this.indexerJob.runInternal();
+
+        // The documents of the broken wiki are kept, those of the other wikis are still synchronized.
+        verify(this.mockIndexer).delete(DOCUMENT_ONE, true);
+        verifyNoMoreInteractions(this.mockIndexer);
+        // The error is logged only once per wiki.
+        assertEquals("Failed to check if the document [broken:space.document1] exists. The documents of the wiki"
+            + " [broken] which are missing from the database won't be removed from the Solr index.",
+            this.logCapture.getMessage(0));
+        assertEquals("0 documents added, 1 deleted and 0 updated during the synchronization of the Solr index.",
+            this.logCapture.getMessage(1));
+        verify(this.startupSynchronizationStatus).onCompared(null, Set.of(broken1.getWikiReference()));
+    }
+
+    @Test
+    void runInternalUpdateSolrIndexCleanInvalidWhenWikiCannotBeRead() throws Exception
+    {
+        this.request.setCleanInvalid(true);
+        DocumentReference broken = new DocumentReference("bro-ken", SPACE, "document1");
+        mockIterator(this.mockDatabaseIterator, Pair.of(DOCUMENT_ONE, ENTRY_ONE), Pair.of(DOCUMENT_TWO, ENTRY_TWO));
+        when(this.mockDatabaseIterator.getUnreadableWikis()).thenReturn(Set.of(broken.getWikiReference()));
+        mockIterator(this.mockSolrIterator,
+            Pair.of(broken, new DocumentIteratorEntry(broken.getWikiReference(), 1, VERSION_ONE)),
+            Pair.of(DOCUMENT_ONE, ENTRY_ONE), Pair.of(DOCUMENT_TWO, ENTRY_TWO));
+        when(this.mockSolrReferenceResolver.getQuery(null)).thenReturn("*:*");
+        ReadyIndicator readyIndicator = mock();
+        when(this.mockIndexer.waitReady()).thenReturn(readyIndicator);
+
+        this.indexerJob.runInternal();
+
+        verify(this.mockIndexer, never()).delete(any(), anyBoolean());
+        verify(this.mockSolrInstance).deleteByQuery("(*:*) AND -(docid:* AND fullname:*) AND -wiki:bro\\-ken");
+        // It's already known that the wiki cannot be read.
+        verifyNoInteractions(this.mockDocumentAccessBridge);
+        assertLog(0, 0, 0);
+    }
+
+    @Test
     void runInternalUpdateSolrIndexUpdateAction() throws Exception
     {
         mockIterator(this.mockDatabaseIterator, Pair.of(DOCUMENT_ONE, ENTRY_ONE), Pair.of(DOCUMENT_TWO, ENTRY_TWO));
@@ -227,7 +284,7 @@ class IndexerJobTest
         this.indexerJob.runInternal();
 
         // The comparison itself was done.
-        verify(this.startupSynchronizationStatus).onCompared(null);
+        verify(this.startupSynchronizationStatus).onCompared(null, Set.of());
         // The invalid entries are not cleaned since the indexer stopped before applying the indexing.
         verifyNoInteractions(this.mockSolrInstance);
         assertLog(0, 0, 0);

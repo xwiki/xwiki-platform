@@ -30,11 +30,15 @@ import org.junit.jupiter.api.Test;
 import org.xwiki.localization.macro.internal.TranslationMacro;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.script.ModelScriptService;
+import org.xwiki.properties.internal.converter.ListConverter;
+import org.xwiki.properties.internal.converter.ObjectArrayConverter;
 import org.xwiki.query.Query;
 import org.xwiki.query.script.QueryManagerScriptService;
 import org.xwiki.rendering.RenderingScriptServiceComponentList;
 import org.xwiki.rendering.internal.configuration.DefaultRenderingConfigurationComponentList;
 import org.xwiki.rendering.internal.macro.message.ErrorMessageMacro;
+import org.xwiki.rendering.internal.macro.message.SuccessMessageMacro;
+import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.script.ScriptContextManager;
 import org.xwiki.script.service.ScriptService;
 import org.xwiki.security.authorization.AuthorizationManager;
@@ -54,6 +58,8 @@ import com.xpn.xwiki.objects.BaseObject;
 
 import static javax.script.ScriptContext.GLOBAL_SCOPE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -76,7 +82,11 @@ import static org.mockito.Mockito.when;
 @WikiManagerScriptServiceComponentList
 @ComponentList({
     ErrorMessageMacro.class,
+    SuccessMessageMacro.class,
     TestNoScriptMacro.class,
+    TranslationMacro.class,
+    ObjectArrayConverter.class,
+    ListConverter.class,
     ModelScriptService.class
 })
 @WCAG
@@ -150,6 +160,41 @@ class WebHomeSheetPageTest extends PageTest
         assertEquals("background-color: {{/html}} {{noscript}}println(\"Hello from body-bg!\"){{/noscript}} \"/>"
                 + "<script>...</script/>",
             newThemeMockupPageStyle);
+    }
+
+    @Test
+    void setThemeSuccessAction() throws Exception
+    {
+        initSetThemeSuccess("Space.A **bold** (% id=\"custom\" %)B");
+
+        Document document = renderHTMLPage(WEBHOME_SHEET);
+
+        Element message = document.selectFirst(".box.successmessage");
+        assertEquals("platform.flamingo.themes.home.set.success [A **bold** (% id=\"custom\" %)B]", message.text());
+        assertNull(message.selectFirst("#custom"));
+    }
+
+    @Test
+    void setThemeSuccessActionWithPlainOutput() throws Exception
+    {
+        setOutputSyntax(Syntax.PLAIN_1_0);
+        initSetThemeSuccess("Space.A{{/success}}{{noscript/}}");
+
+        String content = renderPage(WEBHOME_SHEET);
+
+        assertTrue(content.contains("platform.flamingo.themes.home.set.success [A{{/success}}{{noscript/}}]"),
+            content);
+    }
+
+    private void initSetThemeSuccess(String theme) throws Exception
+    {
+        Query query = mock(Query.class);
+        when(this.queryManagerScriptService.xwql(anyString())).thenReturn(query);
+        when(query.setWiki(anyString())).thenReturn(query);
+        when(query.execute()).thenReturn(List.of());
+        when(this.authorizationManager.hasAccess(eq(Right.VIEW), any(), any())).thenReturn(true);
+        this.request.put("action", "setThemeSuccess");
+        this.request.put("theme", theme);
     }
 
     /**

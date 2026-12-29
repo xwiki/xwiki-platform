@@ -39,6 +39,7 @@ import org.xwiki.observation.event.Event;
 import org.xwiki.search.solr.internal.api.SolrConfiguration;
 import org.xwiki.search.solr.internal.api.SolrIndexer;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
+import org.xwiki.search.solr.internal.job.IndexVersionJobStarter;
 import org.xwiki.search.solr.internal.job.IndexerRequest;
 import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 import org.xwiki.wiki.manager.WikiManagerException;
@@ -75,6 +76,12 @@ public class SolrIndexInitializeListener implements EventListener
     @Inject
     private Provider<SolrIndexer> solrIndexer;
 
+    /**
+     * Lazily initialized to not initialize the job executor too early.
+     */
+    @Inject
+    private Provider<IndexVersionJobStarter> indexVersionJobStarter;
+
     @Inject
     private SolrConfiguration configuration;
 
@@ -99,44 +106,50 @@ public class SolrIndexInitializeListener implements EventListener
     @Override
     public void onEvent(Event event, Object source, Object data)
     {
-        if (this.configuration.synchronizeAtStartup()) {
-            SolrConfiguration.SynchronizeAtStartupMode startupMode =
-                this.configuration.synchronizeAtStartupMode();
-            IndexerRequest request = null;
-            ArrayList<String> requestId = new ArrayList<>(REQUEST_DEFAULT_ID);
+        SolrConfiguration.SynchronizeAtStartupMode startupMode = this.configuration.synchronizeAtStartupMode();
 
-            try {
-                if (event instanceof ApplicationReadyEvent) {
-                    if (startupMode == SolrConfiguration.SynchronizeAtStartupMode.FARM) {
-                        request = new IndexerRequest();
-                        request.setId(requestId);
-                    } else if (startupMode == SolrConfiguration.SynchronizeAtStartupMode.WIKI) {
-                        // Startup of the application: start indexing the main wiki.
-                        request = new IndexerRequest();
-                        WikiReference wikiReference = this.wikiDescriptorManager.getMainWikiDescriptor().getReference();
-                        request.setRootReference(wikiReference);
-                        requestId.add(this.entityReferenceSerializer.serialize(wikiReference));
-                        request.setId(requestId);
-                    }
-                } else if (startupMode == SolrConfiguration.SynchronizeAtStartupMode.WIKI
-                    && event instanceof WikiReadyEvent wikiReadyEvent) {
-                    WikiReference wikiReference = new WikiReference(wikiReadyEvent.getWikiId());
-                    request = new IndexerRequest();
-                    request.setRootReference(wikiReference);
-
-                    requestId.add(this.entityReferenceSerializer.serialize(wikiReference));
-                    request.setId(requestId);
+        try {
+            WikiReference wikiReference = null;
+            if (event instanceof ApplicationReadyEvent) {
+                if (startupMode == SolrConfiguration.SynchronizeAtStartupMode.WIKI) {
+                    // Startup of the application: start with the main wiki.
+                    wikiReference = this.wikiDescriptorManager.getMainWikiDescriptor().getReference();
                 }
-
-                if (request != null) {
-                    // Remove invalid entries after the synchronization
-                    request.setCleanInvalid(true);
-
-                    this.solrIndexer.get().startIndex(request);
-                }
-            } catch (SolrIndexerException | WikiManagerException e) {
-                this.logger.error("Failed to start initial Solr index synchronization", e);
+            } else if (startupMode == SolrConfiguration.SynchronizeAtStartupMode.WIKI
+                && event instanceof WikiReadyEvent wikiReadyEvent) {
+                wikiReference = new WikiReference(wikiReadyEvent.getWikiId());
+            } else {
+                // The whole farm has already been handled at startup.
+                return;
             }
+
+            if (this.configuration.synchronizeAtStartup()) {
+                synchronize(wikiReference);
+            }
+
+            // Update the entries indexed with an outdated index version, after the synchronization (same job group) so
+            // that the documents modified while XWiki was stopped are indexed first. Unlike the synchronization, this
+            // can't be disabled: it is how XWiki updates the index after a change of what it indexes, and it only
+            // costs a query when there is nothing to update.
+            this.indexVersionJobStarter.get().start(wikiReference != null ? wikiReference.getName() : null);
+        } catch (SolrIndexerException | WikiManagerException e) {
+            this.logger.error("Failed to start initial Solr index synchronization", e);
         }
+    }
+
+    private void synchronize(WikiReference wikiReference) throws SolrIndexerException
+    {
+        IndexerRequest request = new IndexerRequest();
+        List<String> requestId = new ArrayList<>(REQUEST_DEFAULT_ID);
+        if (wikiReference != null) {
+            request.setRootReference(wikiReference);
+            requestId.add(this.entityReferenceSerializer.serialize(wikiReference));
+        }
+        request.setId(requestId);
+
+        // Remove invalid entries after the synchronization
+        request.setCleanInvalid(true);
+
+        this.solrIndexer.get().startIndex(request);
     }
 }

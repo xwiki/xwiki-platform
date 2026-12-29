@@ -92,6 +92,9 @@
         18.10.0 (181000000):
           * upgraded to the Solr 9.11 default configuration, including schema version 1.7 (docValues enabled by default, uninverting disabled by default), which is not compatible with data indexed with the previous configuration
           * at startup, the index is deleted (and filled again by the synchronization with the database) when it contains fields which are not compliant with their definition in the schema
+
+        19.0.0 (190000000) (migration):
+          * added field "indexversion": entries whose index version differs from the current one of their wiki are indexed again in the background
     -->
     <!-- XWIKI: the versions of the schema from XWiki point of view.
     
@@ -107,7 +110,7 @@
            * it better support customizations of the Solr configuration (i.e. they are not reset)
     -->
     <fieldType name="__cversion" class="solr.TextField"  positionIncrementGap="181000000"/>
-    <fieldType name="__cmversion" class="solr.TextField" positionIncrementGap="181000000"/>
+    <fieldType name="__cmversion" class="solr.TextField" positionIncrementGap="190000000"/>
 
     <!-- Valid attributes for fields:
      name: mandatory - the name for the field
@@ -190,6 +193,10 @@
     <field name="wiki" type="string" indexed="true" stored="true" />
     <!-- The unique identifier of the document in the wiki (see XWikiDocument#getId()) -->
     <field name="docid" type="plong" indexed="true" stored="true" />
+    <!-- The index version of the wiki of the entry when it was indexed: an entry whose index version differs from the
+      current one is indexed again in the background (see SolrIndexVersionContributor). Added to existing cores by the
+      search core migration 190000000, with the same attributes. -->
+    <field name="indexversion" type="string" indexed="true" stored="true" />
     <!-- The local space reference. For a document {@code A.B.C.Page} the value of this field is {@code A.B.C}.
       This field is analyzed and thus used for free text search.
       @deprecated since 7.2, use the "spaces" multiValued field instead -->

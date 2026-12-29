@@ -52,7 +52,9 @@ public class StringListProperty extends ListProperty
      */
     public void setTextValue(String value)
     {
-        setList(ListClass.getListFromString(value));
+        // Don't parse the items as key=value pairs: #getTextValue() does not escape the "=" character, so everything
+        // located after it would be lost.
+        setList(ListClass.getListFromString(value, ListClass.DEFAULT_SEPARATOR, false));
     }
 
     @Override

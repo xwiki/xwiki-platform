@@ -50,6 +50,7 @@ import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.mockito.MockitoComponentManager;
 import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 
+import com.google.common.collect.Iterables;
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.doc.XWikiAttachment;
@@ -462,6 +463,10 @@ class SolrReferenceResolverTest
             result,
             containsInAnyOrder(this.documentReference122, this.objectReference1221, this.propertyReference12221,
                 this.propertyReference12223, this.objectReference1222));
+
+        // The document must be indexed after its children, otherwise it would be seen as fully indexed when the indexing
+        // is interrupted.
+        assertEquals(this.documentReference122, Iterables.getLast(result));
     }
 
     @Test

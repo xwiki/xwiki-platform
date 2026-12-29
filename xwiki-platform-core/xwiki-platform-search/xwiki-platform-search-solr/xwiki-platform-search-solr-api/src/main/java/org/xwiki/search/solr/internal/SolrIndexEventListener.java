@@ -92,6 +92,9 @@ public class SolrIndexEventListener implements EventListener
     @Inject
     private Provider<SolrIndexer> solrIndexer;
 
+    @Inject
+    private StartupSynchronizationStatus startupSynchronizationStatus;
+
     @Override
     public List<Event> getEvents()
     {
@@ -187,7 +190,8 @@ public class SolrIndexEventListener implements EventListener
      * Helper method to index all the translations of a document. We don't rely on the {@code recurse} parameter of the
      * {@link SolrIndexer#index(org.xwiki.model.reference.EntityReference, boolean)} because we want to update only the
      * {@code type=DOCUMENT} rows from the Solr index. The attachment and object rows are updated separately when the
-     * corresponding events are fired.
+     * corresponding events are fired. The exception is when the document is still going to be compared with the index by
+     * the synchronization executed at startup.
      * 
      * @param document the document whose translations need to be indexed
      * @param xcontext the XWiki context
@@ -196,8 +200,18 @@ public class SolrIndexEventListener implements EventListener
     {
         SolrIndexer indexer = this.solrIndexer.get();
 
-        // Index the default translation.
         DocumentReference documentReferenceWithoutLocale = document.getDocumentReference();
+
+        if (this.startupSynchronizationStatus.isPending(documentReferenceWithoutLocale.getWikiReference())) {
+            // The synchronization will skip this document if it's already in the index with the right version, so it
+            // must be fully indexed: some of its attachments and objects might be missing from the index, and those
+            // which are not modified don't trigger any event.
+            this.solrIndexer.get().index(documentReferenceWithoutLocale, true);
+
+            return;
+        }
+
+        // Index the default translation.
         indexer.index(documentReferenceWithoutLocale, false);
 
         try {

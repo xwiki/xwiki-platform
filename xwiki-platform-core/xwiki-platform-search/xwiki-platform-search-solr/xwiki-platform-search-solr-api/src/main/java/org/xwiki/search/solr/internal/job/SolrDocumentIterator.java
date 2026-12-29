@@ -26,6 +26,7 @@ import java.util.NoSuchElementException;
 import javax.inject.Inject;
 import javax.inject.Named;
 
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.solr.client.solrj.SolrQuery;
@@ -34,12 +35,14 @@ import org.apache.solr.client.solrj.response.QueryResponse;
 import org.apache.solr.common.SolrDocument;
 import org.apache.solr.common.SolrDocumentList;
 import org.apache.solr.common.params.CursorMarkParams;
+import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.component.annotation.InstantiationStrategy;
 import org.xwiki.component.descriptor.ComponentInstantiationStrategy;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.DocumentReferenceResolver;
+import org.xwiki.model.reference.WikiReference;
 import org.xwiki.search.solr.internal.api.FieldUtils;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
 import org.xwiki.search.solr.internal.api.SolrInstance;
@@ -89,6 +92,9 @@ public class SolrDocumentIterator extends AbstractDocumentIterator<DocumentItera
     @Inject
     private DocumentReferenceResolver<SolrDocument> solrDocumentReferenceResolver;
 
+    @Inject
+    private Logger logger;
+
     @Override
     public boolean hasNext()
     {
@@ -108,12 +114,25 @@ public class SolrDocumentIterator extends AbstractDocumentIterator<DocumentItera
         // Get current element
         SolrDocument result = currentResults.get(this.index++);
 
-        DocumentReference documentReference = this.solrDocumentReferenceResolver.resolve(result);
         long docId = (long) result.getFieldValue(FieldUtils.DOC_ID);
         String version = (String) result.get(FieldUtils.VERSION);
 
-        return new ImmutablePair<>(documentReference,
-            new DocumentIteratorEntry(documentReference.getWikiReference(), docId, version));
+        WikiReference wikiReference = new WikiReference((String) result.get(FieldUtils.WIKI));
+
+        return new ImmutablePair<>(getDocumentReference(result),
+            new DocumentIteratorEntry(wikiReference, docId, version));
+    }
+
+    private DocumentReference getDocumentReference(SolrDocument result)
+    {
+        try {
+            return this.solrDocumentReferenceResolver.resolve(result);
+        } catch (RuntimeException e) {
+            this.logger.warn("Found an invalid document in the Solr index: [{}]. Root cause is [{}].", result,
+                ExceptionUtils.getRootCauseMessage(e));
+
+            return null;
+        }
     }
 
     @Override

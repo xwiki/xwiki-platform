@@ -97,6 +97,9 @@ public class CommentSaveAction extends CommentAddAction
     }
 
     @Override
+    // Ignore Sonar false positive: XWikiAction#execute, which calls this method, has already used the context document,
+    // so it cannot be null.
+    @SuppressWarnings("javabugs:S2259")
     public boolean action(XWikiContext context) throws XWikiException
     {
         XWikiResponse response = context.getResponse();

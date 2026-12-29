@@ -31,6 +31,7 @@ import org.xwiki.bridge.event.DocumentDeletedEvent;
 import org.xwiki.bridge.event.DocumentUpdatedEvent;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.icon.IconSetCache;
+import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.observation.EventListener;
 import org.xwiki.observation.event.Event;
@@ -75,15 +76,25 @@ public class IconThemeListener implements EventListener
     {
         XWikiDocument document = (XWikiDocument) source;
 
-        List<BaseObject> iconThemeObjects = document.getXObjects(ICON_THEME_CLASS);
-        if (iconThemeObjects != null && !iconThemeObjects.isEmpty()) {
-            // Clear the icon set from the cache (since it has been updated)
-            iconSetCache.clear(document.getDocumentReference());
-            // Clear the icon set from its name
-            BaseObject iconThemeObj = iconThemeObjects.get(0);
-            String iconThemeName = iconThemeObj.getStringValue("name");
-            String currentWiki = document.getDocumentReference().getWikiReference().getName();
-            iconSetCache.clear(iconThemeName, currentWiki);
+        clearIconSets(document);
+        // The previous version of the document is needed too: it's the only one with the icon theme when the document
+        // or the icon theme object is deleted, and the only one with the old name when the icon theme is renamed.
+        XWikiDocument originalDocument = document.getOriginalDocument();
+        if (originalDocument != null) {
+            clearIconSets(originalDocument);
+        }
+    }
+
+    private void clearIconSets(XWikiDocument document)
+    {
+        for (BaseObject iconThemeObject : document.getXObjects(ICON_THEME_CLASS)) {
+            // The list contains null in place of each removed object.
+            if (iconThemeObject != null) {
+                DocumentReference documentReference = document.getDocumentReference();
+                this.iconSetCache.clear(documentReference);
+                this.iconSetCache.clear(iconThemeObject.getStringValue("name"),
+                    documentReference.getWikiReference().getName());
+            }
         }
     }
 }

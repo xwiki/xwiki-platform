@@ -831,11 +831,9 @@ public class HibernateStore implements Disposable, Initializable
             session = new LegacySessionImplementor(sessionImplementor, this.loggerConfiguration);
         }
 
-        setCurrentSession(session);
+        transaction = openTransaction(session);
 
-        this.logger.debug("Trying to open transaction");
-        transaction = session.beginTransaction();
-        this.logger.debug("Opened transaction [{}]", transaction);
+        setCurrentSession(session);
         setCurrentTransaction(transaction);
 
         // during #setDatabase, the transaction and the session will be closed if the database could not be
@@ -856,6 +854,24 @@ public class HibernateStore implements Disposable, Initializable
             return this.sessionFactory;
         } finally {
             this.lock.readLock().unlock();
+        }
+    }
+
+    private Transaction openTransaction(Session session)
+    {
+        this.logger.debug("Trying to open transaction");
+
+        try {
+            Transaction transaction = session.beginTransaction();
+
+            this.logger.debug("Opened transaction [{}]", transaction);
+
+            return transaction;
+        } catch (RuntimeException e) {
+            // The caller never gets that session, so nobody else is going to close it
+            closeSession(session);
+
+            throw e;
         }
     }
 

@@ -506,4 +506,38 @@ class MacroIT extends AbstractCKEditorIT
         this.textArea.sendKeys(" end");
         assertEquals(macroCall + "\n\nafter end", editPage.clickSaveAndView().editWiki().getContent());
     }
+
+    @Test
+    @Order(11)
+    void contentAfterStandaloneMacrosWithInlineOutput(TestUtils setup, TestReference testReference)
+    {
+        // The HTML macro always cleans its content when the author doesn't have script right.
+        setup.loginAsSuperAdmin();
+        edit(setup, testReference, false);
+
+        // The HTML macros are standalone but their output is inline.
+        String source = """
+            before
+
+            {{html clean="false"}}
+            <span>one</span>
+            {{/html}}
+
+            {{html clean="false"}}
+            <em>two</em>
+            {{/html}}
+
+            after""";
+        setSource(source);
+        this.textArea.waitUntilContentContains("after");
+
+        // The content that follows the macros is still editable.
+        this.textArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.END));
+        this.textArea.sendKeys(" end");
+        this.textArea.waitUntilTextContains("after end");
+
+        // The content that follows the macros is not lost. The source is computed from the edited content only if this
+        // content was modified, so we have to check this after typing.
+        assertSourceEquals(source + " end");
+    }
 }

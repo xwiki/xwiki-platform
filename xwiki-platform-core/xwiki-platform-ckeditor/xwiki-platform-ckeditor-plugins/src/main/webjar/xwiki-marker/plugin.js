@@ -33,9 +33,78 @@
       if (typeof handler.toHtml === 'function') {
         editor.on('toHtml', function(event) {
           // dataValue is a CKEDITOR.htmlParser.fragment instance.
+          extractMarkersFromParagraphs(event.data.dataValue);
           getMarkers(event.data.dataValue, type).forEach(toHtml);
         }, null, null, 7);
       }
+
+      const isStartMarker = node => node.type === CKEDITOR.NODE_COMMENT && node.value.startsWith(startMarkerPrefix);
+      const isStopMarker = node => node.type === CKEDITOR.NODE_COMMENT && node.value === stopMarker;
+
+      // Counts the start and stop markers that don't have their pair among the given sibling nodes.
+      const countUnpairedMarkers = function(nodes) {
+        const count = {start: 0, stop: 0};
+        nodes.forEach(node => {
+          if (isStartMarker(node)) {
+            count.start++;
+          } else if (isStopMarker(node) && count.start > 0) {
+            count.start--;
+          } else if (isStopMarker(node)) {
+            count.stop++;
+          }
+        });
+        return count;
+      };
+
+      // The markers have to be siblings in order to be matched, but the CKEditor HTML parser wraps the inline nodes
+      // found directly under the root in a paragraph, along with the comments that follow them. When the marked content
+      // is inline, the stop marker ends up inside the generated paragraph, while the start marker remains outside. In
+      // this case we have to move the markers out of the paragraph.
+      //
+      // We don't do the same for the elements that are not closed by the marked content, because this can be done on
+      // purpose: many script macros open an element in one HTML macro and close it in another one. Closing the element
+      // at the stop marker would break their output.
+      //
+      // content: CKEDITOR.htmlParser.fragment
+      const extractMarkersFromParagraphs = function(content) {
+        const paragraphs = [];
+        content.forEach(element => {
+          if (element.name === 'p') {
+            paragraphs.push(element);
+          }
+        }, CKEDITOR.NODE_ELEMENT, true);
+        paragraphs.filter(paragraph => countUnpairedMarkers(paragraph.children).stop > 0).forEach(paragraph => {
+          const siblings = paragraph.parent.children;
+          if (countUnpairedMarkers(siblings.slice(0, siblings.indexOf(paragraph))).start > 0) {
+            splitParagraphByMarkers(paragraph);
+          }
+        });
+      };
+
+      // Replaces the given paragraph with its markers, wrapping the nodes found between them in separate paragraphs.
+      //
+      // paragraph: CKEDITOR.htmlParser.element
+      const splitParagraphByMarkers = function(paragraph) {
+        // Only the first paragraph gets the attributes, because they can include the id.
+        let attributes = paragraph.attributes;
+        let currentParagraph = null;
+        [...paragraph.children].forEach(node => {
+          node.remove();
+          if (isStartMarker(node) || isStopMarker(node)) {
+            node.insertBefore(paragraph);
+            currentParagraph = null;
+            return;
+          }
+          const isBlank = node.type === CKEDITOR.NODE_TEXT && !node.value.trim();
+          if (!currentParagraph && !isBlank) {
+            currentParagraph = new CKEDITOR.htmlParser.element('p', attributes);
+            currentParagraph.insertBefore(paragraph);
+            attributes = {};
+          }
+          currentParagraph?.add(node);
+        });
+        paragraph.remove();
+      };
 
       // content: CKEDITOR.htmlParser.fragment
       var getMarkers = function(content, type) {

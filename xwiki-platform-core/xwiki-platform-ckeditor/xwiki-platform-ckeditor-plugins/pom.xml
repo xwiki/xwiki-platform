@@ -102,6 +102,28 @@
   <build>
     <plugins>
       <plugin>
+        <!-- Extract CKEditor because some of the JavaScript unit tests need its HTML parser. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>unpack-ckeditor</id>
+            <phase>process-test-resources</phase>
+            <goals>
+              <goal>unpack-dependencies</goal>
+            </goals>
+            <configuration>
+              <includeArtifactIds>xwiki-platform-ckeditor-webjar</includeArtifactIds>
+              <includes>**/ckeditor.js</includes>
+              <outputDirectory>${project.build.directory}/ckeditor</outputDirectory>
+              <fileMappers>
+                <org.codehaus.plexus.components.io.filemappers.FlattenFileMapper />
+              </fileMappers>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
         <!-- Don't lint src/test/node: the JavaScript unit tests are linted with ESLint (see below), and their Node
           dependencies must not be linted at all. -->
         <groupId>org.xwiki.contrib</groupId>

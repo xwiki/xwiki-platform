@@ -19,7 +19,9 @@
  */
 package org.xwiki.display.internal;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import javax.inject.Inject;
@@ -35,6 +37,7 @@ import org.xwiki.rendering.async.internal.AsyncProperties;
 import org.xwiki.rendering.async.internal.block.AbstractBlockAsyncRenderer;
 import org.xwiki.rendering.block.Block;
 import org.xwiki.rendering.syntax.Syntax;
+import org.xwiki.rendering.syntax.SyntaxType;
 
 /**
  * Default implementation of DocumentContentAsyncRenderer.
@@ -45,6 +48,11 @@ import org.xwiki.rendering.syntax.Syntax;
 @Component(roles = DocumentContentAsyncRenderer.class)
 public class DocumentContentAsyncRenderer extends AbstractBlockAsyncRenderer
 {
+    /**
+     * The context element holding the current locale.
+     */
+    private static final String LOCALE_CONTEXT_ELEMENT = "locale";
+
     @Inject
     private DocumentContentAsyncExecutor executor;
 
@@ -95,8 +103,7 @@ public class DocumentContentAsyncRenderer extends AbstractBlockAsyncRenderer
         if (isAsyncAllowed() || isCacheAllowed()) {
             // The reference does not contain the locale. The displayed document is the context document of an isolated
             // execution, and the content can come from another translation, so the result depends on both locales.
-            // The content and its syntax can also be those of an old version, or unsaved ones when previewing the
-            // document.
+            // The content and its syntax can also be those of an old version, from the history or the recycle bin.
             this.id = createId("display", "document", "content",
                 this.defaultEntityReferenceSerializer.serialize(this.documentReference), document.getLocale(),
                 this.executor.getContentLocale(), this.executor.getContentDigest(), this.executor.getContentSyntax(),
@@ -104,6 +111,15 @@ public class DocumentContentAsyncRenderer extends AbstractBlockAsyncRenderer
                 this.parameters.getTargetSyntax() != null ? this.parameters.getTargetSyntax().toIdString() : "",
                 transformationId, this.parameters.isContentTransformed(),
                 this.parameters.isTransformationContextRestricted(), this.parameters.isTransformationContextIsolated());
+
+            // The labels displayed by the macros of a translation must be in the language of the reader, who is reading
+            // that translation, even when the author of the page did not select the locale.
+            if (!Locale.ROOT.equals(this.executor.getContentLocale())) {
+                Set<String> contextElements = new HashSet<>(this.asyncProperties.getContextElements());
+                contextElements.add(LOCALE_CONTEXT_ELEMENT);
+
+                return contextElements;
+            }
         }
 
         return this.asyncProperties.getContextElements();
@@ -133,7 +149,18 @@ public class DocumentContentAsyncRenderer extends AbstractBlockAsyncRenderer
         // a background job instead, so it would be executed outside of that context and with another author. Since
         // the asynchronous execution is configured by the author of the displayed document and not by the caller, this
         // is a normal use case and not a mistake.
-        return this.asyncProperties.isAsyncAllowed() && this.parameters.isContentTransformed();
+        // Editors convert annotated HTML back to wiki syntax when saving, so they would save the asynchronous
+        // placeholder in place of the content.
+        return this.asyncProperties.isAsyncAllowed() && this.parameters.isContentTransformed()
+            && !isTargetSyntaxAnnotated();
+    }
+
+    private boolean isTargetSyntaxAnnotated()
+    {
+        Syntax targetSyntax = this.parameters.getTargetSyntax();
+
+        return targetSyntax != null && (SyntaxType.ANNOTATED_HTML.equals(targetSyntax.getType())
+            || SyntaxType.ANNOTATED_XHTML.equals(targetSyntax.getType()));
     }
 
     @Override

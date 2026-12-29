@@ -25,6 +25,7 @@ import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Singleton;
 import javax.script.ScriptContext;
+import javax.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
@@ -68,6 +69,11 @@ public class CommentAddAction extends XWikiAction
      * The name of the space where user profiles are kept.
      */
     private static final String USER_SPACE_PREFIX = "XWiki.";
+
+    /**
+     * The name of the request parameter specifying the template to render instead of the default one.
+     */
+    private static final String XPAGE_PARAMETER = "xpage";
 
     @Inject
     private Logger logger;
@@ -142,16 +148,45 @@ public class CommentAddAction extends XWikiAction
             handleTemporaryUploadedFiles(doc, context.getRequest());
 
             // Save the new comment.
-            xwiki.saveDocument(doc, comment, true, true, context);
+            if (!saveComment(doc, comment, context)) {
+                return false;
+            }
         }
         // If xpage is specified then allow the specified template to be parsed.
-        if (context.getRequest().get("xpage") != null) {
+        if (context.getRequest().get(XPAGE_PARAMETER) != null) {
             return true;
         }
         // forward to edit
         String redirect = Utils.getRedirect("edit", context);
         sendRedirect(response, redirect);
         return false;
+    }
+
+    /**
+     * Saves the document holding the comment. When the save fails and the request specifies an {@code xpage}, logs the
+     * error and writes it in the response: that template would otherwise be rendered instead of the exception one, and
+     * display the comment as if it had been saved.
+     *
+     * @param doc the document holding the comment
+     * @param versionComment the comment of the new version of the document
+     * @param context the XWiki context
+     * @return {@code true} if the document is saved, {@code false} if the error has been written in the response
+     * @throws XWikiException if the save fails and the request doesn't specify any {@code xpage}
+     */
+    boolean saveComment(XWikiDocument doc, String versionComment, XWikiContext context) throws XWikiException
+    {
+        try {
+            context.getWiki().saveDocument(doc, versionComment, true, true, context);
+            return true;
+        } catch (Exception e) {
+            if (context.getRequest().get(XPAGE_PARAMETER) == null) {
+                throw e;
+            }
+            this.logger.warn("Failed to save the comment on page [{}]", doc.getDocumentReference(), e);
+            writeAjaxErrorResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                localizePlainOrKey("core.editors.saveandcontinue.exceptionWhileSaving", e.getMessage()), context);
+            return false;
+        }
     }
 
     @Override

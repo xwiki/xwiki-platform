@@ -30,6 +30,7 @@ import org.xwiki.bridge.DocumentModelBridge;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReferenceSerializer;
 import org.xwiki.rendering.async.internal.AsyncProperties;
+import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
@@ -100,6 +101,24 @@ class DocumentContentAsyncRendererTest
         assertFalse(this.renderer.isCacheAllowed());
         assertNull(this.renderer.getId());
         verify(this.executor).initialize(any(), same(this.document), same(parameters), eq(false));
+    }
+
+    @Test
+    void isAsyncNotAllowedWithAnnotatedTargetSyntax()
+    {
+        assertAsyncAndCacheAllowed(false, Syntax.ANNOTATED_HTML_5_0);
+        assertAsyncAndCacheAllowed(false, Syntax.ANNOTATED_XHTML_1_0);
+        assertAsyncAndCacheAllowed(true, Syntax.HTML_5_0);
+    }
+
+    private void assertAsyncAndCacheAllowed(boolean asyncAllowed, Syntax targetSyntax)
+    {
+        DocumentDisplayerParameters parameters = new DocumentDisplayerParameters();
+        parameters.setTargetSyntax(targetSyntax);
+        this.renderer.initialize(this.document, parameters);
+
+        assertEquals(asyncAllowed, this.renderer.isAsyncAllowed(), targetSyntax.toIdString());
+        assertTrue(this.renderer.isCacheAllowed(), targetSyntax.toIdString());
     }
 
     @Test

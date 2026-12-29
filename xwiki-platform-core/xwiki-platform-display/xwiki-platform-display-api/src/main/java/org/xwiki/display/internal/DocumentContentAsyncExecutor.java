@@ -158,7 +158,7 @@ public class DocumentContentAsyncExecutor
 
     /**
      * @return a digest of the source of the document the executed content is taken from, which differs between the
-     *         versions of this document, saved or not, that have different contents
+     *         versions of this document that have different contents
      */
     String getContentDigest()
     {
@@ -166,8 +166,8 @@ public class DocumentContentAsyncExecutor
     }
 
     /**
-     * @return the syntax of the executed content, which can differ between the versions of a document, saved or not,
-     *         that have the same content
+     * @return the syntax of the executed content, which can differ between the versions of a document that have the
+     *         same content
      */
     Syntax getContentSyntax()
     {

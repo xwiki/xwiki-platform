@@ -20,6 +20,7 @@
 package org.xwiki.search.solr.internal.job;
 
 import java.util.Comparator;
+import java.util.NoSuchElementException;
 
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
@@ -76,19 +77,14 @@ public class DiffDocumentIterator extends AbstractDocumentIterator<DiffDocumentI
     private final Comparator<DocumentIteratorEntry> entryComparator = getComparator();
 
     /**
-     * The last entry taken from the {@link #previous} iterator.
+     * The entry taken from the {@link #previous} iterator and not handled yet, {@code null} if there is none.
      */
     private Pair<DocumentReference, DocumentIteratorEntry> previousEntry;
 
     /**
-     * The last entry taken from the {@link #next} iterator.
+     * The entry taken from the {@link #next} iterator and not handled yet, {@code null} if there is none.
      */
     private Pair<DocumentReference, DocumentIteratorEntry> nextEntry;
-
-    /**
-     * The last compare result between {@link #previousEntry} and {@link #nextEntry}.
-     */
-    private int diff;
 
     /**
      * Initializes this iterator with the two iterators to compare.
@@ -114,46 +110,76 @@ public class DiffDocumentIterator extends AbstractDocumentIterator<DiffDocumentI
     @Override
     public boolean hasNext()
     {
-        return previous.hasNext() || next.hasNext();
+        return previousEntry != null || nextEntry != null || previous.hasNext() || next.hasNext();
     }
 
     @Override
     public Pair<DocumentReference, Action> next()
     {
+        fetchEntries();
+
+        int diff = compareEntries();
         DocumentReference documentReference;
         Action action;
-        if (next.hasNext() && previous.hasNext()) {
-            if (diff >= 0) {
-                nextEntry = next.next();
-            }
-            if (diff <= 0) {
-                previousEntry = previous.next();
-            }
-            diff = entryComparator.compare(previousEntry.getValue(), nextEntry.getValue());
-            if (diff == 0) {
-                documentReference = nextEntry.getKey();
-                // Compare the document version.
-                if (nextEntry.getValue().equals(previousEntry.getValue())) {
-                    action = Action.SKIP;
-                } else {
-                    action = Action.UPDATE;
-                }
-            } else if (diff > 0) {
-                documentReference = nextEntry.getKey();
-                action = Action.ADD;
-            } else {
-                documentReference = previousEntry.getKey();
-                action = Action.DELETE;
-            }
-        } else if (next.hasNext()) {
-            documentReference = next.next().getKey();
+        if (diff == 0) {
+            documentReference = nextEntry.getKey();
+            action = isUpToDate() ? Action.SKIP : Action.UPDATE;
+        } else if (diff > 0) {
+            documentReference = nextEntry.getKey();
             action = Action.ADD;
         } else {
-            documentReference = previous.next().getKey();
+            documentReference = previousEntry.getKey();
             action = Action.DELETE;
         }
 
-        return new ImmutablePair<>(documentReference, action);
+        // Forget only what was handled: the other entry still has to be compared with what follows.
+        if (diff >= 0) {
+            nextEntry = null;
+        }
+        if (diff <= 0) {
+            previousEntry = null;
+        }
+
+        // Nothing can be done with a document which does not have a valid reference.
+        return new ImmutablePair<>(documentReference, documentReference != null ? action : Action.SKIP);
+    }
+
+    private boolean isUpToDate()
+    {
+        // Compare the document version. An entry without a valid reference always needs to be replaced.
+        return previousEntry.getKey() != null && nextEntry.getValue().equals(previousEntry.getValue());
+    }
+
+    private void fetchEntries()
+    {
+        if (previousEntry == null && previous.hasNext()) {
+            previousEntry = previous.next();
+        }
+        if (nextEntry == null && next.hasNext()) {
+            nextEntry = next.next();
+        }
+    }
+
+    /**
+     * @return a negative value if only {@link #previousEntry} must be handled, a positive value if only
+     *         {@link #nextEntry} must be handled, 0 if they are about the same document
+     */
+    private int compareEntries()
+    {
+        if (previousEntry == null && nextEntry == null) {
+            throw new NoSuchElementException("No more element");
+        }
+
+        int diff;
+        if (previousEntry == null) {
+            diff = 1;
+        } else if (nextEntry == null) {
+            diff = -1;
+        } else {
+            diff = entryComparator.compare(previousEntry.getValue(), nextEntry.getValue());
+        }
+
+        return diff;
     }
 
     /**

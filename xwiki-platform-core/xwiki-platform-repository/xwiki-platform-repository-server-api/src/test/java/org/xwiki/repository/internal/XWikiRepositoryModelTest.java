@@ -26,6 +26,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.xwiki.extension.internal.ExtensionFactory;
 import org.xwiki.extension.repository.DefaultExtensionRepositoryDescriptor;
 import org.xwiki.extension.repository.ExtensionRepositoryDescriptor;
@@ -91,6 +93,19 @@ class XWikiRepositoryModelTest
 
         assertEquals("Failed to parse repository descriptor [id3:maven:invalid uri]. Root cause is "
             + "[URISyntaxException: Illegal character in path at index 7: invalid uri]",
+            this.logCapture.getMessage(0));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "", "id", "id:maven", "maven-xwiki:maven;maven.snapshot" })
+    void toRepositoryDescriptorsWithIncompleteRepository(String repository) throws URISyntaxException
+    {
+        assertEquals(List.of(new DefaultExtensionRepositoryDescriptor("id1", "xwiki", new URI("https://host1"))),
+            XWikiRepositoryModel.toRepositoryDescriptors(List.of(repository, "id1:xwiki:https://host1"),
+                this.factory));
+
+        assertEquals("Failed to parse repository descriptor [" + repository + "]. Root cause is "
+            + "[URISyntaxException: The repository must respect the format <id>:<type>:<uri>: " + repository + "]",
             this.logCapture.getMessage(0));
     }
 }

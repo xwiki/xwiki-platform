@@ -97,10 +97,11 @@ public class CommentSaveAction extends CommentAddAction
     }
 
     @Override
+    // Ignore Sonar false positive: XWikiAction#execute, which calls this method, has already used the context document,
+    // so it cannot be null.
+    @SuppressWarnings("javabugs:S2259")
     public boolean action(XWikiContext context) throws XWikiException
     {
-        // Get the XWiki utilities
-        XWiki xwiki = context.getWiki();
         XWikiResponse response = context.getResponse();
         XWikiRequest request = context.getRequest();
         XWikiDocument doc = context.getDoc();
@@ -139,11 +140,12 @@ public class CommentSaveAction extends CommentAddAction
         handleTemporaryUploadedFiles(doc, context.getRequest());
 
         // Save it
-        xwiki.saveDocument(doc, comment, true, true, context);
+        boolean saved = saveComment(doc, comment, context);
 
-        // If xpage is specified then allow the specified template to be parsed.
-        if (context.getRequest().get("xpage") != null) {
-            return true;
+        // If xpage is specified then allow the specified template to be parsed, unless the save failed, in which case
+        // the response already holds the error.
+        if (!saved || context.getRequest().get("xpage") != null) {
+            return saved;
         }
 
         // forward to edit

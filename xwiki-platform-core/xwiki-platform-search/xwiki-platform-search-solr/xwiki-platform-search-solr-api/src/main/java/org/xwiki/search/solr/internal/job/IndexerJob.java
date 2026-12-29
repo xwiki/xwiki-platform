@@ -21,6 +21,8 @@ package org.xwiki.search.solr.internal.job;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
 import javax.inject.Inject;
@@ -28,6 +30,7 @@ import javax.inject.Named;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.solr.client.solrj.SolrServerException;
+import org.apache.solr.client.solrj.util.ClientUtils;
 import org.xwiki.bridge.DocumentAccessBridge;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.component.annotation.InstantiationStrategy;
@@ -39,6 +42,8 @@ import org.xwiki.job.JobGroupPath;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.EntityReferenceSerializer;
+import org.xwiki.model.reference.WikiReference;
+import org.xwiki.search.solr.internal.StartupSynchronizationStatus;
 import org.xwiki.search.solr.internal.api.FieldUtils;
 import org.xwiki.search.solr.internal.api.SolrIndexer;
 import org.xwiki.search.solr.internal.api.SolrIndexerException;
@@ -96,6 +101,14 @@ public class IndexerJob extends AbstractJob<IndexerRequest, DefaultJobStatus<Ind
 
     @Inject
     private SolrReferenceResolver solrReferenceResolver;
+
+    @Inject
+    private StartupSynchronizationStatus startupSynchronizationStatus;
+
+    /**
+     * The wikis in which the existence of a document could not be checked.
+     */
+    private final Set<WikiReference> unreadableWikis = new HashSet<>();
 
     @Override
     public String getType()
@@ -170,16 +183,7 @@ public class IndexerJob extends AbstractJob<IndexerRequest, DefaultJobStatus<Ind
                     this.indexer.index(entry.getKey(), true);
                     counter[entry.getValue().ordinal()]++;
                 } else if (entry.getValue() == Action.DELETE && getRequest().isRemoveMissing()
-                    // Double-check if the document really doesn't exist.
-                    // Removing an actually existing document is much worse than re-indexing an existing one.
-                    // The document might have been created and indexed in Solr between the database and the Solr
-                    // query, or the pagination of the database query might have gotten messed up due to the
-                    // insertion or deletion of documents.
-                    // This check may throw an exception that we just propagate as this would indicate a serious
-                    // problem with the database.
-                    // It doesn't seem like a good idea to just continue removing documents from the Solr index in that
-                    // case.
-                    && !this.documentAccessBridge.exists(entry.getKey()))
+                    && isMissing(entry.getKey()))
                 {
                     // The index entry doesn't exist anymore in the database.
                     this.indexer.delete(entry.getKey(), true);
@@ -193,6 +197,8 @@ public class IndexerJob extends AbstractJob<IndexerRequest, DefaultJobStatus<Ind
                 "[{}] documents added, [{}] deleted and [{}] updated during the synchronization of the Solr index.",
                 counter[Action.ADD.ordinal()], counter[Action.DELETE.ordinal()], counter[Action.UPDATE.ordinal()]);
 
+            this.startupSynchronizationStatus.onCompared(getRequest().getRootReference(), getUnreadableWikis());
+
             if (getRequest().isCleanInvalid() && waitForIndexing()) {
                 // Remove invalid entries
                 cleanInvalid();
@@ -200,6 +206,44 @@ public class IndexerJob extends AbstractJob<IndexerRequest, DefaultJobStatus<Ind
         } finally {
             this.progressManager.popLevelProgress(this);
         }
+    }
+
+    /**
+     * Double-check if the document really doesn't exist. Removing an actually existing document is much worse than
+     * re-indexing an existing one. The document might have been created and indexed in Solr between the database and
+     * the Solr query, or the pagination of the database query might have gotten messed up due to the insertion or
+     * deletion of documents.
+     *
+     * @param documentReference the reference of a document found in the Solr index but not in the database
+     * @return {@code true} if the document should be removed from the Solr index
+     */
+    private boolean isMissing(DocumentReference documentReference)
+    {
+        WikiReference wikiReference = documentReference.getWikiReference();
+        if (getUnreadableWikis().contains(wikiReference)) {
+            return false;
+        }
+
+        try {
+            return !this.documentAccessBridge.exists(documentReference);
+        } catch (Exception e) {
+            // This indicates a serious problem with the database of that wiki, so don't remove any of its documents
+            // from the Solr index. It should not have any impact on the other wikis.
+            this.logger.error("Failed to check if the document [{}] exists. The documents of the wiki [{}] which are"
+                + " missing from the database won't be removed from the Solr index.", documentReference,
+                wikiReference.getName(), e);
+            this.unreadableWikis.add(wikiReference);
+
+            return false;
+        }
+    }
+
+    private Set<WikiReference> getUnreadableWikis()
+    {
+        Set<WikiReference> wikis = new HashSet<>(this.unreadableWikis);
+        wikis.addAll(this.databaseIterator.getUnreadableWikis());
+
+        return wikis;
     }
 
     /**
@@ -252,6 +296,15 @@ public class IndexerJob extends AbstractJob<IndexerRequest, DefaultJobStatus<Ind
         // https://jira.xwiki.org/browse/XWIKI-22949)
 
         builder.append(')');
+
+        // Keep the entries of the wikis which could not be read since their documents have not been indexed again
+        for (WikiReference wikiReference : getUnreadableWikis()) {
+            builder.append(AND);
+            builder.append('-');
+            builder.append(FieldUtils.WIKI);
+            builder.append(':');
+            builder.append(ClientUtils.escapeQueryChars(wikiReference.getName()));
+        }
 
         // Execute the delete
         this.solrInstance.deleteByQuery(builder.toString());

@@ -596,12 +596,17 @@ public final class XWikiRepositoryModel
     public static ExtensionRepositoryDescriptor toRepositoryDescriptor(String repository, ExtensionFactory factory)
         throws URISyntaxException
     {
-        // Id
+        // Separators
         int idIndex = repository.indexOf(':');
+        int typeIndex = repository.indexOf(':', idIndex + 1);
+        if (idIndex == -1 || typeIndex == -1) {
+            throw new URISyntaxException(repository, "The repository must respect the format <id>:<type>:<uri>");
+        }
+
+        // Id
         String id = repository.substring(0, idIndex);
 
         // Type and properties
-        int typeIndex = repository.indexOf(':', idIndex + 1);
         String[] typeElements = repository.substring(idIndex + 1, typeIndex).split(REPOSITORY_PROPERTY_SEPARATOR);
         String type = typeElements[0];
         Map<String, String> properties = new HashMap<>();

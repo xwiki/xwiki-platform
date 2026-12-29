@@ -104,7 +104,7 @@ class DocumentContentAsyncRendererTranslationTest
     private DocumentModelBridge frenchDocument;
 
     @BeforeEach
-    void beforeEach() throws Exception
+    void beforeEach()
     {
         when(this.asyncParser.getAsyncProperties(any())).thenReturn(new AsyncProperties(true, true, Set.of()));
         when(this.serializer.serialize(REFERENCE)).thenReturn("wiki:Space.Page");
@@ -135,7 +135,7 @@ class DocumentContentAsyncRendererTranslationTest
     @Test
     void getIdDependsOnTheDisplayedContent() throws Exception
     {
-        // An old version or a preview has the reference and the locale of the current version.
+        // An old version has the reference and the locale of the current version.
         DocumentModelBridge otherVersion = mockDocument(Locale.FRENCH, "other content");
         DocumentModelBridge sameContent = mockDocument(Locale.FRENCH, "content");
         DocumentModelBridge otherSyntax = mockDocument(Locale.FRENCH, "content");
@@ -148,6 +148,29 @@ class DocumentContentAsyncRendererTranslationTest
 
         // Same thing when the content comes from a translation of the displayed document.
         assertNotEquals(getIdOfTranslatedContent(this.frenchDocument), getIdOfTranslatedContent(otherVersion));
+    }
+
+    @Test
+    void initializeRequiresTheLocaleForTheContentOfATranslation() throws Exception
+    {
+        when(this.asyncParser.getAsyncProperties(any())).thenReturn(new AsyncProperties(true, true, Set.of("user")));
+
+        assertEquals(Set.of("user"), getContextElements(this.defaultDocument, false));
+        assertEquals(Set.of("user", "locale"), getContextElements(this.frenchDocument, false));
+
+        // Same thing when the content comes from a translation of the displayed document.
+        when(this.documentAccessBridge.getTranslatedDocumentInstance(this.defaultDocument))
+            .thenReturn(this.frenchDocument);
+        assertEquals(Set.of("user", "locale"), getContextElements(this.defaultDocument, true));
+    }
+
+    private Set<String> getContextElements(DocumentModelBridge document, boolean contentTranslated) throws Exception
+    {
+        DocumentDisplayerParameters parameters = new DocumentDisplayerParameters();
+        parameters.setContentTranslated(contentTranslated);
+
+        return this.componentManager.<DocumentContentAsyncRenderer>getInstance(DocumentContentAsyncRenderer.class)
+            .initialize(document, parameters);
     }
 
     private List<String> getIdOfTranslatedContent(DocumentModelBridge translation) throws Exception

@@ -22,6 +22,7 @@ package org.xwiki.search.solr.internal.job;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
@@ -131,6 +132,77 @@ class DiffDocumentIteratorTest
         expectedResult.add(new ImmutablePair<DocumentReference, Action>(next.get(3).getKey(), Action.ADD));
 
         assertEquals(expectedResult, actualResult);
+    }
+
+    @Test
+    void iterateWhenLastPreviousEntryIsDeleted()
+    {
+        assertActions(List.of(1), List.of(2, 3), "1 DELETE", "2 ADD", "3 ADD");
+    }
+
+    @Test
+    void iterateWhenLastNextEntryIsAdded()
+    {
+        assertActions(List.of(2, 3), List.of(1), "1 ADD", "2 DELETE", "3 DELETE");
+    }
+
+    @Test
+    void iterateWhenLastEntryIsCommon()
+    {
+        assertActions(List.of(1, 3), List.of(2, 3), "1 DELETE", "2 ADD", "3 SKIP");
+    }
+
+    private void assertActions(List<Integer> previous, List<Integer> next, String... expected)
+    {
+        DiffDocumentIterator iterator = new DiffDocumentIterator(stub(previous), stub(next));
+
+        List<String> actual = new ArrayList<>();
+        while (iterator.hasNext()) {
+            Pair<DocumentReference, Action> entry = iterator.next();
+            actual.add(entry.getKey().getName() + ' ' + entry.getValue());
+        }
+
+        assertEquals(List.of(expected), actual);
+        assertThrows(NoSuchElementException.class, iterator::next);
+    }
+
+    private DocumentIterator<DocumentIteratorEntry> stub(List<Integer> ids)
+    {
+        return new DocumentIteratorStub<>(
+            ids.stream().map(id -> (Pair<DocumentReference, DocumentIteratorEntry>) entry("wiki", "A",
+                String.valueOf(id), id, "1.1")).toList());
+    }
+
+    @Test
+    void iterateWithInvalidReferences()
+    {
+        Pair<DocumentReference, DocumentIteratorEntry> valid1 = entry("wiki", "A", "1", 1, "1.1");
+        Pair<DocumentReference, DocumentIteratorEntry> valid2 = entry("wiki", "A", "2", 2, "1.1");
+        Pair<DocumentReference, DocumentIteratorEntry> valid5 = entry("wiki", "A", "5", 5, "1.1");
+        Pair<DocumentReference, DocumentIteratorEntry> valid6 = entry("wiki", "A", "6", 6, "1.1");
+
+        // 1: invalid in the index, 2: invalid in the database, 3: only in the index, 4: only in the database.
+        DiffDocumentIterator iterator = new DiffDocumentIterator(
+            new DocumentIteratorStub<>(List.of(invalid(valid1), valid2, invalid(entry("wiki", "A", "3", 3, "1.1")),
+                valid5, valid6)),
+            new DocumentIteratorStub<>(List.of(valid1, invalid(valid2), invalid(entry("wiki", "A", "4", 4, "1.1")),
+                valid5, valid6)));
+
+        List<Pair<DocumentReference, Action>> actualResult = new ArrayList<>();
+        while (iterator.hasNext()) {
+            actualResult.add(iterator.next());
+        }
+
+        // A valid document replaces an invalid index entry, even with the same version. Nothing is done for the others.
+        assertEquals(List.of(new ImmutablePair<>(valid1.getKey(), Action.UPDATE),
+            new ImmutablePair<>(null, Action.SKIP), new ImmutablePair<>(null, Action.SKIP),
+            new ImmutablePair<>(null, Action.SKIP), new ImmutablePair<>(valid5.getKey(), Action.SKIP),
+            new ImmutablePair<>(valid6.getKey(), Action.SKIP)), actualResult);
+    }
+
+    private Pair<DocumentReference, DocumentIteratorEntry> invalid(Pair<DocumentReference, DocumentIteratorEntry> entry)
+    {
+        return new ImmutablePair<>(null, entry.getValue());
     }
 
     @Test

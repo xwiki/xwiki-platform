@@ -60,7 +60,10 @@ public class XWikiDocumentContentAsyncParser implements DocumentContentAsyncPars
     @Override
     public AsyncProperties getAsyncProperties(DocumentModelBridge document)
     {
-        if (document instanceof XWikiDocument xdocument) {
+        // The result of unsaved changes, such as a preview, must not be cached for the readers of the saved document,
+        // nor replaced by its cached result.
+        if (document instanceof XWikiDocument xdocument && !xdocument.isContentDirty()
+            && !xdocument.isMetaDataDirty()) {
             BaseObject asyncObject = getAsyncObject(xdocument);
             if (asyncObject != null) {
                 boolean asyncAllowed =

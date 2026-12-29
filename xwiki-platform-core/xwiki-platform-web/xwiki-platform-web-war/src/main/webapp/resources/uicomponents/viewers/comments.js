@@ -353,10 +353,11 @@ viewers.Comments = Class.create({
               this.editing = false;
             }.bind(this),
             onFailure : function (response) {
-              var failureReason = response.statusText || 'Server not responding';
+              var failureReason = this.getErrorMessage(response) || response.statusText || 'Server not responding';
               form._x_notification.replace(new XWiki.widgets.Notification(
                   "$services.localization.render('core.viewers.comments.add.failed')" + failureReason, "error"));
-            },
+              this.reloadCaptcha(form);
+            }.bind(this),
             on0 : function (response) {
               response.request.options.onFailure(response);
             },
@@ -365,9 +366,10 @@ viewers.Comments = Class.create({
               // form input fields and the user will get disabled fields when (soft) reloading the page.
               form.enable();
 
-              this.destroyEditor("[name='" + name + "']");
-
+              // Keep the editor when the request failed, so that the user doesn't lose the text of the comment.
               if (this.requestSucceeded) {
+                this.destroyEditor("[name='" + name + "']");
+
                 // We save the current state of the comment container.
                 // We don't need to keep this state on full page refresh so we can do it here.
                 // Right now, this state is only whether or not each thread is expanded.
@@ -426,6 +428,29 @@ viewers.Comments = Class.create({
         }
       }.bindAsEventListener(this));
     }
+  },
+  /**
+   * Display a new CAPTCHA challenge, if the form has one, because the server accepts the answer to a challenge only
+   * once.
+   */
+  reloadCaptcha : function(form) {
+    require(['jquery'], function ($) {
+      // Call only the listeners, because following the link would change the URL of the page.
+      $(form).find('.captcha-refresh').triggerHandler('click');
+      $(form).find('.captcha-answer').val('');
+    });
+  },
+  /**
+   * @param response the response to a failed request
+   * @return the error message written by the server, or an empty string if the response is not a plain text message
+   *   (e.g. when it's an HTML error page)
+   */
+  getErrorMessage : function(response) {
+    if (!response.getHeader('Content-Type')?.startsWith('text/plain')) {
+      return '';
+    }
+    // The server escapes the message for HTML, while notifications display plain text.
+    return new DOMParser().parseFromString(response.responseText, 'text/html').documentElement.textContent;
   },
   /**
    * When pressing Cancel, reset the form.

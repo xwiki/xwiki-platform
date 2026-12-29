@@ -103,4 +103,18 @@ class DefaultIndexingUserConfigTest
 
         assertEquals(mainwikiIndexingUser, indexUserConfig.getIndexingUserReference());
     }
+
+    @Test
+    void mainWikiWithEqualSignInUser() throws XWikiException
+    {
+        String indexingUserString = "XWiki.user=name";
+        DocumentReference indexingUser = new DocumentReference(MAIN_WIKI_ID, "XWiki", "user=name");
+        when(this.documentReferenceResolver.resolve(indexingUserString, this.mainWikiRef)).thenReturn(indexingUser);
+
+        BaseObject configObject = mock(BaseObject.class);
+        when(configObject.getLargeStringValue("indexer")).thenReturn(indexingUserString);
+        when(this.testMainwikiConfigDocument.getXObject(this.wikiConfigClassRef)).thenReturn(configObject);
+
+        assertEquals(indexingUser, this.indexUserConfig.getIndexingUserReference());
+    }
 }

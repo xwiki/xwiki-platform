@@ -106,13 +106,12 @@ public class R171009000XWIKI24390DataMigration implements HibernateDataMigration
     @Override
     public boolean shouldExecute(XWikiDBVersion startupVersion)
     {
-        XWikiDBVersion ltsVersion = new XWikiDBVersion(171009000);
-        XWikiDBVersion afterLTSVersion = new XWikiDBVersion(180000000);
-        // Execute the migration if the version is either before the LTS version or equal to or larger than the
-        // afterLTSVersion and before the version of this migration.
-        // We only need to execute this migration once on the main wiki.
-        return getXWikiContext().isMainWiki() && (startupVersion.compareTo(ltsVersion) < 0
-            || (startupVersion.compareTo(afterLTSVersion) >= 0 && startupVersion.compareTo(getVersion()) < 0));
+        int version = startupVersion.getVersion();
+        // The migration was backported, so it was already executed when migrating from >= 16.10.18 and < 17.0.0.
+        boolean executedInPreviousLTS = version >= 161018000 && version < 170000000;
+
+        // Only apply on main wiki since the Solr core is shared between all wikis and we only need to do this once.
+        return getXWikiContext().isMainWiki() && !executedInPreviousLTS && version < 171009000;
     }
 
     @Override

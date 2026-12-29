@@ -64,6 +64,15 @@ class ListPropertyParserTest
     }
 
     @Test
+    void fromStringWithEqualSign() throws XWikiException
+    {
+        when(this.descriptor.getRoleHint()).thenReturn(StringListProperty.PROPERTY_TYPE);
+
+        assertEquals(List.of("key=value", "a|b=c", "="),
+            this.listPropertyParser.fromString("key=value|a\\|b=c|=").getValue());
+    }
+
+    @Test
     void fromValue() throws XWikiException
     {
         List<String> value = List.of("foo", "bar", "buz");

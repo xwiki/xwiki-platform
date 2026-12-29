@@ -304,6 +304,10 @@ public abstract class ListClass extends PropertyClass
 
     /**
      * Convenience method, using {@value #DEFAULT_SEPARATOR} as separator and parsing key=value items.
+     * <p>
+     * Since only the keys are kept, this method should only be used to parse the possible values defined in a class
+     * property. To parse the value of an object property, use {@link #getListFromString(String, String, boolean)} with
+     * {@code withMap} set to {@code false}, otherwise everything located after a {@code =} is lost.
      *
      * @param value the string holding a serialized list
      * @return the list that was stored in the input string

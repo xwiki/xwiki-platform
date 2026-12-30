@@ -19,9 +19,12 @@
  */
 package org.xwiki.store.hibernate.internal;
 
+import java.util.List;
 import java.util.Map;
 
+import org.hibernate.Session;
 import org.hibernate.dialect.MySQLDialect;
+import org.hibernate.query.NativeQuery;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.xwiki.test.junit5.mockito.ComponentTest;
@@ -33,6 +36,8 @@ import com.xpn.xwiki.internal.store.hibernate.HibernateConfiguration;
 import com.xpn.xwiki.internal.store.hibernate.HibernateStore;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -82,6 +87,25 @@ class MySQLHibernateAdapterTest
         when(this.wikis.getCurrentWikiId()).thenReturn(null);
 
         assertEquals(Map.of(), this.adapter.getRowFormats(null));
+    }
+
+    @Test
+    void getRowFormats()
+    {
+        when(this.wikis.getCurrentWikiId()).thenReturn("sub_wiki");
+
+        // Reading the row formats must not require more than having access to the database of the wiki, which excludes
+        // the InnoDB specific tables of the information schema.
+        Session session = mock();
+        NativeQuery<Object[]> query = mock();
+        when(session.createNativeQuery(
+            "SELECT TABLE_NAME, ROW_FORMAT FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = :schema",
+            Object[].class)).thenReturn(query);
+        when(query.list()).thenReturn(
+            List.of(new Object[] {"xwikidoc", "Dynamic"}, new Object[] {"xwikircs", "Compressed"}));
+
+        assertEquals(Map.of("xwikidoc", "Dynamic", "xwikircs", "Compressed"), this.adapter.getRowFormats(session));
+        verify(query).setParameter("schema", "sub_wiki");
     }
 
     @Test

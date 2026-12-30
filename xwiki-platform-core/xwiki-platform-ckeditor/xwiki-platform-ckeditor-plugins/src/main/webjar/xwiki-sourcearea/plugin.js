@@ -173,11 +173,12 @@
     // don't do this then the page vertical scroll position changes after we update the text area height and this
     // makes the caret "jump" up or down which is very annoying.
     $textArea.parent().css('min-height', $textArea.height() + 'px');
-    // Update the text area height.
+    // Update the text area height. The text area grows to fill its parent, so disable this while measuring its content.
     $textArea.css({
+      'flex-grow': 0,
       'height': 'auto',
       'overflow-y': 'visible'
-    }).height(textArea.scrollHeight);
+    }).height(textArea.scrollHeight).css('flex-grow', '');
     // Restore the parent (wrapper) styles.
     $textArea.parent().css('min-height', '');
     return $textArea;

@@ -1146,8 +1146,16 @@ ul.cke_autocomplete_panel {
   padding: @grid-gutter-width / 2;
 }
 
+/* The Source area fills its container, which can be taller than the source, so that clicking below the source puts the
+  caret in the Source area. */
+.cke_contents.fake {
+  display: flex;
+  flex-direction: column;
+}
+
 .cke_contents &gt; textarea.cke_source.cke_editable_inline {
   box-shadow: none;
+  flex: 1 0 auto;
 }
 
 #xwikicontent + .cke_contents &gt; textarea.cke_source.cke_editable_inline {

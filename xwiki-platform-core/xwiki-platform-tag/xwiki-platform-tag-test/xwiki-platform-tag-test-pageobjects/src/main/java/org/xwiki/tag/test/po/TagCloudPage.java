@@ -56,7 +56,6 @@ public class TagCloudPage extends ViewPage
      * @param reference the page to open
      * @return the tag cloud page
      * @since 19.0.0RC1
-     * @since 18.10.2
      */
     public static TagCloudPage gotoPage(DocumentReference reference)
     {

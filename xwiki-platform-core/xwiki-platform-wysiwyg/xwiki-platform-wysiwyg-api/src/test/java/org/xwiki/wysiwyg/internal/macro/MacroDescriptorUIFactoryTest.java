@@ -512,12 +512,17 @@ class MacroDescriptorUIFactoryTest
         Map<String, AbstractMacroUINode> parametersMap =
             this.helper.buildMacroDescriptorUI(macroDescriptor).getParametersMap();
 
+        MacroUINodeParameter textNode = (MacroUINodeParameter) parametersMap.get("PARAMETER:text");
         assertEquals("<input type=\"text\" name=\"text\" placeholder=\"A &#34;text&#34; &#38; more\" />",
-            ((MacroUINodeParameter) parametersMap.get("PARAMETER:text")).getEditTemplate());
-        assertEquals("<picker {name=page, placeholder=Select a page}/>",
-            ((MacroUINodeParameter) parametersMap.get("PARAMETER:page")).getEditTemplate());
+            textNode.getEditTemplate());
+        assertEquals("A \"text\" & more", textNode.getPlaceholder());
+        MacroUINodeParameter pageNode = (MacroUINodeParameter) parametersMap.get("PARAMETER:page");
+        assertEquals("<picker {name=page, placeholder=Select a page}/>", pageNode.getEditTemplate());
+        assertEquals("Select a page", pageNode.getPlaceholder());
+        MacroUINodeParameter contentNode = (MacroUINodeParameter) parametersMap.get("PARAMETER:$content");
         assertEquals("<textarea name=\"$content\" rows=\"7\" placeholder=\"Some content\"></textarea>",
-            ((MacroUINodeParameter) parametersMap.get("PARAMETER:$content")).getEditTemplate());
+            contentNode.getEditTemplate());
+        assertEquals("Some content", contentNode.getPlaceholder());
     }
 
     enum TestEnum

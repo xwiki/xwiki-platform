@@ -271,9 +271,10 @@ public class SchedulerPlugin extends AbstractXWikiPlugin implements EventListene
 
     /**
      * Create and feed a stub context for the job execution thread. Stub context data are retrieved from job object
-     * fields "contextUser", "contextLang", "contextDatabase". If one of this field is empty (this would typically
-     * happen on the first schedule operation), it is instead retrieved from the passed context, and the job object is
-     * updated with this value. This mean that this method may modify the passed object.
+     * fields "contextUser" and "contextLang". If one of this field is empty (this would typically happen on the first
+     * schedule operation), it is instead retrieved from the passed context, and the job object is updated with this
+     * value. The wiki is always the one of the job document, whatever the wiki of the passed context, and the field
+     * "contextDatabase" is updated when it's different. This mean that this method may modify the passed object.
      * 
      * @param job the job for which the context will be prepared
      * @param context the XWikiContext at preparation time. This is a real context associated with a servlet request
@@ -282,11 +283,19 @@ public class SchedulerPlugin extends AbstractXWikiPlugin implements EventListene
     private XWikiContext prepareJobStubContext(BaseObject job, XWikiContext context) throws SchedulerPluginException
     {
         boolean jobNeedsUpdate = false;
+        String iDb = context.getWikiId();
+        String jobWiki = job.getDocumentReference().getWikiReference().getName();
         String cUser = job.getStringValue("contextUser");
         if ("".equals(cUser)) {
             // The context user has not been filled yet.
             // We can suppose it's the first scheduling. Let's assume it's the context user
-            cUser = context.getUser();
+            // The user is saved relatively to the wiki in which the job is executed
+            try {
+                context.setWikiId(jobWiki);
+                cUser = context.getUser();
+            } finally {
+                context.setWikiId(iDb);
+            }
             job.setStringValue("contextUser", cUser);
             jobNeedsUpdate = true;
         }
@@ -296,17 +305,14 @@ public class SchedulerPlugin extends AbstractXWikiPlugin implements EventListene
             job.setStringValue("contextLang", cLang);
             jobNeedsUpdate = true;
         }
-        String iDb = context.getWikiId();
-        String cDb = job.getStringValue("contextDatabase");
-        if ("".equals(cDb) || !iDb.equals(cDb)) {
-            cDb = context.getWikiId();
-            job.setStringValue("contextDatabase", cDb);
+        if (!jobWiki.equals(job.getStringValue("contextDatabase"))) {
+            job.setStringValue("contextDatabase", jobWiki);
             jobNeedsUpdate = true;
         }
 
         if (jobNeedsUpdate) {
             try {
-                context.setWikiId(cDb);
+                context.setWikiId(jobWiki);
                 XWikiDocument jobHolder = job.getOwnerDocument();
                 jobHolder.setMinorEdit(true);
                 context.getWiki().saveDocument(jobHolder, context);
@@ -337,9 +343,10 @@ public class SchedulerPlugin extends AbstractXWikiPlugin implements EventListene
         scontext.setResponse(stub);
 
         // feed the dummy context
+        // The wiki must be set before the user, which is resolved relatively to it
+        scontext.setWikiId(jobWiki);
         scontext.setUser(cUser);
         scontext.setLanguage(cLang);
-        scontext.setWikiId(cDb);
         scontext.setMainXWiki(context.getMainXWiki());
         if (scontext.getURL() == null) {
             try {

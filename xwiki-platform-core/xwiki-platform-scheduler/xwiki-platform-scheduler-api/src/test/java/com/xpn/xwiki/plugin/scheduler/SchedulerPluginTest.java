@@ -70,6 +70,7 @@ import com.xpn.xwiki.test.reference.ReferenceComponentList;
 import com.xpn.xwiki.web.XWikiServletRequestStub;
 import com.xpn.xwiki.web.XWikiURLFactoryService;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -97,6 +98,9 @@ class SchedulerPluginTest
     private static final String WIKI = "xwiki";
 
     private static final DocumentReference JOB_DOCUMENT = new DocumentReference(WIKI, "Scheduler", "Job");
+
+    private static final DocumentReference SUBWIKI_JOB_DOCUMENT =
+        new DocumentReference("subwiki", "Scheduler", "Job");
 
     private static final String CRON = "0 0 12 * * ?";
 
@@ -232,6 +236,73 @@ class SchedulerPluginTest
         assertEquals("XWiki.JobUser", savedJob.getStringValue("contextUser"));
         assertEquals("de", savedJob.getStringValue("contextLang"));
         assertEquals(WIKI, savedJob.getStringValue("contextDatabase"));
+    }
+
+    @Test
+    void scheduleJobFromAnotherWiki() throws Exception
+    {
+        XWikiDocument document = new XWikiDocument(SUBWIKI_JOB_DOCUMENT);
+        BaseObject job = addJobObject(document, "");
+        job.setStringValue("contextUser", "XWiki.JobUser");
+        job.setStringValue("contextDatabase", "subwiki");
+        this.oldcore.getSpyXWiki().saveDocument(document, this.context);
+
+        this.plugin.scheduleJob(loadJob(SUBWIKI_JOB_DOCUMENT), this.context);
+
+        // The job is executed in the wiki of its page, not in the wiki from which it's scheduled, and its user is
+        // the one of that wiki.
+        XWikiContext jobContext = getJobContext(SUBWIKI_JOB_DOCUMENT);
+        BaseObject savedJob = loadJob(SUBWIKI_JOB_DOCUMENT);
+        assertAll(
+            () -> assertEquals("subwiki", jobContext.getWikiId(), "Wiki in which the job is executed"),
+            () -> assertEquals(new DocumentReference("subwiki", "XWiki", "JobUser"), jobContext.getUserReference(),
+                "User with which the job is executed"),
+            () -> assertEquals("subwiki", savedJob.getStringValue("contextDatabase"),
+                "Wiki saved in the job object"),
+            () -> assertEquals(WIKI, this.context.getWikiId(), "Wiki of the request scheduling the job"));
+    }
+
+    @Test
+    void scheduleJobFromAnotherWikiWithoutContextUser() throws Exception
+    {
+        this.plugin.scheduleJob(createJob(SUBWIKI_JOB_DOCUMENT, ""), this.context);
+
+        // The user who schedules the job is not from the wiki of the job, so its wiki must be saved too.
+        assertEquals("xwiki:XWiki.Admin", loadJob(SUBWIKI_JOB_DOCUMENT).getStringValue("contextUser"),
+            "User saved in the job object");
+        assertEquals(new DocumentReference(WIKI, "XWiki", "Admin"),
+            getJobContext(SUBWIKI_JOB_DOCUMENT).getUserReference(), "User with which the job is executed");
+        assertEquals("subwiki", loadJob(SUBWIKI_JOB_DOCUMENT).getStringValue("contextDatabase"),
+            "Wiki saved in the job object");
+    }
+
+    @Test
+    void scheduleJobAlreadyScheduledFromAnotherWiki() throws Exception
+    {
+        this.context.setWikiId("subwiki");
+        this.plugin.scheduleJob(createJob(SUBWIKI_JOB_DOCUMENT, ""), this.context);
+        assertEquals("subwiki", getJobContext(SUBWIKI_JOB_DOCUMENT).getWikiId());
+
+        this.context.setWikiId(WIKI);
+        this.plugin.scheduleJob(loadJob(SUBWIKI_JOB_DOCUMENT), this.context);
+
+        assertEquals("subwiki", getJobContext(SUBWIKI_JOB_DOCUMENT).getWikiId(),
+            "Wiki in which the job is executed after being scheduled again from another wiki");
+    }
+
+    @Test
+    void reloadJobFromAnotherWiki() throws Exception
+    {
+        this.context.setWikiId("subwiki");
+        this.plugin.scheduleJob(createJob(SUBWIKI_JOB_DOCUMENT, ""), this.context);
+
+        this.context.setWikiId(WIKI);
+        this.plugin.reloadJob(loadJob(SUBWIKI_JOB_DOCUMENT), this.context);
+
+        assertEquals("subwiki", getJobContext(SUBWIKI_JOB_DOCUMENT).getWikiId(),
+            "Wiki in which the job is executed after being reloaded from another wiki");
+        assertEquals("subwiki", loadJob(SUBWIKI_JOB_DOCUMENT).getStringValue("contextDatabase"),
+            "Wiki saved in the job object");
     }
 
     @Test
@@ -626,6 +697,12 @@ class SchedulerPluginTest
     private BaseObject loadJob(DocumentReference documentReference) throws XWikiException
     {
         return loadDocument(documentReference).getXObject(SchedulerPlugin.XWIKI_JOB_CLASSREFERENCE);
+    }
+
+    private XWikiContext getJobContext(DocumentReference documentReference) throws Exception
+    {
+        return (XWikiContext) this.scheduler.getJobDetail(getJobKey(documentReference)).getJobDataMap()
+            .get("context");
     }
 
     private String getJobId(DocumentReference documentReference)

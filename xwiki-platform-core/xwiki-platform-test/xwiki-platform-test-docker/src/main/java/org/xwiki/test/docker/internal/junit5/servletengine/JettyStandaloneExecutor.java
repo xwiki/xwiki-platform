@@ -126,6 +126,11 @@ public class JettyStandaloneExecutor
 
         // Step: Start Jetty
 
+        if (this.testConfiguration.getJavaVersion() != null) {
+            LOGGER.warn("The Java version [{}] is ignored: the standalone Jetty is executed with the Java of the host",
+                this.testConfiguration.getJavaVersion());
+        }
+
         // Don't check if XWiki is started since this is done already in XWikiDockerExtension
         System.setProperty("xwiki.test.verifyRunningXWikiAtStart", "false");
 

@@ -193,7 +193,7 @@ public class MacroUINodeParameter extends AbstractMacroUINode
 
     /**
      * @return the hint shown in the empty input of the parameter, or {@code null} when the parameter has none
-     * @since 18.10.2
+     * @since 18.10.3
      * @since 19.0.0RC1
      */
     @Unstable
@@ -205,7 +205,7 @@ public class MacroUINodeParameter extends AbstractMacroUINode
     /**
      * @param placeholder see {@link #getPlaceholder()}
      * @return the current instance
-     * @since 18.10.2
+     * @since 18.10.3
      * @since 19.0.0RC1
      */
     @Unstable

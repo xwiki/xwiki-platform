@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.xwiki.ckeditor.test.po.CKEditorToolBar;
 import org.xwiki.ckeditor.test.po.EmojiPanel;
+import org.xwiki.ckeditor.test.po.RichTextAreaElement;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
@@ -104,5 +105,29 @@ class ToolBarIT extends AbstractCKEditorIT
 
         ViewPage viewPage = editPage.clickSaveAndView();
         assertEquals(expectedContent, viewPage.getContent());
+    }
+
+    @Test
+    @Order(2)
+    void typeAfterClickingBelowSource(TestUtils setup, TestReference testReference)
+    {
+        WYSIWYGEditPage editPage = edit(setup, testReference);
+        this.editor.getToolBar().toggleSourceMode();
+
+        assertEquals("", this.editor.getSource());
+
+        // In Source mode, the rich text area is the space reserved for the source, which fills the window height. A
+        // click on it hits its middle, below the first line of the empty page.
+        RichTextAreaElement sourceSpace = this.editor.getRichTextArea(false);
+        sourceSpace.click();
+        sourceSpace.sendKeys("123");
+        assertEquals("123", this.editor.getSource());
+
+        // Click below the existing text.
+        sourceSpace.click();
+        sourceSpace.sendKeys("456");
+        assertEquals("123456", this.editor.getSource());
+
+        assertEquals("123456", editPage.clickSaveAndView().getContent());
     }
 }

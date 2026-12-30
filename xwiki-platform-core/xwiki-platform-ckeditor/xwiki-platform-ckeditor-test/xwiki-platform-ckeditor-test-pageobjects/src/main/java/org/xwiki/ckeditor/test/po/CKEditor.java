@@ -211,6 +211,24 @@ public class CKEditor extends BaseElement
         return getSource().substring(getSourceSelectionStart(), getSourceSelectionEnd());
     }
 
+    /**
+     * Clicks at the bottom of the space reserved for the edited source, which is below the last line when the source is
+     * short, and types the given keys wherever the click has put the focus. You need to switch to Source first.
+     *
+     * @param keys the keys to type
+     * @since 19.0.0RC1
+     * @since 18.10.3
+     */
+    public void clickAtSourceBottomAndType(CharSequence... keys)
+    {
+        // Wait for the source to be editable.
+        getSourceTextArea();
+        WebElement container = getContentContainer();
+        int bottomOffset = container.getSize().getHeight() / 2 - 10;
+        getDriver().createActions().moveToElement(container, 0, bottomOffset).click().perform();
+        getDriver().switchTo().activeElement().sendKeys(keys);
+    }
+
     protected WebElement getContentContainer()
     {
         return (WebElement) getDriver()

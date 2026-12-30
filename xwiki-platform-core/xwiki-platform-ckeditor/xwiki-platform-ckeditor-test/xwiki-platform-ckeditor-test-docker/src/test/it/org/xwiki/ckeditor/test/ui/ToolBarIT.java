@@ -105,4 +105,22 @@ class ToolBarIT extends AbstractCKEditorIT
         ViewPage viewPage = editPage.clickSaveAndView();
         assertEquals(expectedContent, viewPage.getContent());
     }
+
+    @Test
+    @Order(2)
+    void typeAfterClickingBelowSource(TestUtils setup, TestReference testReference)
+    {
+        WYSIWYGEditPage editPage = edit(setup, testReference);
+        this.editor.getToolBar().toggleSourceMode();
+
+        // Click below the first line of an empty page.
+        this.editor.clickAtSourceBottomAndType("123");
+        assertEquals("123", this.editor.getSource());
+
+        // Click below the existing text.
+        this.editor.clickAtSourceBottomAndType("456");
+        assertEquals("123456", this.editor.getSource());
+
+        assertEquals("123456", editPage.clickSaveAndView().getContent());
+    }
 }

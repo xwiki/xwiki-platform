@@ -87,5 +87,15 @@ class UndoRedoIT extends AbstractCKEditorIT
         textArea.sendKeys(Keys.chord(Keys.CONTROL, Keys.SHIFT, "zz"));
 
         assertSourceEquals("one\n\ntwo\n\n ");
+
+        // The placeholder of a macro content is not part of the editing history either.
+        textArea = editor.getRichTextArea();
+        textArea.insertMacro("/inf", "Info Message");
+        textArea.waitForNestedEditablePlaceholders("Type your information message here.");
+        textArea.sendKeys("four");
+        textArea.waitForNestedEditablePlaceholders();
+        textArea.sendKeys(Keys.chord(Keys.CONTROL, "z"));
+        textArea.waitForNestedEditablePlaceholders("Type your information message here.");
+        assertSourceEquals("one\n\ntwo\n\n{{info}}{{/info}}");
     }
 }

@@ -35,6 +35,9 @@
 
   const nestedEditableTypeAttribute = 'data-xwiki-non-generated-content';
   const nestedEditableNameAttribute = 'data-xwiki-parameter-name';
+  const nestedEditablePlaceholderAttribute = 'data-xwiki-nested-editable-placeholder';
+  // The editor uses zero-width spaces to place the caret, so they are not visible text.
+  const hasVisibleText = text => /\S/.test(text.replace(/\u200B/g, ''));
 
   var getNestedEditableType = function(nestedEditable) {
     var nestedEditableType;
@@ -392,10 +395,20 @@
       editor.addCommand('xwiki-macro-insert', {
         async: true,
         requiredContent: editor.widgets.registered['xwiki-macro'].requiredContent,
-        exec: function(editor, macroCall) {
+        exec: async function(editor, macroCall) {
           macroCall = $.extend({parameters: {}}, macroCall);
           if (!macroCall.name) {
             return;
+          }
+          // An inline macro has no nested editable to show the placeholder of its content, so it gets the placeholder
+          // text as content instead.
+          if (macroCall.content === '' && macroCall.inline && macroPlugin.isInsertedInline(editor)) {
+            try {
+              const content = await macroPlugin.getMacroParameterDescriptor(macroCall.name, '$content');
+              macroCall.content = content?.placeholder || '';
+            } catch (error) {
+              console.debug(`Failed to get the content placeholder of the [${macroCall.name}] macro.`, error);
+            }
           }
 
           macroPlugin.onceAfterRefresh(editor, () => {
@@ -600,6 +613,7 @@
       });
 
       this.toggleMacroPlaceholderOnDOMUpdate(editor);
+      this.initNestedEditablePlaceholders(editor);
     },
 
     // Setup the balloon tool bar for the nested editables, after the balloontoolbar plugin has been fully initialized.
@@ -972,7 +986,140 @@
           disallowedContent: nestedEditableConfig.disallowedContent,
           pathName: nestedEditableName
         });
+        this.keepEmptyNestedEditableDataEmpty(widget.editables[nestedEditableName]);
+        this.initNestedEditableDescriptor(editor, widget, nestedEditableName);
       }
+    },
+
+    /**
+     * Reads from the macro descriptor whether the nested editable is mandatory and which placeholder it shows when
+     * empty.
+     *
+     * @param {CKEDITOR.editor} editor - the editor instance
+     * @param {CKEDITOR.plugins.widget} widget - the macro widget holding the nested editable
+     * @param {string} nestedEditableName - the name of the nested editable
+     */
+    initNestedEditableDescriptor: async function(editor, widget, nestedEditableName) {
+      const nestedEditable = widget.editables[nestedEditableName];
+      let parameter;
+      try {
+        const macroName = this.parseMacroCall(widget.element.getAttribute('data-macro')).name;
+        parameter = await this.getMacroParameterDescriptor(macroName, nestedEditableName);
+      } catch (error) {
+        console.debug(`Failed to get the descriptor of the macro holding the [${nestedEditableName}] nested editable.`,
+          error);
+      }
+      nestedEditable.xwikiMandatory = !!parameter?.mandatory;
+      // The $content nested editables of the macros that don't define a content placeholder get a generic text.
+      nestedEditable.xwikiPlaceholder = parameter?.placeholder || (nestedEditableName === '$content' ?
+        editor.localization.get('xwiki-macro.nestedEditablePlaceholder.$content') : null);
+      this.updateNestedEditablePlaceholder(editor, nestedEditable);
+    },
+
+    /**
+     * The editor keeps an empty line in an empty nested editable, which is saved as a line holding a non-breaking
+     * space. Save the nested editable as empty instead, unless the macro descriptor says that this content or parameter
+     * is mandatory, because a macro fails to render when a mandatory one is empty.
+     *
+     * @param {CKEDITOR.plugins.widget.nestedEditable} nestedEditable - the nested editable
+     */
+    keepEmptyNestedEditableDataEmpty: function(nestedEditable) {
+      const getData = nestedEditable.getData;
+      const macroPlugin = this;
+      nestedEditable.getData = function(...args) {
+        return !this.xwikiMandatory && macroPlugin.isNestedEditableEmpty(this) ? '' : getData.apply(this, args);
+      };
+    },
+
+    /**
+     * @param {string} macroName - the name of the macro
+     * @param {string} parameterName - the name of the macro parameter, or {@code $content} for the macro content
+     * @return {Promise<Object>} the descriptor of the macro parameter, translated, or undefined when the macro has no
+     *   such parameter
+     */
+    getMacroParameterDescriptor: async function(macroName, parameterName) {
+      this.macroDescriptors = this.macroDescriptors || {};
+      this.macroDescriptors[macroName] = this.macroDescriptors[macroName] || new Promise((resolve, reject) => {
+        require(['xwiki-wysiwyg-macro-service'], macroService => {
+          macroService.getMacroDescriptor(macroName).done(resolve).fail(reject);
+        }, reject);
+      });
+      const descriptor = (await this.macroDescriptors[macroName]).descriptor;
+      // Parameter names are case insensitive.
+      return Object.values(descriptor.parametersMap || {}).find(node => node.type === 'PARAMETER' &&
+        node.id.toLowerCase() === parameterName.toLowerCase());
+    },
+
+    /**
+     * Shows a placeholder text on the empty nested editables, focused or not, like the placeholder of an input. The
+     * text is the placeholder of the content or parameter in the macro descriptor, which comes from the
+     * {@code rendering.macro.<macroId>.content.placeholder} and
+     * {@code rendering.macro.<macroId>.parameter.<parameterId>.placeholder} translations.
+     *
+     * @param {CKEDITOR.editor} editor - the editor instance
+     */
+    initNestedEditablePlaceholders: function(editor) {
+      // Keep the placeholder out of the saved content and of the Source mode. The second parameter applies the filter
+      // also when the editor is read-only, which happens while it is put in loading state.
+      editor.dataProcessor?.htmlFilter?.addRules({
+        elements: {
+          $: function(element) {
+            if (element.attributes[nestedEditablePlaceholderAttribute] !== undefined) {
+              delete element.attributes[nestedEditablePlaceholderAttribute];
+              delete element.attributes['aria-placeholder'];
+            }
+          }
+        }
+      }, {applyToAll: true});
+
+      // Check all the nested editables, because the change doesn't always come from the one holding the caret, e.g.
+      // when another user edits the content in realtime.
+      editor.on('change', () => {
+        Object.values(editor.widgets.instances).filter(widget => widget.name === 'xwiki-macro').forEach(widget => {
+          Object.values(widget.editables).forEach(nestedEditable => {
+            this.updateNestedEditablePlaceholder(editor, nestedEditable);
+          });
+        });
+      });
+    },
+
+    updateNestedEditablePlaceholder: function(editor, nestedEditable) {
+      const placeholder = (this.isNestedEditableEmpty(nestedEditable) && nestedEditable.xwikiPlaceholder) || null;
+      if (placeholder === nestedEditable.getAttribute(nestedEditablePlaceholderAttribute)) {
+        return;
+      }
+      // The placeholder is not a change of the edited content, so it must not create an entry in the Undo history.
+      editor.fire('lockSnapshot');
+      if (placeholder) {
+        nestedEditable.setAttributes({
+          [nestedEditablePlaceholderAttribute]: placeholder,
+          'aria-placeholder': placeholder
+        });
+      } else {
+        nestedEditable.removeAttributes([nestedEditablePlaceholderAttribute, 'aria-placeholder']);
+      }
+      editor.fire('unlockSnapshot');
+    },
+
+    isNestedEditableEmpty: function(nestedEditable) {
+      // An empty nested editable can hold empty lines, and on them the empty inline elements that the focused
+      // placeholder ignores, because the editor can propagate them to a new line.
+      const ignoreIfEmpty = nestedEditable.editor.config['xwiki-focusedplaceholder']?.ignoreIfEmpty || ['br', 'span'];
+      const emptyElements = ['p', ...ignoreIfEmpty.filter(name => name !== '#text')];
+      return !hasVisibleText(nestedEditable.$.textContent) &&
+        !nestedEditable.$.querySelector(`:not(${emptyElements.join(', ')})`);
+    },
+
+    /**
+     * The macro inserted at the caret stays inline only if it shares its block with other content. A macro alone in a
+     * paragraph is rendered as a block.
+     *
+     * @param {CKEDITOR.editor} editor - the editor instance
+     * @return {boolean} whether the macro inserted at the caret stays inline
+     */
+    isInsertedInline: function(editor) {
+      const block = editor.elementPath()?.block;
+      return block?.getName() !== 'p' || hasVisibleText(block.getText()) || !!block.$.querySelector(':not(br)');
     },
 
     // The passed element is of type CKEDITOR.dom.element (unlike the element passed to Widget#upcast which is of type

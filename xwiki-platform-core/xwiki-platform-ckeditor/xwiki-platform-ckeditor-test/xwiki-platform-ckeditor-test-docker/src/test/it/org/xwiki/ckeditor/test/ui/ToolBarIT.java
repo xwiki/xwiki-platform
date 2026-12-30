@@ -25,8 +25,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.Keys;
 import org.xwiki.ckeditor.test.po.CKEditorToolBar;
 import org.xwiki.ckeditor.test.po.EmojiPanel;
+import org.xwiki.rest.model.jaxb.Page;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
 import org.xwiki.test.ui.TestUtils;
@@ -104,5 +106,37 @@ class ToolBarIT extends AbstractCKEditorIT
 
         ViewPage viewPage = editPage.clickSaveAndView();
         assertEquals(expectedContent, viewPage.getContent());
+    }
+
+    /**
+     * Verify that the Remove Format action of the tool bar removes the formatting of the selected text.
+     * <ol>
+     * <li>Create a page whose content has bold, italic, underline, strikethrough and highlighted text.</li>
+     * <li>Edit the page with CKEditor.</li>
+     * <li>Select all the text.</li>
+     * <li>Click Remove Format in the tool bar (an entry of its basic styles menu by default).</li>
+     * <li>Check that the source is plain text, then save and check the saved content too.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/CKEditor/Remove%20text%20format">Manual test: Remove text
+     *      format</a>
+     */
+    @Test
+    @Order(2)
+    void removeFormat(TestUtils setup, TestReference testReference) throws Exception
+    {
+        // The page is created with the formatted text, since pasting it from another site is not reproducible.
+        setup.createPage(testReference, "**bold** //italic// __underline__ --strikethrough-- "
+            + "(% style=\"background-color: yellow\" %)highlighted(%%)", "");
+        WYSIWYGEditPage editPage = edit(setup, testReference, false);
+
+        this.textArea.sendKeys(Keys.chord(Keys.CONTROL, "a"));
+
+        this.editor.getToolBar().removeFormat();
+
+        String expectedContent = "bold italic underline strikethrough highlighted";
+        assertSourceEquals(expectedContent);
+        editPage.clickSaveAndContinue();
+        assertEquals(expectedContent, setup.rest().<Page>get(testReference).getContent());
     }
 }

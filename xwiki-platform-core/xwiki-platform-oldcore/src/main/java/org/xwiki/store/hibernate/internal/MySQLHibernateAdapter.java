@@ -139,27 +139,20 @@ public class MySQLHibernateAdapter extends AbstractHibernateAdapter
     public Map<String, String> getRowFormats(Session session)
     {
         String currentDatabase = getDatabaseFromWikiName();
-        NativeQuery<Object[]> query = session.createNativeQuery("SELECT DISTINCT NAME, ROW_FORMAT FROM "
-            + getInformationShemaInnoDBTables() + " WHERE LOWER(NAME) LIKE '" + currentDatabase.toLowerCase() + "/%'");
+        // Don't use the InnoDB specific tables (INNODB_SYS_TABLES/INNODB_TABLES) since reading them requires the global
+        // PROCESS privilege, while INFORMATION_SCHEMA.TABLES only requires having access to the listed tables
+        NativeQuery<Object[]> query = session.createNativeQuery(
+            "SELECT TABLE_NAME, ROW_FORMAT FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = :schema");
+        query.setParameter("schema", currentDatabase);
 
         List<Object[]> results = query.list();
 
         Map<String, String> rowFormats = HashMap.newHashMap(results.size());
         for (Object[] entry : results) {
-            String completeName = (String) entry[0];
-            String tableName = completeName.substring(completeName.indexOf('/') + 1);
-            rowFormats.put(tableName, (String) entry[1]);
+            rowFormats.put((String) entry[0], (String) entry[1]);
         }
 
         return rowFormats;
-    }
-
-    /**
-     * @return the table where to find the InnoDB tables metadata
-     */
-    public String getInformationShemaInnoDBTables()
-    {
-        return "INFORMATION_SCHEMA.INNODB_SYS_TABLES";
     }
 
     /**

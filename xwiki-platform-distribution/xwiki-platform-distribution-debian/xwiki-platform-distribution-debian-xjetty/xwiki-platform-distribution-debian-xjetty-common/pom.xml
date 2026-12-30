@@ -144,6 +144,11 @@
                   <directory>${jetty.filter.path}</directory>
                   <filtering>true</filtering>
                 </resource>
+                <!-- Jetty configuration specific to the Debian package -->
+                <resource>
+                  <directory>${project.basedir}/src/main/jetty</directory>
+                  <filtering>true</filtering>
+                </resource>
               </resources>              
             </configuration>            
           </execution>
@@ -195,14 +200,6 @@
               <symlink>true</symlink>
               <linkName>${debian.jetty.path}/tmp</linkName>
               <linkTarget>${debian.jetty.tmp.path}</linkTarget>
-            </data>
-
-            <!-- Redirect work to /var/lib/xwiki/work -->
-            <data>
-              <type>link</type>
-              <symlink>true</symlink>
-              <linkName>${debian.jetty.path}/work</linkName>
-              <linkTarget>${debian.jetty.work.path}</linkTarget>
             </data>
 
             <!-- Be more explicit about which configuration file is used by XJetty -->

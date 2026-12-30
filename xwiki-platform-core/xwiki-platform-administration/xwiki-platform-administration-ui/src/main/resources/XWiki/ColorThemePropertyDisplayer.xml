@@ -103,10 +103,10 @@
   #else
     #set($fullName = $services.model.serialize($themeRef, 'default'))
   #end
-  &lt;option value="$fullName"#if ($fullName.equals($value)) selected="selected"#end&gt;
-    $themeDoc.plainTitle
+  &lt;option value="$escapetool.xml($fullName)"#if ($fullName.equals($value)) selected="selected"#end&gt;
+    $escapetool.xml($themeDoc.plainTitle)
     #if ($isSubWiki &amp;&amp; $scope == 'local')
-      ($themeRef.wikiReference.name)
+      ($escapetool.xml($themeRef.wikiReference.name))
     #end
   &lt;/option&gt;
 #end
@@ -115,7 +115,7 @@
 ################################
 #macro(displaySkinLines $themesRef $name $scope)
   #if (!$themesRef.isEmpty())
-    &lt;optgroup label="$name" data-scope="$scope"&gt;
+    &lt;optgroup label="$escapetool.xml($name)" data-scope="$scope"&gt;
     #foreach ($themeRef in $themesRef)
       #displayLine($themeRef, $scope)
     #end

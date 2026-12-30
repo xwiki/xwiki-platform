@@ -179,6 +179,21 @@ public class CKEditor extends BaseElement
     }
 
     /**
+     * Replaces the edited source with the given text, but you need to switch to Source first.
+     *
+     * @param source the new source
+     * @return this editor
+     * @since 19.0.0RC1
+     */
+    public CKEditor setSource(String source)
+    {
+        WebElement sourceTextArea = getSourceTextArea();
+        sourceTextArea.clear();
+        sourceTextArea.sendKeys(source);
+        return this;
+    }
+
+    /**
      * @return the offset in the edited source where the selection starts, but you need to switch to Source first
      * @since 17.10.14
      * @since 18.4.7

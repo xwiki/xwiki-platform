@@ -19,6 +19,10 @@
  */
 package org.xwiki.linkchecker.test.po;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.xwiki.index.test.po.AllDocsPage;
@@ -58,5 +62,35 @@ public class LinkCheckerAllDocsPage extends AllDocsPage
         lt.waitUntilReady();
 
         return lt;
+    }
+
+    /**
+     * Opens the tab listing the external links checked by the LinkChecker and returns the state of each link listed
+     * for the given page. Since the LinkChecker checks the links asynchronously, the tab is reopened until it lists
+     * all the expected links for that page.
+     *
+     * @param page the page containing the links, as displayed in the "Page" column (e.g. {@code xwiki:Space.Page})
+     * @param expectedLinks the links that the tab must list for the page before the states are returned
+     * @return the state (the HTTP response code, or 0 when the server couldn't be reached) of each link listed for
+     *         the page, keyed by link, in the order of the displayed rows
+     * @since 19.0.0RC1
+     */
+    public Map<String, String> getLinkStates(String page, String... expectedLinks)
+    {
+        Map<String, String> linkStates = new LinkedHashMap<>();
+        getDriver().waitUntilCondition(driver -> {
+            LiveTableElement livetable = clickLinkCheckerTab();
+            List<String> links = livetable.getColumnValues("Link");
+            List<String> pages = livetable.getColumnValues("Page");
+            List<String> states = livetable.getColumnValues("State");
+            linkStates.clear();
+            for (int i = 0; i < Math.min(links.size(), Math.min(pages.size(), states.size())); i++) {
+                if (page.equals(pages.get(i))) {
+                    linkStates.put(links.get(i), states.get(i));
+                }
+            }
+            return linkStates.keySet().containsAll(List.of(expectedLinks));
+        });
+        return linkStates;
     }
 }

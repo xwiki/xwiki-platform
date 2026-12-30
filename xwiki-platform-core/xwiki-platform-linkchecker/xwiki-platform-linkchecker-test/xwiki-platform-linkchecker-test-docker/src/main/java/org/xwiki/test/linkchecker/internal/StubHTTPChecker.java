@@ -38,10 +38,12 @@ public class StubHTTPChecker implements HTTPChecker
     @Override
     public int check(String url)
     {
-        if ("http://doesntexist".equals(url)) {
-            return 404;
-        } else {
-            return 200;
-        }
+        return switch (url) {
+            // A page that doesn't exist on an existing server.
+            case "http://www.google.com/notExistingLink" -> 404;
+            // A host that can't be resolved: the real checker answers 0 when it can't connect.
+            case "http://invalidLink" -> 0;
+            default -> 200;
+        };
     }
 }

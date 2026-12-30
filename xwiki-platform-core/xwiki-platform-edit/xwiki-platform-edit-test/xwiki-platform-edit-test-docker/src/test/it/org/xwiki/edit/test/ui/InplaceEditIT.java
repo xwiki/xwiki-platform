@@ -728,4 +728,47 @@ class InplaceEditIT
 
             after""", WikiEditPage.gotoPage(testReference).getContent());
     }
+
+    /**
+     * Verify that the Children macro inserted while editing in place lists the child page, both in the editor and in
+     * the saved page.
+     * <ol>
+     * <li>Create a child page, then edit its parent page in place with CKEditor.</li>
+     * <li>Open Insert &gt; Other Macros, search for "Children" and select the Children macro.</li>
+     * <li>Submit the macro dialog: the macro output, listing the child page, is rendered in the editor.</li>
+     * <li>Click Save &amp; View.</li>
+     * <li>Reload the page and check that the macro lists the child page.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/CKEditor/Insert%20Children%20Macro">Manual test: Insert
+     *     Children Macro</a>
+     */
+    @Test
+    @Order(15)
+    void insertChildrenMacro(TestUtils setup, TestReference testReference)
+    {
+        setup.createPage(new DocumentReference("Child", testReference.getLastSpaceReference()), "", "Child Title");
+        setup.gotoPage(testReference);
+        InplaceEditablePage viewPage = new InplaceEditablePage().editInplace();
+        CKEditor ckeditor = new CKEditor("content");
+        RichTextAreaElement richTextArea = ckeditor.getRichTextArea();
+        richTextArea.clear();
+        richTextArea.sendKeys("children:");
+
+        MacroDialogEditModal macroEditModal =
+            ckeditor.getToolBar().insertOtherMacro().filterByText("Children", 1).clickSelect();
+        // The macro output is rendered as soon as the macro is inserted.
+        macroEditModal.clickSubmit();
+        richTextArea.waitUntilTextContains("Child Title");
+
+        viewPage.saveAndView();
+
+        // Reload the page to check the saved content. The children tree is loaded asynchronously, so we wait for the
+        // child page title to be displayed.
+        setup.gotoPage(testReference);
+        ViewPage savedPage = new ViewPage();
+        savedPage.waitUntilContent("Child Title");
+        // The children tree ends with white space, that is not part of what the user sees.
+        assertEquals("children:\nChild Title", savedPage.getContent().strip());
+    }
 }

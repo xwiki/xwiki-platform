@@ -45,7 +45,7 @@ core.menu.watchlist.remove.wiki=Overvåg ikke wiki
 core.menu.admin.wiki=Håndter wiki
 
 # WIKI INFORMATION PANEL
-platform.wiki.panel.title=Wiki information
+platform.wiki.panel.title=Wikioplysninger
 
 # MESSAGES
 platform.wiki.currentwiki.welcome=Velkommen til {0}{1}{2} wiki.

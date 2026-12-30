@@ -237,7 +237,14 @@
       </plugins>
     </pluginManagement>
   </build>
-
+  <profiles>
+    <profile>
+      <id>integration-tests</id>
+      <modules>
+        <module>xwiki-platform-distribution-debian-test</module>
+      </modules>
+    </profile>
+  </profiles>
   <scm>
     <tag>stable-17.10.x</tag>
   </scm>

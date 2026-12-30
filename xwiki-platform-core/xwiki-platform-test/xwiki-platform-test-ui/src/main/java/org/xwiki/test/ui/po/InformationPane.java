@@ -128,6 +128,45 @@ public class InformationPane extends BaseElement
         this.pane.findElement(By.xpath(".//a[@data-locale and . = '" + label + "']")).click();
     }
 
+    /**
+     * @return the page reference shown on the Information tab, local (without the wiki) by default
+     * @since 19.0.0RC1
+     */
+    public String getPageReference()
+    {
+        return getPageReferenceInput().getAttribute("value");
+    }
+
+    /**
+     * Toggles the page reference shown on the Information tab between the local reference and the reference for all
+     * wikis (prefixed with the wiki), and waits for the reference to be updated.
+     *
+     * @since 19.0.0RC1
+     */
+    public void togglePageReferenceScope()
+    {
+        String previousReference = getPageReference();
+        this.pane.findElement(By.id("button-inout")).click();
+        getDriver().waitUntilCondition(driver -> !previousReference.equals(getPageReference()));
+    }
+
+    /**
+     * Copies the page reference shown on the Information tab to the clipboard, with the button next to it, and waits
+     * for the confirmation message.
+     *
+     * @since 19.0.0RC1
+     */
+    public void copyPageReference()
+    {
+        this.pane.findElement(By.id("button-paste")).click();
+        waitForNotificationInfoMessage("Reference copied to clipboard");
+    }
+
+    private WebElement getPageReferenceInput()
+    {
+        return this.pane.findElement(By.id("reference-value"));
+    }
+
     public String getSyntax()
     {
         return this.pane.findElement(By.xpath(".//label[. = 'Syntax']/parent::dt/following-sibling::dd")).getText();

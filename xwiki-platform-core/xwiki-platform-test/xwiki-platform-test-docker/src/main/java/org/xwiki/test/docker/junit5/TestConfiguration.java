@@ -69,6 +69,8 @@ public class TestConfiguration
 
     private String servletEngineTag;
 
+    private String javaVersion;
+
     private String databaseTag;
 
     private String browserTag;
@@ -145,6 +147,7 @@ public class TestConfiguration
         mergeOffline(testConfiguration.isOffline());
         mergeDatabaseTag(testConfiguration.getDatabaseTag());
         mergeServletEngineTag(testConfiguration.getServletEngineTag());
+        mergeJavaVersion(testConfiguration.getJavaVersion());
         mergeJDBCDriverVersion(testConfiguration.getJDBCDriverVersion());
         mergeBrowserTag(testConfiguration.getBrowserTag());
         mergeScreenWidth(testConfiguration.screenWidth);
@@ -264,6 +267,19 @@ public class TestConfiguration
             }
         } else {
             this.servletEngineTag = servletEngineTag;
+        }
+    }
+
+    private void mergeJavaVersion(String javaVersion) throws DockerTestException
+    {
+        if (getJavaVersion() != null) {
+            if (javaVersion != null && !getJavaVersion().equals(javaVersion)) {
+                throw new DockerTestException(
+                    String.format("Cannot merge Java version [%s] since it was already specified as [%s]", javaVersion,
+                        getJavaVersion()));
+            }
+        } else {
+            this.javaVersion = javaVersion;
         }
     }
 
@@ -685,6 +701,33 @@ public class TestConfiguration
     }
 
     /**
+     * @return the major version of Java with which to execute the servlet engine when it runs in a Docker container.
+     *         It takes precedence over the version of Java indicated in the servlet engine tag, if any. If not
+     *         specified, uses the one of the servlet engine tag or, without any tag, the maximum version supported by
+     *         XWiki. It's ignored when the servlet engine does not run in a Docker container
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.3
+     * @since 19.0.0RC1
+     */
+    public String getJavaVersion()
+    {
+        return this.javaVersion;
+    }
+
+    /**
+     * @param javaVersion see {@link #getJavaVersion()}
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.3
+     * @since 19.0.0RC1
+     */
+    public void setJavaVersion(String javaVersion)
+    {
+        this.javaVersion = javaVersion;
+    }
+
+    /**
      * @return the docker image tag to use for the browser container (if not specified, uses the "latest" tag)
      * @since 16.3.0RC1
      */
@@ -907,12 +950,13 @@ public class TestConfiguration
         // on them (the S3 blob store is an additional JAR). The variants thus get distinct output directories (and
         // distinct build.marker files). Otherwise switching between them for the same db/servlet/browser combination
         // would reuse a stale WAR.
-        return String.format("%s-%s-%s-%s-%s-%s%s%s",
+        return String.format("%s-%s-%s-%s-%s%s-%s%s%s",
             getDatabase().name().toLowerCase(),
             StringUtils.isEmpty(getDatabaseTag()) ? DEFAULT : getDatabaseTag(),
             StringUtils.isEmpty(getJDBCDriverVersion()) ? DEFAULT : getDatabaseTag(),
             getServletEngine().name().toLowerCase(),
             StringUtils.isEmpty(getServletEngineTag()) ? DEFAULT : getServletEngineTag(),
+            StringUtils.isEmpty(getJavaVersion()) ? "" : "-java" + getJavaVersion(),
             getBrowser().name().toLowerCase(),
             isStandardFlavor() ? "-standardflavor" : "",
             getBlobStore() == BlobStore.S3 ? "-s3" : "");

@@ -119,6 +119,18 @@ public @interface UITest
     String servletEngineTag() default "";
 
     /**
+     * @return the major version of Java with which to execute the servlet engine when it runs in a Docker container.
+     *         It takes precedence over the version of Java indicated in the servlet engine tag, if any. If not
+     *         specified, uses the one of the servlet engine tag or, without any tag, the maximum version supported by
+     *         XWiki. It's ignored when the servlet engine does not run in a Docker container
+     * @since 17.10.17
+     * @since 18.4.11
+     * @since 18.10.3
+     * @since 19.0.0RC1
+     */
+    String javaVersion() default "";
+
+    /**
      * @return the docker image tag to use (if not specified, uses the default from TestContainers)
      * @since 10.10RC1
      */

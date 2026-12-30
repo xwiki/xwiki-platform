@@ -36,6 +36,7 @@ import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -110,5 +111,22 @@ class HttpSessionManagerTest
         verify(httpSession1).invalidate();
         verify(httpSession2, never()).invalidate();
         verify(httpSession3).invalidate();
+    }
+
+    @Test
+    void disposeWhenSessionIsNotValidAnymore()
+    {
+        HttpSessionEvent httpSessionEvent = mock(HttpSessionEvent.class);
+        HttpSession discardedSession = mock(HttpSession.class, "discarded");
+        when(discardedSession.isNew()).thenThrow(new IllegalStateException("Invalid for read"));
+        HttpSession validSession = mock(HttpSession.class, "valid");
+        when(httpSessionEvent.getSession()).thenReturn(discardedSession, validSession);
+        this.httpSessionManager.sessionCreated(httpSessionEvent);
+        this.httpSessionManager.sessionCreated(httpSessionEvent);
+
+        assertDoesNotThrow(this.httpSessionManager::dispose);
+
+        verify(discardedSession, never()).invalidate();
+        verify(validSession).invalidate();
     }
 }

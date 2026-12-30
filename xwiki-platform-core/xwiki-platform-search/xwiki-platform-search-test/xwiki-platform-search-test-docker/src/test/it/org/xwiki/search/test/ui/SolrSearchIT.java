@@ -27,6 +27,8 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import org.apache.commons.lang3.StringUtils;
+import org.apache.hc.core5.net.URIBuilder;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,6 +46,7 @@ import org.xwiki.search.test.po.SolrSearchResult;
 import org.xwiki.test.docker.junit5.TestConfiguration;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
+import org.xwiki.test.ui.StandardUser;
 import org.xwiki.test.ui.TestUtils;
 import org.xwiki.test.ui.po.SuggestInputElement.SuggestionElement;
 
@@ -68,7 +71,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
     "xwikiPropertiesAdditionalProperties=test.prchecker.excludePattern=.*Test\\.Execute\\..*"
 }, extraJARs = {
     // Solr initialization isn't reliable when it's not part of the WAR.
-    "org.xwiki.platform:xwiki-platform-search-solr-query"
+    "org.xwiki.platform:xwiki-platform-search-solr-query",
+    // The feed plugin, used for the RSS feed of the search results, is part of the WAR in the distribution.
+    "org.xwiki.platform:xwiki-platform-feed-api"
 })
 class SolrSearchIT
 {
@@ -443,6 +448,77 @@ class SolrSearchIT
         String specialSyntaxResults = getSuggestResults(setup, query, "{!" + matchedWord);
         assertThat(specialSyntaxResults, containsString("Apple"));
         assertThat(specialSyntaxResults, containsString("Banana"));
+    }
+
+    /**
+     * Verifies that the search results page links to an RSS feed listing the search results, as a simple user and as
+     * an admin. The feed content is checked in details by {@code SolrSearchPageTest}.
+     * <ol>
+     * <li>Log in as a simple user and create two pages containing the word {@code tangerine}.</li>
+     * <li>Click on the search icon at the top right and type {@code tangerine}.</li>
+     * <li>Press Enter and check that the search page lists the two pages.</li>
+     * <li>Check that the "RSS feed for search on [tangerine]" link is displayed at the bottom of the page and fetch
+     * the feed it targets.</li>
+     * <li>Check that the feed lists the two pages, with their date, version and last author.</li>
+     * <li>Log in as an admin and repeat the search and the feed checks.</li>
+     * </ol>
+     *
+     * @see <a href="https://test.xwiki.org/xwiki/bin/view/Search%20Tests/RSS%20for%20Search%20feature">Manual test:
+     *     RSS for Search feature</a>
+     */
+    @Test
+    @Order(9)
+    void rssFeedOfSearchResults(TestUtils setup, TestReference testReference) throws Exception
+    {
+        // The pages are created by the simple user, so that the feed shows them as their last author.
+        String userName = setup.loginAs(StandardUser.SIMPLE).getUserName();
+        String matchedWord = "tangerine";
+        SpaceReference space = testReference.getLastSpaceReference();
+        DocumentReference apple = new DocumentReference("Apple", space);
+        DocumentReference banana = new DocumentReference("Banana", space);
+        // Start from new pages, since the feed is checked for their first version.
+        setup.rest().delete(apple);
+        setup.rest().delete(banana);
+        setup.rest().savePage(apple, matchedWord, "Apple " + matchedWord);
+        setup.rest().savePage(banana, matchedWord, "Banana " + matchedWord);
+        new SolrTestUtils(setup).waitEmptyQueue();
+
+        assertRSSFeedOfSearchResults(setup, testReference, matchedWord, userName);
+
+        setup.loginAs(StandardUser.ADMIN);
+        assertRSSFeedOfSearchResults(setup, testReference, matchedWord, userName);
+    }
+
+    private void assertRSSFeedOfSearchResults(TestUtils setup, TestReference testReference, String matchedWord,
+        String author) throws Exception
+    {
+        setup.gotoPage(testReference);
+
+        QuickSearchElement quickSearch = new QuickSearchElement();
+        quickSearch.search(matchedWord);
+
+        SolrSearchPage searchPage = quickSearch.submit();
+        assertThat(searchPage.getSearchResults().stream().map(SolrSearchResult::getTitle).toList(),
+            containsInAnyOrder("Apple " + matchedWord, "Banana " + matchedWord));
+
+        assertEquals("RSS feed for search on [" + matchedWord + "]", searchPage.getRSSFeedLinkText());
+        String rssFeed = getRSSFeed(setup, searchPage.getRSSFeedURL());
+
+        assertEquals(2, StringUtils.countMatches(rssFeed, "<item>"), rssFeed);
+        assertThat(rssFeed, containsString("<title>Apple " + matchedWord + "</title>"));
+        assertThat(rssFeed, containsString("<title>Banana " + matchedWord + "</title>"));
+        assertEquals(2, StringUtils.countMatches(rssFeed, "Version 1.1 edited by " + author + " on "), rssFeed);
+        assertEquals(2, StringUtils.countMatches(rssFeed, "<pubDate>"), rssFeed);
+    }
+
+    private String getRSSFeed(TestUtils setup, String rssFeedURL) throws Exception
+    {
+        // The link targets the host seen by the browser, which may differ from the one seen by the test HTTP client.
+        URIBuilder feedURI = new URIBuilder(setup.toHttpClientUri(rssFeedURL));
+        Map<String, Object> parameters = new HashMap<>();
+        feedURI.getQueryParams().forEach(parameter -> parameters.put(parameter.getName(), parameter.getValue()));
+        String baseURL = new URIBuilder(feedURI.build()).removeQuery().setPath(null).build().toString();
+        return setup.getString(baseURL, feedURI.getPath(), parameters);
     }
 
     private String getSuggestResults(TestUtils setup, String query, String input) throws Exception

@@ -46,6 +46,8 @@ public class SolrSearchPage extends ViewPage
 
     private static final By SEARCH_UI = By.cssSelector("div.search-ui");
 
+    private static final By RSS_FEED_LINK = By.cssSelector(".search-results-container a[href*='media=rss']");
+
     private static final By SEARCH_RESULTS = By.cssSelector("div.search-results > div.search-result");
 
     @FindBy(id = "search-page-bar-input")
@@ -68,6 +70,18 @@ public class SolrSearchPage extends ViewPage
     public static SolrSearchPage gotoPage()
     {
         getUtil().gotoPage("Main", "SolrSearch", "view");
+        return new SolrSearchPage();
+    }
+
+    /**
+     * Waits for the search page to be loaded, e.g. after submitting a search from another page.
+     *
+     * @return the loaded search page
+     * @since 19.0.0RC1
+     */
+    public static SolrSearchPage waitForPage()
+    {
+        getUtil().getDriver().waitUntilElementIsVisible(SEARCH_UI);
         return new SolrSearchPage();
     }
 
@@ -160,5 +174,23 @@ public class SolrSearchPage extends ViewPage
             // Return the current page without waiting.
             return this;
         }
+    }
+
+    /**
+     * @return the label of the link to the RSS feed of the current search, displayed below the search results
+     * @since 19.0.0RC1
+     */
+    public String getRSSFeedLinkText()
+    {
+        return getDriver().findElement(RSS_FEED_LINK).getText();
+    }
+
+    /**
+     * @return the URL of the RSS feed of the current search, as linked below the search results
+     * @since 19.0.0RC1
+     */
+    public String getRSSFeedURL()
+    {
+        return getDriver().findElement(RSS_FEED_LINK).getAttribute("href");
     }
 }

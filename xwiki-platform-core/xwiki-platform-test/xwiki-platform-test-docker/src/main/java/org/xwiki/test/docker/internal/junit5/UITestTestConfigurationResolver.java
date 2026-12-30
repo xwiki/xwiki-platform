@@ -67,6 +67,8 @@ public class UITestTestConfigurationResolver
 
     private static final String SERVLETENGINETAG_PROPERTY = "xwiki.test.ui.servletEngineTag";
 
+    private static final String JAVAVERSION_PROPERTY = "xwiki.test.ui.javaVersion";
+
     private static final String JDBCDRIVERVERSION_PROPERTY = "xwiki.test.ui.jdbcDriverVersion";
 
     private static final String BROWSERTAG_PROPERTY = "xwiki.test.ui.browserTag";
@@ -125,6 +127,7 @@ public class UITestTestConfigurationResolver
         configuration.setDatabaseTag(resolveDatabaseTag(uiTestAnnotation.databaseTag()));
         configuration.setBrowserTag(resolveBrowserTag(uiTestAnnotation.browserTag()));
         configuration.setServletEngineTag(resolveServletEngineTag(uiTestAnnotation.servletEngineTag()));
+        configuration.setJavaVersion(resolve(uiTestAnnotation.javaVersion(), JAVAVERSION_PROPERTY));
         configuration.setJDBCDriverVersion(resolveJDBCDriverVersion(uiTestAnnotation.jdbcDriverVersion()));
         configuration.setScreenWidth(uiTestAnnotation.screenWidth());
         configuration.setScreenHeight(uiTestAnnotation.screenHeight());

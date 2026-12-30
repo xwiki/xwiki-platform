@@ -25,7 +25,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -83,6 +82,13 @@ public class ServletContainerExecutor extends AbstractContainerExecutor
      */
     private static final int OFFICE_IMAGE_REVISION = 2;
 
+    private static final String JDK = "jdk";
+
+    /**
+     * The part of the tag of a servlet engine image which indicates the version of Java (for example {@code 11-jdk21}).
+     */
+    private static final Pattern JAVA_TAG = Pattern.compile("(jdk|jre)\\d+");
+
     /**
      * Stable path to the Python home bundled with LibreOffice, whose directory name contains the Python version.
      */
@@ -93,8 +99,6 @@ public class ServletContainerExecutor extends AbstractContainerExecutor
     private static final String ROOT_USER = "root";
 
     private static final Pattern MAJOR_VERSION = Pattern.compile("\\d+");
-
-    private static final String TOMCAT = "tomcat";
 
     private static final String JETTY = "jetty";
 
@@ -377,24 +381,40 @@ public class ServletContainerExecutor extends AbstractContainerExecutor
 
     private String getDockerImageTag()
     {
-        if (this.testConfiguration.getServletEngineTag() != null) {
-            return this.testConfiguration.getServletEngineTag();
-        } else {
-            String dockerImageName = this.testConfiguration.getServletEngine().name().toLowerCase();
+        String tag = this.testConfiguration.getServletEngineTag();
+        String javaVersion = this.testConfiguration.getJavaVersion();
+        if (tag == null && javaVersion == null) {
             try {
-                String javaMaxVersion = this.mavenResolver.getPropertyFromCurrentPOM("xwiki.java.version.support");
-                if (Objects.equals(dockerImageName, TOMCAT)) {
-                    return "jre%s".formatted(javaMaxVersion);
-                } else if (Objects.equals(dockerImageName, JETTY)) {
-                    // At the time of writing, jetty does not provide a "jreXY" tag.
-                    return "jdk%s".formatted(javaMaxVersion);
-                }
+                javaVersion = this.mavenResolver.getPropertyFromCurrentPOM("xwiki.java.version.support");
             } catch (Exception e) {
-                LOGGER.debug("Failed to resolve the docker image tag for image [{}]. Cause: [{}]", dockerImageName,
+                LOGGER.debug("Failed to resolve the maximum version of Java supported by XWiki. Cause: [{}]",
                     getRootCauseMessage(e));
             }
         }
-        return LATEST;
+
+        return getDockerImageTag(this.testConfiguration.getServletEngine(), tag, javaVersion);
+    }
+
+    /**
+     * @param servletEngine the servlet engine to execute
+     * @param tag the configured tag of the servlet engine, or null if there is none
+     * @param javaVersion the major version of Java to use, or null to use the one of the tag
+     * @return the tag of the Docker image to use
+     */
+    static String getDockerImageTag(ServletEngine servletEngine, String tag, String javaVersion)
+    {
+        String result;
+        if (javaVersion == null) {
+            result = tag;
+        } else if (tag == null || tag.equals(LATEST)) {
+            // At the time of writing, jetty does not provide a "jreXY" tag.
+            result = (servletEngine == ServletEngine.TOMCAT ? "jre" : JDK) + javaVersion;
+        } else {
+            Matcher matcher = JAVA_TAG.matcher(tag);
+            result = matcher.find() ? matcher.replaceFirst("$1" + javaVersion) : tag + '-' + JDK + javaVersion;
+        }
+
+        return result != null ? result : LATEST;
     }
 
     private String getDockerImageHash() throws InterruptedException

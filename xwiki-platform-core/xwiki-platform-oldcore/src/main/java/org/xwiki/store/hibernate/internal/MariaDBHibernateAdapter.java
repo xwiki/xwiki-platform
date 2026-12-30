@@ -40,10 +40,4 @@ public class MariaDBHibernateAdapter extends MySQLHibernateAdapter
      * The role hint of the component.
      */
     public static final String HINT = "mariadb";
-
-    @Override
-    public String getInformationShemaInnoDBTables()
-    {
-        return "information_schema.INNODB_SYS_TABLES";
-    }
 }

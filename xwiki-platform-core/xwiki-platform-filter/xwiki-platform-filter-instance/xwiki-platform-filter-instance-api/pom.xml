@@ -61,4 +61,37 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/filter/instance/input/AbstractEntityEventGenerator.class</exclude>
+                <exclude>org/xwiki/filter/instance/input/AbstractEntityEventGenerator$*.class</exclude>
+                <exclude>org/xwiki/filter/instance/input/AbstractInstanceInputEventGenerator.class</exclude>
+                <exclude>org/xwiki/filter/instance/input/AbstractInstanceInputEventGenerator$*.class</exclude>
+                <exclude>org/xwiki/filter/instance/internal/input/AbstractBeanEntityEventGenerator.class</exclude>
+                <exclude>org/xwiki/filter/instance/internal/input/AbstractBeanEntityEventGenerator$*.class</exclude>
+                <exclude>org/xwiki/filter/instance/internal/input/InstanceInputFilterStream.class</exclude>
+                <exclude>org/xwiki/filter/instance/internal/input/InstanceInputFilterStream$*.class</exclude>
+                <exclude>org/xwiki/filter/instance/internal/input/InstanceInputFilterStreamFactory.class</exclude>
+                <exclude>org/xwiki/filter/instance/internal/input/InstanceInputFilterStreamFactory$*.class</exclude>
+                <exclude>org/xwiki/filter/instance/internal/input/InstanceInputFilterStreamTest.class</exclude>
+                <exclude>org/xwiki/filter/instance/internal/input/InstanceInputFilterStreamTest$*.class</exclude>
+                <exclude>org/xwiki/filter/instance/internal/output/InstanceOutputFilterStream.class</exclude>
+                <exclude>org/xwiki/filter/instance/internal/output/InstanceOutputFilterStream$*.class</exclude>
+                <exclude>org/xwiki/filter/instance/internal/output/InstanceOutputFilterStreamFactory.class</exclude>
+                <exclude>org/xwiki/filter/instance/internal/output/InstanceOutputFilterStreamFactory$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

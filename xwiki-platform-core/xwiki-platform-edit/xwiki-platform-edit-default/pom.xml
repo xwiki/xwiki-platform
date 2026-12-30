@@ -69,4 +69,29 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/edit/internal/AbstractEditorBindingsSource.class</exclude>
+                <exclude>org/xwiki/edit/internal/AbstractEditorBindingsSource$*.class</exclude>
+                <exclude>org/xwiki/edit/internal/EditorBindingClassDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/edit/internal/EditorBindingClassDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/edit/internal/EditorClassDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/edit/internal/EditorClassDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/edit/internal/WikiEditorBindingsSource.class</exclude>
+                <exclude>org/xwiki/edit/internal/WikiEditorBindingsSource$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

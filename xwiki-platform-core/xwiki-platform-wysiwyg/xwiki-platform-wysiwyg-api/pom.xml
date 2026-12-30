@@ -153,6 +153,56 @@
           </excludes>
         </configuration>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/wysiwyg/internal/DefaultWysiwygConfiguration.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/DefaultWysiwygConfiguration$*.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/cleaner/DefaultHTMLCleaner.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/cleaner/DefaultHTMLCleaner$*.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/cleaner/EmptyAttributeFilter.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/cleaner/EmptyAttributeFilter$*.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/cleaner/EmptyLineFilter.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/cleaner/EmptyLineFilter$*.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/cleaner/LineBreakFilter.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/cleaner/LineBreakFilter$*.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/cleaner/NestedAnchorsFilter.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/cleaner/NestedAnchorsFilter$*.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/cleaner/StandAloneMacroFilter.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/cleaner/StandAloneMacroFilter$*.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/converter/DefaultHTMLConverter.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/converter/DefaultHTMLConverter$*.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/importer/OfficeAttachmentImporter.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/importer/OfficeAttachmentImporter$*.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/importer/OfficeAttachmentImporterTest.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/importer/OfficeAttachmentImporterTest$*.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/macro/MacroDescriptorUIFactory.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/macro/MacroDescriptorUIFactory$*.class</exclude>
+                <exclude>org/xwiki/wysiwyg/script/WysiwygEditorScriptService.class</exclude>
+                <exclude>org/xwiki/wysiwyg/script/WysiwygEditorScriptService$*.class</exclude>
+                <exclude>org/xwiki/wysiwyg/script/WysiwygEditorScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/wysiwyg/script/WysiwygEditorScriptServiceTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <execution>
+            <id>forbidden-javax-servlet</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/wysiwyg/internal/converter/HTMLRequestParameterConverterTest.class</exclude>
+                <exclude>org/xwiki/wysiwyg/internal/converter/HTMLRequestParameterConverterTest$*.class</exclude>
+                <exclude>org/xwiki/wysiwyg/script/WysiwygEditorScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/wysiwyg/script/WysiwygEditorScriptServiceTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

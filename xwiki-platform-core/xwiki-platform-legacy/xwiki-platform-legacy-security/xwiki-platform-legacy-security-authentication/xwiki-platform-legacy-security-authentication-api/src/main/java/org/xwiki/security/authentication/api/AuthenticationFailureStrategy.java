@@ -22,6 +22,7 @@ package org.xwiki.security.authentication.api;
 import javax.servlet.http.HttpServletRequest;
 
 import org.xwiki.component.annotation.Role;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Describes a strategy to perform in case the limit of authentication failures is reached.
@@ -41,6 +42,8 @@ import org.xwiki.component.annotation.Role;
  */
 @Deprecated(since = "13.1RC1")
 @Role
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public interface AuthenticationFailureStrategy
 {
     /**

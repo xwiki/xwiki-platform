@@ -104,4 +104,48 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/captcha/internal/CaptchaServiceManager.class</exclude>
+                <exclude>org/xwiki/captcha/internal/CaptchaServiceManager$*.class</exclude>
+                <exclude>org/xwiki/captcha/internal/CaptchaServiceManagerTest.class</exclude>
+                <exclude>org/xwiki/captcha/internal/CaptchaServiceManagerTest$*.class</exclude>
+                <exclude>org/xwiki/captcha/internal/JCaptchaCaptcha.class</exclude>
+                <exclude>org/xwiki/captcha/internal/JCaptchaCaptcha$*.class</exclude>
+                <exclude>org/xwiki/captcha/internal/JCaptchaConfigurationSource.class</exclude>
+                <exclude>org/xwiki/captcha/internal/JCaptchaConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/captcha/internal/JCaptchaResourceReferenceHandler.class</exclude>
+                <exclude>org/xwiki/captcha/internal/JCaptchaResourceReferenceHandler$*.class</exclude>
+                <exclude>org/xwiki/captcha/internal/JCaptchaResourceReferenceResolver.class</exclude>
+                <exclude>org/xwiki/captcha/internal/JCaptchaResourceReferenceResolver$*.class</exclude>
+                <exclude>org/xwiki/captcha/internal/JCaptchaResourceReferenceSerializer.class</exclude>
+                <exclude>org/xwiki/captcha/internal/JCaptchaResourceReferenceSerializer$*.class</exclude>
+                <exclude>org/xwiki/captcha/internal/JCaptchaResourceReferenceSerializerTest.class</exclude>
+                <exclude>org/xwiki/captcha/internal/JCaptchaResourceReferenceSerializerTest$*.class</exclude>
+                <exclude>org/xwiki/captcha/internal/script/JCaptchaInternalScriptService.class</exclude>
+                <exclude>org/xwiki/captcha/internal/script/JCaptchaInternalScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <execution>
+            <id>forbidden-javax-servlet</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/captcha/internal/JCaptchaCaptcha.class</exclude>
+                <exclude>org/xwiki/captcha/internal/JCaptchaCaptcha$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

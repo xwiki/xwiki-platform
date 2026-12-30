@@ -37,6 +37,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xwiki.container.servlet.internal.ForwardedHeader;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Various helpers around the {@link HttpServletRequest} and {@link HttpServletResponse} API.
@@ -320,6 +321,8 @@ public final class HttpServletUtils
      * @return the URL as close as possible from what the client used
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     public static URL getSourceURL(javax.servlet.http.HttpServletRequest servletRequest)
     {
         try {
@@ -341,6 +344,8 @@ public final class HttpServletUtils
      * @return the URL as close as possible from what the client used
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     public static URL getSourceBaseURL(javax.servlet.http.HttpServletRequest servletRequest)
     {
         try {
@@ -356,6 +361,8 @@ public final class HttpServletUtils
      * @since 11.8RC1
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     public static boolean isCacheReadAllowed(javax.servlet.http.HttpServletRequest request)
     {
         return isCacheReadAllowed(JakartaServletBridge.toJakarta(request));

@@ -97,4 +97,27 @@
     </dependency>
 
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/rendering/internal/macro/cache/CacheEntryKeyGenerator.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/cache/CacheEntryKeyGenerator$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/cache/CacheMacro.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/cache/CacheMacro$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/cache/CacheMacroRequiredRightsAnalyzer.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/cache/CacheMacroRequiredRightsAnalyzer$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

@@ -99,6 +99,32 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>com/xpn/xwiki/plugin/feed/internal/AggregatorURLClassDocumentInitializer.class</exclude>
+                <exclude>com/xpn/xwiki/plugin/feed/internal/AggregatorURLClassDocumentInitializer$*.class</exclude>
+                <exclude>com/xpn/xwiki/plugin/feed/internal/FeedEntryClassDocumentInitializer.class</exclude>
+                <exclude>com/xpn/xwiki/plugin/feed/internal/FeedEntryClassDocumentInitializer$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <execution>
+            <id>forbidden-javax-servlet</id>
+            <configuration>
+              <excludes>
+                <exclude>com/xpn/xwiki/plugin/feed/FeedPluginApiTest.class</exclude>
+                <exclude>com/xpn/xwiki/plugin/feed/FeedPluginApiTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

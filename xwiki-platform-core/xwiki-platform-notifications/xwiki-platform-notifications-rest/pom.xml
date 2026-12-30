@@ -95,4 +95,48 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/notifications/rest/internal/DefaultNotificationsResource.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/DefaultNotificationsResource$*.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/DefaultNotificationsResourceTest.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/DefaultNotificationsResourceTest$*.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/DefaultNotificationsWatchResource.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/DefaultNotificationsWatchResource$*.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/DefaultNotificationsWatchResourceTest.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/DefaultNotificationsWatchResourceTest$*.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/InternalNotificationsRenderer.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/InternalNotificationsRenderer$*.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/NotificationEventExecutor.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/NotificationEventExecutor$*.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/NotificationEventExecutorListener.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/NotificationEventExecutorListener$*.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/NotificationEventExecutorTest.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/NotificationEventExecutorTest$*.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/RSSFeedRenderer.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/RSSFeedRenderer$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <execution>
+            <id>forbidden-javax-servlet</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/notifications/rest/internal/DefaultNotificationsResourceTest.class</exclude>
+                <exclude>org/xwiki/notifications/rest/internal/DefaultNotificationsResourceTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

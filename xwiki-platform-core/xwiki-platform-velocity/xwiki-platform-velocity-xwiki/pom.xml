@@ -46,4 +46,29 @@
       <version>${commons.version}</version>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/velocity/internal/XWikiDateTool.class</exclude>
+                <exclude>org/xwiki/velocity/internal/XWikiDateTool$*.class</exclude>
+                <exclude>org/xwiki/velocity/internal/XWikiMathTool.class</exclude>
+                <exclude>org/xwiki/velocity/internal/XWikiMathTool$*.class</exclude>
+                <exclude>org/xwiki/velocity/internal/XWikiNumberTool.class</exclude>
+                <exclude>org/xwiki/velocity/internal/XWikiNumberTool$*.class</exclude>
+                <exclude>org/xwiki/velocity/internal/XWikiVelocityConfiguration.class</exclude>
+                <exclude>org/xwiki/velocity/internal/XWikiVelocityConfiguration$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

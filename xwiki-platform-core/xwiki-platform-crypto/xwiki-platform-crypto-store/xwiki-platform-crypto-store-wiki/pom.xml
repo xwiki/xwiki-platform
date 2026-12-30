@@ -96,4 +96,41 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/crypto/store/wiki/internal/AbstractX509WikiStore.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/AbstractX509WikiStore$*.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/CertificateClassDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/CertificateClassDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/DefaultSignatureStore.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/DefaultSignatureStore$*.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/DefaultSignatureStoreTest.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/DefaultSignatureStoreTest$*.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/PrivateKeyClassDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/PrivateKeyClassDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/SignatureClassDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/SignatureClassDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/X509CertificateWikiStore.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/X509CertificateWikiStore$*.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/X509CertificateWikiStoreTest.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/X509CertificateWikiStoreTest$*.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/X509KeyWikiStore.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/X509KeyWikiStore$*.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/X509KeyWikiStoreTest.class</exclude>
+                <exclude>org/xwiki/crypto/store/wiki/internal/X509KeyWikiStoreTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

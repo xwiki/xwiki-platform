@@ -62,4 +62,39 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/notifications/preferences/internal/CachedModelBridgeInvalidatorListener.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/CachedModelBridgeInvalidatorListener$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/DefaultNotificationPreferenceModelBridge.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/DefaultNotificationPreferenceModelBridge$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/NotificationEmailGroupingStrategyPreferenceDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/NotificationEmailGroupingStrategyPreferenceDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/NotificationEmailPreferenceDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/NotificationEmailPreferenceDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/NotificationEventGroupingStrategyPreferenceDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/NotificationEventGroupingStrategyPreferenceDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/NotificationPreferenceDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/NotificationPreferenceDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/NotificationPreferenceEventGeneratorListener.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/NotificationPreferenceEventGeneratorListener$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/email/DefaultNotificationEmailUserPreferenceManager.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/email/DefaultNotificationEmailUserPreferenceManager$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/email/DefaultNotificationEmailUserPreferenceManagerTest.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/email/DefaultNotificationEmailUserPreferenceManagerTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

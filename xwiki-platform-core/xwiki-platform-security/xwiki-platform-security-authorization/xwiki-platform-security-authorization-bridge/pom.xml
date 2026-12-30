@@ -110,4 +110,56 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-annotation</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/security/authorization/internal/DefaultSecurityCacheRulesInvalidatorListener.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultSecurityCacheRulesInvalidatorListener$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/security/authorization/internal/BridgeAuthorizationManager.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/BridgeAuthorizationManager$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultContextualAuthorizationManager.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultContextualAuthorizationManager$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultDocumentAuthorizationManager.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultDocumentAuthorizationManager$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultDocumentRequiredRightsManager.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultDocumentRequiredRightsManager$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultSecurityCacheRulesInvalidator.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultSecurityCacheRulesInvalidator$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultSecurityCacheRulesInvalidatorListener.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultSecurityCacheRulesInvalidatorListener$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultSecurityEntryReader.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultSecurityEntryReader$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultSecurityEntryReaderTest.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultSecurityEntryReaderTest$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/RightsFilterListener.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/RightsFilterListener$*.class</exclude>
+                <exclude>org/xwiki/security/internal/DefaultUserBridge.class</exclude>
+                <exclude>org/xwiki/security/internal/DefaultUserBridge$*.class</exclude>
+                <exclude>org/xwiki/security/internal/DefaultXWikiBridge.class</exclude>
+                <exclude>org/xwiki/security/internal/DefaultXWikiBridge$*.class</exclude>
+                <exclude>org/xwiki/security/internal/DefaultXWikiBridgeTest.class</exclude>
+                <exclude>org/xwiki/security/internal/DefaultXWikiBridgeTest$*.class</exclude>
+                <exclude>org/xwiki/security/internal/DocumentInitializerRightsManager.class</exclude>
+                <exclude>org/xwiki/security/internal/DocumentInitializerRightsManager$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

@@ -74,4 +74,33 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/resource/temporary/internal/DefaultTemporaryResourceStore.class</exclude>
+                <exclude>org/xwiki/resource/temporary/internal/DefaultTemporaryResourceStore$*.class</exclude>
+                <exclude>org/xwiki/resource/temporary/internal/ExtendedURLTemporaryResourceReferenceResolver.class</exclude>
+                <exclude>org/xwiki/resource/temporary/internal/ExtendedURLTemporaryResourceReferenceResolver$*.class</exclude>
+                <exclude>org/xwiki/resource/temporary/internal/ExtendedURLTemporaryResourceReferenceSerializer.class</exclude>
+                <exclude>org/xwiki/resource/temporary/internal/ExtendedURLTemporaryResourceReferenceSerializer$*.class</exclude>
+                <exclude>org/xwiki/resource/temporary/internal/TemporaryResourceLoader.class</exclude>
+                <exclude>org/xwiki/resource/temporary/internal/TemporaryResourceLoader$*.class</exclude>
+                <exclude>org/xwiki/resource/temporary/internal/TemporaryResourceReferenceHandler.class</exclude>
+                <exclude>org/xwiki/resource/temporary/internal/TemporaryResourceReferenceHandler$*.class</exclude>
+                <exclude>org/xwiki/resource/temporary/script/TemporaryResourceScriptService.class</exclude>
+                <exclude>org/xwiki/resource/temporary/script/TemporaryResourceScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

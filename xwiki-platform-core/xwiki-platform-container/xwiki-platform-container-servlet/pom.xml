@@ -120,6 +120,44 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/container/servlet/internal/CacheControlRequestInitializer.class</exclude>
+                <exclude>org/xwiki/container/servlet/internal/CacheControlRequestInitializer$*.class</exclude>
+                <exclude>org/xwiki/container/servlet/internal/DefaultServletContainerInitializer.class</exclude>
+                <exclude>org/xwiki/container/servlet/internal/DefaultServletContainerInitializer$*.class</exclude>
+                <exclude>org/xwiki/container/servlet/internal/LegacyEnvironmentConfiguration.class</exclude>
+                <exclude>org/xwiki/container/servlet/internal/LegacyEnvironmentConfiguration$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <execution>
+            <id>forbidden-javax-servlet</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/container/servlet/HttpServletUtilsTest.class</exclude>
+                <exclude>org/xwiki/container/servlet/HttpServletUtilsTest$*.class</exclude>
+                <exclude>org/xwiki/container/servlet/ServletRequest.class</exclude>
+                <exclude>org/xwiki/container/servlet/ServletRequest$*.class</exclude>
+                <exclude>org/xwiki/container/servlet/ServletRequestTest.class</exclude>
+                <exclude>org/xwiki/container/servlet/ServletRequestTest$*.class</exclude>
+                <exclude>org/xwiki/container/servlet/ServletResponse.class</exclude>
+                <exclude>org/xwiki/container/servlet/ServletResponse$*.class</exclude>
+                <exclude>org/xwiki/container/servlet/ServletSession.class</exclude>
+                <exclude>org/xwiki/container/servlet/ServletSession$*.class</exclude>
+                <exclude>org/xwiki/container/servlet/filters/SavedRequestManagerTest.class</exclude>
+                <exclude>org/xwiki/container/servlet/filters/SavedRequestManagerTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

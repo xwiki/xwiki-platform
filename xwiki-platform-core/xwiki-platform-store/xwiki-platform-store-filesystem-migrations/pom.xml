@@ -54,4 +54,45 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/store/filesystem/internal/migration/AbstractFileStoreDataMigration.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/AbstractFileStoreDataMigration$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/AbstractStoreTypeDataMigration.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/AbstractStoreTypeDataMigration$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/AbstractXWIKI14697DataMigration.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/AbstractXWIKI14697DataMigration$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/AbstractXWIKI15249DataMigration.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/AbstractXWIKI15249DataMigration$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/FileStringEntityReferenceSerializer.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/FileStringEntityReferenceSerializer$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R1004000XWIKI15249DataMigration.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R1004000XWIKI15249DataMigration$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R1004001XWIKI15249DataMigration.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R1004001XWIKI15249DataMigration$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R1100000XWIKI15620DataMigration.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R1100000XWIKI15620DataMigration$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R1130040XWIKI16682DataMigration.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R1130040XWIKI16682DataMigration$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R910000XWIKI14697DataMigration.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R910000XWIKI14697DataMigration$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R910001XWIKI14697DataMigration.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R910001XWIKI14697DataMigration$*.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R910100XWIKI14871DataMigration.class</exclude>
+                <exclude>org/xwiki/store/filesystem/internal/migration/R910100XWIKI14871DataMigration$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

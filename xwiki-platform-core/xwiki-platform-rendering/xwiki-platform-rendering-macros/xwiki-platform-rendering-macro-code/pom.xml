@@ -73,4 +73,41 @@
       <version>${project.version}</version>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/rendering/internal/code/layout/LineNumberBlockHandler.class</exclude>
+                <exclude>org/xwiki/rendering/internal/code/layout/LineNumberBlockHandler$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/code/layout/PlainLayoutHandler.class</exclude>
+                <exclude>org/xwiki/rendering/internal/code/layout/PlainLayoutHandler$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/CodeMacro.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/CodeMacro$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/CodeMacroTest.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/CodeMacroTest$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DefaultCodeMacroSourceFactory.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/DefaultCodeMacroSourceFactory$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/ScriptCodeMacroSourceFactory.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/ScriptCodeMacroSourceFactory$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/StringCodeMacroSourceFactory.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/code/source/StringCodeMacroSourceFactory$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/parser/pygments/DefaultPygmentsParserConfiguration.class</exclude>
+                <exclude>org/xwiki/rendering/internal/parser/pygments/DefaultPygmentsParserConfiguration$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/parser/pygments/PygmentsParser.class</exclude>
+                <exclude>org/xwiki/rendering/internal/parser/pygments/PygmentsParser$*.class</exclude>
+                <exclude>org/xwiki/rendering/parser/TestHighlightParser.class</exclude>
+                <exclude>org/xwiki/rendering/parser/TestHighlightParser$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

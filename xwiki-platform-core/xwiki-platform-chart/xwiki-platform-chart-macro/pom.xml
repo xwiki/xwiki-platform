@@ -88,4 +88,33 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/rendering/internal/macro/chart/ChartMacro.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/chart/ChartMacro$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/chart/TemporaryChartImageWriter.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/chart/TemporaryChartImageWriter$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/chart/source/table/AbstractMacroContentTableBlockDataSourceTest.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/chart/source/table/AbstractMacroContentTableBlockDataSourceTest$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/chart/source/table/AbstractTableBlockDataSource.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/chart/source/table/AbstractTableBlockDataSource$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/chart/source/table/DocumentTableBlockDataSource.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/chart/source/table/DocumentTableBlockDataSource$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/chart/source/table/MacroContentTableBlockDataSource.class</exclude>
+                <exclude>org/xwiki/rendering/internal/macro/chart/source/table/MacroContentTableBlockDataSource$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

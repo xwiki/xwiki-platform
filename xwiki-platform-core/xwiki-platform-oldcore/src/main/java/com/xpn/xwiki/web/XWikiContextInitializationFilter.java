@@ -37,6 +37,7 @@ import org.xwiki.container.servlet.ServletContainerInitializer;
 import org.xwiki.context.Execution;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.stability.SuppressForbidden;
 
 import com.xpn.xwiki.XWiki;
 import com.xpn.xwiki.XWikiContext;
@@ -96,6 +97,8 @@ public class XWikiContextInitializationFilter implements Filter
      * @deprecated use {@link #initializeXWikiContext(ServletRequest, ServletResponse)} instead
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     protected void initializeXWikiContext(javax.servlet.ServletRequest request, javax.servlet.ServletResponse response)
         throws ServletException
     {

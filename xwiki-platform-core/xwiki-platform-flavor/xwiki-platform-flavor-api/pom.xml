@@ -53,4 +53,29 @@
       <version>${project.version}</version>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/platform/flavor/internal/DefaultFlavorManager.class</exclude>
+                <exclude>org/xwiki/platform/flavor/internal/DefaultFlavorManager$*.class</exclude>
+                <exclude>org/xwiki/platform/flavor/internal/job/FlavorSearchJob.class</exclude>
+                <exclude>org/xwiki/platform/flavor/internal/job/FlavorSearchJob$*.class</exclude>
+                <exclude>org/xwiki/platform/flavor/internal/safe/FlavorSearchStatusScriptSafeProvider.class</exclude>
+                <exclude>org/xwiki/platform/flavor/internal/safe/FlavorSearchStatusScriptSafeProvider$*.class</exclude>
+                <exclude>org/xwiki/platform/flavor/script/FlavorManagerScriptService.class</exclude>
+                <exclude>org/xwiki/platform/flavor/script/FlavorManagerScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

@@ -30,11 +30,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xwiki.component.manager.ComponentManager;
 import org.xwiki.container.AbstractApplicationContext;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * @deprecated use the notion of Environment instead
  */
 @Deprecated(since = "3.5M1")
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public class ServletApplicationContext extends AbstractApplicationContext
 {
     /**

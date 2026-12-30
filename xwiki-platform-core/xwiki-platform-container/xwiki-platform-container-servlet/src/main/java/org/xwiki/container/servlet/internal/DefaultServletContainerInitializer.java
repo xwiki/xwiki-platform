@@ -41,6 +41,7 @@ import org.xwiki.container.servlet.ServletSession;
 import org.xwiki.context.Execution;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.context.ExecutionContextManager;
+import org.xwiki.stability.SuppressForbidden;
 
 @Component
 @Singleton
@@ -98,6 +99,8 @@ public class DefaultServletContainerInitializer implements ServletContainerIniti
      */
     @Deprecated(since = "3.5M1")
     @Override
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     public void initializeApplicationContext(ServletContext servletContext)
     {
         ApplicationContext applicationContext = new ServletApplicationContext(servletContext, this.componentManager);
@@ -107,6 +110,8 @@ public class DefaultServletContainerInitializer implements ServletContainerIniti
 
     @Override
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     public void initializeRequest(javax.servlet.http.HttpServletRequest httpServletRequest, Object xwikiContext)
         throws ServletContainerException
     {
@@ -150,6 +155,8 @@ public class DefaultServletContainerInitializer implements ServletContainerIniti
 
     @Override
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     public void initializeRequest(javax.servlet.http.HttpServletRequest httpServletRequest)
         throws ServletContainerException
     {
@@ -158,6 +165,8 @@ public class DefaultServletContainerInitializer implements ServletContainerIniti
 
     @Override
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     public void initializeResponse(javax.servlet.http.HttpServletResponse httpServletResponse)
     {
         this.container.setResponse(new ServletResponse(httpServletResponse));
@@ -165,6 +174,8 @@ public class DefaultServletContainerInitializer implements ServletContainerIniti
 
     @Override
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     public void initializeSession(javax.servlet.http.HttpServletRequest httpServletRequest)
     {
         this.container.setSession(new ServletSession(httpServletRequest));

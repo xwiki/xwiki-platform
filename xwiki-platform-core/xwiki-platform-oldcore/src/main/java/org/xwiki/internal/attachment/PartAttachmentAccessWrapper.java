@@ -25,6 +25,7 @@ import java.io.InputStream;
 import javax.servlet.http.Part;
 
 import org.xwiki.attachment.AttachmentAccessWrapper;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Attachment wrapper for {@link Part}. Provides access to various metadata required to access an attachment. For
@@ -34,6 +35,8 @@ import org.xwiki.attachment.AttachmentAccessWrapper;
  * @version $Id$
  * @since 14.10
  */
+// Bridges the javax.servlet.http.Part API required by commons-fileupload.
+@SuppressForbidden
 public class PartAttachmentAccessWrapper implements AttachmentAccessWrapper
 {
     private final Part part;

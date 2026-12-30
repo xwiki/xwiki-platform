@@ -79,4 +79,49 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/eventstream/internal/DefaultModelBridge.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/DefaultModelBridge$*.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/DefaultModelBridgeTest.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/DefaultModelBridgeTest$*.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/DefaultRecordableEventConverter.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/DefaultRecordableEventConverter$*.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/DefaultRecordableEventConverterTest.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/DefaultRecordableEventConverterTest$*.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/DefaultUntypedRecordableEventConverter.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/DefaultUntypedRecordableEventConverter$*.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/EventClassDocumentInitializer.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/EventClassDocumentInitializer$*.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/EventClassRequiredRightAnalyzer.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/EventClassRequiredRightAnalyzer$*.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/UntypedEventListener.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/UntypedEventListener$*.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/UntypedEventListenerTest.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/UntypedEventListenerTest$*.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/UntypedRecordableEventDescriptorComponentBuilder.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/UntypedRecordableEventDescriptorComponentBuilder$*.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/observation/AbstractStreamEventConverter.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/observation/AbstractStreamEventConverter$*.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/observation/EventStatusEventConverter.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/observation/EventStatusEventConverter$*.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/observation/EventStreamEventConverter.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/observation/EventStreamEventConverter$*.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/observation/MailEntityEventConverter.class</exclude>
+                <exclude>org/xwiki/eventstream/internal/observation/MailEntityEventConverter$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

@@ -95,6 +95,25 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/store/merge/MergeScriptService.class</exclude>
+                <exclude>org/xwiki/store/merge/MergeScriptService$*.class</exclude>
+                <exclude>org/xwiki/store/merge/internal/DefaultMergeConflictDecisionsManager.class</exclude>
+                <exclude>org/xwiki/store/merge/internal/DefaultMergeConflictDecisionsManager$*.class</exclude>
+                <exclude>org/xwiki/store/merge/internal/DefaultMergeManager.class</exclude>
+                <exclude>org/xwiki/store/merge/internal/DefaultMergeManager$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

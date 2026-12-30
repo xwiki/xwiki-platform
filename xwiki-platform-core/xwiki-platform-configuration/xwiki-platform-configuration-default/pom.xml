@@ -112,6 +112,61 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/configuration/internal/AbstractDocumentConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/AbstractDocumentConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/AbstractDocumentConfigurationSourceAuthorization.class</exclude>
+                <exclude>org/xwiki/configuration/internal/AbstractDocumentConfigurationSourceAuthorization$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/AbstractSpacesConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/AbstractSpacesConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/AbstractWikisConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/AbstractWikisConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/AbstractXWikiPreferencesConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/AbstractXWikiPreferencesConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/AllConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/AllConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/AllConfigurationSourceTest.class</exclude>
+                <exclude>org/xwiki/configuration/internal/AllConfigurationSourceTest$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/CompositeWikiConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/CompositeWikiConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/DefaultConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/DefaultConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/DefaultConfigurationSourceTest.class</exclude>
+                <exclude>org/xwiki/configuration/internal/DefaultConfigurationSourceTest$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/DocumentsConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/DocumentsConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/DocumentsConfigurationSourceTest.class</exclude>
+                <exclude>org/xwiki/configuration/internal/DocumentsConfigurationSourceTest$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/PermanentConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/PermanentConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/PermanentConfigurationSourceTest.class</exclude>
+                <exclude>org/xwiki/configuration/internal/PermanentConfigurationSourceTest$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/RestrictedConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/RestrictedConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/SpacePreferencesConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/SpacePreferencesConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/SpacesConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/SpacesConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/SpacesConfigurationSourceTest.class</exclude>
+                <exclude>org/xwiki/configuration/internal/SpacesConfigurationSourceTest$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/WikiPreferencesConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/WikiPreferencesConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/XWikiPropertiesConfigurationSource.class</exclude>
+                <exclude>org/xwiki/configuration/internal/XWikiPropertiesConfigurationSource$*.class</exclude>
+                <exclude>org/xwiki/configuration/internal/cache/XWikiCacheManagerConfiguration.class</exclude>
+                <exclude>org/xwiki/configuration/internal/cache/XWikiCacheManagerConfiguration$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

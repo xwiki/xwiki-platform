@@ -25,6 +25,8 @@ import java.net.URL;
 
 import javax.servlet.ServletContext;
 
+import org.xwiki.stability.SuppressForbidden;
+
 /**
  * Servlet based implementation of {@link XWikiEngineContext}.
  * 
@@ -32,6 +34,8 @@ import javax.servlet.ServletContext;
  * @deprecated use the {@link org.xwiki.container.Container} API instead
  */
 @Deprecated(since = "17.0.0RC1")
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public class XWikiServletContext implements XWikiEngineContext
 {
     private ServletContext scontext;

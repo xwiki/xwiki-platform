@@ -86,4 +86,41 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/security/DefaultSecurityReferenceFactory.class</exclude>
+                <exclude>org/xwiki/security/DefaultSecurityReferenceFactory$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/cache/internal/DefaultSecurityCache.class</exclude>
+                <exclude>org/xwiki/security/authorization/cache/internal/DefaultSecurityCache$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/cache/internal/DefaultSecurityCacheLoader.class</exclude>
+                <exclude>org/xwiki/security/authorization/cache/internal/DefaultSecurityCacheLoader$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/cache/internal/DefaultSecurityCacheLoaderTest.class</exclude>
+                <exclude>org/xwiki/security/authorization/cache/internal/DefaultSecurityCacheLoaderTest$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/AuthorizationSettlerProvider.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/AuthorizationSettlerProvider$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultAuthorizationManager.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultAuthorizationManager$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultAuthorizationManagerConfiguration.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultAuthorizationManagerConfiguration$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultAuthorizationSettler.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DefaultAuthorizationSettler$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DocumentRequiredRightsChecker.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/DocumentRequiredRightsChecker$*.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/PrioritizingAuthorizationSettler.class</exclude>
+                <exclude>org/xwiki/security/authorization/internal/PrioritizingAuthorizationSettler$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

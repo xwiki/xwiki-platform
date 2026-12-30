@@ -26,6 +26,7 @@ import javax.servlet.http.HttpServletRequest;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.security.authentication.api.AuthenticationFailureManager;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Default implementation of {@link AuthenticationFailureManager} that relies on
@@ -39,6 +40,8 @@ import org.xwiki.security.authentication.api.AuthenticationFailureManager;
 @Deprecated(since = "13.1RC1")
 @Component
 @Singleton
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public class LegacyAuthenticationFailureManager implements AuthenticationFailureManager
 {
     @Inject

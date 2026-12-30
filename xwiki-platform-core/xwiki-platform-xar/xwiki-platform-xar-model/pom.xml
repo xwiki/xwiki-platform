@@ -108,6 +108,37 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/xar/internal/DefaultXarEntryTypeResolver.class</exclude>
+                <exclude>org/xwiki/xar/internal/DefaultXarEntryTypeResolver$*.class</exclude>
+                <exclude>org/xwiki/xar/internal/XarObjectPropertySerializerManager.class</exclude>
+                <exclude>org/xwiki/xar/internal/XarObjectPropertySerializerManager$*.class</exclude>
+                <exclude>org/xwiki/xar/internal/property/DateXarObjectPropertySerializer.class</exclude>
+                <exclude>org/xwiki/xar/internal/property/DateXarObjectPropertySerializer$*.class</exclude>
+                <exclude>org/xwiki/xar/internal/property/DefaultXarObjectPropertySerializer.class</exclude>
+                <exclude>org/xwiki/xar/internal/property/DefaultXarObjectPropertySerializer$*.class</exclude>
+                <exclude>org/xwiki/xar/internal/property/ListXarObjectPropertySerializer.class</exclude>
+                <exclude>org/xwiki/xar/internal/property/ListXarObjectPropertySerializer$*.class</exclude>
+                <exclude>org/xwiki/xar/internal/type/ConfigurationXarEntryType.class</exclude>
+                <exclude>org/xwiki/xar/internal/type/ConfigurationXarEntryType$*.class</exclude>
+                <exclude>org/xwiki/xar/internal/type/CustomizableXarEntryType.class</exclude>
+                <exclude>org/xwiki/xar/internal/type/CustomizableXarEntryType$*.class</exclude>
+                <exclude>org/xwiki/xar/internal/type/DefaultXarEntryType.class</exclude>
+                <exclude>org/xwiki/xar/internal/type/DefaultXarEntryType$*.class</exclude>
+                <exclude>org/xwiki/xar/internal/type/DemoXarEntryType.class</exclude>
+                <exclude>org/xwiki/xar/internal/type/DemoXarEntryType$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

@@ -83,4 +83,45 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/uiextension/UIExtensionManagerTest.class</exclude>
+                <exclude>org/xwiki/uiextension/UIExtensionManagerTest$*.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/DefaultUIExtensionManager.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/DefaultUIExtensionManager$*.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/DefaultUIExtensionManagerTest.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/DefaultUIExtensionManagerTest$*.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/filter/ExcludeFilter.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/filter/ExcludeFilter$*.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/filter/SelectFilter.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/filter/SelectFilter$*.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/filter/SortByCustomOrderFilter.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/filter/SortByCustomOrderFilter$*.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/filter/SortByIdFilter.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/filter/SortByIdFilter$*.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/filter/SortByParameterFilter.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/filter/SortByParameterFilter$*.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/macro/UIExtensionMacro.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/macro/UIExtensionMacro$*.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/macro/UIExtensionsMacro.class</exclude>
+                <exclude>org/xwiki/uiextension/internal/macro/UIExtensionsMacro$*.class</exclude>
+                <exclude>org/xwiki/uiextension/script/UIExtensionScriptService.class</exclude>
+                <exclude>org/xwiki/uiextension/script/UIExtensionScriptService$*.class</exclude>
+                <exclude>org/xwiki/uiextension/script/UIExtensionScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/uiextension/script/UIExtensionScriptServiceTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

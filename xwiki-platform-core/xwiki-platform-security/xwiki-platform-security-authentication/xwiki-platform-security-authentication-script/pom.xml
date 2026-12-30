@@ -71,4 +71,36 @@
       <artifactId>jakarta.servlet-api</artifactId>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/security/authentication/script/AuthenticationScriptService.class</exclude>
+                <exclude>org/xwiki/security/authentication/script/AuthenticationScriptService$*.class</exclude>
+                <exclude>org/xwiki/security/authentication/script/AuthenticationScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/security/authentication/script/AuthenticationScriptServiceTest$*.class</exclude>
+                <exclude>org/xwiki/security/authentication/script/RegistrationScriptService.class</exclude>
+                <exclude>org/xwiki/security/authentication/script/RegistrationScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <execution>
+            <id>forbidden-javax-servlet</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/security/authentication/script/AuthenticationScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/security/authentication/script/AuthenticationScriptServiceTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

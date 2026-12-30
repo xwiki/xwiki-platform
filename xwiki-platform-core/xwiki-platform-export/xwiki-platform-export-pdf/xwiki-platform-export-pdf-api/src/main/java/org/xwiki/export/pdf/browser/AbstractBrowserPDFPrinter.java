@@ -51,6 +51,7 @@ import org.xwiki.export.pdf.PDFPrinter;
 import org.xwiki.export.pdf.internal.browser.CookieFilter;
 import org.xwiki.export.pdf.internal.browser.CookieFilter.CookieFilterContext;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
+import org.xwiki.stability.SuppressForbidden;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -362,6 +363,8 @@ public abstract class AbstractBrowserPDFPrinter implements PDFPrinter<URL>
      * @deprecated not taken into account anymore
      */
     @Deprecated(since = "17.4.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     protected javax.servlet.http.HttpServletRequest getRequest()
     {
         return JakartaServletBridge.toJavax(getJakartaRequest());

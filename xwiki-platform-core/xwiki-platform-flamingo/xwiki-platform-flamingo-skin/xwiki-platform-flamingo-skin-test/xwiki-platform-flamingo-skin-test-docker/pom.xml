@@ -232,6 +232,27 @@
           </includes>
         </configuration>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/test/CustomUserUpdatedDocumentEventListener.class</exclude>
+                <exclude>org/xwiki/test/CustomUserUpdatedDocumentEventListener$*.class</exclude>
+                <exclude>org/xwiki/test/SecurityCachePerformanceTestScriptService.class</exclude>
+                <exclude>org/xwiki/test/SecurityCachePerformanceTestScriptService$*.class</exclude>
+                <exclude>org/xwiki/test/SleepScriptService.class</exclude>
+                <exclude>org/xwiki/test/SleepScriptService$*.class</exclude>
+                <exclude>org/xwiki/test/TestMacro.class</exclude>
+                <exclude>org/xwiki/test/TestMacro$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
   <profiles>

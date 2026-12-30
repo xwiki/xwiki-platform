@@ -28,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xwiki.component.manager.ComponentLookupException;
 import org.xwiki.component.manager.ComponentManager;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Replace the default {@link InjectionManagerFactory} by one able to create XWiki components.
@@ -36,6 +37,8 @@ import org.xwiki.component.manager.ComponentManager;
  * @since 16.2.0RC1
  */
 @Priority(100)
+// Jersey 2 (the version we use) only reads javax.annotation.Priority to order the InjectionManagerFactory services.
+@SuppressForbidden
 public class XWikiInjectionManagerFactory implements InjectionManagerFactory
 {
     protected static final Logger LOGGER = LoggerFactory.getLogger(XWikiInjectionManagerFactory.class);

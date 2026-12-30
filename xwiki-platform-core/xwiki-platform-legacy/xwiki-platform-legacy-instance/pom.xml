@@ -95,6 +95,27 @@
           </excludes>
         </configuration>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/instance/internal/DefaultInstanceIdManager.class</exclude>
+                <exclude>org/xwiki/instance/internal/DefaultInstanceIdManager$*.class</exclude>
+                <exclude>org/xwiki/instance/internal/rest/DefaultInstanceResource.class</exclude>
+                <exclude>org/xwiki/instance/internal/rest/DefaultInstanceResource$*.class</exclude>
+                <exclude>org/xwiki/instance/internal/script/InstanceIdConverter.class</exclude>
+                <exclude>org/xwiki/instance/internal/script/InstanceIdConverter$*.class</exclude>
+                <exclude>org/xwiki/instance/script/InstanceScriptService.class</exclude>
+                <exclude>org/xwiki/instance/script/InstanceScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

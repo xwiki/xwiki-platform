@@ -64,4 +64,43 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/notifications/preferences/internal/AbstractDocumentNotificationPreferenceProvider.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/AbstractDocumentNotificationPreferenceProvider$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/CachedNotificationPreferenceModelBridge.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/CachedNotificationPreferenceModelBridge$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/DefaultNotificationPreferenceManager.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/DefaultNotificationPreferenceManager$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/DefaultNotificationPreferenceManagerTest.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/DefaultNotificationPreferenceManagerTest$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/UserProfileNotificationPreferenceProvider.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/UserProfileNotificationPreferenceProvider$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/UserProfileNotificationPreferenceProviderTest.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/UserProfileNotificationPreferenceProviderTest$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/WikiNotificationPreferenceProvider.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/WikiNotificationPreferenceProvider$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/cache/UnboundedEntityCacheInvalidatorListener.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/cache/UnboundedEntityCacheInvalidatorListener$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/cache/UnboundedEntityCacheManager.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/internal/cache/UnboundedEntityCacheManager$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/script/NotificationPreferenceScriptService.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/script/NotificationPreferenceScriptService$*.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/script/NotificationPreferenceScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/notifications/preferences/script/NotificationPreferenceScriptServiceTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

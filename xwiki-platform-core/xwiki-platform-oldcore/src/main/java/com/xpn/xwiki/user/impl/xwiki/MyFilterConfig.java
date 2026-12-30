@@ -25,6 +25,10 @@ import java.util.Hashtable;
 import javax.servlet.FilterConfig;
 import javax.servlet.ServletContext;
 
+import org.xwiki.stability.SuppressForbidden;
+
+// The securityfilter library requires javax.servlet types.
+@SuppressForbidden
 public class MyFilterConfig implements FilterConfig
 {
     protected Hashtable params = new Hashtable();

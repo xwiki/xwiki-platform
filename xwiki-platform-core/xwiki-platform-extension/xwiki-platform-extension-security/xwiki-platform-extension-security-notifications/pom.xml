@@ -77,4 +77,35 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/extension/security/NotificationMailPageTest.class</exclude>
+                <exclude>org/xwiki/extension/security/NotificationMailPageTest$*.class</exclude>
+                <exclude>org/xwiki/extension/security/NotificationPageTest.class</exclude>
+                <exclude>org/xwiki/extension/security/NotificationPageTest$*.class</exclude>
+                <exclude>org/xwiki/extension/security/NotificationRssPageTest.class</exclude>
+                <exclude>org/xwiki/extension/security/NotificationRssPageTest$*.class</exclude>
+                <exclude>org/xwiki/extension/security/notifications/ExtensionSecurityIndexationEventListener.class</exclude>
+                <exclude>org/xwiki/extension/security/notifications/ExtensionSecurityIndexationEventListener$*.class</exclude>
+                <exclude>org/xwiki/extension/security/notifications/NewExtensionSecurityVulnerabilityTargetableEventDescriptor.class</exclude>
+                <exclude>org/xwiki/extension/security/notifications/NewExtensionSecurityVulnerabilityTargetableEventDescriptor$*.class</exclude>
+                <exclude>org/xwiki/extension/security/notifications/internal/NewExtensionSecurityVulnerabilityRecordableEventConverter.class</exclude>
+                <exclude>org/xwiki/extension/security/notifications/internal/NewExtensionSecurityVulnerabilityRecordableEventConverter$*.class</exclude>
+                <exclude>org/xwiki/extension/security/notifications/internal/NewExtensionSecurityVulnerabilityRecordableEventConverterTest.class</exclude>
+                <exclude>org/xwiki/extension/security/notifications/internal/NewExtensionSecurityVulnerabilityRecordableEventConverterTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

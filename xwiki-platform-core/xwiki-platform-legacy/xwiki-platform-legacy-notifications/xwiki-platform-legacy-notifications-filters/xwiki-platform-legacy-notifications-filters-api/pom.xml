@@ -187,6 +187,67 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/notifications/filters/internal/CachedFilterPreferencesModelBridge.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/CachedFilterPreferencesModelBridge$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/DefaultNotificationFilterDisplayer.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/DefaultNotificationFilterDisplayer$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/DefaultNotificationFilterManager.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/DefaultNotificationFilterManager$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/DefaultNotificationFilterPreferenceManager.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/DefaultNotificationFilterPreferenceManager$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/DeletedDocumentCleanUpFilterListener.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/DeletedDocumentCleanUpFilterListener$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/DeletedDocumentCleanUpFilterProcessingQueue.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/DeletedDocumentCleanUpFilterProcessingQueue$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/LegacyDefaultNotificationFilterManager.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/LegacyDefaultNotificationFilterManager$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/LegacyDefaultNotificationFilterManagerTest.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/LegacyDefaultNotificationFilterManagerTest$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/LocationOperatorNodeGenerator.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/LocationOperatorNodeGenerator$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/SystemUserNotificationFilter.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/SystemUserNotificationFilter$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/listener/DeleteUserEventListener.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/listener/DeleteUserEventListener$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/listener/DeletedWikiEventListener.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/listener/DeletedWikiEventListener$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/minor/MinorEventAlertNotificationFilter.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/minor/MinorEventAlertNotificationFilter$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/minor/MinorEventEmailNotificationFilter.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/minor/MinorEventEmailNotificationFilter$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/scope/ScopeNotificationFilter.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/scope/ScopeNotificationFilter$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/scope/ScopeNotificationFilterExpressionGenerator.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/scope/ScopeNotificationFilterExpressionGenerator$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/scope/ScopeNotificationFilterLocationStateComputer.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/scope/ScopeNotificationFilterLocationStateComputer$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/scope/ScopeNotificationFilterPreferencesGetter.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/scope/ScopeNotificationFilterPreferencesGetter$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/status/EventReadAlertFilter.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/status/EventReadAlertFilter$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/status/EventReadEmailFilter.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/status/EventReadEmailFilter$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/user/EventUserFilter.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/user/EventUserFilter$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/user/EventUserFilterPreferencesGetter.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/user/EventUserFilterPreferencesGetter$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/user/OwnEventFilter.class</exclude>
+                <exclude>org/xwiki/notifications/filters/internal/user/OwnEventFilter$*.class</exclude>
+                <exclude>org/xwiki/notifications/filters/script/NotificationFiltersScriptService.class</exclude>
+                <exclude>org/xwiki/notifications/filters/script/NotificationFiltersScriptService$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

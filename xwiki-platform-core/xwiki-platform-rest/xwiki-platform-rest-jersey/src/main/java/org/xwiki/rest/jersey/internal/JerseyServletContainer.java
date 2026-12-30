@@ -42,6 +42,7 @@ import org.xwiki.component.descriptor.ComponentDescriptor;
 import org.xwiki.component.manager.ComponentManager;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
 import org.xwiki.rest.XWikiRestComponent;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Encapsulate the Jersey {@link ServletContainer} to control it's initialization and reload (when a REST component is
@@ -55,6 +56,8 @@ import org.xwiki.rest.XWikiRestComponent;
  */
 @Component(roles = JerseyServletContainer.class)
 @Singleton
+// Jersey 2 (the version we use) extends and implements the javax.servlet API.
+@SuppressForbidden
 public class JerseyServletContainer extends HttpServlet
 {
     private static final long serialVersionUID = 1L;

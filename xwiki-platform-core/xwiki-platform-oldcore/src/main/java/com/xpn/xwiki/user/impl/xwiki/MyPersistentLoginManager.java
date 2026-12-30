@@ -35,6 +35,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xwiki.container.servlet.HttpServletUtils;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Class responsible for remembering the login information between requests. It uses (encrypted) cookies for this. The
@@ -55,6 +56,8 @@ import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
  *
  * @version $Id$
  */
+// The securityfilter library requires javax.servlet types.
+@SuppressForbidden
 public class MyPersistentLoginManager extends DefaultPersistentLoginManager
 {
     private static final long serialVersionUID = -8454351828032103173L;

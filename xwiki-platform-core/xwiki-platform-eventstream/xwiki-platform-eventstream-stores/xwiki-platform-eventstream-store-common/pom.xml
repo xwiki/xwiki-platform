@@ -113,6 +113,29 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/eventstream/store/internal/DocumentEventListener.class</exclude>
+                <exclude>org/xwiki/eventstream/store/internal/DocumentEventListener$*.class</exclude>
+                <exclude>org/xwiki/eventstream/store/internal/DocumentEventRecordedTest.class</exclude>
+                <exclude>org/xwiki/eventstream/store/internal/DocumentEventRecordedTest$*.class</exclude>
+                <exclude>org/xwiki/eventstream/store/internal/DocumentEventRecorder.class</exclude>
+                <exclude>org/xwiki/eventstream/store/internal/DocumentEventRecorder$*.class</exclude>
+                <exclude>org/xwiki/eventstream/store/internal/RecordableEventListener.class</exclude>
+                <exclude>org/xwiki/eventstream/store/internal/RecordableEventListener$*.class</exclude>
+                <exclude>org/xwiki/eventstream/store/internal/UserDeletedEventListener.class</exclude>
+                <exclude>org/xwiki/eventstream/store/internal/UserDeletedEventListener$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

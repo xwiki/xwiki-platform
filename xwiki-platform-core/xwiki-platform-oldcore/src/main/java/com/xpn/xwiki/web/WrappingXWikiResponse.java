@@ -25,6 +25,7 @@ import javax.servlet.http.HttpServletResponseWrapper;
 import org.xwiki.container.Container;
 import org.xwiki.jakartabridge.JavaxToJakartaWrapper;
 import org.xwiki.jakartabridge.servlet.internal.JakartaToJavaxHttpServletResponseWrapper;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * A wrapper around {@link XWikiResponse}.
@@ -35,6 +36,8 @@ import org.xwiki.jakartabridge.servlet.internal.JakartaToJavaxHttpServletRespons
  */
 // TODO: uncomment the annotation when XWiki Standard scripts are fully migrated to the new API
 // @Deprecated(since = "17.0.0RC1")
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public class WrappingXWikiResponse extends HttpServletResponseWrapper
     implements XWikiResponse, JavaxToJakartaWrapper<jakarta.servlet.http.HttpServletResponse>
 {

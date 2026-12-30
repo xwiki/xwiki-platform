@@ -24,6 +24,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import org.xwiki.component.annotation.Role;
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
+import org.xwiki.stability.SuppressForbidden;
 
 import com.xpn.xwiki.web.XWikiAction;
 
@@ -36,6 +37,8 @@ import com.xpn.xwiki.web.XWikiAction;
  */
 @Deprecated
 @Role
+// Deprecated backward compatible API that extends or exposes javax.servlet types.
+@SuppressForbidden
 public interface LegacyAction
 {
     /**

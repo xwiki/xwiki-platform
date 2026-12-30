@@ -29,6 +29,7 @@ import java.util.function.BooleanSupplier;
 import jakarta.servlet.http.Cookie;
 
 import org.xwiki.jakartabridge.servlet.JakartaServletBridge;
+import org.xwiki.stability.SuppressForbidden;
 
 /**
  * Represents a web browser tab.
@@ -88,6 +89,8 @@ public interface BrowserTab extends AutoCloseable
     // BrowserTab implementations are support to implement
     // #navigate(URL url, Cookie[] cookies, boolean wait, int timeout)
     @SuppressWarnings("javabugs:S2190")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     default boolean navigate(URL url, javax.servlet.http.Cookie[] cookies, boolean wait, int timeout) throws IOException
     {
         return navigate(url, JakartaServletBridge.toJakarta(cookies), wait, timeout);
@@ -119,6 +122,8 @@ public interface BrowserTab extends AutoCloseable
      * @throws IOException if navigating to the specified web page fails
      */
     @Deprecated(since = "17.0.0RC1")
+    // Deprecated backward compatible method that exposes javax.servlet types.
+    @SuppressForbidden
     default boolean navigate(URL url, javax.servlet.http.Cookie[] cookies, boolean wait) throws IOException
     {
         return navigate(url, cookies, wait, 60);

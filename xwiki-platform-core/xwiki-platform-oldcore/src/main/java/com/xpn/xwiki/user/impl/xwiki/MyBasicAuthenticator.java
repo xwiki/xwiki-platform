@@ -33,11 +33,14 @@ import org.securityfilter.filter.SecurityRequestWrapper;
 import org.securityfilter.realm.SimplePrincipal;
 import org.xwiki.security.authentication.AuthenticationFailureManager;
 import org.xwiki.security.authentication.UserAuthenticatedEventNotifier;
+import org.xwiki.stability.SuppressForbidden;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.web.Utils;
 
+// The securityfilter library requires javax.servlet types.
+@SuppressForbidden
 public class MyBasicAuthenticator extends BasicAuthenticator implements XWikiAuthenticator
 {
 

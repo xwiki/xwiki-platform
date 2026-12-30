@@ -68,4 +68,33 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/localization/internal/AbstractTranslationBundle.class</exclude>
+                <exclude>org/xwiki/localization/internal/AbstractTranslationBundle$*.class</exclude>
+                <exclude>org/xwiki/localization/internal/AbstractURLResourceTranslationBundle.class</exclude>
+                <exclude>org/xwiki/localization/internal/AbstractURLResourceTranslationBundle$*.class</exclude>
+                <exclude>org/xwiki/localization/internal/DefaultContextualLocalizationManager.class</exclude>
+                <exclude>org/xwiki/localization/internal/DefaultContextualLocalizationManager$*.class</exclude>
+                <exclude>org/xwiki/localization/internal/DefaultLocalizationManager.class</exclude>
+                <exclude>org/xwiki/localization/internal/DefaultLocalizationManager$*.class</exclude>
+                <exclude>org/xwiki/localization/internal/DefaultTranslationBundleContext.class</exclude>
+                <exclude>org/xwiki/localization/internal/DefaultTranslationBundleContext$*.class</exclude>
+                <exclude>org/xwiki/localization/internal/DefaultTranslationBundleContextTest.class</exclude>
+                <exclude>org/xwiki/localization/internal/DefaultTranslationBundleContextTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

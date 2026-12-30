@@ -103,4 +103,43 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/DefaultWikiCreator.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/DefaultWikiCreator$*.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/ExtensionInstaller.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/ExtensionInstaller$*.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/WikiCreationJob.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/WikiCreationJob$*.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/WikiCreationJobTest.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/WikiCreationJobTest$*.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/steps/AddUsersStep.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/steps/AddUsersStep$*.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/steps/CreateWikiStep.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/steps/CreateWikiStep$*.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/steps/ProvisionWikiStep.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/steps/ProvisionWikiStep$*.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/steps/ProvisionWikiStepTest.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/steps/ProvisionWikiStepTest$*.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/steps/SaveWikiMetaDataStep.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/internal/steps/SaveWikiMetaDataStep$*.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/script/WikiCreationJobScriptServices.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/script/WikiCreationJobScriptServices$*.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/script/WikiCreationJobScriptServicesTest.class</exclude>
+                <exclude>org/xwiki/platform/wiki/creationjob/script/WikiCreationJobScriptServicesTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

@@ -97,4 +97,25 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/rendering/async/internal/AbstractExecutedContentMacro.class</exclude>
+                <exclude>org/xwiki/rendering/async/internal/AbstractExecutedContentMacro$*.class</exclude>
+                <exclude>org/xwiki/rendering/async/internal/AsyncMacro.class</exclude>
+                <exclude>org/xwiki/rendering/async/internal/AsyncMacro$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

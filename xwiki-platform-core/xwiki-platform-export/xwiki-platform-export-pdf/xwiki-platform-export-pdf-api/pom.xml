@@ -98,4 +98,47 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/export/pdf/browser/AbstractBrowserPDFPrinter.class</exclude>
+                <exclude>org/xwiki/export/pdf/browser/AbstractBrowserPDFPrinter$*.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/job/AbstractPDFExportJob.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/job/AbstractPDFExportJob$*.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/job/PDFExportJob.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/job/PDFExportJob$*.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/job/PDFExportJobInitializer.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/job/PDFExportJobInitializer$*.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/job/PDFExportJobTest.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/job/PDFExportJobTest$*.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/job/PrintPreviewURLBuilder.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/job/PrintPreviewURLBuilder$*.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/macro/PDFTocMacro.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/macro/PDFTocMacro$*.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/macro/PDFTocMacroTest.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/macro/PDFTocMacroTest$*.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/macro/PdfTocTreeBuilderFactory.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/macro/PdfTocTreeBuilderFactory$*.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/script/SafePDFExportConfigurationProvider.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/script/SafePDFExportConfigurationProvider$*.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/script/SafePDFExportJobStatusProvider.class</exclude>
+                <exclude>org/xwiki/export/pdf/internal/script/SafePDFExportJobStatusProvider$*.class</exclude>
+                <exclude>org/xwiki/export/pdf/script/PDFExportScriptService.class</exclude>
+                <exclude>org/xwiki/export/pdf/script/PDFExportScriptService$*.class</exclude>
+                <exclude>org/xwiki/export/pdf/script/PDFExportScriptServiceTest.class</exclude>
+                <exclude>org/xwiki/export/pdf/script/PDFExportScriptServiceTest$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

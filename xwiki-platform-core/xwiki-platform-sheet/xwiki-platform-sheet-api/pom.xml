@@ -64,4 +64,31 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/sheet/internal/DefaultSheetManager.class</exclude>
+                <exclude>org/xwiki/sheet/internal/DefaultSheetManager$*.class</exclude>
+                <exclude>org/xwiki/sheet/internal/DefaultSheetManagerTest.class</exclude>
+                <exclude>org/xwiki/sheet/internal/DefaultSheetManagerTest$*.class</exclude>
+                <exclude>org/xwiki/sheet/internal/SheetContextStore.class</exclude>
+                <exclude>org/xwiki/sheet/internal/SheetContextStore$*.class</exclude>
+                <exclude>org/xwiki/sheet/internal/SheetDocumentDisplayer.class</exclude>
+                <exclude>org/xwiki/sheet/internal/SheetDocumentDisplayer$*.class</exclude>
+                <exclude>org/xwiki/sheet/internal/SheetRequestInitializer.class</exclude>
+                <exclude>org/xwiki/sheet/internal/SheetRequestInitializer$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

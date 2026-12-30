@@ -53,4 +53,35 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/CurrentMacroAttachmentReferenceResolver.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/CurrentMacroAttachmentReferenceResolver$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/CurrentMacroAttachmentReferenceResolverTest.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/CurrentMacroAttachmentReferenceResolverTest$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/CurrentMacroDocumentReferenceResolver.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/CurrentMacroDocumentReferenceResolver$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/CurrentMacroDocumentReferenceResolverTest.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/CurrentMacroDocumentReferenceResolverTest$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/CurrentMacroEntityReferenceResolver.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/CurrentMacroEntityReferenceResolver$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/CurrentMacroEntityReferenceResolverTest.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/CurrentMacroEntityReferenceResolverTest$*.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/XWikiMacroTransformationConfiguration.class</exclude>
+                <exclude>org/xwiki/rendering/internal/transformation/macro/XWikiMacroTransformationConfiguration$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

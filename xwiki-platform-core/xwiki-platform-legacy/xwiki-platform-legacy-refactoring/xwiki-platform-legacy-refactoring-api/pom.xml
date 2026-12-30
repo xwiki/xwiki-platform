@@ -112,6 +112,69 @@
           </classpathDependencyExcludes>
         </configuration>
       </plugin>
+      <plugin>
+        <groupId>de.thetaphi</groupId>
+        <artifactId>forbiddenapis</artifactId>
+        <executions>
+          <execution>
+            <id>forbidden-javax-inject</id>
+            <configuration>
+              <excludes>
+                <exclude>org/xwiki/refactoring/internal/batch/DefaultBatchOperationExecutor.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/batch/DefaultBatchOperationExecutor$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/event/DocumentCopyOrMoveEventConverter.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/event/DocumentCopyOrMoveEventConverter$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/AbstractDeletedDocumentsJob.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/AbstractDeletedDocumentsJob$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/AbstractEntityJob.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/AbstractEntityJob$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/AbstractReplaceUserJob.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/AbstractReplaceUserJob$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/CopyAsJob.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/CopyAsJob$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/CopyJob.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/CopyJob$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/CreateJob.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/CreateJob$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/DeleteJob.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/DeleteJob$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/MoveJob.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/MoveJob$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/PermanentlyDeleteJob.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/PermanentlyDeleteJob$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/RenameJob.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/RenameJob$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/RestoreJob.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/job/RestoreJob$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/AutomaticRedirectCreatorListener.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/AutomaticRedirectCreatorListener$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/BackLinkUpdaterListener.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/BackLinkUpdaterListener$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/LegacyParentFieldUpdaterListener.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/LegacyParentFieldUpdaterListener$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/LinkIndexingWaitingHelper.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/listener/LinkIndexingWaitingHelper$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/script/DefaultRequestFactory.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/script/DefaultRequestFactory$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/splitter/DefaultDocumentSplitter.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/splitter/DefaultDocumentSplitter$*.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/splitter/criterion/naming/MainPageNameAndHeadingNamingCriterion.class</exclude>
+                <exclude>org/xwiki/refactoring/internal/splitter/criterion/naming/MainPageNameAndHeadingNamingCriterion$*.class</exclude>
+                <exclude>org/xwiki/refactoring/script/RefactoringScriptService.class</exclude>
+                <exclude>org/xwiki/refactoring/script/RefactoringScriptService$*.class</exclude>
+                <exclude>org/xwiki/refactoring/script/RefactoringScriptServiceAspect.class</exclude>
+                <exclude>org/xwiki/refactoring/script/RefactoringScriptServiceAspect$*.class</exclude>
+                <exclude>org/xwiki/refactoring/splitter/criterion/naming/AbstractNamingCriterion.class</exclude>
+                <exclude>org/xwiki/refactoring/splitter/criterion/naming/AbstractNamingCriterion$*.class</exclude>
+                <exclude>org/xwiki/refactoring/splitter/criterion/naming/HeadingNameNamingCriterion.class</exclude>
+                <exclude>org/xwiki/refactoring/splitter/criterion/naming/HeadingNameNamingCriterion$*.class</exclude>
+                <exclude>org/xwiki/refactoring/splitter/criterion/naming/PageIndexNamingCriterion.class</exclude>
+                <exclude>org/xwiki/refactoring/splitter/criterion/naming/PageIndexNamingCriterion$*.class</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

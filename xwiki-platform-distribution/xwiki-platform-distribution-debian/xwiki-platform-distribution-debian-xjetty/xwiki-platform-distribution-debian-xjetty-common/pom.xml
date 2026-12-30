@@ -186,6 +186,14 @@
               <linkTarget>${debian.xwiki.path}</linkTarget>
             </data>
 
+            <!-- Jetty expects this directory to exist, and start_xwiki.sh is not allowed to create it in this package -->
+            <data>
+              <type>template</type>
+              <paths>
+                <path>${debian.jetty.path}/environments</path>
+              </paths>
+            </data>
+
             <!-- Redirect log to /var/log/xwiki -->
             <data>
               <type>link</type>

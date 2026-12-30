@@ -21,11 +21,13 @@
 
 import {
   createBlockNoteSchema,
+  createDictionary,
   querySuggestionsMenuItems,
 } from "../../blocknote";
 import { FULL_SYNTAX } from "../playwright-ct/syntax.mock";
 import { BlockNoteEditor } from "@blocknote/core";
 import { beforeAll, describe, expect, test, vi } from "vitest";
+import type { EditorLanguage } from "../../blocknote";
 import type { SlashMenuItem } from "../../features/editorFeature";
 import type { SyntaxConfig } from "@xwiki/platform-syntaxes-config";
 
@@ -79,11 +81,93 @@ describe("querySuggestionsMenuItems (contributed items)", () => {
     const syntax = structuredClone(FULL_SYNTAX);
     syntax.features.blocks.images.basicImages = false;
     syntax.features.blocks.tables.basicTables = false;
+    syntax.features.blocks.headings.levels4To6 = false;
 
     const items = titles([], syntax);
 
     expect(items).not.toContain("Image");
     expect(items).not.toContain("Table");
+    expect(items).not.toContain("Heading 4");
+    expect(items).toContain("Heading 3");
     expect(items).toContain("Quote");
   });
+
+  test("all the heading levels are listed together in the Headings group", () => {
+    const items = querySuggestionsMenuItems({
+      editor,
+      query: "",
+      syntax: FULL_SYNTAX,
+      featureItems: [],
+    }).map(({ group, title }) => `${group} > ${title}`);
+
+    const start = items.indexOf("Headings > Heading 1");
+    expect(items.slice(start, start + 6)).toEqual([
+      "Headings > Heading 1",
+      "Headings > Heading 2",
+      "Headings > Heading 3",
+      "Headings > Heading 4",
+      "Headings > Heading 5",
+      "Headings > Heading 6",
+    ]);
+  });
+});
+
+describe("querySuggestionsMenuItems (headings)", () => {
+  function createEditor(lang: EditorLanguage): AnyEditor {
+    return BlockNoteEditor.create({
+      schema: createBlockNoteSchema(),
+      dictionary: createDictionary(lang),
+    }) as AnyEditor;
+  }
+
+  function query(editor: AnyEditor, query = "") {
+    return querySuggestionsMenuItems({
+      editor,
+      query,
+      syntax: FULL_SYNTAX,
+      featureItems: [],
+    });
+  }
+
+  test("the headings are grouped under the translated title in another language", () => {
+    const items = query(createEditor("fr")).map(
+      ({ group, title }) => `${group} > ${title}`,
+    );
+
+    const start = items.indexOf("Titres > Titre 1");
+    expect(items.slice(start, start + 6)).toEqual([
+      "Titres > Titre 1",
+      "Titres > Titre 2",
+      "Titres > Titre 3",
+      "Titres > Titre 4",
+      "Titres > Titre 5",
+      "Titres > Titre 6",
+    ]);
+  });
+
+  test("only the toggle headings are listed in the Subheadings group", () => {
+    const subheadings = query(createEditor("en"))
+      .filter(({ group }) => group === "Subheadings")
+      .map(({ title }) => title);
+
+    expect(subheadings).toEqual([
+      "Toggle Heading 1",
+      "Toggle Heading 2",
+      "Toggle Heading 3",
+    ]);
+  });
+
+  test.each([4, 5, 6])(
+    "Heading %i inserts a heading of that level",
+    (level) => {
+      const editor = createEditor("en");
+
+      query(editor, `Heading ${level}`)[0].onItemClick();
+
+      expect(editor.document[0]).toMatchObject({
+        type: "heading",
+        props: { level },
+      });
+    },
+  );
 });

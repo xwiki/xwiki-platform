@@ -155,6 +155,24 @@ function getUnsupportedDefaultItemKeys(
 }
 
 /**
+ * BlockNote puts the headings 4 to 6 at the end of the slash menu, in the group of the toggle headings. List them right
+ * after the heading 3 instead, in the same group, because the menu repeats the title of a group whose items are apart.
+ *
+ * @param defaultItems - BlockNote's default slash menu items
+ * @returns the same items, with all the heading levels together
+ */
+function groupHeadings(defaultItems: SlashMenuItem[]): SlashMenuItem[] {
+  const isSubheading = ({ key }: SlashMenuItem) =>
+    ["heading_4", "heading_5", "heading_6"].includes(key!);
+  const { group } = defaultItems.find(({ key }) => key === "heading")!;
+  // The additional items are put after the last item of their group.
+  return combineByGroup(
+    defaultItems.filter((item) => !isSubheading(item)),
+    defaultItems.filter(isSubheading).map((item) => ({ ...item, group })),
+  );
+}
+
+/**
  * The editing features replace a default slash menu item by contributing an item with the same key, which takes the
  * place of the default one.
  *
@@ -194,9 +212,9 @@ function querySuggestionsMenuItems({
   // The default items keep the key of their BlockNote dictionary entry, even if their type doesn't declare it.
   const unsupportedKeys = getUnsupportedDefaultItemKeys(syntax.features.blocks);
   const { items, additionalItems } = replaceDefaultItems(
-    (getDefaultReactSlashMenuItems(editor) as SlashMenuItem[]).filter(
-      (item) => !unsupportedKeys.has(item.key!),
-    ),
+    groupHeadings(
+      getDefaultReactSlashMenuItems(editor) as SlashMenuItem[],
+    ).filter((item) => !unsupportedKeys.has(item.key!)),
     featureItems,
   );
 

@@ -29,6 +29,7 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.HttpSessionEvent;
 import jakarta.servlet.http.HttpSessionListener;
 
+import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.component.manager.ComponentLifecycleException;
 import org.xwiki.component.phase.Disposable;
@@ -59,6 +60,9 @@ public class HttpSessionManager implements Initializable, Disposable, HttpSessio
     @Inject
     private ObservationManager observationManager;
 
+    @Inject
+    private Logger logger;
+
     private ConcurrentLinkedQueue<HttpSession> sessionsList;
 
     @Override
@@ -71,8 +75,14 @@ public class HttpSessionManager implements Initializable, Disposable, HttpSessio
     public void dispose() throws ComponentLifecycleException
     {
         for (HttpSession httpSession : this.sessionsList) {
-            if (!httpSession.isNew()) {
-                httpSession.invalidate();
+            try {
+                if (!httpSession.isNew()) {
+                    httpSession.invalidate();
+                }
+            } catch (IllegalStateException e) {
+                // The application server may have already discarded the session (that's what Jetty does when stopping).
+                // It must not prevent invalidating the other sessions.
+                this.logger.debug("Failed to invalidate a session which is not valid anymore", e);
             }
         }
     }

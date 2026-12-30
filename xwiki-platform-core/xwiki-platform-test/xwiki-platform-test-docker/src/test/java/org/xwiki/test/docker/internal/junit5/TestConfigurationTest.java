@@ -95,9 +95,20 @@ class TestConfigurationTest
     {
     }
 
+    @UITest(servletEngine = ServletEngine.TOMCAT, servletEngineTag = "11", javaVersion = "21")
+    class JavaVersionAnnotation
+    {
+    }
+
+    @UITest(javaVersion = "25")
+    class OtherJavaVersionAnnotation
+    {
+    }
+
     @BeforeEach
     void setUp()
     {
+        System.clearProperty("xwiki.test.ui.javaVersion");
         System.clearProperty("xwiki.test.ui.browser");
         System.clearProperty("xwiki.test.ui.servletEngine");
         System.clearProperty("xwiki.test.ui.verbose");
@@ -115,6 +126,38 @@ class TestConfigurationTest
         assertEquals(Database.HSQLDB_EMBEDDED, configuration.getDatabase());
         assertNull(configuration.getServletEngineTag());
         assertNull(configuration.getDatabaseTag());
+    }
+
+    @Test
+    void getJavaVersion()
+    {
+        UITestTestConfigurationResolver resolver = new UITestTestConfigurationResolver();
+        assertNull(resolver.resolve(EmptyAnnotation.class.getAnnotation(UITest.class)).getJavaVersion());
+
+        UITest uiTest = JavaVersionAnnotation.class.getAnnotation(UITest.class);
+        TestConfiguration configuration = resolver.resolve(uiTest);
+        assertEquals("21", configuration.getJavaVersion());
+        assertEquals("hsqldb_embedded-default-default-tomcat-11-java21-firefox", configuration.getName());
+        assertEquals("hsqldb_embedded-default-default-tomcat-11-java21-firefox",
+            DockerTestUtils.getTestConfigurationName(configuration));
+
+        System.setProperty("xwiki.test.ui.javaVersion", "25");
+        assertEquals("25", resolver.resolve(uiTest).getJavaVersion());
+    }
+
+    @Test
+    void mergeJavaVersion() throws Exception
+    {
+        UITestTestConfigurationResolver resolver = new UITestTestConfigurationResolver();
+        TestConfiguration configuration = resolver.resolve(EmptyAnnotation.class.getAnnotation(UITest.class));
+        configuration.merge(resolver.resolve(OtherJavaVersionAnnotation.class.getAnnotation(UITest.class)));
+        assertEquals("25", configuration.getJavaVersion());
+
+        configuration.setServletEngine(ServletEngine.TOMCAT);
+        configuration.setServletEngineTag("11");
+        TestConfiguration other = resolver.resolve(JavaVersionAnnotation.class.getAnnotation(UITest.class));
+        Throwable exception = assertThrows(DockerTestException.class, () -> configuration.merge(other));
+        assertEquals("Cannot merge Java version [21] since it was already specified as [25]", exception.getMessage());
     }
 
     @Test

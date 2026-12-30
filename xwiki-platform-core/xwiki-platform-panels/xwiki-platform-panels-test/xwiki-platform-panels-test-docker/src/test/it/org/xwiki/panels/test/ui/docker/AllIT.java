@@ -60,4 +60,9 @@ class AllIT
     class NestedNewPagePanelIT extends NewPagePanelIT
     {
     }
+
+    @Nested
+    class NestedRecentlyVisitedPanelIT extends RecentlyVisitedPanelIT
+    {
+    }
 }

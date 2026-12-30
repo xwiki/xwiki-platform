@@ -270,6 +270,9 @@ public final class DockerTestUtils
         builder.append(DASH);
         builder.append(
             testConfiguration.getServletEngineTag() != null ? testConfiguration.getServletEngineTag() : DEFAULT);
+        if (testConfiguration.getJavaVersion() != null) {
+            builder.append("-java").append(testConfiguration.getJavaVersion());
+        }
         builder.append(DASH);
         builder.append(testConfiguration.getBrowser().name());
         return builder.toString().toLowerCase();

@@ -272,6 +272,18 @@ rendering.transformations = $xwikiRenderingTransformations
 #-# rendering.macro.velocity.filter = indent
 
 #-------------------------------------------------------------------------------------
+# Display
+#-------------------------------------------------------------------------------------
+
+#-# [Since 3.2M3]
+#-# The maximum heading depth to look for when computing a document's title from its content. If no heading with a
+#-# level equal or lower to the specified depth is found then the computed title falls back to the document name.
+#-# This is only used when title compatibility mode is enabled (see the xwiki.title.compatibility property in
+#-# xwiki.cfg).
+#-# Default value is 2.
+# display.titleHeadingDepth = 2
+
+#-------------------------------------------------------------------------------------
 # HTML Sanitization
 #-------------------------------------------------------------------------------------
 

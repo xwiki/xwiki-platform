@@ -420,19 +420,11 @@ xwiki.defaultbaseskin=$!xwikiCfgDefaultBaseSkin
 
 #-# Defines whether title handling should be using the compatibility mode or not. When the compatibility
 #-# mode is active, XWiki will try to extract a title from the document content.
-#-# If the document's content first header (level 1 or level 2) matches the document's title
-#-# the first header is stripped.
+#-# If the document's content first heading matches the document's title, that heading is stripped.
+#-# The maximum heading depth that is looked for is defined by the display.titleHeadingDepth property in
+#-# xwiki.properties (level 1 and level 2 headings by default).
 #-# The default value is 0.
 # xwiki.title.compatibility=1
-
-#-# Defines the maximum header depth to look for when computing a document's title from its content. If no header
-#-# equal or lower to the specified depth is found then the computed title falls back to the document name.
-#-# The default value is 2.
-# xwiki.title.headerdepth=2
-
-#-# Defines if setting the title field must be mandatory in the WYSIWYG and Wiki editors. It is mandatory when this
-#-# property is set to 1. The default value is 0 (not mandatory).
-# xwiki.title.mandatory=0
 
 #if ("$!xwikiCfgPlugins.trim()" != '')
 #---------------------------------------

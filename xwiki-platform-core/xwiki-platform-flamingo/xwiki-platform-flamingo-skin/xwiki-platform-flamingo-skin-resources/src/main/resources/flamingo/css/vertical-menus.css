@@ -36,6 +36,19 @@
          Round it up the same way, so that the menu text has the size of the other small text. */
       font-size: round(up, var(--font-size-small), 1px);
 
+      /* Keep the dot inside the row and use the link foreground, including for group headings. */
+      .current > a::after {
+        content: "";
+        position: absolute;
+        inset-inline-end: .5em;
+        inset-block: 0;
+        margin-block: auto;
+        inline-size: 0;
+        block-size: 0;
+        border: .34em solid currentColor;
+        border-radius: 50%;
+      }
+
       /* Expanded from the Bootstrap list-group-item mixin, keeping only the rules that apply to the menu markup.
          The :last-child rules stay in each block, so that the :first-child reset of the items can override them.
          Use a CSS mixin instead once they are supported, see https://drafts.csswg.org/css-mixins-1/ */
@@ -48,6 +61,9 @@
       .group {
         display: block;
         padding: 5px 30px;
+        padding-inline-end: max(30px, 1.6em);
+        white-space: normal;
+        overflow-wrap: anywhere;
         text-transform: uppercase;
         font-weight: 700;
         background-color: var(--navbar-default-bg);
@@ -105,6 +121,9 @@
           a {
             display: block;
             padding: 5px;
+            /* Reserve the same space on every item so switching pages doesn't move the text. */
+            padding-inline-end: 1.6em;
+            overflow-wrap: anywhere;
             color: var(--list-group-link-color);
 
             &:hover,

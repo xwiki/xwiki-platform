@@ -276,8 +276,10 @@ Object.extend(XWiki, {
       $(tabName + 'Pane').removeClassName('hidden');
       $("user-vertical-menu").select("span.category-tab").each(function(tab){
         tab.removeClassName('current');
+        tab.down('a').removeAttribute('aria-current');
       });
       $(tab).addClassName('current');
+      $(tab).down('a').setAttribute('aria-current', 'page');
       this.updateCategoryFields(tab);
       if (pushHistory) {
         this.updateURL(tabName);

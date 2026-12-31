@@ -413,8 +413,10 @@
   #if ($hasChildren)
     #set ($class = "$class group")
   #end
+  #set ($ariaCurrentAttribute = '')
   #if ($options.crtItemId == $item.id)
     #set ($class = "$class current")
+    #set ($ariaCurrentAttribute = ' aria-current="page"')
     #if ($hasChildren)
       #set ($class = "$class current-group")
     #end
@@ -428,7 +430,11 @@
   #set ($escapedId = $services.rendering.escape(${item.id}, $options.syntax))
   #set ($escapedUrl = $escapetool.xml(${item.url}))
   #set ($escapedClass = $services.rendering.escape($class, $options.syntax))
-  $level (% id="vertical-menu-${escapedId}" class="${escapedClass}" %){{html}}<a #if ("$!{item.url}" != '')href="$escapedUrl"#{end}>#if($item.glyphicon)$services.icon.renderHTML($item.glyphicon) #end$escapedName</a>{{/html}}
+  #set ($hrefAttribute = '')
+  #if ("$!{item.url}" != '')
+    #set ($hrefAttribute = " href=""$escapedUrl""")
+  #end
+  $level (% id="vertical-menu-${escapedId}" class="${escapedClass}" %){{html}}<a$hrefAttribute$ariaCurrentAttribute>#if($item.glyphicon)$services.icon.renderHTML($item.glyphicon) #end$escapedName</a>{{/html}}
   #if ($hasChildren)
     #set ($children = [])
     #sortCollectionOfMapsByField($item.children, 'order', 99999, 'asc', $children)

@@ -34,8 +34,12 @@ import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.velocity.VelocityContext;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.Logger;
 import org.xwiki.logging.script.LoggingScriptService;
@@ -482,6 +486,29 @@ class MacrosTest extends PageTest
         assertTrue(writer.toString().contains("class=\"user-avatar\""), writer.toString());
         // The page content rendered after the skin's call to this macro must not see a $type variable.
         assertNull(this.velocityManager.getVelocityContext().get("type"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "headings|<a href=\"/headings\" aria-current=\"page\">Headings</a>",
+        "editing|<a href=\"/editing\" aria-current=\"page\">Editing</a>"
+    })
+    void verticalNavigationAnnouncesCurrentEntry(String currentItemId, String expectedLink) throws Exception
+    {
+        VelocityContext velocityContext = this.velocityManager.getVelocityContext();
+        velocityContext.put("currentItemId", currentItemId);
+        velocityContext.put("menu", List.of(
+            Map.of("id", "editing", "name", "Editing", "url", "/editing", "children", List.of(
+                Map.of("id", "headings", "name", "Headings", "url", "/headings", "order", 1),
+                Map.of("id", "paragraphs", "name", "Paragraphs", "url", "/paragraphs", "order", 2)))));
+
+        StringWriter writer = new StringWriter();
+        this.velocityManager.evaluate(writer, "verticalNavigation", new StringReader(
+            "#verticalNavigation($menu {'crtItemId': $currentItemId})"));
+
+        List<String> currentLinks = Jsoup.parse(writer.toString()).select("a[aria-current]").stream()
+            .map(Element::outerHtml).toList();
+        assertEquals(List.of(expectedLink), currentLinks);
     }
 
     @Test

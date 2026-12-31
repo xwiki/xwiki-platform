@@ -16,6 +16,11 @@ fi
 # packages are still being replaced, and Tomcat is restarted at the end by the postinst of the database specific package
 case "$1" in
     remove|purge)
+        # Need to reload systemd for the injected tomcat service configuration to not be taken into account anymore
+        if [ -d /run/systemd/system ]; then
+            systemctl daemon-reload || true
+        fi
+
         invoke-rc.d --quiet tomcat[[debian.tomcat.version]] restart || {
             RESULT=$?
             # Ignore if tomcat[[debian.tomcat.version]] init script does not exist (yet)

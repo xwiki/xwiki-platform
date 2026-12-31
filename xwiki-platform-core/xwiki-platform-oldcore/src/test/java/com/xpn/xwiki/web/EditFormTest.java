@@ -245,9 +245,9 @@ class EditFormTest
         assertEquals(List.of(Map.entry("size", "Number"), Map.entry("a_b-c.d", "com.acme:Custom")),
             List.copyOf(this.editForm.getClassPropertiesToAdd().entrySet()));
         assertEquals(List.of("color", "age"), this.editForm.getClassPropertiesToRemove());
-        assertEquals(List.of("noType", "emptyType:", ":String").stream()
-            .map(value -> "Invalid xclass property definition, ignoring added xclass property [" + value + "].")
-            .toList(), List.of(this.logCapture.getMessage(0), this.logCapture.getMessage(1),
-                this.logCapture.getMessage(2)));
+        for (int i = 0; i < 3; i++) {
+            assertEquals("Ignoring an added xclass property because its definition is not of the form "
+                + "<propertyName>:<propertyType>.", this.logCapture.getMessage(i));
+        }
     }
 }

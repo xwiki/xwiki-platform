@@ -533,44 +533,54 @@
             event.stopPropagation();
             if (!item.prop('disabled') && proptype !== '') {
               item.prop('disabled', true);
-              let notification = new XWiki.widgets.Notification(l10n['class.addProperty.inProgress'], "inprogress");
-              // Get the HTML needed to edit the new property, without saving it. We also send the properties that were
-              // added and deleted since the last save because the server has to check that the name is available.
-              $.post(self.editedDocument.getURL('propadd'), $.param({
-                propname: propname,
-                proptype: proptype,
-                save: false,
-                addedProperties: self.getUnsavedPropertyInputs('addedProperties').get().map(input => input.value),
-                deletedProperties: self.getUnsavedPropertyInputs('deletedProperties').get().map(input => input.value),
-                xpage: 'editclass',
-                xaction: 'displayProperty',
-                propName: propname,
-                form_token: xm.form_token
-              }, true)).done(function(data) {
-                let property = $($.parseHTML(data)).filter('.xproperty');
-                $('#xclassContent').append(property);
-                // Submit the new property when the class is saved. The input is placed inside the property element
-                // because it has to be removed if the property is deleted before being saved.
-                property.append($('<input/>', {
-                  'type': 'hidden',
-                  'name': 'addedProperties',
-                  'value': self.getPropertyName(property) + ':' + proptype
-                }));
-                self.enhancePropertyUX(property);
-                self.moveNumberToEnd(property);
-                notification.replace(new XWiki.widgets.Notification(l10n['class.addProperty.done'], "done"));
-              }).fail(function (error) {
-                // FIXME: we should change translation value for action.addClassProperty.error.invalidName
-                let failureReason = error.responseText?.replaceAll("&#60;br/&#62;", "<br/>")
-                  || 'Server not responding';
-                notification.replace(new XWiki.widgets.Notification(l10n['class.addProperty.failed'] + failureReason,
-                  "error", {textHtml: true}));
-              }).always(function () {
+              self.addProperty(propname, proptype).always(function () {
                 item.prop('disabled', false);
               });
             }
           });
         });
+      }
+
+      /**
+       * Display a new property, without saving it.
+       */
+      addProperty(name, type) {
+        let notification = new XWiki.widgets.Notification(l10n['class.addProperty.inProgress'], "inprogress");
+        // We also send the properties that were added and deleted since the last save because the server has to check
+        // that the name is available.
+        let data = $.param({
+          propname: name,
+          proptype: type,
+          save: false,
+          addedProperties: this.getUnsavedPropertyInputs('addedProperties').get().map(input => input.value),
+          deletedProperties: this.getUnsavedPropertyInputs('deletedProperties').get().map(input => input.value),
+          xpage: 'editclass',
+          xaction: 'displayProperty',
+          propName: name,
+          form_token: xm.form_token
+        }, true);
+        return $.post(this.editedDocument.getURL('propadd'), data).done(html => {
+          this.insertAddedProperty($($.parseHTML(html)).filter('.xproperty'), type);
+          notification.replace(new XWiki.widgets.Notification(l10n['class.addProperty.done'], "done"));
+        }).fail(error => {
+          // FIXME: we should change translation value for action.addClassProperty.error.invalidName
+          let failureReason = error.responseText?.replaceAll("&#60;br/&#62;", "<br/>") || 'Server not responding';
+          notification.replace(new XWiki.widgets.Notification(l10n['class.addProperty.failed'] + failureReason,
+            "error", {textHtml: true}));
+        });
+      }
+
+      insertAddedProperty(property, type) {
+        $('#xclassContent').append(property);
+        // Submit the new property when the class is saved. The input is placed inside the property element because it
+        // has to be removed if the property is deleted before being saved.
+        property.append($('<input/>', {
+          'type': 'hidden',
+          'name': 'addedProperties',
+          'value': this.getPropertyName(property) + ':' + type
+        }));
+        this.enhancePropertyUX(property);
+        this.moveNumberToEnd(property);
       }
 
       /**
@@ -618,53 +628,56 @@
        * property is saved we have to update its form fields, otherwise the server would ignore the next changes.
        */
       refreshRenamedProperties() {
-        let self = this;
-        $('#xclassContent .xproperty').each(function() {
-          let property = $(this);
-          let oldName = self.getPropertyName(property);
+        $('#xclassContent .xproperty').each((index, element) => {
+          let property = $(element);
+          let oldName = this.getPropertyName(property);
           let newName = property.find(`#${CSS.escape(oldName + '_name')}`).val();
           if (newName && newName !== oldName) {
-            $.post(self.editedDocument.getURL(xm.action), {
+            $.post(this.editedDocument.getURL(xm.action), {
               xpage: 'editclass',
               xaction: 'displayProperty',
               propName: newName
-            }).done(function(data) {
-              let renamedProperty = $($.parseHTML(data)).filter('.xproperty');
-              if (renamedProperty.length > 0) {
-                let collapsed = property.hasClass('collapsed');
-                property.replaceWith(renamedProperty);
-                self.enhancePropertyUX(renamedProperty);
-                renamedProperty.toggleClass('collapsed', collapsed);
-              }
-            });
+            }).done(html => this.replaceProperty(property, $($.parseHTML(html)).filter('.xproperty')));
           }
         });
+      }
+
+      replaceProperty(oldProperty, newProperty) {
+        if (newProperty.length > 0) {
+          let collapsed = oldProperty.hasClass('collapsed');
+          oldProperty.replaceWith(newProperty);
+          this.enhancePropertyUX(newProperty);
+          newProperty.toggleClass('collapsed', collapsed);
+        }
       }
 
       // ------------------------------------
       // Property deletion
       propertyDeletion(property) {
-        let self = this;
         let item = property.find('a.delete');
-        item.on('click', function(event) {
+        item.on('click', event => {
           item.blur();
           event.preventDefault();
-          new XWiki.widgets.ConfirmationBox({
-            onYes: function() {
-              // The server doesn't know about the properties that were added since the last save.
-              if (property.find('input[name=addedProperties]').length === 0) {
-                $('#propupdate').append($('<input/>', {
-                  'type': 'hidden',
-                  'name': 'deletedProperties',
-                  'value': self.getPropertyName(property)
-                }));
-              }
-              property.remove();
-            }
-          }, {
-            confirmationText: l10n['class.deleteProperty.confirm']
-          });
+          this.confirmPropertyDeletion(() => this.deleteProperty(property));
         });
+      }
+
+      confirmPropertyDeletion(onYes) {
+        return new XWiki.widgets.ConfirmationBox({onYes}, {
+          confirmationText: l10n['class.deleteProperty.confirm']
+        });
+      }
+
+      deleteProperty(property) {
+        // The server doesn't know about the properties that were added since the last save.
+        if (property.find('input[name=addedProperties]').length === 0) {
+          $('#propupdate').append($('<input/>', {
+            'type': 'hidden',
+            'name': 'deletedProperties',
+            'value': this.getPropertyName(property)
+          }));
+        }
+        property.remove();
       }
 
       // ------------------------------------

@@ -4644,8 +4644,8 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
             PropertyMetaClass propertyType =
                 (PropertyMetaClass) context.getWiki().getMetaclass().get(entry.getValue());
             if (propertyType == null) {
-                LOGGER.warn("Unknown xclass property type [{}], ignoring added xclass property [{}].",
-                    entry.getValue(), entry.getKey());
+                LOGGER.warn("Ignoring a property added to the xclass [{}] because its type is unknown.",
+                    getDocumentReference());
                 continue;
             }
             PropertyClass newProperty = (PropertyClass) propertyType.newObject(context);

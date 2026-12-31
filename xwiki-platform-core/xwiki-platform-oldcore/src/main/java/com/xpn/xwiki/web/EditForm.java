@@ -508,8 +508,8 @@ public class EditForm extends XWikiForm
                     this.classPropertiesToAdd.put(nameAndType.substring(0, separatorIndex),
                         nameAndType.substring(separatorIndex + 1));
                 } else {
-                    LOGGER.warn("Invalid xclass property definition, ignoring added xclass property [{}].",
-                        nameAndType);
+                    LOGGER.warn("Ignoring an added xclass property because its definition is not of the form "
+                        + "<propertyName>:<propertyType>.");
                 }
             }
         }

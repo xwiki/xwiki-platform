@@ -19,26 +19,42 @@
  */
 package org.xwiki.web;
 
+import java.io.ByteArrayInputStream;
+import java.util.List;
+
+import jakarta.inject.Named;
+
 import org.apache.commons.lang3.Strings;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.select.Elements;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.script.ModelScriptService;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.template.TemplateManager;
+import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.MockComponent;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.criteria.impl.XWikiCriteriaServiceImpl;
 import com.xpn.xwiki.doc.DocumentRevisionProvider;
+import com.xpn.xwiki.doc.XWikiAttachment;
 import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.store.XWikiAttachmentStoreInterface;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
 /**
@@ -46,6 +62,9 @@ import static org.mockito.Mockito.when;
  *
  * @version $Id$
  */
+@ComponentList({
+    ModelScriptService.class
+})
 @WCAG
 class ChangesPageTest extends PageTest
 {
@@ -61,6 +80,10 @@ class ChangesPageTest extends PageTest
 
     @MockComponent
     private DocumentRevisionProvider documentRevisionProvider;
+
+    @MockComponent
+    @Named("hibernate")
+    private XWikiAttachmentStoreInterface attachmentStore;
 
     @BeforeEach
     void setUp() throws Exception
@@ -159,5 +182,34 @@ class ChangesPageTest extends PageTest
         assertThat(result, not(containsString(INVALID_REVISION)));
         // Verify that the URL-escaped revision is present in the result.
         assertThat(result, containsString(ENCODED_INVALID_REVISION));
+    }
+
+    @Test
+    void renderChangesTemplateWithAttachmentChanges() throws Exception
+    {
+        doAnswer(invocation -> {
+            XWikiAttachment attachment = invocation.getArgument(0);
+            attachment.setContent(new ByteArrayInputStream("One".getBytes(UTF_8)));
+            return null;
+        }).when(this.attachmentStore).loadAttachmentContent(any(), any(), anyBoolean());
+
+        XWikiDocument document = this.xwiki.getDocument(DOCUMENT_REFERENCE, this.context).clone();
+
+        // Revision 5.1.
+        document.setAttachment("file.txt", new ByteArrayInputStream("One".getBytes(UTF_8)), this.context);
+        document.getAttachment("file.txt").setAuthorReference(new DocumentReference("xwiki", "XWiki", "Alice"));
+        this.xwiki.saveDocument(document, this.context);
+
+        this.stubRequest.put("rev1", "4.1");
+        this.stubRequest.put("rev2", "5.1");
+
+        Document result = Jsoup.parse(this.templateManager.render(CHANGES_VM));
+
+        Elements headers =
+            result.select(".diff-group > dt[data-reference=ATTACHMENT:xwiki:TestSpace.TestPage@file.txt]");
+        assertEquals(1, headers.size());
+        // The type of the entity is given by the reference, so the names of the properties don't repeat it.
+        assertEquals(List.of("author", "size", "content"),
+            headers.next().select(".diff-header").eachAttr("data-property-name"));
     }
 }

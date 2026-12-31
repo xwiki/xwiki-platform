@@ -209,7 +209,7 @@
     #set ($oldAuthor = $oldAttachment.author)
     #set ($newAuthor = $newAttachment.author)
     #set ($authorLabel = $services.localization.render('web.history.changes.attachment.author'))
-    #maybeDisplayPropertyDiff($authorLabel $oldAuthor $newAuthor $NULL $NULL 'attachment.author')
+    #maybeDisplayPropertyDiff($authorLabel $oldAuthor $newAuthor $NULL $NULL 'author')
     ##
     ## Size
     ##
@@ -230,7 +230,7 @@
       #set ($newSize = $newAttachment.longSize)
     #end
     #set ($sizeLabel = $services.localization.render('web.history.changes.attachment.size'))
-    #maybeDisplayPropertyDiff($sizeLabel $oldSize $newSize $NULL $NULL 'attachment.size')
+    #maybeDisplayPropertyDiff($sizeLabel $oldSize $newSize $NULL $NULL 'size')
     ##
     ## Content
     ##
@@ -248,7 +248,7 @@
       #set ($obfuscate = 'web.history.changes.attachment.notAvailable')
     #end
     #set ($contentLabel = $services.localization.render('web.history.changes.attachment.content'))
-    #maybeDisplayPropertyDiff($contentLabel $oldContent $newContent $obfuscate $NULL 'attachment.content')
+    #maybeDisplayPropertyDiff($contentLabel $oldContent $newContent $obfuscate $NULL 'content')
   </dl>
 #end
 

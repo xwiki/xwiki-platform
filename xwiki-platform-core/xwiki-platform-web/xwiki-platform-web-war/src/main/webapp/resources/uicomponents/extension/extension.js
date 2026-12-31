@@ -775,12 +775,12 @@ require(['jquery'], function($) {
 
   var onRefresh = function(data) {
     // this = .extensionUpdater
-    var oldContainer = this;
+    var previousElements = [this];
     var container = $(this).hide().after(data).next('.extensionUpdater');
     $(this).remove();
     container.each(maybeScheduleRefresh).each(function() {
       // FIXME: We're using Prototype.js API for now to fire the event.
-      document.fire('xwiki:dom:updated', {elements: [this], previousElements: [oldContainer]});
+      document.fire('xwiki:dom:updated', {elements: [this], previousElements: previousElements});
     });
   }
 

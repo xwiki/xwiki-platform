@@ -40,6 +40,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestMethodOrder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
@@ -289,7 +290,11 @@ class DebianPackagesIT
 
         this.debian.removePackage(packageName, true);
         assertEquals(expectedState, getServiceProperty("ActiveState"));
-        if (!this.servletEngine.tomcat()) {
+        if (this.servletEngine.tomcat()) {
+            // Tomcat does not use what was configured by the package anymore.
+            assertEquals("no", getServiceProperty("NeedDaemonReload"));
+            assertFalse(getServiceProperty("DropInPaths").contains("xwiki"));
+        } else {
             // Nothing remains of the service.
             assertEquals("not-found", getServiceProperty("LoadState"));
             assertEquals("", this.debian.executeSuccessfully(

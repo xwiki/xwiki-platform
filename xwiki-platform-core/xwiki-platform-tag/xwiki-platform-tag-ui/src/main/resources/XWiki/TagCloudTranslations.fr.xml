@@ -36,9 +36,9 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>### Missing: rendering.macro.tagcloud.parameter.locations.name=
-### Missing: rendering.macro.tagcloud.parameter.locations.description=
-### Missing: tag.cloud.locationParameterConflict=
-### Missing: tag.cloud.locationNotFound=
+  <content>rendering.macro.tagcloud.parameter.locations.name=Localisations
+### Missing: rendering.macro.tagcloud.parameter.locations.description=The locations to display the tags of, with their child pages, separated by commas. A location whose name contains a comma, a whitespace or a quote goes in double quotes, with a backslash before the double quotes and backslashes inside its name. If missing, the tags of the whole wiki are displayed.
+### Missing: tag.cloud.locationParameterConflict=Use the locations parameter without the space and spaces parameters.
+tag.cloud.locationNotFound=Cet emplacement {0} n''existe pas.
 </content>
 </xwikidoc>

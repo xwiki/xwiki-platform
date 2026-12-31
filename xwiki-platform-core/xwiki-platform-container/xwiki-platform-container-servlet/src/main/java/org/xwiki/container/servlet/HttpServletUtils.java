@@ -26,13 +26,16 @@ import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.HeaderElement;
-import org.apache.http.message.BasicHeader;
+import org.apache.hc.core5.http.HeaderElement;
+import org.apache.hc.core5.http.message.BasicHeader;
+import org.apache.hc.core5.http.message.MessageSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xwiki.container.servlet.internal.ForwardedHeader;
@@ -121,47 +124,42 @@ public final class HttpServletUtils
      */
     public static URL getSourceBaseURL(HttpServletRequest servletRequest) throws MalformedURLException
     {
-        StringBuilder builder = new StringBuilder();
+        // RFC 7239, section 4: Forwarded
+        ForwardedHeader forwarded = new ForwardedHeader(servletRequest.getHeader(HEADER_FORWARDED));
 
-        appendScheme(servletRequest, builder);
+        // Apache stuff, old de-facto standard: X-Forwarded-Proto and X-Forwarded-Host
+        String xProto = getFirstHeaderValue(servletRequest, HEADER_X_FORWARDED_PROTO);
+        String xHost = getFirstHeaderValue(servletRequest, HEADER_X_FORWARDED_HOST);
 
-        builder.append("://");
-
-        appendHostPort(servletRequest, builder);
+        // Ask the application server last, because it's very often wrong or badly configured behind an HTTP proxy...
+        Supplier<String> requestScheme = () -> getRequestScheme(servletRequest);
+        Supplier<String> requestHost = () -> getRequestHostPort(servletRequest);
 
         try {
-            return new URL(builder.toString());
+            return toBaseURL(ObjectUtils.getFirstNonNull(forwarded::getProto, () -> xProto, requestScheme),
+                ObjectUtils.getFirstNonNull(forwarded::getHost, () -> xHost, requestHost));
         } catch (MalformedURLException e) {
-            // Fallback on whatever was directly received
-            return getFinalBaseURL(servletRequest);
+            LOGGER.debug("Failed to resolve the source URL using the Forwarded header", e);
         }
+
+        try {
+            return toBaseURL(ObjectUtils.getFirstNonNull(() -> xProto, requestScheme),
+                ObjectUtils.getFirstNonNull(() -> xHost, requestHost));
+        } catch (MalformedURLException e) {
+            LOGGER.debug("Failed to resolve the source URL using the X-Forwarded-* headers", e);
+        }
+
+        // Fallback on whatever was directly received
+        return toBaseURL(requestScheme.get(), requestHost.get());
     }
 
-    private static URL getFinalBaseURL(HttpServletRequest servletRequest) throws MalformedURLException
+    private static URL toBaseURL(String scheme, String hostPort) throws MalformedURLException
     {
-        return new URL(servletRequest.getScheme(), servletRequest.getRemoteHost(), servletRequest.getRemotePort(), "");
+        return new URL(scheme + "://" + hostPort);
     }
 
-    private static void appendScheme(HttpServletRequest request, StringBuilder builder)
+    private static String getRequestScheme(HttpServletRequest request)
     {
-        // RFC 7239, section 4: Forwarded
-        String forwarded = request.getHeader(HEADER_FORWARDED);
-        if (StringUtils.isNotEmpty(forwarded)) {
-            ForwardedHeader forwardedHeader = new ForwardedHeader(forwarded);
-            if (forwardedHeader.getProto() != null) {
-                builder.append(forwardedHeader.getProto());
-                return;
-            }
-        }
-
-        // Apache stuff, old de-facto standard: X-Forwarded-Proto.
-        String proxyProto = getFirstHeaderValue(request, HEADER_X_FORWARDED_PROTO);
-        if (proxyProto != null) {
-            builder.append(proxyProto);
-            return;
-        }
-
-        // Received scheme
         String scheme = request.getScheme();
         if (HTTP.equalsIgnoreCase(scheme) && request.isSecure()) {
             // This can happen in reverse proxy mode, if the proxy server receives HTTPS requests and forwards them
@@ -169,42 +167,18 @@ public final class HttpServletUtils
             scheme = HTTPS;
         }
 
-        builder.append(scheme != null ? scheme : HTTP);
+        return scheme != null ? scheme : HTTP;
     }
 
-    private static void appendHostPort(HttpServletRequest request, StringBuilder builder)
+    private static String getRequestHostPort(HttpServletRequest request)
     {
-        // RFC 7239, section 4: Forwarded
-        String forwarded = request.getHeader(HEADER_FORWARDED);
-        if (StringUtils.isNotEmpty(forwarded)) {
-            ForwardedHeader forwardedHeader = new ForwardedHeader(forwarded);
-            if (forwardedHeader.getHost() != null) {
-                builder.append(forwardedHeader.getHost());
-                return;
-            }
-        }
-
-        // Apache stuff, old de-facto standard: X-Forwarded-Host
-        String proxyHost = getFirstHeaderValue(request, HEADER_X_FORWARDED_HOST);
-        if (proxyHost != null) {
-            builder.append(proxyHost);
-            return;
-        }
-
-        // Ask the application server (we don't start with that because it's very often wrong or badly configured
-        // behind an HTTP proxy...)
         StringBuffer buffer = request.getRequestURL();
         if (buffer != null && !buffer.isEmpty()) {
             String requestURLString = buffer.toString();
             try {
                 URL requestURL = new URL(requestURLString);
-                builder.append(requestURL.getHost());
-                int port = requestURL.getPort();
-                if (port != -1) {
-                    builder.append(':');
-                    builder.append(port);
-                }
-                return;
+
+                return toHostPort(requestURL.getHost(), requestURL.getPort());
             } catch (MalformedURLException e) {
                 LOGGER.error("The request URL indicated by the application server is wrong: [{}]", requestURLString,
                     e);
@@ -213,12 +187,12 @@ public final class HttpServletUtils
 
         // Ask the application server another way (in which we cannot be sure if the port is explicitly indicated or
         // not)
-        builder.append(request.getServerName());
-        int port = request.getServerPort();
-        if (port != -1) {
-            builder.append(':');
-            builder.append(port);
-        }
+        return toHostPort(request.getServerName(), request.getServerPort());
+    }
+
+    private static String toHostPort(String host, int port)
+    {
+        return port == -1 ? host : host + ':' + port;
     }
 
     private static String getFirstHeaderValue(HttpServletRequest request, String key)
@@ -249,7 +223,7 @@ public final class HttpServletUtils
         String headerValue = request.getHeader(HEADER_CACHE_CONTROL);
         if (headerValue != null) {
             BasicHeader cacheControlHeader = new BasicHeader(HEADER_CACHE_CONTROL, headerValue);
-            for (HeaderElement element : cacheControlHeader.getElements()) {
+            for (HeaderElement element : MessageSupport.parseElements(cacheControlHeader)) {
                 // no-cache
                 if ("no-cache".equals(element.getName())) {
                     return false;

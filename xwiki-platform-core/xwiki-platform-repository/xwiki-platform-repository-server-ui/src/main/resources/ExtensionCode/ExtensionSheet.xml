@@ -383,8 +383,12 @@
       #if($extversions &amp;&amp; $extversions.size()&gt;0)
       = Current Downloads =
          #foreach($versionobj in $extversions)
-            #set($ok = $doc.use($versionobj))
-            {{html clean="false"}} $xwiki.includeForm("ExtensionCode.ExtensionVersionSheet") {{/html}}
+            ## Only the properties which make sense for a version stored on the extension page: the others are used by the
+            ## standalone version pages, for which ExtensionVersionSheet is designed.
+            #foreach ($versionProperty in ['notes', 'download', 'id', 'version', 'features', 'repositories'])
+              ; $services.rendering.escape($doc.displayPrettyName($versionProperty, $versionobj), 'xwiki/2.1')
+              : $versionobj.display($versionProperty, 'edit')
+            #end
          #end
       #end
 

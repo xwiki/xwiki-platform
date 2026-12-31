@@ -38,6 +38,7 @@ export class MarkdownSyntaxConfig implements SyntaxConfig {
       headings: {
         levels1To3: true,
         levels4To6: true,
+        toggleableHeadings: false,
       },
       images: {
         basicImages: true,
@@ -51,6 +52,7 @@ export class MarkdownSyntaxConfig implements SyntaxConfig {
         bulletLists: true,
         blockInListItems: true,
         checkableLists: true,
+        toggleableLists: false,
         contiguousNumberedLists: true,
         contiguousNumberedListsAnyStartIndex: true,
         mixableCheckableListItems: false,

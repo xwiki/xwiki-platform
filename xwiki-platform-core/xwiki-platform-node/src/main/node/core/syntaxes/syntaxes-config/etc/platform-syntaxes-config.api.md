@@ -13,6 +13,7 @@ export type SyntaxAllowedFeatures = {
         headings: {
             levels1To3: boolean;
             levels4To6: boolean;
+            toggleableHeadings: boolean;
         };
         lists: {
             bulletLists: boolean;
@@ -20,6 +21,7 @@ export type SyntaxAllowedFeatures = {
             contiguousNumberedListsAnyStartIndex: boolean;
             unorderedNumberedLists: boolean;
             checkableLists: boolean;
+            toggleableLists: boolean;
             mixableCheckableListItems: boolean;
             listsNesting: boolean;
             blockInListItems: boolean;

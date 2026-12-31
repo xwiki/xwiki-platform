@@ -27,6 +27,7 @@ export const FULL_SYNTAX: SyntaxConfig = {
       headings: {
         levels1To3: true,
         levels4To6: true,
+        toggleableHeadings: true,
       },
       images: {
         basicImages: true,
@@ -40,6 +41,7 @@ export const FULL_SYNTAX: SyntaxConfig = {
         bulletLists: true,
         blockInListItems: true,
         checkableLists: true,
+        toggleableLists: true,
         contiguousNumberedLists: true,
         contiguousNumberedListsAnyStartIndex: true,
         mixableCheckableListItems: true,

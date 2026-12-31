@@ -42,7 +42,10 @@ import type {
   PartialLink,
   StyledText,
 } from "@blocknote/core";
-import type { DefaultReactSuggestionItem } from "@blocknote/react";
+import type {
+  BlockTypeSelectItem,
+  DefaultReactSuggestionItem,
+} from "@blocknote/react";
 import type { SyntaxConfig } from "@xwiki/platform-syntaxes-config";
 
 /**
@@ -122,27 +125,32 @@ type SuggestionMenuItemsParams = {
 
 /**
  * @param blocks - the blocks supported by the syntax of the edited content
+ * @returns whether the syntax can save toggle headings, which BlockNote only offers for the levels 1 to 3
+ */
+function supportsToggleHeadings(
+  blocks: SyntaxConfig["features"]["blocks"],
+): boolean {
+  return blocks.headings.levels1To3 && blocks.headings.toggleableHeadings;
+}
+
+/**
+ * @param blocks - the blocks supported by the syntax of the edited content
  * @returns the keys of BlockNote's default slash menu items inserting blocks that the syntax can't save
  */
 function getUnsupportedDefaultItemKeys(
   blocks: SyntaxConfig["features"]["blocks"],
 ): Set<string> {
   const unsupported: [boolean, string[]][] = [
-    [
-      blocks.headings.levels1To3,
-      [
-        "heading",
-        "heading_2",
-        "heading_3",
-        "toggle_heading",
-        "toggle_heading_2",
-        "toggle_heading_3",
-      ],
-    ],
+    [blocks.headings.levels1To3, ["heading", "heading_2", "heading_3"]],
     [blocks.headings.levels4To6, ["heading_4", "heading_5", "heading_6"]],
+    [
+      supportsToggleHeadings(blocks),
+      ["toggle_heading", "toggle_heading_2", "toggle_heading_3"],
+    ],
     [blocks.code.basicCodeBlocks, ["code_block"]],
     [blocks.quotes, ["quote"]],
-    [blocks.lists.bulletLists, ["bullet_list", "toggle_list"]],
+    [blocks.lists.bulletLists, ["bullet_list"]],
+    [blocks.lists.toggleableLists, ["toggle_list"]],
     [blocks.lists.contiguousNumberedLists, ["numbered_list"]],
     [blocks.lists.checkableLists, ["check_list"]],
     [blocks.tables.basicTables, ["table"]],
@@ -152,6 +160,36 @@ function getUnsupportedDefaultItemKeys(
   return new Set(
     unsupported.flatMap(([supported, keys]) => (supported ? [] : keys)),
   );
+}
+
+/**
+ * @param items - items of the block type list of the formatting toolbar
+ * @param syntax - the syntax of the edited content
+ * @param selectedBlock - the block whose type the list shows as the current one
+ * @returns the given items, without the toggle blocks that the syntax can't save, except the type of the selected
+ *   block: BlockNote shows the internal name of the current type when the list doesn't have it
+ */
+function removeUnsupportedToggleBlockTypes(
+  items: BlockTypeSelectItem[],
+  syntax: SyntaxConfig,
+  selectedBlock: Pick<BlockType, "type" | "props">,
+): BlockTypeSelectItem[] {
+  const { blocks } = syntax.features;
+  const selectedProps: Record<string, unknown> = selectedBlock.props;
+  return items.filter((item) => {
+    if (
+      item.type === selectedBlock.type &&
+      Object.entries(item.props ?? {}).every(
+        ([name, value]) => selectedProps[name] === value,
+      )
+    ) {
+      return true;
+    }
+    if (item.type === "heading" && item.props?.isToggleable) {
+      return supportsToggleHeadings(blocks);
+    }
+    return item.type !== "toggleListItem" || blocks.lists.toggleableLists;
+  });
 }
 
 /**
@@ -344,4 +382,9 @@ export type {
   InlineContentType,
 };
 
-export { createBlockNoteSchema, createDictionary, querySuggestionsMenuItems };
+export {
+  createBlockNoteSchema,
+  createDictionary,
+  querySuggestionsMenuItems,
+  removeUnsupportedToggleBlockTypes,
+};

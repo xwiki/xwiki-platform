@@ -4240,6 +4240,9 @@ importers:
       '@xwiki/platform-dev-config':
         specifier: workspace:*
         version: link:../../dev/config
+      '@xwiki/platform-markdown-syntax-config':
+        specifier: workspace:*
+        version: link:../../core/syntaxes/markdown
       '@xwiki/platform-tool-apiextractorconfig':
         specifier: workspace:*
         version: link:../../tools/tool-apiextractorconfig
@@ -4252,6 +4255,9 @@ importers:
       '@xwiki/platform-tool-viteconfig':
         specifier: workspace:*
         version: link:../../tools/tool-viteconfig
+      '@xwiki/platform-xwiki-syntax-config':
+        specifier: workspace:*
+        version: link:../../core/syntaxes/xwiki
       cross-env:
         specifier: 'catalog:'
         version: 10.1.0

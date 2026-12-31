@@ -70,6 +70,12 @@ type SyntaxAllowedFeatures = {
        * Support for heading levels 4 to 6
        */
       levels4To6: boolean;
+
+      /**
+       * Support for toggle headings, which fold the blocks nested under them, and which are still toggle headings, with
+       * these blocks, when the saved content is edited again
+       */
+      toggleableHeadings: boolean;
     };
 
     /**
@@ -100,6 +106,12 @@ type SyntaxAllowedFeatures = {
        * Support for checkable lists
        */
       checkableLists: boolean;
+
+      /**
+       * Support for toggle lists, whose items fold the blocks nested under them, and which are still toggle lists when
+       * the saved content is edited again
+       */
+      toggleableLists: boolean;
 
       /**
        * Support for mixing checkable items in other list types

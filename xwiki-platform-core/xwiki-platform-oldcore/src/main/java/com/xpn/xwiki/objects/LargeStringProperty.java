@@ -50,7 +50,8 @@ public class LargeStringProperty extends BaseStringProperty
         MergeManagerResult<Object, Object> result = new MergeManagerResult<>();
         result.setLog(valueMergeManagerResult.getLog());
         result.setMergeResult(valueMergeManagerResult.getMergeResult());
-        // We cannot convert a Conflict<String> to Conflict<Object> right now, so we're loosing conflicts info here...
+        // Conflict<String> cannot be converted to Conflict<Object>, but the located conflicts are not typed.
+        result.addMergeConflicts(valueMergeManagerResult.getMergeConflicts());
         result.setModified(valueMergeManagerResult.isModified());
         return result;
     }

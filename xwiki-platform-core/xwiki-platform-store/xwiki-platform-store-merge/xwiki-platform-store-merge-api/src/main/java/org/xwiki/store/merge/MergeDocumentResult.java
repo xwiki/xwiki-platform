@@ -184,6 +184,7 @@ public class MergeDocumentResult extends MergeManagerResult<DocumentModelBridge,
             this.mergeResults.put(documentPart, mergeManagerResult);
             this.getLog().addAll(mergeManagerResult.getLog());
             this.getConflicts().addAll(mergeManagerResult.getConflicts());
+            this.addMergeConflicts(mergeManagerResult.getMergeConflicts());
             this.setModified(isModified() || mergeManagerResult.isModified());
         } else {
             throw new IllegalArgumentException(

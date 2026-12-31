@@ -19,12 +19,15 @@
  */
 package org.xwiki.flamingo.skin.test.po;
 
+import java.util.List;
+
 import org.openqa.selenium.By;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.ui.Select;
 import org.xwiki.test.ui.po.BaseModal;
+import org.xwiki.test.ui.po.diff.Conflict;
 import org.xwiki.test.ui.po.diff.EntityDiff;
 import org.xwiki.test.ui.po.editor.EditPage;
 
@@ -287,6 +290,32 @@ public class EditConflictModal extends BaseModal
                 return true;
             }
         });
+    }
+
+    /**
+     * @return the labels of the conflicts that can be solved only by choosing one of the versions
+     * @since 19.0.0RC1
+     */
+    public List<String> getVersionConflicts()
+    {
+        return getDriver().findElementsWithoutWaiting(this.container, By.cssSelector(".diff-version-conflict label"))
+            .stream().map(WebElement::getText).toList();
+    }
+
+    /**
+     * Choose the version to use to solve a conflict.
+     *
+     * @param label the label of the conflict, among {@link #getVersionConflicts()}
+     * @param decision the version to use
+     * @since 19.0.0RC1
+     */
+    public void setVersionConflictDecision(String label, Conflict.DecisionType decision)
+    {
+        WebElement labelElement =
+            getDriver().findElementsWithoutWaiting(this.container, By.cssSelector(".diff-version-conflict label"))
+                .stream().filter(element -> label.equals(element.getText())).findFirst().orElseThrow();
+        new Select(getDriver().findElementWithoutWaiting(this.container, By.id(labelElement.getAttribute("for"))))
+            .selectByValue(decision.name().toLowerCase());
     }
 
     /**

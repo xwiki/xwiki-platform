@@ -21,14 +21,19 @@ package org.xwiki.store.merge;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.xwiki.diff.Conflict;
+import org.xwiki.model.EntityType;
+import org.xwiki.model.reference.EntityReference;
+import org.xwiki.store.merge.MergeDocumentResult.DocumentPart;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.api.Document;
 import com.xpn.xwiki.doc.XWikiDocument;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -104,5 +109,41 @@ class MergeDocumentResultScriptTest
 
         when(mergeDocumentResult.getConflictsNumber()).thenReturn(1);
         assertTrue(result.hasOnlyContentConflicts());
+    }
+
+    @Test
+    void locatedConflicts()
+    {
+        XWikiContext xcontext = mock(XWikiContext.class);
+        XWikiDocument document = mockDocument(xcontext);
+        MergeDocumentResult mergeResult = new MergeDocumentResult(document, document, document);
+        mergeResult.setMergeResult(document);
+        MergeDocumentResultScript result = new MergeDocumentResultScript(mergeResult, xcontext);
+        assertFalse(result.isResolvable());
+
+        EntityReference property = new EntityReference("area", EntityType.OBJECT_PROPERTY,
+            new EntityReference("Space.Class[1]", EntityType.OBJECT));
+        Conflict<String> line = mock();
+        when(line.getReference()).thenReturn("line");
+        MergeConflict<String> content =
+            new MergeConflict<>(new MergeLocation(DocumentPart.CONTENT), MergeConflict.Type.LINES, line);
+        MergeConflict<String> area =
+            new MergeConflict<>(new MergeLocation(DocumentPart.XOBJECTS, property), MergeConflict.Type.LINES, line);
+        MergeConflict<String> title =
+            new MergeConflict<>(new MergeLocation(DocumentPart.TITLE), MergeConflict.Type.VALUE);
+        mergeResult.addMergeConflicts(List.of(content, area, title));
+        for (int i = 0; i < 3; i++) {
+            mergeResult.getLog().error("conflict");
+        }
+
+        assertEquals(List.of(content.getDetail().get()), result.getContentLineConflicts());
+        assertEquals(Map.of("Space.Class[1].area", List.of(area.getDetail().get())),
+            result.getXObjectLineConflicts());
+        assertEquals(List.of(title), result.getVersionConflicts());
+        assertTrue(result.isResolvable());
+
+        // A conflict that is only logged can't be solved.
+        mergeResult.getLog().error("other conflict");
+        assertFalse(result.isResolvable());
     }
 }

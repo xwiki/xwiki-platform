@@ -478,7 +478,9 @@ public abstract class BaseElement<R extends EntityReference> implements ElementI
         }
         MergeManagerResult<String, Character> mergePrettyNameResult =
             getMergeManager().mergeCharacters(((BaseElement) previousElement).getPrettyName(),
-                ((BaseElement) newElement).getPrettyName(), getPrettyName(), configuration);
+                ((BaseElement) newElement).getPrettyName(), getPrettyName(),
+                // The location is the one of the value, not of the pretty name.
+                configuration.at(null));
 
         // Note that we're loosing conflicts information about prettyname, but it's probably ok, at least it's not a
         // regression since we were not getting that info in the past.

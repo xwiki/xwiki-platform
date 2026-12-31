@@ -715,7 +715,8 @@ var XWiki = (function(XWiki) {
 
       var retrieveDecisions = function (conflictId) {
         var selectValue = $('conflict_decision_select_' + conflictId).value;
-        var customValue = $('conflict_decision_value_custom_' + conflictId).value;
+        // Some conflicts can be solved only by choosing one of the versions.
+        var customValue = $('conflict_decision_value_custom_' + conflictId)?.value;
         self.form.insert(new Element("input", {
           type: "hidden",
           name: "mergeChoices",

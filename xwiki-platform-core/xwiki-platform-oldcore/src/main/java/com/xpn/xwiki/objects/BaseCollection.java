@@ -38,12 +38,15 @@ import org.apache.commons.lang3.Strings;
 import org.dom4j.Element;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.xwiki.logging.LogLevel;
 import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.DocumentReferenceResolver;
 import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.EntityReferenceResolver;
 import org.xwiki.stability.Unstable;
+import org.xwiki.store.merge.MergeConflict;
+import org.xwiki.store.merge.MergeLocation;
 import org.xwiki.store.merge.MergeManagerResult;
 
 import com.xpn.xwiki.XWikiContext;
@@ -1161,6 +1164,7 @@ public abstract class BaseCollection<R extends EntityReference> extends BaseElem
                 mergeResult.setModified(true);
             }
             mergeResult.getLog().error(COLLISION_ON_PROPERTY_MESSAGE, newProperty.getReference());
+            addMergeConflict(newProperty, MergeConflict.Type.ENTITY, mergeContext);
         }
     }
 
@@ -1180,6 +1184,7 @@ public abstract class BaseCollection<R extends EntityReference> extends BaseElem
             // collision between DB and new: property to remove but not the same as previous version
             // We don't remove the field in case of fallback.
             mergeResult.getLog().error(COLLISION_ON_PROPERTY_MESSAGE, previousProperty.getReference());
+            addMergeConflict(previousProperty, MergeConflict.Type.ENTITY, mergeContext);
         }
     }
 
@@ -1228,8 +1233,20 @@ public abstract class BaseCollection<R extends EntityReference> extends BaseElem
         mergeField(propertyResult, previousProperty, newProperty, propertyMergeConfiguration, mergeContext.context,
             propertyMergeResult);
         mergeResult.getLog().addAll(propertyMergeResult.getLog());
+        if (!propertyMergeResult.getLog().getLogs(LogLevel.ERROR).isEmpty()) {
+            addMergeConflict(newProperty, MergeConflict.Type.VALUE, mergeContext);
+        }
         if (propertyMergeResult.isModified()) {
             mergeResult.setModified(true);
+        }
+    }
+
+    private void addMergeConflict(PropertyInterface property, MergeConflict.Type type, MergeStepContext mergeContext)
+    {
+        MergeLocation location = mergeContext.configuration.getLocation();
+        if (location != null) {
+            mergeContext.mergeResult.addMergeConflicts(List.of(
+                new MergeConflict<>(new MergeLocation(location.part(), property.getReference()), type)));
         }
     }
 

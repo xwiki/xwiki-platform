@@ -23,6 +23,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -41,6 +43,8 @@ import org.xwiki.diff.internal.DefaultConflictDecision;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
 import org.xwiki.model.reference.EntityReferenceSerializer;
+import org.xwiki.store.merge.MergeConflict;
+import org.xwiki.store.merge.MergeConflictDecision;
 import org.xwiki.store.merge.MergeConflictDecisionsManager;
 
 /**
@@ -56,6 +60,13 @@ public class DefaultMergeConflictDecisionsManager implements MergeConflictDecisi
     private Cache<Map<String, Conflict>> conflictsCache;
 
     private Map<String, List<ConflictDecision>> decisionMap;
+
+    /**
+     * The located conflicts, stored separately because their decisions apply only to their location.
+     */
+    private Cache<Map<String, MergeConflict<?>>> mergeConflictsCache;
+
+    private final Map<String, List<MergeConflictDecision>> mergeDecisions = new ConcurrentHashMap<>();
 
     @Inject
     private CacheManager cacheManager;
@@ -74,27 +85,36 @@ public class DefaultMergeConflictDecisionsManager implements MergeConflictDecisi
         this.decisionMap = new HashMap<>();
     }
 
-    private void initCache()
+    private <T> Cache<T> createCache(String id)
     {
         CacheConfiguration cacheConfiguration = new CacheConfiguration();
-        cacheConfiguration.setConfigurationId("xwiki.store.merge.conflictDecisionManager");
+        cacheConfiguration.setConfigurationId(id);
         LRUEvictionConfiguration lru = new LRUEvictionConfiguration();
         lru.setMaxEntries(1000);
         lru.setLifespan(3600);
         cacheConfiguration.put(EntryEvictionConfiguration.CONFIGURATIONID, lru);
         try {
-            conflictsCache = cacheManager.createNewCache(cacheConfiguration);
+            return cacheManager.createNewCache(cacheConfiguration);
         } catch (CacheException e) {
             logger.error("Error when creating the cache of conflicts.", e);
+            return null;
         }
     }
 
     private Cache<Map<String, Conflict>> getConflictsCache()
     {
         if (this.conflictsCache == null) {
-            initCache();
+            this.conflictsCache = createCache("xwiki.store.merge.conflictDecisionManager");
         }
         return this.conflictsCache;
+    }
+
+    private synchronized Cache<Map<String, MergeConflict<?>>> getMergeConflictsCache()
+    {
+        if (this.mergeConflictsCache == null) {
+            this.mergeConflictsCache = createCache("xwiki.store.merge.mergeConflicts");
+        }
+        return this.mergeConflictsCache;
     }
 
     private String getIdentifier(DocumentReference documentReference, EntityReference userReference)
@@ -121,7 +141,9 @@ public class DefaultMergeConflictDecisionsManager implements MergeConflictDecisi
     public void removeConflictDecisionList(DocumentReference documentReference,
         EntityReference userReference)
     {
-        decisionMap.remove(getIdentifier(documentReference, userReference));
+        String identifier = getIdentifier(documentReference, userReference);
+        decisionMap.remove(identifier);
+        this.mergeDecisions.remove(identifier);
     }
 
     @Override
@@ -135,6 +157,23 @@ public class DefaultMergeConflictDecisionsManager implements MergeConflictDecisi
             }
         }
         getConflictsCache().set(getIdentifier(documentReference, userReference), conflictMap);
+    }
+
+    @Override
+    public void recordMergeConflicts(DocumentReference documentReference, EntityReference userReference,
+        List<MergeConflict<?>> conflicts)
+    {
+        Map<String, MergeConflict<?>> conflictMap = new HashMap<>();
+        conflicts.forEach(conflict -> conflictMap.put(conflict.getId(), conflict));
+        getMergeConflictsCache().set(getIdentifier(documentReference, userReference), conflictMap);
+    }
+
+    @Override
+    public List<MergeConflictDecision> getMergeConflictDecisions(DocumentReference documentReference,
+        EntityReference userReference)
+    {
+        return List.copyOf(this.mergeDecisions.getOrDefault(getIdentifier(documentReference, userReference),
+            List.of()));
     }
 
     private void addDecision(String identifier, ConflictDecision conflictDecision)
@@ -154,6 +193,13 @@ public class DefaultMergeConflictDecisionsManager implements MergeConflictDecisi
         String conflictReference, ConflictDecision.DecisionType decisionType, List<E> customDecision)
     {
         String entryId = getIdentifier(documentReference, userReference);
+        Map<String, MergeConflict<?>> mergeConflicts = getMergeConflictsCache().get(entryId);
+        if (mergeConflicts != null && mergeConflicts.containsKey(conflictReference)) {
+            this.mergeDecisions.computeIfAbsent(entryId, key -> new CopyOnWriteArrayList<>())
+                .add(new MergeConflictDecision(mergeConflicts.get(conflictReference), decisionType, customDecision));
+            return true;
+        }
+
         Map<String, Conflict> conflictMap = getConflictsCache().get(entryId);
 
         boolean decisionRecorded = false;

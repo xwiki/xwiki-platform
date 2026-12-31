@@ -37,6 +37,10 @@ import org.xwiki.diff.Delta;
 import org.xwiki.diff.internal.DefaultChunk;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
+import org.xwiki.store.merge.MergeConflict;
+import org.xwiki.store.merge.MergeConflictDecision;
+import org.xwiki.store.merge.MergeDocumentResult.DocumentPart;
+import org.xwiki.store.merge.MergeLocation;
 import org.xwiki.test.LogLevel;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.LogCaptureExtension;
@@ -132,5 +136,28 @@ class DefaultMergeConflictDecisionManagerTest
 
         mergeConflictDecisionsManager.removeConflictDecisionList(documentReference, userReference);
         assertNull(mergeConflictDecisionsManager.getConflictDecisionList(documentReference, userReference));
+    }
+
+    @Test
+    void recordDecisionsForMergeConflicts()
+    {
+        DocumentReference documentReference = new DocumentReference("xwiki", "Space", "Page");
+        EntityReference userReference = new DocumentReference("xwiki", "XWiki", "User");
+        MergeConflict<?> conflict =
+            new MergeConflict<>(new MergeLocation(DocumentPart.TITLE), MergeConflict.Type.VALUE);
+
+        this.mergeConflictDecisionsManager.recordMergeConflicts(documentReference, userReference, List.of(conflict));
+        assertEquals(List.of(),
+            this.mergeConflictDecisionsManager.getMergeConflictDecisions(documentReference, userReference));
+
+        assertTrue(this.mergeConflictDecisionsManager.recordDecision(documentReference, userReference,
+            conflict.getId(), ConflictDecision.DecisionType.NEXT, null));
+        assertEquals(List.of(new MergeConflictDecision(conflict, ConflictDecision.DecisionType.NEXT, null)),
+            this.mergeConflictDecisionsManager.getMergeConflictDecisions(documentReference, userReference));
+        assertNull(this.mergeConflictDecisionsManager.getConflictDecisionList(documentReference, userReference));
+
+        this.mergeConflictDecisionsManager.removeConflictDecisionList(documentReference, userReference);
+        assertEquals(List.of(),
+            this.mergeConflictDecisionsManager.getMergeConflictDecisions(documentReference, userReference));
     }
 }

@@ -229,7 +229,8 @@ public class ListProperty extends BaseProperty implements Cloneable
         MergeManagerResult<Object, Object> result = new MergeManagerResult<>();
         result.setLog(listStringMergeManagerResult.getLog());
         result.setMergeResult(listStringMergeManagerResult.getMergeResult());
-        // We cannot convert a Conflict<String> to Conflict<Object> right now, so we're loosing conflicts info here...
+        // Conflict<String> cannot be converted to Conflict<Object>, but the located conflicts are not typed.
+        result.addMergeConflicts(listStringMergeManagerResult.getMergeConflicts());
         result.setModified(listStringMergeManagerResult.isModified());
         return result;
     }

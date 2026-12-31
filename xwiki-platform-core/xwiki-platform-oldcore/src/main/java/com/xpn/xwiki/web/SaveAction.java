@@ -543,9 +543,9 @@ public class SaveAction extends EditAction
                             // If we got merge conflicts and we don't want to force it, then we record the conflict in
                             // order to allow fixing them independently.
                         } else {
-                            this.conflictDecisionsManager.recordConflicts(modifiedDoc.getDocumentReferenceWithLocale(),
-                                context.getUserReference(),
-                                mergeDocumentResult.getConflicts(MergeDocumentResult.DocumentPart.CONTENT));
+                            this.conflictDecisionsManager.recordMergeConflicts(
+                                modifiedDoc.getDocumentReferenceWithLocale(), context.getUserReference(),
+                                mergeDocumentResult.getMergeConflicts());
                         }
                     }
                 }
@@ -614,8 +614,8 @@ public class SaveAction extends EditAction
             if (previousDoc != null) {
                 // Record the new conflicts so that the user can solve them.
                 MergeDocumentResult mergeDocumentResult = mergeDocument(previousDoc, latestDoc, unmergedDoc, context);
-                this.conflictDecisionsManager.recordConflicts(documentReference, context.getUserReference(),
-                    mergeDocumentResult.getConflicts(MergeDocumentResult.DocumentPart.CONTENT));
+                this.conflictDecisionsManager.recordMergeConflicts(documentReference, context.getUserReference(),
+                    mergeDocumentResult.getMergeConflicts());
             }
             answerConflict(context, previousVersion, getEditingVersionDate(latestDoc), latestDoc.getVersion(),
                 latestDoc.getDate());

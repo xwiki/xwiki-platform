@@ -21,12 +21,17 @@ package org.xwiki.store.merge.internal;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.xwiki.cache.Cache;
 import org.xwiki.cache.CacheManager;
 import org.xwiki.diff.ConflictDecision;
 import org.xwiki.diff.internal.DefaultConflictDecision;
@@ -35,8 +40,11 @@ import org.xwiki.logging.LogLevel;
 import org.xwiki.logging.event.LogEvent;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
+import org.xwiki.store.merge.MergeConflict;
+import org.xwiki.store.merge.MergeConflictDecision;
 import org.xwiki.store.merge.MergeConflictDecisionsManager;
 import org.xwiki.store.merge.MergeDocumentResult;
+import org.xwiki.store.merge.MergeLocation;
 import org.xwiki.store.merge.MergeManagerResult;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.ComponentTest;
@@ -49,6 +57,7 @@ import com.xpn.xwiki.doc.merge.MergeConfiguration;
 import com.xpn.xwiki.doc.merge.MergeException;
 import com.xpn.xwiki.objects.BaseObject;
 import com.xpn.xwiki.objects.classes.BaseClass;
+import com.xpn.xwiki.objects.classes.StringClass;
 import com.xpn.xwiki.objects.classes.TextAreaClass;
 import com.xpn.xwiki.test.MockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.InjectMockitoOldcore;
@@ -62,6 +71,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -298,6 +309,8 @@ class DefaultMergeManagerTest
 
         private MergeConfiguration configuration;
 
+        private Cache<Object> conflictsCache;
+
         @BeforeEach
         void before()
         {
@@ -449,12 +462,10 @@ class DefaultMergeManagerTest
             MergeDocumentResult result = this.mergeManager.mergeDocument(this.previousDocument, this.nextDocument,
                 this.currentDocument, this.configuration);
             List<LogEvent> logs = result.getLog().getLogs(LogLevel.ERROR);
-            // We get 2 logs: one for the change on existing property, one for the new property.
-            assertEquals(2, logs.size());
+            // The whole object is in conflict, so there is a single log whatever the number of modified properties.
+            assertEquals(1, logs.size());
             assertEquals("Collision found on object [Object wiki:space.page^classspace.class[0]]",
                 logs.get(0).getFormattedMessage());
-            assertEquals("Collision found on object [Object wiki:space.page^classspace.class[0]]",
-                logs.get(1).getFormattedMessage());
 
             BaseObject mergedobj = ((XWikiDocument) result.getMergeResult()).getXObject(this.xclass.getReference(), 0);
             assertNull(mergedobj);
@@ -763,6 +774,186 @@ class DefaultMergeManagerTest
             MergeDocumentResult result = merge();
             assertFalse(result.isModified());
             assertTrue(result.getLog().getLogs(LogLevel.ERROR).isEmpty());
+        }
+
+        private MergeDocumentResult mergeConflicting(MergeConflictDecision... decisions) throws Exception
+        {
+            DocumentReference user = new DocumentReference("wiki", "XWiki", "User");
+            this.oldcore.getXWikiContext().setUserReference(user);
+            MergeConflictDecisionsManager decisionsManager =
+                this.oldcore.getMocker().getInstance(MergeConflictDecisionsManager.class);
+            DocumentReference document = this.currentDocument.getDocumentReferenceWithLocale();
+            Map<String, MergeConflict<?>> conflicts = new HashMap<>();
+            for (MergeConflictDecision decision : decisions) {
+                conflicts.put(decision.conflict().getId(), decision.conflict());
+            }
+            if (this.conflictsCache == null) {
+                this.conflictsCache = mock();
+                when(this.cacheManager.createNewCache(any())).thenReturn(this.conflictsCache);
+            }
+            when(this.conflictsCache.get(any())).thenReturn(conflicts);
+            for (MergeConflictDecision decision : decisions) {
+                assertTrue(decisionsManager.recordDecision(document, user, decision.conflict().getId(),
+                    decision.type(), decision.custom()));
+            }
+            this.configuration.setProvidedVersionsModifiables(false);
+            return this.mergeManager.mergeDocument(this.previousDocument, this.nextDocument, this.currentDocument,
+                this.configuration);
+        }
+
+        private BaseObject getMergedObject(MergeDocumentResult result)
+        {
+            return ((XWikiDocument) result.getMergeResult()).getXObject(this.xclass.getReference(), 0);
+        }
+
+        private void setConflictingObjects(String property, String previous, String next, String current)
+        {
+            this.previousDocument.addXObject(this.xobject);
+            BaseObject nextObject = this.xobject.clone();
+            BaseObject currentObject = this.xobject.clone();
+            if ("area".equals(property)) {
+                this.xobject.setLargeStringValue(property, previous);
+                nextObject.setLargeStringValue(property, next);
+                currentObject.setLargeStringValue(property, current);
+            } else {
+                this.xobject.setStringValue(property, previous);
+                nextObject.setStringValue(property, next);
+                currentObject.setStringValue(property, current);
+            }
+            this.nextDocument.addXObject(nextObject);
+            this.currentDocument.addXObject(currentObject);
+        }
+
+        @Test
+        void conflictInLargeStringProperty() throws Exception
+        {
+            setConflictingObjects("area", "one\ntwo\nthree", "one\nnext\nthree", "one\ncurrent\nthree");
+            // Same position as in the property, to verify that the decisions are not mixed.
+            this.previousDocument.setContent("one\ntwo\nthree");
+            this.nextDocument.setContent("one\nnext\nthree");
+            this.currentDocument.setContent("one\ncurrent\nthree");
+
+            MergeDocumentResult result = mergeConflicting();
+
+            List<MergeConflict<?>> conflicts = result.getMergeConflicts();
+            assertEquals(2, conflicts.size());
+            assertEquals(new MergeLocation(MergeDocumentResult.DocumentPart.CONTENT), conflicts.get(0).getLocation());
+            MergeConflict<?> conflict = conflicts.get(1);
+            assertEquals(MergeConflict.Type.LINES, conflict.getType());
+            assertEquals(MergeDocumentResult.DocumentPart.XOBJECTS, conflict.getLocation().part());
+            assertEquals("area", conflict.getLocation().reference().getName());
+            assertEquals("classspace.class[0]", conflict.getLocation().reference().getParent().getName());
+            assertEquals(1, conflict.getDetail().get().getIndex());
+            assertEquals(conflict.getId(), conflict.getDetail().get().getReference());
+            assertEquals(conflicts, mergeConflicting().getMergeConflicts());
+
+            result = mergeConflicting(new MergeConflictDecision(conflict, ConflictDecision.DecisionType.NEXT, null));
+
+            assertEquals("one\nnext\nthree", getMergedObject(result).getLargeStringValue("area"));
+            assertEquals(List.of(conflicts.get(0)), result.getMergeConflicts());
+            assertEquals(1, result.getConflictsNumber());
+
+            result = mergeConflicting(
+                new MergeConflictDecision(conflict, ConflictDecision.DecisionType.CUSTOM, List.of("custom")),
+                new MergeConflictDecision(conflicts.get(0), ConflictDecision.DecisionType.PREVIOUS, null));
+
+            assertEquals("one\ncustom\nthree", getMergedObject(result).getLargeStringValue("area"));
+            assertEquals("one\ntwo\nthree", ((XWikiDocument) result.getMergeResult()).getContent());
+            assertFalse(result.hasConflicts());
+        }
+
+        @ParameterizedTest
+        @CsvSource({ "PREVIOUS, previous", "CURRENT, current", "NEXT, next" })
+        void conflictInStringProperty(ConflictDecision.DecisionType decision, String expected) throws Exception
+        {
+            setConflictingObjects("string", "previous", "next", "current");
+
+            MergeDocumentResult result = mergeConflicting();
+
+            assertEquals(1, result.getMergeConflicts().size());
+            assertEquals(1, result.getConflictsNumber());
+            MergeConflict<?> conflict = result.getMergeConflicts().get(0);
+            assertEquals(MergeConflict.Type.VALUE, conflict.getType());
+            assertEquals("string", conflict.getLocation().reference().getName());
+            assertEquals("current", getMergedObject(result).getStringValue("string"));
+
+            result = mergeConflicting(new MergeConflictDecision(conflict, decision, null));
+
+            assertFalse(result.hasConflicts());
+            assertEquals(expected, getMergedObject(result).getStringValue("string"));
+        }
+
+        @ParameterizedTest
+        @CsvSource({ "PREVIOUS, previous", "CURRENT,", "NEXT, next" })
+        void conflictOnRemovedObject(ConflictDecision.DecisionType decision, String expected) throws Exception
+        {
+            setConflictingObjects("string", "previous", "next", "unused");
+            this.nextDocument.getXObject(this.xclass.getReference(), 0).setLargeStringValue("area", "next");
+            this.currentDocument.removeXObject(this.currentDocument.getXObject(this.xclass.getReference(), 0));
+
+            MergeDocumentResult result = mergeConflicting();
+
+            // There is a single conflict even if several properties are modified.
+            assertEquals(1, result.getMergeConflicts().size());
+            assertEquals(1, result.getConflictsNumber());
+            MergeConflict<?> conflict = result.getMergeConflicts().get(0);
+            assertEquals(MergeConflict.Type.ENTITY, conflict.getType());
+            assertEquals("classspace.class[0]", conflict.getLocation().reference().getName());
+            assertNull(getMergedObject(result));
+
+            result = mergeConflicting(new MergeConflictDecision(conflict, decision, null));
+
+            assertFalse(result.hasConflicts());
+            BaseObject mergedObject = getMergedObject(result);
+            assertEquals(expected, mergedObject == null ? null : mergedObject.getStringValue("string"));
+        }
+
+        @ParameterizedTest
+        @CsvSource({ "CURRENT, current", "NEXT," })
+        void conflictOnObjectRemovedInNextVersion(ConflictDecision.DecisionType decision, String expected)
+            throws Exception
+        {
+            setConflictingObjects("string", "previous", "unused", "current");
+            this.nextDocument.removeXObject(this.nextDocument.getXObject(this.xclass.getReference(), 0));
+
+            MergeConflict<?> conflict = mergeConflicting().getMergeConflicts().get(0);
+            MergeDocumentResult result = mergeConflicting(new MergeConflictDecision(conflict, decision, null));
+
+            assertFalse(result.hasConflicts());
+            BaseObject mergedObject = getMergedObject(result);
+            assertEquals(expected, mergedObject == null ? null : mergedObject.getStringValue("string"));
+        }
+
+        @Test
+        void conflictInTitle() throws Exception
+        {
+            this.previousDocument.setTitle("previous");
+            this.nextDocument.setTitle("next");
+            this.currentDocument.setTitle("current");
+
+            MergeConflict<?> conflict = mergeConflicting().getMergeConflicts().get(0);
+            assertEquals(new MergeLocation(MergeDocumentResult.DocumentPart.TITLE), conflict.getLocation());
+
+            MergeDocumentResult result =
+                mergeConflicting(new MergeConflictDecision(conflict, ConflictDecision.DecisionType.NEXT, null));
+            assertFalse(result.hasConflicts());
+            assertEquals("next", ((XWikiDocument) result.getMergeResult()).getTitle());
+        }
+
+        @Test
+        void conflictInClassProperty() throws Exception
+        {
+            for (XWikiDocument document : List.of(this.previousDocument, this.nextDocument, this.currentDocument)) {
+                document.getXClass().addTextField("field", "Field", 30);
+            }
+            ((StringClass) this.nextDocument.getXClass().getField("field")).setSize(10);
+            ((StringClass) this.currentDocument.getXClass().getField("field")).setSize(20);
+
+            List<MergeConflict<?>> conflicts = mergeConflicting().getMergeConflicts();
+
+            assertEquals(1, conflicts.size());
+            assertEquals(MergeDocumentResult.DocumentPart.XCLASS, conflicts.get(0).getLocation().part());
+            assertEquals("field", conflicts.get(0).getLocation().reference().getName());
         }
     }
 }

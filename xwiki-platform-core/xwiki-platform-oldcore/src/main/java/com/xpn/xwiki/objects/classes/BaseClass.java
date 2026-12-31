@@ -1532,51 +1532,54 @@ public class BaseClass extends BaseCollection<DocumentReference> implements Clas
 
         BaseClass modifiableResult = (BaseClass) mergeResult.getMergeResult();
 
+        // The class location doesn't tell which metadata is merged, so it can't be used to identify a conflict.
+        MergeConfiguration metadataConfiguration = configuration.at(null);
+
         MergeManagerResult<String, String> customClassMergeResult =
             getMergeManager().mergeObject(previousClass.getCustomClass(),
-                newClass.getCustomClass(), getCustomClass(), configuration);
+                newClass.getCustomClass(), getCustomClass(), metadataConfiguration);
         mergeResult.getLog().addAll(customClassMergeResult.getLog());
         mergeResult.setModified(mergeResult.isModified() || customClassMergeResult.isModified());
         modifiableResult.setCustomClass(customClassMergeResult.getMergeResult());
 
         MergeManagerResult<String, String> customMappingMergeResult = getMergeManager().mergeObject(
             previousClass.getCustomMapping(),
-            newClass.getCustomMapping(), getCustomMapping(), configuration);
+            newClass.getCustomMapping(), getCustomMapping(), metadataConfiguration);
         mergeResult.getLog().addAll(customMappingMergeResult.getLog());
         mergeResult.setModified(mergeResult.isModified() || customMappingMergeResult.isModified());
         modifiableResult.setCustomMapping(customMappingMergeResult.getMergeResult());
 
         MergeManagerResult<String, String> defaultWebMergeResult = getMergeManager().mergeObject(
             previousClass.getDefaultWeb(),
-            newClass.getDefaultWeb(), getDefaultWeb(), configuration);
+            newClass.getDefaultWeb(), getDefaultWeb(), metadataConfiguration);
         mergeResult.getLog().addAll(defaultWebMergeResult.getLog());
         mergeResult.setModified(mergeResult.isModified() || defaultWebMergeResult.isModified());
         modifiableResult.setDefaultWeb(defaultWebMergeResult.getMergeResult());
 
         MergeManagerResult<String, String> defaultViewSheetMergeResult =
             getMergeManager().mergeObject(previousClass.getDefaultViewSheet(), newClass.getDefaultViewSheet(),
-                getDefaultViewSheet(), configuration);
+                getDefaultViewSheet(), metadataConfiguration);
         mergeResult.getLog().addAll(defaultViewSheetMergeResult.getLog());
         mergeResult.setModified(mergeResult.isModified() || defaultViewSheetMergeResult.isModified());
         modifiableResult.setDefaultViewSheet(defaultViewSheetMergeResult.getMergeResult());
 
         MergeManagerResult<String, String> defaultEditSheetMergeResult =
             getMergeManager().mergeObject(previousClass.getDefaultEditSheet(), newClass.getDefaultEditSheet(),
-                getDefaultEditSheet(), configuration);
+                getDefaultEditSheet(), metadataConfiguration);
         mergeResult.getLog().addAll(defaultEditSheetMergeResult.getLog());
         mergeResult.setModified(mergeResult.isModified() || defaultEditSheetMergeResult.isModified());
         modifiableResult.setDefaultEditSheet(defaultEditSheetMergeResult.getMergeResult());
 
         MergeManagerResult<String, String> validationScriptMergeResult =
             getMergeManager().mergeObject(previousClass.getValidationScript(), newClass.getValidationScript(),
-                getValidationScript(), configuration);
+                getValidationScript(), metadataConfiguration);
         mergeResult.getLog().addAll(validationScriptMergeResult.getLog());
         mergeResult.setModified(mergeResult.isModified() || validationScriptMergeResult.isModified());
         modifiableResult.setValidationScript(validationScriptMergeResult.getMergeResult());
 
         MergeManagerResult<String, String> nameFieldMergeResult =
             getMergeManager().mergeObject(previousClass.getNameField(), newClass.getNameField(), getNameField(),
-                configuration);
+                metadataConfiguration);
         mergeResult.getLog().addAll(nameFieldMergeResult.getLog());
         mergeResult.setModified(mergeResult.isModified() || nameFieldMergeResult.isModified());
         modifiableResult.setNameField(nameFieldMergeResult.getMergeResult());

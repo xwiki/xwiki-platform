@@ -36,19 +36,17 @@
          Round it up the same way, so that the menu text has the size of the other small text. */
       font-size: round(up, var(--font-size-small), 1px);
 
-      /* Mark the current entry with a non-color cue, without overriding the link underlining preference.
-         The positioned group or list item contains the marker, so it does not affect the menu layout. */
-      .current::after {
+      /* Keep the dot inside the row and use the link foreground, including for group headings. */
+      .current > a::after {
         content: "";
         position: absolute;
+        inset-inline-end: .5em;
         inset-block: 0;
-        inset-inline-start: 0;
-        border-inline-start: 3px solid var(--component-active-color);
-        pointer-events: none;
-      }
-
-      .current-group::after {
-        border-inline-start-color: var(--navbar-default-link-active-color);
+        margin-block: auto;
+        inline-size: 0;
+        block-size: 0;
+        border: .34em solid currentColor;
+        border-radius: 50%;
       }
 
       /* Expanded from the Bootstrap list-group-item mixin, keeping only the rules that apply to the menu markup.
@@ -63,6 +61,9 @@
       .group {
         display: block;
         padding: 5px 30px;
+        padding-inline-end: max(30px, 1.6em);
+        white-space: normal;
+        overflow-wrap: anywhere;
         text-transform: uppercase;
         font-weight: 700;
         background-color: var(--navbar-default-bg);
@@ -120,6 +121,9 @@
           a {
             display: block;
             padding: 5px;
+            /* Reserve the same space on every item so switching pages doesn't move the text. */
+            padding-inline-end: 1.6em;
+            overflow-wrap: anywhere;
             color: var(--list-group-link-color);
 
             &:hover,

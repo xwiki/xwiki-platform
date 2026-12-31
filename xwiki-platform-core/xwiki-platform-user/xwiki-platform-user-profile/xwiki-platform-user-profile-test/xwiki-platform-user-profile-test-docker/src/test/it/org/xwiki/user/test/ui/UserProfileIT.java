@@ -247,7 +247,9 @@ class UserProfileIT
     void changeUserProfile()
     {
         ProfileUserProfilePage userProfilePage = ProfileUserProfilePage.gotoPage(this.userName);
+        assertEquals(List.of("profile"), userProfilePage.getCurrentCategories());
         PreferencesUserProfilePage preferencesPage = userProfilePage.switchToPreferences();
+        assertEquals(List.of("preferences"), preferencesPage.getCurrentCategories());
         assertEquals("", preferencesPage.getTimezone());
 
         // Setting to Simple user and setting the timezone to Europe/Paris

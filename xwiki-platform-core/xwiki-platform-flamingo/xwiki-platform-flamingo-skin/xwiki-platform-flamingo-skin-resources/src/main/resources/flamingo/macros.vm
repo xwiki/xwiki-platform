@@ -419,7 +419,6 @@
     #set ($ariaCurrentAttribute = ' aria-current="page"')
     #if ($hasChildren)
       #set ($class = "$class current-group")
-      #set ($ariaCurrentAttribute = ' aria-current="true"')
     #end
   #end
   #set ($class = $class.trim())

@@ -65,6 +65,17 @@ public class AbstractUserProfilePage extends ViewPage
             .stream().map(WebElement::getText).collect(Collectors.toList());
     }
 
+    /**
+     * @return the category IDs announced as the current page in the profile menu
+     * @since 19.0.0RC1
+     */
+    public List<String> getCurrentCategories()
+    {
+        return getDriver().findElementsWithoutWaiting(
+            By.cssSelector("#user-vertical-menu .category-tab > a[aria-current='page']"))
+            .stream().map(link -> link.getDomAttribute("href").substring("?category=".length())).toList();
+    }
+
     public ProfileUserProfilePage switchToProfile()
     {
         this.profileCategory.click();

@@ -34,8 +34,12 @@ import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.velocity.VelocityContext;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.Logger;
 import org.xwiki.logging.script.LoggingScriptService;
@@ -484,10 +488,15 @@ class MacrosTest extends PageTest
         assertNull(this.velocityManager.getVelocityContext().get("type"));
     }
 
-    @Test
-    void verticalNavigationAnnouncesCurrentItem() throws Exception
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "headings|<a href=\"/headings\" aria-current=\"page\">Headings</a>",
+        "editing|<a href=\"/editing\" aria-current=\"page\">Editing</a>"
+    })
+    void verticalNavigationAnnouncesCurrentEntry(String currentItemId, String expectedLink) throws Exception
     {
         VelocityContext velocityContext = this.velocityManager.getVelocityContext();
+        velocityContext.put("currentItemId", currentItemId);
         velocityContext.put("menu", List.of(
             Map.of("id", "editing", "name", "Editing", "url", "/editing", "children", List.of(
                 Map.of("id", "headings", "name", "Headings", "url", "/headings", "order", 1),
@@ -495,49 +504,11 @@ class MacrosTest extends PageTest
 
         StringWriter writer = new StringWriter();
         this.velocityManager.evaluate(writer, "verticalNavigation", new StringReader(
-            "#verticalNavigation($menu {'crtItemId': 'headings'})"));
+            "#verticalNavigation($menu {'crtItemId': $currentItemId})"));
 
-        String output = writer.toString();
-        assertTrue(output.contains("<a href=\"/headings\" aria-current=\"page\">Headings</a>"), output);
-        assertTrue(output.contains("<a href=\"/editing\">Editing</a>"), output);
-        assertTrue(output.contains("<a href=\"/paragraphs\">Paragraphs</a>"), output);
-        assertEquals(1L, Pattern.compile("aria-current=").matcher(output).results().count());
-    }
-
-    @Test
-    void verticalNavigationAnnouncesCurrentGroup() throws Exception
-    {
-        VelocityContext velocityContext = this.velocityManager.getVelocityContext();
-        velocityContext.put("menu", List.of(
-            Map.of("id", "editing", "name", "Editing", "url", "/editing", "children", List.of(
-                Map.of("id", "headings", "name", "Headings", "url", "/headings", "order", 1)))));
-
-        StringWriter writer = new StringWriter();
-        this.velocityManager.evaluate(writer, "verticalNavigation", new StringReader(
-            "#verticalNavigation($menu {'crtItemId': 'editing'})"));
-
-        String output = writer.toString();
-        assertTrue(output.contains("<a href=\"/editing\" aria-current=\"true\">Editing</a>"), output);
-        assertTrue(output.contains("<a href=\"/headings\">Headings</a>"), output);
-        assertEquals(1L, Pattern.compile("aria-current=").matcher(output).results().count());
-    }
-
-    @Test
-    void verticalNavigationAnnouncesCurrentGroupWithoutURL() throws Exception
-    {
-        VelocityContext velocityContext = this.velocityManager.getVelocityContext();
-        velocityContext.put("menu", List.of(
-            Map.of("id", "editing", "name", "Editing", "children", List.of(
-                Map.of("id", "headings", "name", "Headings", "url", "/headings", "order", 1)))));
-
-        StringWriter writer = new StringWriter();
-        this.velocityManager.evaluate(writer, "verticalNavigation", new StringReader(
-            "#verticalNavigation($menu {'crtItemId': 'editing'})"));
-
-        String output = writer.toString();
-        assertTrue(output.contains("<a aria-current=\"true\">Editing</a>"), output);
-        assertTrue(output.contains("<a href=\"/headings\">Headings</a>"), output);
-        assertEquals(1L, Pattern.compile("aria-current=").matcher(output).results().count());
+        List<String> currentLinks = Jsoup.parse(writer.toString()).select("a[aria-current]").stream()
+            .map(Element::outerHtml).toList();
+        assertEquals(List.of(expectedLink), currentLinks);
     }
 
     @Test

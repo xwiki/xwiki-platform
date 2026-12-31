@@ -34,6 +34,8 @@
   <properties>
     <!-- Don't run backward-compatibility checks in test modules since we don't consider them as public APIs -->
     <xwiki.revapi.skip>true</xwiki.revapi.skip>
+    <!-- The macros of the test modules only exist for tests and are never installed through the Extension Manager -->
+    <xwiki.extension.components.macros.check.skip>true</xwiki.extension.components.macros.check.skip>
     <!-- Don't cloverify tests since we don't want our global TPC to include test TPC -->
     <xwiki.clover.skip>true</xwiki.clover.skip>
   </properties>

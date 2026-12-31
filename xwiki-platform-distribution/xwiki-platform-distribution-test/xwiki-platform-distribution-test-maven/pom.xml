@@ -98,5 +98,12 @@
       <version>${commons.version}</version>
       <scope>test</scope>
     </dependency>
+    <!-- The extension repositories store their files in a filesystem blob store by default -->
+    <dependency>
+      <groupId>org.xwiki.commons</groupId>
+      <artifactId>xwiki-commons-store-blob-filesystem</artifactId>
+      <version>${commons.version}</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 </project>

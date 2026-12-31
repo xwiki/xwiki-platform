@@ -220,6 +220,21 @@ class DebianPackagesIT
 
     @Test
     @Order(4)
+    void upgrade() throws Exception
+    {
+        long startCount = getStartCount();
+
+        this.debian.reinstallPackages();
+        waitForXWiki();
+
+        // The service is supposed to be restarted only once, when all the packages are ready: XWiki should never be
+        // started while its files are being replaced.
+        assertEquals(1, getStartCount() - startCount);
+        assertEquals("active", getServiceProperty("ActiveState"));
+    }
+
+    @Test
+    @Order(5)
     void log() throws Exception
     {
         String log = this.debian.getServiceLog(this.servletEngine.service());
@@ -233,7 +248,7 @@ class DebianPackagesIT
             // Messages logged by systemd.
             if (line.startsWith("Stopping " + this.servletEngine.service())) {
                 stopping = true;
-            } else if (line.startsWith("Started " + this.servletEngine.service())) {
+            } else if (isServiceStarted(line)) {
                 stopping = false;
             }
 
@@ -306,6 +321,19 @@ class DebianPackagesIT
     private String getServiceProperty(String property) throws Exception
     {
         return this.debian.getServiceProperty(this.servletEngine.service(), property);
+    }
+
+    /**
+     * @return the number of times the service was started since it was installed
+     */
+    private long getStartCount() throws Exception
+    {
+        return this.debian.getServiceLog(this.servletEngine.service()).lines().filter(this::isServiceStarted).count();
+    }
+
+    private boolean isServiceStarted(String logLine)
+    {
+        return logLine.startsWith("Started " + this.servletEngine.service());
     }
 
     private List<String> getWorkDirectories() throws Exception

@@ -38,6 +38,6 @@ public record ClusterJobKey(long clock, String memberId) implements Comparable<C
     {
         int result = Long.compare(this.clock, other.clock);
 
-        return result != 0 ? result : this.memberId.compareTo(other.memberId);
+        return result == 0 ? this.memberId.compareTo(other.memberId) : result;
     }
 }

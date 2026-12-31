@@ -22,6 +22,7 @@ package org.xwiki.extension.cluster.internal;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +38,7 @@ import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
@@ -82,10 +83,14 @@ class ExtensionClusterLockTest
         return future;
     }
 
-    private void assertWaiting(CompletableFuture<?> future) throws InterruptedException
+    private void assertWaiting(CompletableFuture<?> future)
     {
-        Thread.sleep(50);
-        assertFalse(future.isDone());
+        assertWaiting(future, 50);
+    }
+
+    private void assertWaiting(CompletableFuture<?> future, long milliseconds)
+    {
+        assertThrows(TimeoutException.class, () -> future.get(milliseconds, TimeUnit.MILLISECONDS));
     }
 
     private void acquireAlone()
@@ -118,8 +123,7 @@ class ExtensionClusterLockTest
         this.lock.onReply("a", new LockReply(KEY, false));
 
         // There is no timeout for a member which is known to be busy
-        Thread.sleep(700);
-        assertFalse(future.isDone());
+        assertWaiting(future, 700);
 
         this.lock.onReply("a", new LockReply(KEY, true));
         assertEquals(KEY, future.get(10, TimeUnit.SECONDS));

@@ -109,6 +109,8 @@ class TestCluster implements AutoCloseable
             this.memberId = memberId;
         }
 
+        // The sleep is not used to wait for something: it's the duration of the simulated operation
+        @SuppressWarnings("java:S2925")
         private void call(String action, LocalExtension extension, String namespace, Request request)
         {
             this.calls.add("%s %s %s%s".formatted(action, extension.getId(), namespace,

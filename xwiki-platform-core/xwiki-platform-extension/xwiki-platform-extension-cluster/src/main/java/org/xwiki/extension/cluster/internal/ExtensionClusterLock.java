@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
@@ -141,7 +142,9 @@ public class ExtensionClusterLock
         this.lock.lock();
         try {
             while (!entry.awaitedMembers.isEmpty()) {
-                waitForAnswers(entry);
+                if (this.changed.awaitNanos(getRemainingTime(entry)) <= 0) {
+                    ignoreLateMembers(entry);
+                }
             }
         } catch (InterruptedException e) {
             this.logger.warn("Interrupted while waiting for the agreement of the cluster members {} to modify"
@@ -162,28 +165,30 @@ public class ExtensionClusterLock
         entry.awaitedMembers.put(member, System.nanoTime() + this.answerTimeout);
     }
 
-    private void waitForAnswers(Entry entry) throws InterruptedException
+    /**
+     * @return the time left, in nanoseconds, before the first of the members which did not answer yet is ignored
+     */
+    private long getRemainingTime(Entry entry)
     {
         long now = System.nanoTime();
-        long wait = Long.MAX_VALUE;
 
-        for (Iterator<Map.Entry<String, Long>> it = entry.awaitedMembers.entrySet().iterator(); it.hasNext();) {
-            Map.Entry<String, Long> member = it.next();
-            if (member.getValue() != null) {
-                long remaining = member.getValue() - now;
-                if (remaining <= 0) {
-                    this.logger.warn("The cluster member [{}] did not answer when asked if extensions can be modified,"
-                        + " ignoring it. Its own extensions might not be synchronized.", member.getKey());
-                    it.remove();
-                } else {
-                    wait = Math.min(wait, remaining);
-                }
+        return entry.awaitedMembers.values().stream().filter(Objects::nonNull).mapToLong(time -> time - now).min()
+            .orElse(Long.MAX_VALUE);
+    }
+
+    private void ignoreLateMembers(Entry entry)
+    {
+        long now = System.nanoTime();
+
+        entry.awaitedMembers.entrySet().removeIf(member -> {
+            boolean late = member.getValue() != null && member.getValue() - now <= 0;
+            if (late) {
+                this.logger.warn("The cluster member [{}] did not answer when asked if extensions can be modified,"
+                    + " ignoring it. Its own extensions might not be synchronized.", member.getKey());
             }
-        }
 
-        if (!entry.awaitedMembers.isEmpty()) {
-            this.changed.awaitNanos(wait);
-        }
+            return late;
+        });
     }
 
     /**

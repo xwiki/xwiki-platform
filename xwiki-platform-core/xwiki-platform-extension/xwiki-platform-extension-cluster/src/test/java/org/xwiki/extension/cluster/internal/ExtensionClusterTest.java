@@ -42,6 +42,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.xwiki.context.Execution;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.extension.ExtensionId;
+import org.xwiki.extension.InstallException;
 import org.xwiki.extension.InstalledExtension;
 import org.xwiki.extension.LocalExtension;
 import org.xwiki.extension.cluster.internal.TestCluster.Member;
@@ -59,6 +60,7 @@ import org.xwiki.test.junit5.XWikiTempDirExtension;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -107,13 +109,9 @@ class ExtensionClusterTest
         assertEquals(List.of(), List.copyOf(this.cluster.failures));
     }
 
-    private void waitUntil(Callable<Boolean> condition) throws Exception
+    private void waitUntil(Callable<Boolean> condition)
     {
-        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
-        while (!condition.call()) {
-            assertTrue(System.nanoTime() < end, "Timeout");
-            Thread.sleep(5);
-        }
+        await().atMost(20, TimeUnit.SECONDS).pollInterval(5, TimeUnit.MILLISECONDS).until(condition);
     }
 
     private void success(Job job) throws Exception
@@ -359,10 +357,10 @@ class ExtensionClusterTest
         assertEquals(1, errors.size());
         assertEquals("Failed to apply the event [ExtensionInstalledEvent] sent by the cluster member [other] for"
             + " extension [missing/1.0] on namespace [wiki:test]", errors.get(0).getFormattedMessage());
-        assertEquals("InstallException: The extension [missing/1.0] cannot be found in the local extension repository."
+        assertEquals(InstallException.class.getName(), errors.get(0).getThrowableProxy().getClassName());
+        assertEquals("The extension [missing/1.0] cannot be found in the local extension repository."
             + " Make sure that all the members of the cluster share the same one.",
-            errors.get(0).getThrowableProxy().getClassName().replaceAll(".*\\.", "") + ": "
-                + errors.get(0).getThrowableProxy().getMessage());
+            errors.get(0).getThrowableProxy().getMessage());
         this.logCapture.ignoreAllMessages();
     }
 

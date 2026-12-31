@@ -101,5 +101,11 @@
       <version>${commons.version}</version>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>org.awaitility</groupId>
+      <artifactId>awaitility</artifactId>
+      <version>4.4.1</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 </project>

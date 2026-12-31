@@ -20,6 +20,10 @@
 package org.xwiki.container.servlet.internal;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.hc.core5.http.HeaderElement;
+import org.apache.hc.core5.http.NameValuePair;
+import org.apache.hc.core5.http.message.BasicHeader;
+import org.apache.hc.core5.http.message.MessageSupport;
 
 /**
  * Parser for RFC 7239, section 4: Forwarded.
@@ -38,32 +42,28 @@ public class ForwardedHeader
      */
     public ForwardedHeader(String str)
     {
-        String[] elements = StringUtils.split(str, ';');
+        if (StringUtils.isBlank(str)) {
+            return;
+        }
 
-        for (String element : elements) {
-            int index = element.indexOf('=');
-            if (index != -1) {
-                String elementName = element.substring(0, index).trim().toLowerCase();
+        // Each proxy adds its own element at the end of the header, so the first value found for a given parameter is
+        // the closest to what the client used
+        for (HeaderElement element : MessageSupport.parseElements(new BasicHeader("Forwarded", str))) {
+            // The parser handles the first pair of each element separately from the following ones
+            setParameter(element.getName(), element.getValue());
+            for (NameValuePair parameter : element.getParameters()) {
+                setParameter(parameter.getName(), parameter.getValue());
+            }
+        }
+    }
 
-                String value = element.substring(index + 1).trim();
-                int comaIndex = value.indexOf(',');
-                if (comaIndex != -1) {
-                    value = value.substring(0, comaIndex).trim();
-                }
-
-                switch (elementName) {
-                    case "host":
-                        this.host = value;
-                        break;
-
-                    case "proto":
-                        this.proto = value;
-                        break;
-
-                    default:
-                        // TODO: support other stuff
-                        break;
-                }
+    private void setParameter(String name, String value)
+    {
+        if (StringUtils.isNotBlank(value)) {
+            if (this.host == null && "host".equalsIgnoreCase(name)) {
+                this.host = value.trim();
+            } else if (this.proto == null && "proto".equalsIgnoreCase(name)) {
+                this.proto = value.trim();
             }
         }
     }

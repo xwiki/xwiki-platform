@@ -29,6 +29,8 @@ import javax.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -125,6 +127,63 @@ class HttpServletUtilsTest
             xhost("sourcehost2"), xproto("http"));
         assertSourceBaseURL("https://sourcehost", "http://host:8080", forwarded("host=sourcehost"),
             xhost("sourcehost2"), xproto("https"));
+    }
+
+    @Test
+    void getSourceBaseURLWithQuotedForwarded() throws MalformedURLException
+    {
+        assertSourceBaseURL("https://wiki.example.com", "http://host:8080",
+            forwarded("by=\"10.0.0.1:443\";for=\"192.0.2.1:12345\";host=\"wiki.example.com\";proto=https"),
+            xhost("wiki.example.com"), xproto("https"));
+        assertSourceBaseURL("https://sourcehost:8443", "http://host:8080",
+            forwarded("host=\"sourcehost:8443\";proto=\"https\""));
+        assertSourceBaseURL("https://[2001:db8::2]:8443", "http://host:8080",
+            forwarded("for=\"[2001:db8::1]:47\";host=\"[2001:db8::2]:8443\";proto=https"));
+        // Separators located inside a quoted value
+        assertSourceBaseURL("https://sourcehost", "http://host:8080",
+            forwarded("for=\"a,b;host=c\";Host=sourcehost;Proto=https"));
+    }
+
+    @Test
+    void getSourceBaseURLWithSeveralProxies() throws MalformedURLException
+    {
+        assertSourceBaseURL("https://sourcehost", "http://host:8080",
+            forwarded("for=192.0.2.1;host=sourcehost;proto=https, for=10.0.0.1;host=proxyhost;proto=http"));
+        assertSourceBaseURL("https://sourcehost", "http://host:8080",
+            forwarded("for=192.0.2.1, for=10.0.0.1;host=sourcehost;proto=https"));
+    }
+
+    @Test
+    void getSourceBaseURLWithInvalidHeaders() throws MalformedURLException
+    {
+        // Fallback on X-Forwarded-*
+        assertSourceBaseURL("https://sourcehost", "http://host:8080", forwarded("host=\"host:port\";proto=http"),
+            xhost("sourcehost"), xproto("https"));
+        assertSourceBaseURL("https://sourcehost", "http://host:8080", forwarded("host=other;proto=unknown"),
+            xhost("sourcehost"), xproto("https"));
+
+        // Fallback on the request
+        assertSourceBaseURL("http://host:8080", "http://host:8080", forwarded("host=\"host:port\";proto=https"));
+        assertSourceBaseURL("http://host:8080", "http://host:8080", forwarded("host=\"host:port\";proto=https"),
+            xhost("host:port"), xproto("https"));
+        assertSourceBaseURL("http://host:8080", "http://host:8080", forwarded("host=;proto="));
+    }
+
+    @Test
+    void isCacheReadAllowed()
+    {
+        jakarta.servlet.http.HttpServletRequest request = mock(jakarta.servlet.http.HttpServletRequest.class);
+
+        assertTrue(HttpServletUtils.isCacheReadAllowed(request));
+
+        when(request.getHeader("Cache-Control")).thenReturn("max-age=0");
+        assertTrue(HttpServletUtils.isCacheReadAllowed(request));
+
+        when(request.getHeader("Cache-Control")).thenReturn("no-cache");
+        assertFalse(HttpServletUtils.isCacheReadAllowed(request));
+
+        when(request.getHeader("Cache-Control")).thenReturn("max-age=0, no-cache");
+        assertFalse(HttpServletUtils.isCacheReadAllowed(request));
     }
 
     @Test

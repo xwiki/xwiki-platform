@@ -841,12 +841,17 @@ public class XWikiHibernateStore extends XWikiHibernateBaseStore implements XWik
         makeSpaceVisible(space, session);
     }
 
+    /**
+     * @param space the space to make visible, which must be managed by the passed session (and not a new instance),
+     *            otherwise the modification is not saved
+     * @param session the session which loaded the space
+     */
     private void makeSpaceVisible(XWikiSpace space, Session session)
     {
         if (space.isHidden()) {
+            // No need to explicitly save the space: it's managed by this session (it comes from Session#find), so
+            // Hibernate detects the modification and updates the database when the session is flushed
             space.setHidden(false);
-
-            session.update(space);
 
             // Update parent
             if (space.getSpaceReference().getParent() instanceof SpaceReference parentReference) {
@@ -875,8 +880,9 @@ public class XWikiHibernateStore extends XWikiHibernateBaseStore implements XWik
 
         if (calculateHiddenStatus(spaceReference, modifiedDocument, session)) {
             // Make the space hidden
+            // No need to explicitly save the space: it's managed by this session (it comes from Session#find), so
+            // Hibernate detects the modification and updates the database when the session is flushed
             space.setHidden(true);
-            session.update(space);
 
             // Update space parent
             if (spaceReference.getParent() instanceof SpaceReference parentReference) {

@@ -184,6 +184,9 @@ public class XWikiHibernateVersioningStore extends XWikiHibernateBaseStore imple
             }
             archivedoc.getDeletedNodeInfo().clear();
 
+            // Note: merge() can't be used here. The information and the content of a node are two entities stored in
+            // the same row, so merging the content of a new node, whose row is not in the database yet, tries to
+            // insert a second row.
             for (XWikiRCSNodeInfo ni : archivedoc.getUpdatedNodeInfos()) {
                 session.saveOrUpdate(ni);
             }
@@ -366,10 +369,13 @@ public class XWikiHibernateVersioningStore extends XWikiHibernateBaseStore imple
             }
 
             return executeRead(context, session -> {
-                XWikiRCSNodeContent content = new XWikiRCSNodeContent(id);
-                // Object typed identifier to call Session#load(Object, Object)
-                Object contentId = content.getId();
-                session.load(content, contentId);
+                XWikiRCSNodeContent content = session.find(XWikiRCSNodeContent.class, id);
+                if (content == null) {
+                    Object[] args = {id.getVersion(), id.getDocId()};
+                    throw new XWikiException(XWikiException.MODULE_XWIKI_STORE,
+                        XWikiException.ERROR_XWIKI_STORE_HIBERNATE_LOADING_OBJECT,
+                        "No content found for the version [{0}] of the document with id [{1}]", null, args);
+                }
 
                 return content;
             });

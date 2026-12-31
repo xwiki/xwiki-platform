@@ -193,25 +193,45 @@ public abstract class ListClass extends PropertyClass
         setIntValue("cache", cache ? 1 : 0);
     }
 
+    /**
+     * @return {@code true} if the property can hold several values, {@code false} (the default) if it holds a single
+     *         one
+     * @see #newProperty()
+     */
     public boolean isMultiSelect()
     {
         return (getIntValue("multiSelect") == 1);
     }
 
+    /**
+     * Sets whether the property can hold several values. This also impacts the way the values are stored, see
+     * {@link #newProperty()}.
+     *
+     * @param multiSelect {@code true} to allow several values, {@code false} to allow a single one
+     */
     public void setMultiSelect(boolean multiSelect)
     {
         setIntValue("multiSelect", multiSelect ? 1 : 0);
     }
 
+    /**
+     * @return {@code true} if each selected value should be stored in its own database row, {@code false} (the default)
+     *         otherwise; only taken into account when {@link #isMultiSelect()} is {@code true}
+     * @see #newProperty()
+     */
     public boolean isRelationalStorage()
     {
         return (getIntValue("relationalStorage") == 1);
     }
 
     /**
-     * @param relationalStorage if false, the list items will be concatenated into a VARCHAR column on a single row.
-     *            Otherwise, items are stored in their own entries in the database. In most cases, this property should
-     *            have the same value as the {@code multiSelect} property
+     * Sets whether each selected value should be stored in its own database row. This has no effect when
+     * {@link #isMultiSelect()} is {@code false}.
+     *
+     * @param relationalStorage if {@code false}, the list items are concatenated and stored in a large text column, on
+     *            a single row. Otherwise, each item is stored in its own row, in a column of limited size. In most
+     *            cases, this property should have the same value as the {@code multiSelect} property
+     * @see #newProperty()
      */
     public void setRelationalStorage(boolean relationalStorage)
     {
@@ -229,6 +249,10 @@ public abstract class ListClass extends PropertyClass
     }
 
     /**
+     * @return {@code true} if the value of a single select list should be stored in a large text column, {@code false}
+     *         (the default) if it should be stored in a column of limited size; ignored when {@link #isMultiSelect()}
+     *         is {@code true}
+     * @see #newProperty()
      * @since 11.5RC1
      */
     public boolean isLargeStorage()
@@ -237,6 +261,13 @@ public abstract class ListClass extends PropertyClass
     }
 
     /**
+     * Sets whether the value of a single select list should be stored in a large text column. This has no effect when
+     * {@link #isMultiSelect()} is {@code true}: without relational storage the values are already stored in a large
+     * text column, and with relational storage the size of each value remains limited.
+     *
+     * @param largeStorage {@code true} to store the value in a large text column, {@code false} to store it in a column
+     *            of limited size
+     * @see #newProperty()
      * @since 11.5RC1
      */
     public void setLargeStorage(boolean largeStorage)
@@ -570,14 +601,32 @@ public abstract class ListClass extends PropertyClass
         return result;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Unless a subclass overrides this method, the type of the created property, and thus the way the value is stored,
+     * depends on the configuration of this class:
+     * <ul>
+     * <li>multiple select with relational storage: {@link DBStringListProperty}, each item is stored in its own row, in
+     * a column of limited size</li>
+     * <li>multiple select without relational storage: {@link StringListProperty}, all the items are concatenated in a
+     * large text column, the same as the one used by {@link LargeStringProperty}</li>
+     * <li>single select with large storage: {@link LargeStringProperty}, the value is stored in a large text
+     * column</li>
+     * <li>single select without large storage: {@link StringProperty}, the value is stored in a column of limited
+     * size</li>
+     * </ul>
+     * In other words, {@link #isLargeStorage()} is ignored for multiple select, and {@link #isRelationalStorage()} is
+     * ignored for single select. The limited size depends on the database: it is 768 characters in the default
+     * Hibernate mapping, but it can be lower (for example 255 characters on Microsoft SQL Server).
+     */
     @Override
     public BaseProperty newProperty()
     {
         BaseProperty lprop;
 
-        // FIXME: this if is actually wrong: it means a multiselect static list cannot be stored with a large storage.
-        // But on the other hand, large storage is quite bad for performance, so if really needed we should ideally
-        // find a better solution than simply using a larger storage.
+        // The large storage setting is not checked for multiselect because StringListProperty is already stored in the
+        // same large text column as LargeStringProperty.
         // Any change of this logic might need to be mirrored in UsedValuesListQueryBuilder and LiveTableResultsMacros.
         if (isRelationalStorage() && isMultiSelect()) {
             lprop = new DBStringListProperty();

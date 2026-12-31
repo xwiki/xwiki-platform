@@ -27,6 +27,7 @@ import org.xwiki.diff.ConflictDecision;
 import org.xwiki.diff.MergeConfiguration;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
+import org.xwiki.stability.Unstable;
 
 /**
  * Manage the decisions taken to solve the merge conflicts.
@@ -93,4 +94,35 @@ public interface MergeConflictDecisionsManager
      */
     <E> boolean recordDecision(DocumentReference documentReference, EntityReference userReference,
         String conflictReference, ConflictDecision.DecisionType decisionType, List<E> customDecision);
+
+    /**
+     * Record the conflicts for which {@link #recordDecision} can be called with {@link MergeConflict#getId()} as
+     * conflict reference.
+     *
+     * @param documentReference the document on which the decisions should apply.
+     * @param userReference the user who performed the merge.
+     * @param conflicts the conflicts to record.
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    default void recordMergeConflicts(DocumentReference documentReference, EntityReference userReference,
+        List<MergeConflict<?>> conflicts)
+    {
+    }
+
+    /**
+     * Retrieve the decisions taken for the conflicts recorded with {@link #recordMergeConflicts}. They are removed by
+     * {@link #removeConflictDecisionList}.
+     *
+     * @param documentReference the document on which the decisions should apply.
+     * @param userReference the user who made the decisions.
+     * @return the decisions, empty if there are none.
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    default List<MergeConflictDecision> getMergeConflictDecisions(DocumentReference documentReference,
+        EntityReference userReference)
+    {
+        return List.of();
+    }
 }

@@ -19,10 +19,16 @@
  */
 package org.xwiki.store.merge;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.xwiki.bridge.DocumentModelBridge;
 import org.xwiki.diff.Conflict;
+import org.xwiki.model.reference.EntityReference;
+import org.xwiki.stability.Unstable;
+import org.xwiki.store.merge.MergeDocumentResult.DocumentPart;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.api.Document;
@@ -132,6 +138,82 @@ public class MergeDocumentResultScript
     public List<Conflict<Object>> getAllConflicts()
     {
         return this.mergeDocumentResult.getConflicts();
+    }
+
+    /**
+     * @return all the conflicts whose location in the document is known
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public List<MergeConflict<?>> getMergeConflicts()
+    {
+        return this.mergeDocumentResult.getMergeConflicts();
+    }
+
+    /**
+     * @return the conflicts located in the content, that can be displayed in the diff of the content
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public List<Conflict<?>> getContentLineConflicts()
+    {
+        List<Conflict<?>> conflicts = new ArrayList<>();
+        getLineConflicts(DocumentPart.CONTENT).forEach(conflict -> conflicts.add(conflict.getDetail().orElseThrow()));
+        return conflicts;
+    }
+
+    /**
+     * @return the conflicts located in the text of the object properties, that can be displayed in the diff of these
+     *         properties. The key has the format {@code Space.Class[number].property}.
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public Map<String, List<Conflict<?>>> getXObjectLineConflicts()
+    {
+        Map<String, List<Conflict<?>>> conflicts = new HashMap<>();
+        for (MergeConflict<?> conflict : getLineConflicts(DocumentPart.XOBJECTS)) {
+            EntityReference property = conflict.getLocation().reference();
+            conflicts.computeIfAbsent(property.getParent().getName() + '.' + property.getName(),
+                key -> new ArrayList<>()).add(conflict.getDetail().orElseThrow());
+        }
+        return conflicts;
+    }
+
+    /**
+     * @return the conflicts for which the only possible decision is to choose a version, i.e. the ones that are not
+     *         about the lines of a text
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public List<MergeConflict<?>> getVersionConflicts()
+    {
+        return getMergeConflicts().stream().filter(conflict -> !isLineConflict(conflict)).toList();
+    }
+
+    /**
+     * @return {@code true} if there are conflicts and a decision can be taken for each of them
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public boolean isResolvable()
+    {
+        List<MergeConflict<?>> conflicts = getMergeConflicts();
+        // Some conflicts are only logged.
+        return !conflicts.isEmpty() && conflicts.size() == this.mergeDocumentResult.getConflictsNumber()
+            && conflicts.stream().noneMatch(conflict -> conflict.getLocation().part() == DocumentPart.XCLASS);
+    }
+
+    private List<MergeConflict<?>> getLineConflicts(DocumentPart part)
+    {
+        return getMergeConflicts().stream()
+            .filter(conflict -> conflict.getLocation().part() == part && isLineConflict(conflict)).toList();
+    }
+
+    private boolean isLineConflict(MergeConflict<?> conflict)
+    {
+        DocumentPart part = conflict.getLocation().part();
+        return conflict.getType() == MergeConflict.Type.LINES
+            && (part == DocumentPart.CONTENT || part == DocumentPart.XOBJECTS);
     }
 
     /**

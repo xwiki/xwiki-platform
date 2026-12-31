@@ -317,11 +317,7 @@ public class BaseProperty<R extends EntityReference> extends BaseElement<R> impl
                     mergeResult.setModified(true);
                 } else {
                     // collision between current and new
-                    if (configuration.getConflictFallbackVersion() == MergeConfiguration.ConflictFallbackVersion.NEXT) {
-                        modifiableResult.setValue(newValue);
-                        mergeResult.setModified(true);
-                    }
-                    mergeResult.getLog().error(MERGE_CONFLICT_LOG, getName(), getValue(), newValue);
+                    applyValueMerge(mergeCollision(null, newValue, configuration), modifiableResult, mergeResult);
                 }
             }
         } else if (newValue == null) {
@@ -331,7 +327,9 @@ public class BaseProperty<R extends EntityReference> extends BaseElement<R> impl
             } else {
                 // collision between current and new
                 // We don't remove the value in fallback
-                mergeResult.getLog().error(MERGE_CONFLICT_LOG, getName(), getValue(), newValue);
+                MergeConfiguration keepCurrent = new MergeConfiguration(configuration);
+                keepCurrent.setConflictFallbackVersion(MergeConfiguration.ConflictFallbackVersion.CURRENT);
+                applyValueMerge(mergeCollision(previousValue, null, keepCurrent), modifiableResult, mergeResult);
             }
         } else {
             if (Objects.equals(previousValue, getValue())) {
@@ -339,19 +337,43 @@ public class BaseProperty<R extends EntityReference> extends BaseElement<R> impl
                 mergeResult.setModified(true);
             } else if (previousValue.getClass() != newValue.getClass()) {
                 // collision between current and new
-                mergeResult.getLog().error(MERGE_CONFLICT_LOG, getName(), getValue(), newValue);
+                applyValueMerge(mergeCollision(previousValue, newValue, configuration), modifiableResult, mergeResult);
             } else if (!Objects.equals(newValue, getValue())) {
-                MergeManagerResult<Object, Object> mergeValueResult =
-                    mergeValue(previousValue, newValue, configuration);
-                mergeResult.getLog().addAll(mergeValueResult.getLog());
-                if (mergeValueResult.isModified()) {
-                    modifiableResult.setValue(mergeValueResult.getMergeResult());
-                    mergeResult.setModified(true);
-                    mergeResult.addConflicts(mergeValueResult.getConflicts());
-                }
+                applyValueMerge(mergeValue(previousValue, newValue, configuration), modifiableResult, mergeResult);
             }
         }
         return mergeResult;
+    }
+
+    private void applyValueMerge(MergeManagerResult<Object, Object> valueResult, BaseProperty<R> modifiableResult,
+        MergeManagerResult<ElementInterface, Object> mergeResult)
+    {
+        mergeResult.getLog().addAll(valueResult.getLog());
+        // The conflicts have to be reported even when they are solved by keeping the current value.
+        mergeResult.addConflicts(valueResult.getConflicts());
+        mergeResult.addMergeConflicts(valueResult.getMergeConflicts());
+        if (valueResult.isModified()) {
+            modifiableResult.setValue(valueResult.getMergeResult());
+            mergeResult.setModified(true);
+        }
+    }
+
+    /**
+     * Merge values that cannot be merged partially: either one of the versions is used, or there is a conflict.
+     */
+    private MergeManagerResult<Object, Object> mergeCollision(Object previousValue, Object newValue,
+        MergeConfiguration configuration)
+    {
+        MergeManagerResult<Object, Object> objectResult =
+            getMergeManager().mergeObject(previousValue, newValue, getValue(), configuration);
+        MergeManagerResult<Object, Object> result = new MergeManagerResult<>();
+        result.setMergeResult(objectResult.getMergeResult());
+        result.setModified(objectResult.isModified());
+        result.addMergeConflicts(objectResult.getMergeConflicts());
+        if (objectResult.hasConflicts()) {
+            result.getLog().error(MERGE_CONFLICT_LOG, getName(), getValue(), newValue);
+        }
+        return result;
     }
 
     /**
@@ -388,11 +410,8 @@ public class BaseProperty<R extends EntityReference> extends BaseElement<R> impl
     protected MergeManagerResult<Object, Object> mergeValue(Object previousValue, Object newValue,
         MergeConfiguration mergeConfiguration)
     {
-        MergeManagerResult<Object, Object> result = new MergeManagerResult<>();
-        result.setMergeResult(getValue());
         // collision between current and new: don't know how to apply 3 way merge on unknown type
-        result.getLog().error(MERGE_CONFLICT_LOG, getName(), getValue(), newValue);
-        return result;
+        return mergeCollision(previousValue, newValue, mergeConfiguration);
     }
 
     @Override

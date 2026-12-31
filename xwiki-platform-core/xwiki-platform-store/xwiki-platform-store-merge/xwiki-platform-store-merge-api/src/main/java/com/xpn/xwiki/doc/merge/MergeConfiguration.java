@@ -21,6 +21,8 @@ package com.xpn.xwiki.doc.merge;
 
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
+import org.xwiki.stability.Unstable;
+import org.xwiki.store.merge.MergeLocation;
 import org.xwiki.store.merge.MergeManagerResult;
 
 /**
@@ -61,6 +63,54 @@ public class MergeConfiguration
     private EntityReference userReference;
 
     private ConflictFallbackVersion conflictFallbackVersion = ConflictFallbackVersion.CURRENT;
+
+    private MergeLocation location;
+
+    /**
+     * Default constructor.
+     */
+    public MergeConfiguration()
+    {
+        // Use the default values.
+    }
+
+    /**
+     * @param configuration the configuration to copy
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public MergeConfiguration(MergeConfiguration configuration)
+    {
+        this.providedVersionsModifiables = configuration.providedVersionsModifiables;
+        this.concernedDocument = configuration.concernedDocument;
+        this.userReference = configuration.userReference;
+        this.conflictFallbackVersion = configuration.conflictFallbackVersion;
+        this.location = configuration.location;
+    }
+
+    /**
+     * @param location the part of the document to merge, {@code null} if it's not known
+     * @return a copy of this configuration, to use for merging the given part of the document
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public MergeConfiguration at(MergeLocation location)
+    {
+        MergeConfiguration configuration = new MergeConfiguration(this);
+        configuration.location = location;
+        return configuration;
+    }
+
+    /**
+     * @return the part of the document that is merged with this configuration. When it's {@code null} the conflicts are
+     *         not available in {@link MergeManagerResult#getMergeConflicts()}.
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public MergeLocation getLocation()
+    {
+        return this.location;
+    }
 
     /**
      * @param providedVersionsModifiables true if the merge is allowed to modify input elements

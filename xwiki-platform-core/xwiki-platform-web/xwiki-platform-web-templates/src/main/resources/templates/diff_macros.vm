@@ -53,9 +53,12 @@
     #displayConflictValue($block.conflict "current")
     #displayConflictValue($block.conflict "previous")
     #displayConflictValue($block.conflict "next")
-    <textarea class="form-control diff-decision" name="conflict_decision_value_custom" id="conflict_decision_value_custom_$block.conflict.reference"></textarea>
+    <textarea class="form-control diff-decision" name="conflict_decision_value_custom"
+      id="conflict_decision_value_custom_$block.conflict.reference"
+      aria-label="$escapetool.xml($services.localization.render('core.editors.save.previewDiff.conflict.customValue'))"></textarea>
     <input type="hidden" id="conflict_id_$block.conflict.reference" name="conflict_id" value="$block.conflict.reference" />
-    <select class="diff-choices" id="conflict_decision_select_$block.conflict.reference" name="conflict_decision_select">
+    <select class="diff-choices" id="conflict_decision_select_$block.conflict.reference" name="conflict_decision_select"
+      aria-label="$escapetool.xml($services.localization.render('core.editors.save.previewDiff.conflict.decision'))">
       <option value="current" selected="selected">$services.localization.render("core.editors.save.previewDiff.versionToCompare.current")</option>
       <option value="previous">$services.localization.render("core.editors.save.previewDiff.versionToCompare.previous")</option>
       <option value="next">$services.localization.render("core.editors.save.previewDiff.versionToCompare.next")</option>
@@ -63,6 +66,40 @@
     </select>
   </td>
 </tr>
+#end
+
+##
+## Displays the conflicts that can be solved only by choosing one of the versions.
+##
+#macro (displayVersionConflicts $versionConflicts)
+  <ul class="diff-version-conflicts list-unstyled">
+    #foreach ($versionConflict in $versionConflicts)
+      #set ($conflictReference = $versionConflict.location.reference())
+      #if (!$conflictReference)
+        #set ($conflictPart = $versionConflict.location.part().name().toLowerCase())
+        #set ($conflictLabel = $services.localization.render("core.editors.save.previewDiff.conflict.$conflictPart"))
+      #elseif ($conflictReference.type == 'OBJECT_PROPERTY')
+        #set ($conflictLabel = "$conflictReference.parent.name: $conflictReference.name")
+      #else
+        #set ($conflictLabel = $conflictReference.name)
+      #end
+      <li>#displayVersionConflict($versionConflict.id $conflictLabel)</li>
+    #end
+  </ul>
+#end
+
+#macro (displayVersionConflict $conflictId $conflictLabel)
+  <div class="diff-version-conflict" id="conflict_decision_container_$conflictId">
+    <label for="conflict_decision_select_$conflictId">$escapetool.xml($conflictLabel)</label>
+    <input type="hidden" id="conflict_id_$conflictId" name="conflict_id" value="$conflictId" />
+    <select class="diff-choices" id="conflict_decision_select_$conflictId" name="conflict_decision_select">
+      #foreach ($conflictVersion in ['current', 'previous', 'next'])
+        <option value="$conflictVersion"#if ($foreach.first) selected="selected"#end>
+          $escapetool.xml($services.localization.render("core.editors.save.previewDiff.versionToCompare.$conflictVersion"))
+        </option>
+      #end
+    </select>
+  </div>
 #end
 
 #macro (displayConflictValue $conflict $version)
@@ -108,18 +145,16 @@
       </span>
     #end
   </dt>
-  ## TODO: For now we only want to display conflicts if the property is content
-  #set ($contentLabel = $services.localization.render('web.history.changes.document.content'))
-  #if ($propertyName.equals($contentLabel))
-    #set ($conflictsDiff = $conflicts)
-  #else
-    #set ($conflictsDiff = $NULL)
-  #end
   #if (!$_obfuscate)
-    <dd>#unifiedDiff($previousValue $newValue $conflictsDiff)</dd>
+    <dd>#unifiedDiff($previousValue $newValue $conflicts)</dd>
   #else
     ## We keep an empty dd tag to comply with WCAG rule: each <dt> element needs to have a sibling <dd>
-    <dd></dd>
+    <dd>
+      ## The conflicts still have to be solved, but without showing the conflicting values.
+      #foreach ($hiddenConflict in $conflicts)
+        #displayVersionConflict($hiddenConflict.reference $propertyName)
+      #end
+    </dd>
   #end
   #set ($_obfuscate = $NULL)
 #end
@@ -131,7 +166,7 @@
   #end
 #end
 
-#macro (displayXPropertyDiff $diff $propertyPrettyName $fieldName)
+#macro (displayXPropertyDiff $diff $propertyPrettyName $fieldName $xpropertyConflicts)
   #if (!$propertyPrettyName)
     #set ($xclass = $xwiki.getDocument($diff.className).getxWikiClass())
     #set ($propertyPrettyName = "$!xclass.get($diff.propName).translatedPrettyName")
@@ -148,7 +183,11 @@
   #else
     #set ($realName = $fieldName)
   #end
-  #displayPropertyDiff($propertyPrettyName $diff.prevValue $diff.newValue $obfuscate $NULL $realName)
+  #set ($propertyConflicts = $NULL)
+  #if ($xpropertyConflicts)
+    #set ($propertyConflicts = $xpropertyConflicts.get("${diff.className}[$diff.number].$diff.propName"))
+  #end
+  #displayPropertyDiff($propertyPrettyName $diff.prevValue $diff.newValue $obfuscate $propertyConflicts $realName)
   #set ($propertyPrettyName = $NULL)
 #end
 
@@ -166,7 +205,7 @@
       <dl>
         #foreach ($fieldDiff in $metaDataDiff)
           #set ($fieldPrettyName = $services.localization.render("core.viewers.diff.metadata.$fieldDiff.field"))
-          #displayXPropertyDiff($fieldDiff $fieldPrettyName $fieldDiff.field)
+          #displayXPropertyDiff($fieldDiff $fieldPrettyName $fieldDiff.field $NULL)
         #end
         #if ($tagsDiff)
           #foreach ($propertyDiff in $tagsDiff)
@@ -270,17 +309,17 @@
   </dl>
 #end
 
-#macro (displayObjectDiff $objectDiff)
+#macro (displayObjectDiff $objectDiff $xpropertyConflicts)
   <dl>
     #foreach ($propertyDiff in $objectDiff)
       #if ($propertyDiff.action != 'object-added' && $propertyDiff.action != 'object-removed')
-        #displayXPropertyDiff($propertyDiff)
+        #displayXPropertyDiff($propertyDiff $NULL $NULL $xpropertyConflicts)
       #end
     #end
   </dl>
 #end
 
-#macro (displayObjectDiffs $ownerDocumentReference $objectDiffs)
+#macro (displayObjectDiffs $ownerDocumentReference $objectDiffs $xpropertyConflicts)
   <dl class="diff-group">
     #foreach ($objectDiff in $objectDiffs)
       #set ($_objectDiff = $objectDiff.get(0))
@@ -290,7 +329,7 @@
         #set ($action = $stringtool.removeStart($_objectDiff.action, 'object-'))
         #diffIcon('cubes', $action) $escapetool.xml($objectName)
       </dt>
-      <dd>#displayObjectDiff($objectDiff)</dd>
+      <dd>#displayObjectDiff($objectDiff $xpropertyConflicts)</dd>
     #end
   </dl>
 #end
@@ -376,7 +415,7 @@
   #end
 #end
 
-#macro (displayDocumentDiff $docDiff $conflicts)
+#macro (displayDocumentDiff $docDiff $conflicts $xpropertyConflicts)
   ##
   ## Document properties: title, content, tags, author, language...
   ##
@@ -394,7 +433,7 @@
   ## Object changes
   ##
   #if ($docDiff.objects.size() > 0)
-    #displayObjectDiffs($docDiff.newDoc.documentReference $docDiff.objects)
+    #displayObjectDiffs($docDiff.newDoc.documentReference $docDiff.objects $xpropertyConflicts)
   #end
   ##
   ## Class changes
@@ -628,7 +667,7 @@
   </div> ## changes-info
 #end
 
-#macro (displayDocumentRawChanges $origdoc $newdoc $conflictsList)
+#macro (displayDocumentRawChanges $origdoc $newdoc $conflictsList $xpropertyConflicts)
   ## Make the heading level adjustable when this macro is called.
   #if (!$headingLevel)
     #set ($headingLevel = 2)
@@ -645,15 +684,15 @@
       <h$headingLevel>
         $escapetool.xml($services.localization.render('web.history.changes.details'))
       </h$headingLevel>
-      #displayDocumentDiff($docDiff $conflictsList)
+      #displayDocumentDiff($docDiff $conflictsList $xpropertyConflicts)
     #end
   #end
 #end
 
-#macro (displayDocumentChanges $from $to $conflictsList)
+#macro (displayDocumentChanges $from $to $conflictsList $xpropertyConflicts)
   #displayDocumentChangesHeader($from $to)
   <div class="changes-body">
-    #displayDocumentRawChanges($from.doc $to.doc $conflictsList)
+    #displayDocumentRawChanges($from.doc $to.doc $conflictsList $xpropertyConflicts)
   </div>
 #end
 

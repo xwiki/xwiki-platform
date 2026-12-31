@@ -20,7 +20,10 @@
 package org.xwiki.store.merge;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
@@ -28,6 +31,7 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.xwiki.diff.Conflict;
 import org.xwiki.logging.LogLevel;
 import org.xwiki.logging.LogQueue;
+import org.xwiki.stability.Unstable;
 
 /**
  * This represents the result of a merge operation: it contains both the result of the merge, the possible conflicts
@@ -45,6 +49,8 @@ import org.xwiki.logging.LogQueue;
 public class MergeManagerResult<R, C>
 {
     private final List<Conflict<C>> conflicts;
+
+    private final Map<String, MergeConflict<?>> mergeConflicts = new LinkedHashMap<>();
 
     private R mergeResult;
 
@@ -96,6 +102,29 @@ public class MergeManagerResult<R, C>
     public List<Conflict<C>> getConflicts()
     {
         return this.conflicts;
+    }
+
+    /**
+     * Add some conflicts whose location is known. Conflicts that have already been added are ignored.
+     *
+     * @param conflicts the conflicts to add
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public void addMergeConflicts(Collection<? extends MergeConflict<?>> conflicts)
+    {
+        conflicts.forEach(conflict -> this.mergeConflicts.putIfAbsent(conflict.getId(), conflict));
+    }
+
+    /**
+     * @return the conflicts whose location in the document is known, whatever the type of the conflicting elements. As
+     *         for {@link #getConflicts()} some conflicts might be recorded only as an error log.
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public List<MergeConflict<?>> getMergeConflicts()
+    {
+        return List.copyOf(this.mergeConflicts.values());
     }
 
     /**

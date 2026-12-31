@@ -112,9 +112,8 @@
               </div>
             </div>
           </div>
-          ## Display the custom choice only if there is conflicts on the content of the page, for now we don't provide
-          ## a way to solve other kind of conflicts.
-          #if ($mergedDocResult.hasOnlyContentConflicts())
+          ## Display the custom choice only if a decision can be taken for all the conflicts.
+          #if ($mergedDocResult.isResolvable())
           <div class="panel">
             <div class="panel-radio">
               <input type="radio" id="actionCustomRadio" name="warningConflictAction" value="custom"#if ($warningConflictAction == "custom") checked="checked"#end />
@@ -189,10 +188,19 @@
                 #set ($to = {'doc': $wrappedDocs.get(1), 'version': $rev2})
                 #set ($headingLevel = 4)
                 #set ($conflictsList = $NULL)
+                #set ($xobjectConflictsMap = $NULL)
                 #if ($warningConflictAction == "custom")
-                  #set ($conflictsList = $mergedDocResult.contentConflicts)
+                  #set ($conflictsList = $mergedDocResult.contentLineConflicts)
+                  #set ($xobjectConflictsMap = $mergedDocResult.getXObjectLineConflicts())
+                  #set ($versionConflictsList = $mergedDocResult.versionConflicts)
+                  #if ($versionConflictsList.size() > 0)
+                    <p>
+                      $escapetool.xml($services.localization.render('core.editors.save.previewDiff.versionConflicts'))
+                    </p>
+                    #displayVersionConflicts($versionConflictsList)
+                  #end
                 #end
-                #displayDocumentChanges($from $to $conflictsList)
+                #displayDocumentChanges($from $to $conflictsList $xobjectConflictsMap)
               </div>
             </div>
           </div>

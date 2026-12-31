@@ -52,6 +52,7 @@ import org.xwiki.test.ui.po.ResubmissionPage;
 import org.xwiki.test.ui.po.ViewPage;
 import org.xwiki.test.ui.po.diff.Conflict;
 import org.xwiki.test.ui.po.editor.ObjectEditPage;
+import org.xwiki.test.ui.po.editor.ObjectEditPane;
 import org.xwiki.test.ui.po.editor.PreviewEditPage;
 import org.xwiki.test.ui.po.editor.WikiEditPage;
 
@@ -1166,5 +1167,54 @@ class WikiEditIT
 
         Page page = setup.rest().get(testReference);
         assertEquals(content, page.getContent());
+    }
+
+    /**
+     * Verify that the conflicts on the objects can be solved individually.
+     */
+    @Test
+    @Order(17)
+    void editObjectWithConflict(TestUtils setup, TestReference testReference) throws Exception
+    {
+        String className = "XWiki.UIExtensionClass";
+        setup.rest().delete(testReference);
+        setup.rest().savePage(testReference, "", "Object conflict");
+        org.xwiki.rest.model.jaxb.Object object = setup.rest().object(testReference, className, 0);
+        object.getProperties().add(TestUtils.RestTestUtils.property("name", "initial"));
+        object.getProperties().add(TestUtils.RestTestUtils.property("parameters", "one\ntwo\nthree"));
+        setup.rest().add(object);
+
+        ObjectEditPage objectEditPage = ObjectEditPage.gotoPage(testReference);
+        ObjectEditPane objectEditPane = objectEditPage.getObjectsOfClass(className).get(0);
+        objectEditPane.displayObject();
+        objectEditPane.setPropertyValue("name", "mine");
+        objectEditPane.setPropertyValue("parameters", "one\nmine\nthree");
+
+        // Another user modifies the same properties in the meantime.
+        object = setup.rest().object(testReference, className, 0);
+        object.getProperties().add(TestUtils.RestTestUtils.property("name", "theirs"));
+        object.getProperties().add(TestUtils.RestTestUtils.property("parameters", "one\ntheirs\nthree"));
+        setup.rest().update(object);
+
+        objectEditPage.clickSaveAndView(false);
+        EditConflictModal modal = new EditConflictModal().makeChoice(EditConflictModal.ConflictChoice.CUSTOM);
+
+        String nameConflict = className + "[0]: name";
+        assertEquals(List.of(nameConflict), modal.getVersionConflicts());
+        modal.setVersionConflictDecision(nameConflict, Conflict.DecisionType.NEXT);
+        List<Conflict> parametersConflicts = modal.getDiff().getConflicts("Extension Parameters");
+        assertEquals(1, parametersConflicts.size());
+        assertEquals("mine", parametersConflicts.get(0).getDecisionChange());
+        parametersConflicts.get(0).setCustomValue("ours");
+        setup.getDriver().addPageNotYetReloadedMarker();
+        modal.submitCurrentChoice(true);
+        setup.getDriver().waitUntilPageIsReloaded();
+        assertEquals("Object conflict", new ViewPage().getDocumentTitle());
+
+        ObjectReference objectReference = new ObjectReference(className + "[0]", testReference);
+        Property name = setup.rest().get(new ObjectPropertyReference("name", objectReference));
+        assertEquals("theirs", name.getValue());
+        Property parameters = setup.rest().get(new ObjectPropertyReference("parameters", objectReference));
+        assertEquals("one\nours\nthree", parameters.getValue());
     }
 }

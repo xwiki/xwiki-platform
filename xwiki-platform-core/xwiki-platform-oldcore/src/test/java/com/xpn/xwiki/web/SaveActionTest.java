@@ -40,7 +40,6 @@ import org.xwiki.configuration.ConfigurationSource;
 import org.xwiki.container.Container;
 import org.xwiki.container.Request;
 import org.xwiki.context.Execution;
-import org.xwiki.diff.Conflict;
 import org.xwiki.diff.ConflictDecision;
 import org.xwiki.job.Job;
 import org.xwiki.model.document.DocumentAuthors;
@@ -55,8 +54,10 @@ import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.script.service.ScriptService;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.store.merge.MergeConflict;
 import org.xwiki.store.merge.MergeConflictDecisionsManager;
 import org.xwiki.store.merge.MergeDocumentResult;
+import org.xwiki.store.merge.MergeLocation;
 import org.xwiki.store.merge.MergeManager;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
@@ -464,16 +465,16 @@ class SaveActionTest
             any())).thenReturn(conflictingResult);
         // The conflicts the user has to solve now, between the version the user started from and the latest one.
         MergeDocumentResult newConflictsResult = mock();
-        Conflict<String> newConflict = mock();
-        List<Conflict<?>> newConflicts = List.of(newConflict);
-        when(newConflictsResult.getConflicts(MergeDocumentResult.DocumentPart.CONTENT)).thenReturn(newConflicts);
+        List<MergeConflict<?>> newConflicts = List.of(new MergeConflict<>(
+            new MergeLocation(MergeDocumentResult.DocumentPart.TITLE), MergeConflict.Type.VALUE));
+        when(newConflictsResult.getMergeConflicts()).thenReturn(newConflicts);
         when(this.mergeManager.mergeDocument(same(previousDocument), same(mockDocument), same(unmergedDocument),
             any())).thenReturn(newConflictsResult);
         StringWriter responseContent = mockResponseContent();
 
         assertTrue(saveAction.save(this.context));
 
-        verify(this.conflictDecisionsManager).recordConflicts(DOCUMENT_REFERENCE, USER_REFERENCE, newConflicts);
+        verify(this.conflictDecisionsManager).recordMergeConflicts(DOCUMENT_REFERENCE, USER_REFERENCE, newConflicts);
         verify(this.mockResponse).setStatus(409);
         assertEquals(String.format("{\"previousVersion\":\"1.1\",\"previousVersionDate\":\"%s\","
             + "\"latestVersion\":\"1.3\",\"latestVersionDate\":\"%s\"}", new Date(1000), new Date(2000)),

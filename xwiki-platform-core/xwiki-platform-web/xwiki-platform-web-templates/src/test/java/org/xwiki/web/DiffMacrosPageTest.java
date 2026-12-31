@@ -20,11 +20,16 @@
 package org.xwiki.web;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
+import javax.inject.Inject;
+
 import org.jsoup.nodes.Document;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.xwiki.diff.DiffManager;
 import org.xwiki.diff.display.internal.CharSplitter;
 import org.xwiki.diff.display.internal.DefaultInlineDiffDisplayer;
 import org.xwiki.diff.display.internal.DefaultUnifiedDiffDisplayer;
@@ -32,13 +37,19 @@ import org.xwiki.diff.display.internal.LineSplitter;
 import org.xwiki.diff.internal.DefaultDiffManager;
 import org.xwiki.diff.script.DiffDisplayerScriptService;
 import org.xwiki.diff.script.DiffScriptService;
+import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.model.reference.EntityReference;
+import org.xwiki.store.merge.MergeConflict;
+import org.xwiki.store.merge.MergeDocumentResult.DocumentPart;
+import org.xwiki.store.merge.MergeLocation;
 import org.xwiki.template.internal.macro.TemplateMacro;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.page.HTML50ComponentList;
 import org.xwiki.test.page.PageTest;
 import org.xwiki.test.page.XWikiSyntax21ComponentList;
 import org.xwiki.test.page.accessibility.WCAG;
+import org.xwiki.velocity.VelocityManager;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 
@@ -65,6 +76,9 @@ import static org.xwiki.rendering.syntax.Syntax.XWIKI_2_1;
 @WCAG
 class DiffMacrosPageTest extends PageTest
 {
+    @Inject
+    private VelocityManager velocityManager;
+
     @ParameterizedTest
     @ValueSource(strings = {
         // Computes the diff between two texts.
@@ -113,5 +127,65 @@ class DiffMacrosPageTest extends PageTest
             "14|15|14",
             "15|16|15",
             "16|17|16"), rows);
+    }
+
+    private Document renderMacro(String macroCall) throws Exception
+    {
+        XWikiDocument document = this.xwiki.getDocument(new DocumentReference("xwiki", "Test", "Page"), this.context);
+        document.setSyntax(XWIKI_2_1);
+        document.setContent("""
+            {{template name="diff_macros.vm" output="false"/}}
+
+            {{velocity}}
+            {{html clean="false"}}
+            %s
+            {{/html}}
+            {{/velocity}}""".formatted(macroCall));
+        return renderHTMLPage(document);
+    }
+
+    @Test
+    void versionConflicts() throws Exception
+    {
+        EntityReference object = new EntityReference("Test.<b>Class[0]", EntityType.OBJECT);
+        MergeConflict<?> title = new MergeConflict<>(new MergeLocation(DocumentPart.TITLE), MergeConflict.Type.VALUE);
+        MergeConflict<?> removed =
+            new MergeConflict<>(new MergeLocation(DocumentPart.XOBJECTS, object), MergeConflict.Type.ENTITY);
+        MergeConflict<?> property = new MergeConflict<>(new MergeLocation(DocumentPart.XOBJECTS,
+            new EntityReference("name", EntityType.OBJECT_PROPERTY, object)), MergeConflict.Type.VALUE);
+        this.velocityManager.getVelocityContext().put("testConflicts", List.of(title, removed, property));
+
+        Document result = renderMacro("#displayVersionConflicts($testConflicts)");
+
+        assertEquals(List.of("core.editors.save.previewDiff.conflict.title", "Test.<b>Class[0]",
+            "Test.<b>Class[0]: name"), result.select(".diff-version-conflict label").eachText());
+        assertEquals(List.of(title.getId(), removed.getId(), property.getId()),
+            result.select("input[name=conflict_id]").eachAttr("value"));
+        assertEquals(List.of("current", "previous", "next"),
+            result.select("#conflict_decision_select_" + title.getId() + " option").eachAttr("value"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void lineConflictInObjectProperty(boolean sensitive) throws Exception
+    {
+        String previous = "one\nsecret next\nthree";
+        String next = "one\nsecret current\nthree";
+        DiffManager diffManager = this.componentManager.getInstance(DiffManager.class);
+        MergeConflict<String> conflict = new MergeConflict<>(
+            new MergeLocation(DocumentPart.XOBJECTS, new EntityReference("area", EntityType.OBJECT_PROPERTY)),
+            MergeConflict.Type.LINES, diffManager.merge(List.of("one", "two", "three"), previous.lines().toList(),
+                next.lines().toList(), null).getConflicts().get(0));
+        this.velocityManager.getVelocityContext().put("testDiff", Map.of("className", "Test.Class", "number", 0,
+            "propName", "area", "prevValue", previous, "newValue", next, "sensitive", sensitive));
+        this.velocityManager.getVelocityContext().put("testConflicts",
+            Map.of("Test.Class[0].area", List.of(conflict.getDetail().get())));
+
+        Document result = renderMacro("<dl>#displayXPropertyDiff($testDiff 'Area' $NULL $testConflicts)</dl>");
+
+        assertEquals(List.of(conflict.getId()), result.select("input[name=conflict_id]").eachAttr("value"));
+        // The user can choose a version of a sensitive value, but without seeing it.
+        assertEquals(!sensitive, result.text().contains("secret"));
+        assertEquals(sensitive ? 3 : 4, result.select("select.diff-choices option").size());
     }
 }

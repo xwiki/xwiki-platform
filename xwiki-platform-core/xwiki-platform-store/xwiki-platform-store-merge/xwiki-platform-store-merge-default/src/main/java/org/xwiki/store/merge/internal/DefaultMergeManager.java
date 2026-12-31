@@ -36,14 +36,23 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.xwiki.bridge.DocumentModelBridge;
 import org.xwiki.component.annotation.Component;
+import org.xwiki.diff.Conflict;
 import org.xwiki.diff.ConflictDecision;
+import org.xwiki.diff.ConflictDecision.DecisionType;
 import org.xwiki.diff.DiffManager;
 import org.xwiki.diff.MergeException;
+import org.xwiki.diff.internal.DefaultConflictDecision;
+import org.xwiki.logging.LogQueue;
+import org.xwiki.model.EntityType;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.EntityReference;
 import org.xwiki.rendering.syntax.Syntax;
+import org.xwiki.store.merge.MergeConflict;
+import org.xwiki.store.merge.MergeConflictDecision;
 import org.xwiki.store.merge.MergeConflictDecisionsManager;
 import org.xwiki.store.merge.MergeDocumentResult;
+import org.xwiki.store.merge.MergeDocumentResult.DocumentPart;
+import org.xwiki.store.merge.MergeLocation;
 import org.xwiki.store.merge.MergeManager;
 import org.xwiki.store.merge.MergeManagerResult;
 
@@ -56,6 +65,7 @@ import com.xpn.xwiki.doc.merge.MergeConfiguration;
 import com.xpn.xwiki.doc.merge.MergeConfiguration.ConflictFallbackVersion;
 import com.xpn.xwiki.doc.merge.MergeResult;
 import com.xpn.xwiki.objects.BaseObject;
+import com.xpn.xwiki.objects.BaseObjectReference;
 import com.xpn.xwiki.objects.ElementInterface;
 import com.xpn.xwiki.objects.ObjectDiff;
 import com.xpn.xwiki.objects.PropertyInterface;
@@ -93,7 +103,7 @@ public class DefaultMergeManager implements MergeManager
 
         if (userReference != null && concernedDocument != null) {
             List<ConflictDecision> conflictDecisionList =
-                this.mergeConflictDecisionsManager.getConflictDecisionList(concernedDocument, userReference);
+                getConflictDecisions(configuration.getLocation(), concernedDocument, userReference);
             if (conflictDecisionList != null) {
                 return new org.xwiki.diff.MergeConfiguration(conflictDecisionList);
             } else if (configuration.getConflictFallbackVersion() == ConflictFallbackVersion.CURRENT) {
@@ -105,6 +115,72 @@ public class DefaultMergeManager implements MergeManager
             }
         }
         return null;
+    }
+
+    /**
+     * The diff API only relies on the index to know which conflict a decision solves, so only the decisions taken for
+     * the merged location must be passed to it.
+     */
+    private List<ConflictDecision> getConflictDecisions(MergeLocation location, DocumentReference concernedDocument,
+        EntityReference userReference)
+    {
+        List<ConflictDecision> decisions = null;
+        // The decisions that don't have a location can only be about the content.
+        if (location == null || location.part() == DocumentPart.CONTENT) {
+            decisions = this.mergeConflictDecisionsManager.getConflictDecisionList(concernedDocument, userReference);
+        }
+        if (location != null) {
+            List<ConflictDecision> locatedDecisions = new ArrayList<>();
+            for (MergeConflictDecision decision : this.mergeConflictDecisionsManager
+                .getMergeConflictDecisions(concernedDocument, userReference)) {
+                if (location.equals(decision.conflict().getLocation())) {
+                    decision.conflict().getDetail()
+                        .ifPresent(detail -> locatedDecisions.add(toConflictDecision(detail, decision)));
+                }
+            }
+            if (!locatedDecisions.isEmpty()) {
+                decisions = locatedDecisions;
+            }
+        }
+        return decisions;
+    }
+
+    private ConflictDecision toConflictDecision(Conflict<?> conflict, MergeConflictDecision decision)
+    {
+        ConflictDecision result = new DefaultConflictDecision(conflict);
+        result.setType(decision.type());
+        if (decision.custom() != null && !decision.custom().isEmpty()) {
+            result.setCustom(decision.custom());
+        }
+        return result;
+    }
+
+    /**
+     * @return the version to use for everything found at the given location, or {@code null} if it wasn't decided
+     */
+    private DecisionType getDecision(MergeLocation location, MergeConfiguration configuration)
+    {
+        if (location == null || configuration.getUserReference() == null
+            || configuration.getConcernedDocument() == null) {
+            return null;
+        }
+        return this.mergeConflictDecisionsManager
+            .getMergeConflictDecisions(configuration.getConcernedDocument(), configuration.getUserReference()).stream()
+            .filter(decision -> decision.conflict().getDetail().isEmpty()
+                && location.equals(decision.conflict().getLocation()))
+            .map(MergeConflictDecision::type)
+            .filter(type -> type == DecisionType.PREVIOUS || type == DecisionType.CURRENT || type == DecisionType.NEXT)
+            .findFirst().orElse(null);
+    }
+
+    private <E> void addMergeConflicts(MergeManagerResult<?, ?> mergeResult, List<Conflict<E>> conflicts,
+        MergeConflict.Type type, MergeConfiguration configuration)
+    {
+        MergeLocation location = configuration.getLocation();
+        if (location != null) {
+            mergeResult.addMergeConflicts(
+                conflicts.stream().map(conflict -> new MergeConflict<>(location, type, conflict)).toList());
+        }
     }
 
     private void cleanDecisionList(MergeConfiguration configuration)
@@ -129,6 +205,7 @@ public class DefaultMergeManager implements MergeManager
 
             mergeResult.getLog().addAll(result.getLog());
             mergeResult.addConflicts(result.getConflicts());
+            addMergeConflicts(mergeResult, result.getConflicts(), MergeConflict.Type.LINES, configuration);
             String resultStr = fromLines(result.getMerged());
             mergeResult.setMergeResult(resultStr);
             mergeResult.setModified(!resultStr.equals(currentStr));
@@ -160,7 +237,19 @@ public class DefaultMergeManager implements MergeManager
             } else if (ObjectUtils.equals(newObject, currentObject)) {
                 mergeResult.setMergeResult(currentObject);
             } else {
-                // the three objects are different, we record a conflict and fallback based on the configuration.
+                // the three objects are different: unless the user decided which one to use, we record a conflict and
+                // fallback based on the configuration.
+                DecisionType decision = getDecision(configuration.getLocation(), configuration);
+                if (decision != null) {
+                    T decided = selectVersion(decision, previousObject, currentObject, newObject);
+                    mergeResult.setMergeResult(decided);
+                    mergeResult.setModified(ObjectUtils.notEqual(decided, currentObject));
+                    return mergeResult;
+                }
+                if (configuration.getLocation() != null) {
+                    mergeResult.addMergeConflicts(
+                        List.of(new MergeConflict<>(configuration.getLocation(), MergeConflict.Type.VALUE)));
+                }
                 if (configuration.getConflictFallbackVersion() == ConflictFallbackVersion.CURRENT) {
                     mergeResult.setMergeResult(currentObject);
                 } else if (configuration.getConflictFallbackVersion() == ConflictFallbackVersion.NEXT) {
@@ -176,6 +265,15 @@ public class DefaultMergeManager implements MergeManager
         }
 
         return mergeResult;
+    }
+
+    private <T> T selectVersion(DecisionType decision, T previousVersion, T currentVersion, T nextVersion)
+    {
+        return switch (decision) {
+            case PREVIOUS -> previousVersion;
+            case NEXT -> nextVersion;
+            default -> currentVersion;
+        };
     }
 
     /**
@@ -221,6 +319,7 @@ public class DefaultMergeManager implements MergeManager
                 getDefaultConfiguration(configuration));
             mergeResult.getLog().addAll(result.getLog());
             mergeResult.addConflicts(result.getConflicts());
+            addMergeConflicts(mergeResult, result.getConflicts(), MergeConflict.Type.ITEMS, configuration);
             mergeResult.setMergeResult(result.getMerged());
             mergeResult.setModified(!result.getMerged().equals(current));
         } catch (MergeException e) {
@@ -260,65 +359,75 @@ public class DefaultMergeManager implements MergeManager
             // We don't want to merge titles as Strings, since they are often scripts.
             // So better to merge them as objects.
             MergeManagerResult<String, String> titleMergeResult = this.mergeObject(previousDocument.getTitle(),
-                newDocument.getTitle(), currentDocument.getTitle(), configuration);
+                newDocument.getTitle(), currentDocument.getTitle(),
+                configuration.at(new MergeLocation(DocumentPart.TITLE)));
             mergeResult.putMergeResult(MergeDocumentResult.DocumentPart.TITLE, titleMergeResult);
             mergedDocument.setTitle(titleMergeResult.getMergeResult());
 
             // Content
             MergeManagerResult<String, String> contentMergeResult = this.mergeLines(previousDocument.getContent(),
-                newDocument.getContent(), currentDocument.getContent(), configuration);
+                newDocument.getContent(), currentDocument.getContent(),
+                configuration.at(new MergeLocation(DocumentPart.CONTENT)));
             mergeResult.putMergeResult(MergeDocumentResult.DocumentPart.CONTENT, contentMergeResult);
             mergedDocument.setContent(contentMergeResult.getMergeResult());
 
             // Syntax
             MergeManagerResult<Syntax, Syntax> syntaxMergeResult = this.mergeObject(previousDocument.getSyntax(),
-                newDocument.getSyntax(), currentDocument.getSyntax(), configuration);
+                newDocument.getSyntax(), currentDocument.getSyntax(),
+                configuration.at(new MergeLocation(DocumentPart.SYNTAX)));
             mergeResult.putMergeResult(MergeDocumentResult.DocumentPart.SYNTAX, syntaxMergeResult);
             mergedDocument.setSyntax(syntaxMergeResult.getMergeResult());
 
             // Default locale
             MergeManagerResult<Locale, Locale> localeMergeResult = this.mergeObject(previousDoc.getDefaultLocale(),
-                newDoc.getDefaultLocale(), currentDoc.getDefaultLocale(), configuration);
+                newDoc.getDefaultLocale(), currentDoc.getDefaultLocale(),
+                configuration.at(new MergeLocation(DocumentPart.DEFAULT_LOCALE)));
             mergeResult.putMergeResult(MergeDocumentResult.DocumentPart.DEFAULT_LOCALE, localeMergeResult);
             mergedDocument.setDefaultLocale(localeMergeResult.getMergeResult());
 
             // Parent
             MergeManagerResult<EntityReference, EntityReference> parentReferenceMergeResult =
                 this.mergeObject(previousDoc.getRelativeParentReference(), newDoc.getRelativeParentReference(),
-                    currentDoc.getRelativeParentReference(), configuration);
+                    currentDoc.getRelativeParentReference(),
+                configuration.at(new MergeLocation(DocumentPart.PARENT_REFERENCE)));
             mergeResult.putMergeResult(MergeDocumentResult.DocumentPart.PARENT_REFERENCE, parentReferenceMergeResult);
             mergedDocument.setParentReference(parentReferenceMergeResult.getMergeResult());
 
             // DefaultTemplate
             MergeManagerResult<String, String> templateMergeResult = this.mergeObject(previousDoc.getDefaultTemplate(),
-                newDoc.getDefaultTemplate(), currentDoc.getDefaultTemplate(), configuration);
+                newDoc.getDefaultTemplate(), currentDoc.getDefaultTemplate(),
+                configuration.at(new MergeLocation(DocumentPart.DEFAULT_TEMPLATE)));
             mergeResult.putMergeResult(MergeDocumentResult.DocumentPart.DEFAULT_TEMPLATE, templateMergeResult);
             mergedDocument.setDefaultTemplate(templateMergeResult.getMergeResult());
 
             // Hidden
             MergeManagerResult<Boolean, Boolean> hiddenPropertyMergeResult =
-                this.mergeObject(previousDoc.isHidden(), newDoc.isHidden(), currentDoc.isHidden(), configuration);
+                this.mergeObject(previousDoc.isHidden(), newDoc.isHidden(), currentDoc.isHidden(),
+                configuration.at(new MergeLocation(DocumentPart.HIDDEN)));
             mergeResult.putMergeResult(MergeDocumentResult.DocumentPart.HIDDEN, hiddenPropertyMergeResult);
             mergedDocument.setHidden(hiddenPropertyMergeResult.getMergeResult());
 
             // Enforce required rights
             MergeManagerResult<Boolean, Boolean> enforceRequiredRightsMergeResult =
                 this.mergeObject(previousDoc.isEnforceRequiredRights(), newDoc.isEnforceRequiredRights(),
-                    currentDoc.isEnforceRequiredRights(), configuration);
+                    currentDoc.isEnforceRequiredRights(),
+                configuration.at(new MergeLocation(DocumentPart.ENFORCE_REQUIRED_RIGHTS)));
             mergeResult.putMergeResult(MergeDocumentResult.DocumentPart.ENFORCE_REQUIRED_RIGHTS,
                 enforceRequiredRightsMergeResult);
             mergedDocument.setEnforceRequiredRights(enforceRequiredRightsMergeResult.getMergeResult());
 
             // CustomClass
             MergeManagerResult<String, String> customClassMergeResult = this.mergeLines(previousDoc.getCustomClass(),
-                newDoc.getCustomClass(), currentDoc.getCustomClass(), configuration);
+                newDoc.getCustomClass(), currentDoc.getCustomClass(),
+                configuration.at(new MergeLocation(DocumentPart.CUSTOM_CLASS)));
             mergeResult.putMergeResult(MergeDocumentResult.DocumentPart.CUSTOM_CLASS, customClassMergeResult);
             mergedDocument.setCustomClass(customClassMergeResult.getMergeResult());
 
             // ValidationScript
             MergeManagerResult<String, String> validationScriptMergeResult =
                 this.mergeLines(previousDoc.getValidationScript(),
-                newDoc.getValidationScript(), currentDoc.getValidationScript(), configuration);
+                newDoc.getValidationScript(), currentDoc.getValidationScript(),
+                configuration.at(new MergeLocation(DocumentPart.VALIDATION_SCRIPT)));
             mergeResult.putMergeResult(MergeDocumentResult.DocumentPart.VALIDATION_SCRIPT, validationScriptMergeResult);
             mergedDocument.setValidationScript(validationScriptMergeResult.getMergeResult());
 
@@ -329,7 +438,8 @@ public class DefaultMergeManager implements MergeManager
 
             // Class
             MergeManagerResult<ElementInterface, Object> classMergeManagerResult =
-                mergeXClass(previousDoc, mergedDocument, newDoc, configuration);
+                mergeXClass(previousDoc, mergedDocument, newDoc,
+                configuration.at(new MergeLocation(DocumentPart.XCLASS)));
             mergeResult.putMergeResult(MergeDocumentResult.DocumentPart.XCLASS, classMergeManagerResult);
 
             // Attachments
@@ -365,145 +475,189 @@ public class DefaultMergeManager implements MergeManager
             new MergeManagerResult<>();
         objectMergeResult.setMergeResult(mergedDocument.getXObjects());
 
-        List<List<ObjectDiff>> objectsDiff = mergedDocument.getObjectDiff(previousDoc, newDoc, context);
-        if (!objectsDiff.isEmpty()) {
-            // Apply diff on result
-            for (List<ObjectDiff> objectClassDiff : objectsDiff) {
-                for (ObjectDiff diff : objectClassDiff) {
-                    BaseObject objectResult = mergedDocument.getXObject(diff.getXClassReference(),
-                        diff.getNumber());
-                    BaseObject previousObject = previousDoc.getXObject(diff.getXClassReference(), diff.getNumber());
-                    BaseObject newObject = newDoc.getXObject(diff.getXClassReference(), diff.getNumber());
-                    PropertyInterface propertyResult =
-                        objectResult != null ? objectResult.getField(diff.getPropName()) : null;
-                    PropertyInterface previousProperty =
-                        previousObject != null ? previousObject.getField(diff.getPropName()) : null;
-                    PropertyInterface newProperty =
-                        newObject != null ? newObject.getField(diff.getPropName()) : null;
-
-                    if (diff.getAction().equals(ObjectDiff.ACTION_OBJECTADDED)) {
-                        if (objectResult == null) {
-                            mergedDocument.setXObject(newObject.getNumber(), newObject.clone());
-                            objectMergeResult.setModified(true);
-                        } else {
-                            if (!objectResult.equals(newObject)) {
-                                // collision between DB and new: object to add but already exists in the DB and not
-                                // the same
-                                // If fallback is next version then we set it.
-                                if (newObject != null &&
-                                    configuration.getConflictFallbackVersion() == ConflictFallbackVersion.NEXT) {
-                                    mergedDocument.setXObject(newObject.getNumber(), newObject.clone());
-                                    objectMergeResult.setModified(true);
-                                }
-                                // TODO: Manage properly the conflicts.
-                                objectMergeResult.getLog().error(ERROR_COLLISION_OBJECT, objectResult.getReference());
-                            } else {
-                                // Already added, lets assume the user is prescient
-                                objectMergeResult.getLog().warn("Object [{}] already added",
-                                    objectResult.getReference());
-                            }
-                        }
-                    } else if (diff.getAction().equals(ObjectDiff.ACTION_OBJECTREMOVED)) {
-                        if (objectResult != null) {
-                            if (objectResult.equals(previousObject)) {
-                                mergedDocument.removeXObject(objectResult);
-                                objectMergeResult.setModified(true);
-                            } else {
-                                // collision between DB and new: object to remove but not the same as previous
-                                // version
-                                // We don't remove any xobject as fallback
-                                // TODO: Manage properly the conflicts.
-                                objectMergeResult.getLog().error(ERROR_COLLISION_OBJECT, objectResult.getReference());
-                            }
-                        } else {
-                            // Already removed from DB, lets assume the user is prescient
-                            objectMergeResult.getLog().warn(WARNING_OBJECT_REMOVED, previousObject.getReference());
-                        }
-                    } else if (previousObject != null && newObject != null) {
-                        if (objectResult != null) {
-                            if (diff.getAction().equals(ObjectDiff.ACTION_PROPERTYADDED)) {
-                                if (propertyResult == null) {
-                                    objectResult.safeput(diff.getPropName(), newProperty);
-                                    objectMergeResult.setModified(true);
-                                } else {
-                                    if (!propertyResult.equals(newProperty)) {
-                                        // collision between DB and new:
-                                        // property to add but already exists in the DB and not the same
-                                        // TODO: Manage properly the conflicts.
-                                        // If fallback is next version then we put next version value
-                                        if (configuration.getConflictFallbackVersion() == ConflictFallbackVersion.NEXT)
-                                        {
-                                            objectResult.safeput(diff.getPropName(), newProperty);
-                                            objectMergeResult.setModified(true);
-                                        }
-                                        objectMergeResult.getLog().error(ERROR_COLLISION_OBJECT_PROPERTY,
-                                            propertyResult.getReference());
-                                    } else {
-                                        // Already added, lets assume the user is prescient
-                                        objectMergeResult.getLog().warn("Object property [{}] already added",
-                                            propertyResult.getReference());
-                                    }
-                                }
-                            } else if (diff.getAction().equals(ObjectDiff.ACTION_PROPERTYREMOVED)) {
-                                if (propertyResult != null) {
-                                    if (propertyResult.equals(previousProperty)) {
-                                        objectResult.removeField(diff.getPropName());
-                                        objectMergeResult.setModified(true);
-                                    } else {
-                                        // collision between DB and new: supposed to be removed but the DB version
-                                        // is not the same as the previous version
-                                        // TODO: Manage properly the conflicts.
-                                        // We don't remove any property as fallback
-                                        objectMergeResult.getLog().error(ERROR_COLLISION_OBJECT_PROPERTY,
-                                            propertyResult.getReference());
-                                    }
-                                } else {
-                                    // Already removed from DB, lets assume the user is prescient
-                                    objectMergeResult.getLog().warn("Object property [{}] already removed",
-                                        previousProperty.getReference());
-                                }
-                            } else if (diff.getAction().equals(ObjectDiff.ACTION_PROPERTYCHANGED)) {
-                                if (propertyResult != null) {
-                                    if (propertyResult.equals(previousProperty)) {
-                                        objectResult.safeput(diff.getPropName(), newProperty);
-                                        objectMergeResult.setModified(true);
-                                    } else {
-                                        // Try to apply a 3 ways merge on the property
-                                        MergeManagerResult<ElementInterface, Object> propertyManagerResult =
-                                            propertyResult.merge(previousProperty, newProperty, configuration, context);
-                                        objectMergeResult.getLog().addAll(propertyManagerResult.getLog());
-                                        if (propertyManagerResult.isModified()) {
-                                            objectMergeResult.setModified(true);
-                                            objectResult.safeput(diff.getPropName(),
-                                                (PropertyInterface) propertyManagerResult.getMergeResult());
-                                        }
-                                    }
-                                } else {
-                                    // collision between DB and new: property to modify but does not exist in DB
-                                    // Lets assume it's a mistake to fix
-                                    objectMergeResult.getLog().warn("Property [{}] does not exist",
-                                        newProperty.getReference());
-
-                                    objectResult.safeput(diff.getPropName(), newProperty);
-                                    objectMergeResult.setModified(true);
-                                }
-                            }
-                        } else {
-                            // Object explicitly removed from the DB, it's a conflict
-                            objectMergeResult.getLog().error(ERROR_COLLISION_OBJECT, previousObject.getReference());
-
-                            // We put the new object only if the fallback is to take new version.
-                            if (configuration.getConflictFallbackVersion() == ConflictFallbackVersion.NEXT) {
-                                mergedDocument.setXObject(newObject.getNumber(), newObject.clone());
-                                objectMergeResult.setModified(true);
-                            }
-                        }
-                    }
+        XObjectsMerge merge = new XObjectsMerge(previousDoc, mergedDocument, newDoc, configuration, objectMergeResult);
+        for (List<ObjectDiff> objectDiffs : mergedDocument.getObjectDiff(previousDoc, newDoc, context)) {
+            for (ObjectDiff diff : objectDiffs) {
+                // Once a conflict occurred on the whole object there is nothing more to merge in it.
+                if (!mergeXObject(diff, merge, context)) {
+                    break;
                 }
             }
         }
 
         return objectMergeResult;
+    }
+
+    /**
+     * Groups the information needed to merge each object.
+     */
+    private record XObjectsMerge(XWikiDocument previousDoc, XWikiDocument mergedDoc, XWikiDocument newDoc,
+        MergeConfiguration configuration,
+        MergeManagerResult<Map<DocumentReference, List<BaseObject>>, BaseObject> result)
+    {
+        MergeLocation getLocation(ObjectDiff diff, boolean property)
+        {
+            EntityReference reference = new BaseObjectReference(diff.getXClassReference(), diff.getNumber(),
+                this.mergedDoc.getDocumentReference());
+            if (property) {
+                reference = new EntityReference(diff.getPropName(), EntityType.OBJECT_PROPERTY, reference);
+            }
+            return new MergeLocation(DocumentPart.XOBJECTS, reference);
+        }
+    }
+
+    /**
+     * @return {@code false} if the whole object is in conflict
+     */
+    private boolean mergeXObject(ObjectDiff diff, XObjectsMerge merge, XWikiContext context)
+    {
+        LogQueue log = merge.result().getLog();
+        BaseObject objectResult = merge.mergedDoc().getXObject(diff.getXClassReference(), diff.getNumber());
+        BaseObject previousObject = merge.previousDoc().getXObject(diff.getXClassReference(), diff.getNumber());
+        BaseObject newObject = merge.newDoc().getXObject(diff.getXClassReference(), diff.getNumber());
+
+        boolean conflicting = false;
+        if (diff.getAction().equals(ObjectDiff.ACTION_OBJECTADDED)) {
+            if (objectResult == null) {
+                merge.mergedDoc().setXObject(newObject.getNumber(), newObject.clone());
+                merge.result().setModified(true);
+            } else if (objectResult.equals(newObject)) {
+                // Already added, lets assume the user is prescient
+                log.warn("Object [{}] already added", objectResult.getReference());
+            } else {
+                // collision between DB and new: object to add but already exists in the DB and not the same
+                conflicting = true;
+            }
+        } else if (diff.getAction().equals(ObjectDiff.ACTION_OBJECTREMOVED)) {
+            if (objectResult == null) {
+                // Already removed from DB, lets assume the user is prescient
+                log.warn(WARNING_OBJECT_REMOVED, previousObject.getReference());
+            } else if (objectResult.equals(previousObject)) {
+                merge.mergedDoc().removeXObject(objectResult);
+                merge.result().setModified(true);
+            } else {
+                // collision between DB and new: object to remove but not the same as previous version
+                conflicting = true;
+            }
+        } else if (previousObject != null && newObject != null) {
+            if (objectResult != null) {
+                mergeXObjectProperty(diff, objectResult, previousObject, newObject, merge, context);
+            } else {
+                // Object explicitly removed from the DB, it's a conflict
+                conflicting = true;
+            }
+        }
+
+        if (conflicting) {
+            // We don't remove any object as fallback.
+            DecisionType version = resolveConflict(merge, merge.getLocation(diff, false), newObject != null,
+                ERROR_COLLISION_OBJECT);
+            setXObject(selectVersion(version, previousObject, objectResult, newObject), objectResult, merge);
+        }
+        return !conflicting;
+    }
+
+    private void setXObject(BaseObject decidedObject, BaseObject objectResult, XObjectsMerge merge)
+    {
+        if (decidedObject != objectResult) {
+            if (decidedObject == null) {
+                merge.mergedDoc().removeXObject(objectResult);
+            } else {
+                merge.mergedDoc().setXObject(decidedObject.getNumber(), decidedObject.clone());
+            }
+            merge.result().setModified(true);
+        }
+    }
+
+    /**
+     * @return the version decided by the user if any, otherwise the conflict is recorded and the fallback version is
+     *         returned
+     */
+    private DecisionType resolveConflict(XObjectsMerge merge, MergeLocation location, boolean allowNextAsFallback,
+        String message)
+    {
+        DecisionType decision = getDecision(location, merge.configuration());
+        if (decision == null) {
+            merge.result().getLog().error(message, location.reference());
+            merge.result().addMergeConflicts(List.of(new MergeConflict<>(location, MergeConflict.Type.ENTITY)));
+            decision = allowNextAsFallback
+                && merge.configuration().getConflictFallbackVersion() == ConflictFallbackVersion.NEXT
+                    ? DecisionType.NEXT : DecisionType.CURRENT;
+        }
+        return decision;
+    }
+
+    private void mergeXObjectProperty(ObjectDiff diff, BaseObject objectResult, BaseObject previousObject,
+        BaseObject newObject, XObjectsMerge merge, XWikiContext context)
+    {
+        LogQueue log = merge.result().getLog();
+        PropertyInterface propertyResult = objectResult.getField(diff.getPropName());
+        PropertyInterface previousProperty = previousObject.getField(diff.getPropName());
+        PropertyInterface newProperty = newObject.getField(diff.getPropName());
+
+        boolean conflicting = false;
+        if (diff.getAction().equals(ObjectDiff.ACTION_PROPERTYADDED)) {
+            if (propertyResult == null) {
+                setXObjectProperty(diff, newProperty, objectResult, merge);
+            } else if (propertyResult.equals(newProperty)) {
+                // Already added, lets assume the user is prescient
+                log.warn("Object property [{}] already added", propertyResult.getReference());
+            } else {
+                // collision between DB and new: property to add but already exists in the DB and not the same
+                conflicting = true;
+            }
+        } else if (diff.getAction().equals(ObjectDiff.ACTION_PROPERTYREMOVED)) {
+            if (propertyResult == null) {
+                // Already removed from DB, lets assume the user is prescient
+                log.warn("Object property [{}] already removed", previousProperty.getReference());
+            } else if (propertyResult.equals(previousProperty)) {
+                setXObjectProperty(diff, null, objectResult, merge);
+            } else {
+                // collision between DB and new: supposed to be removed but the DB version is not the same as the
+                // previous version
+                conflicting = true;
+            }
+        } else if (diff.getAction().equals(ObjectDiff.ACTION_PROPERTYCHANGED)) {
+            if (propertyResult == null) {
+                // collision between DB and new: property to modify but does not exist in DB
+                // Lets assume it's a mistake to fix
+                log.warn("Property [{}] does not exist", newProperty.getReference());
+                setXObjectProperty(diff, newProperty, objectResult, merge);
+            } else if (propertyResult.equals(previousProperty)) {
+                setXObjectProperty(diff, newProperty, objectResult, merge);
+            } else {
+                // Try to apply a 3 ways merge on the property
+                MergeManagerResult<ElementInterface, Object> propertyManagerResult = propertyResult.merge(
+                    previousProperty, newProperty, merge.configuration().at(merge.getLocation(diff, true)), context);
+                log.addAll(propertyManagerResult.getLog());
+                merge.result().addMergeConflicts(propertyManagerResult.getMergeConflicts());
+                if (propertyManagerResult.isModified()) {
+                    setXObjectProperty(diff, (PropertyInterface) propertyManagerResult.getMergeResult(), objectResult,
+                        merge);
+                }
+            }
+        }
+
+        if (conflicting) {
+            // We don't remove any property as fallback.
+            DecisionType version = resolveConflict(merge, merge.getLocation(diff, true), newProperty != null,
+                ERROR_COLLISION_OBJECT_PROPERTY);
+            PropertyInterface decidedProperty = selectVersion(version, previousProperty, propertyResult, newProperty);
+            if (decidedProperty != propertyResult) {
+                setXObjectProperty(diff, decidedProperty, objectResult, merge);
+            }
+        }
+    }
+
+    private void setXObjectProperty(ObjectDiff diff, PropertyInterface property, BaseObject objectResult,
+        XObjectsMerge merge)
+    {
+        if (property == null) {
+            objectResult.removeField(diff.getPropName());
+        } else {
+            objectResult.safeput(diff.getPropName(), property);
+        }
+        merge.result().setModified(true);
     }
 
     private MergeManagerResult<List<XWikiAttachment>, XWikiAttachment> mergeAttachments(XWikiDocument previousDoc,

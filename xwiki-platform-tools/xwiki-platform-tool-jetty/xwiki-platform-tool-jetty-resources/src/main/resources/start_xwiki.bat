@@ -184,8 +184,9 @@ REM In order to print a nice friendly message to the user when Jetty has finishe
 REM the port we use as a System Property.
 set XWIKI_OPTS=%XWIKI_OPTS% -Djetty.http.port=%JETTY_PORT%
 
-REM Specify port and key to stop a running Jetty instance.
-set JETTY_OPTS=%JETTY_OPTS% STOP.KEY=xwiki STOP.PORT=%JETTY_STOP_PORT%
+REM Specify port and key to stop a running Jetty instance. The "shutdown" module is enabled here and not in xwiki.mod
+REM because Jetty refuses to start when that module is enabled without a port.
+set JETTY_OPTS=%JETTY_OPTS% --module=shutdown jetty.shutdown.key=xwiki jetty.shutdown.port=%JETTY_STOP_PORT%
 
 "%JAVA_PATH%" %XWIKI_OPTS% -jar "%JETTY_HOME%\start.jar" %JETTY_OPTS%
 

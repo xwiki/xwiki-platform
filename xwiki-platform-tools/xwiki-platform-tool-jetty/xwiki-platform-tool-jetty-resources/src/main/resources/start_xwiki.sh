@@ -217,8 +217,9 @@ JETTY_OPTS="$JETTY_OPTS jetty.http.port=$JETTY_PORT"
 # the port we use as a System Property
 XWIKI_OPTS="$XWIKI_OPTS -Djetty.http.port=$JETTY_PORT"
 
-# Specify port and key to stop a running Jetty instance
-JETTY_OPTS="$JETTY_OPTS STOP.KEY=xwiki STOP.PORT=$JETTY_STOP_PORT"
+# Specify port and key to stop a running Jetty instance. The "shutdown" module is enabled here and not in xwiki.mod
+# because Jetty refuses to start when that module is enabled without a port.
+JETTY_OPTS="$JETTY_OPTS --module=shutdown jetty.shutdown.key=xwiki jetty.shutdown.port=$JETTY_STOP_PORT"
 
 # Returns the Java version.
 # 8 for 1.8.0_nn, 9 for 9-ea etc, and "no_java" for undetected

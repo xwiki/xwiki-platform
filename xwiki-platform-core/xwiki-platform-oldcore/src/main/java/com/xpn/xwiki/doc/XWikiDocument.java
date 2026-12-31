@@ -4647,9 +4647,10 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
                 (PropertyMetaClass) context.getWiki().getMetaclass().get(entry.getValue());
             if (propertyType == null) {
                 // Replace the line breaks because the values come from the request and could forge log entries.
+                String ignoredName = entry.getKey().replaceAll(LINE_BREAKS, "_");
+                String ignoredType = entry.getValue().replaceAll(LINE_BREAKS, "_");
                 LOGGER.warn("Ignoring the property [{}] added to the xclass [{}] because its type [{}] is unknown.",
-                    entry.getKey().replaceAll(LINE_BREAKS, "_"), getDocumentReference(),
-                    entry.getValue().replaceAll(LINE_BREAKS, "_"));
+                    ignoredName, getDocumentReference(), ignoredType);
                 continue;
             }
             PropertyClass newProperty = (PropertyClass) propertyType.newObject(context);

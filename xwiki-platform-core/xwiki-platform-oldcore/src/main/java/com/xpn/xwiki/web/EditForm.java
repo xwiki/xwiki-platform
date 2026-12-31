@@ -509,8 +509,9 @@ public class EditForm extends XWikiForm
                         nameAndType.substring(separatorIndex + 1));
                 } else {
                     // Replace the line breaks because the value comes from the request and could forge log entries.
+                    String ignoredValue = nameAndType.replaceAll("[\r\n]", "_");
                     LOGGER.warn("Ignoring the added xclass property [{}] because its definition is not of the form "
-                        + "<propertyName>:<propertyType>.", nameAndType.replaceAll("[\r\n]", "_"));
+                        + "<propertyName>:<propertyType>.", ignoredValue);
                 }
             }
         }

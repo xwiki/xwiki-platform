@@ -73,9 +73,15 @@ require(['jquery', 'xwiki-events-bridge'], function($) {
    * @param previousContainer the element(s) that have been replaced by the container, if any
    */
   var autoScrollLog = function(container, previousContainer) {
+    var logs = findLogs(container);
     var previousLogs = findLogs(previousContainer);
-    findLogs(container).each(function(index) {
-      var scrollPosition = scrollPositions.get(this) || scrollPositions.get(previousLogs[index]);
+    // Nothing identifies a log across refreshes, so we rely on the order of the logs to find the one that was replaced.
+    // The order is meaningless if logs have been added or removed: we could apply the scroll position of a log to an
+    // unrelated one, which would then start at an arbitrary position and wouldn't follow its new entries. In this case
+    // it's better to forget the previous scroll positions.
+    var sameLogs = logs.length === previousLogs.length;
+    logs.each(function(index) {
+      var scrollPosition = scrollPositions.get(this) || (sameLogs && scrollPositions.get(previousLogs[index]));
       if (scrollPosition && !scrollPosition.atEnd) {
         this.scrollTop = scrollPosition.top;
         if (this.clientHeight) {

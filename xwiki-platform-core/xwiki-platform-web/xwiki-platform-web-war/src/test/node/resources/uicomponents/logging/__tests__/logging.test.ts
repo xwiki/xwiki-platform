@@ -83,40 +83,59 @@ function simulateLayout(): void {
   });
 }
 
-function getLog(): Element {
-  return window.document.querySelector(".log")!;
+function getLog(index = 0): Element {
+  return window.document.querySelectorAll(".log")[index]!;
 }
 
-function scrollLog(position: number): void {
-  getLog().scrollTop = position;
-  getLog().dispatchEvent(new window.Event("scroll"));
+function getScrollPositions(): number[] {
+  return Array.from(
+    window.document.querySelectorAll(".log"),
+    (log) => log.scrollTop,
+  );
+}
+
+function scrollLog(position: number, index = 0): void {
+  getLog(index).scrollTop = position;
+  getLog(index).dispatchEvent(new window.Event("scroll"));
 }
 
 /**
- * Replaces the job with an updated version, the way the extension manager does.
+ * Replaces an element with an updated version, the way the extension manager does.
  */
-function refreshJob(itemCount: number, loading = true): void {
-  const oldJob = $(".job");
-  const newJob = $(jobHTML(itemCount, loading));
-  oldJob.replaceWith(newJob);
+function refresh(selector: string, html: string): void {
+  const oldElement = $(selector);
+  const newElement = $(html);
+  oldElement.replaceWith(newElement);
   $(window.document).trigger("xwiki:dom:updated", {
-    elements: newJob.toArray(),
-    previousElements: oldJob.toArray(),
+    elements: newElement.toArray(),
+    previousElements: oldElement.toArray(),
   });
 }
 
-describe("The scroll position of a log", () => {
-  beforeEach(() => {
-    logDisplayed = true;
-    window = new JSDOM(`<html><body>${jobHTML(20, true)}</body></html>`, {
-      runScripts: "dangerously",
-    }).window as unknown as LoggingWindow;
-    simulateLayout();
-    $ = jQueryFactory(window);
-    window.require = (_dependencies, callback) => callback($);
-    window.eval(LOGGING_SOURCE);
-  });
+function refreshJob(itemCount: number, loading = true): void {
+  refresh(".job", jobHTML(itemCount, loading));
+}
 
+/**
+ * @param itemCounts - the number of items of each log
+ * @returns the HTML of an element that contains multiple logs, which are thus refreshed together
+ */
+function jobListHTML(...itemCounts: number[]): string {
+  return `<div class="jobs">${itemCounts.map((count) => jobHTML(count, true)).join("")}</div>`;
+}
+
+beforeEach(() => {
+  logDisplayed = true;
+  window = new JSDOM(`<html><body>${jobHTML(20, true)}</body></html>`, {
+    runScripts: "dangerously",
+  }).window as unknown as LoggingWindow;
+  simulateLayout();
+  $ = jQueryFactory(window);
+  window.require = (_dependencies, callback) => callback($);
+  window.eval(LOGGING_SOURCE);
+});
+
+describe("The scroll position of a log", () => {
   it("is at the end while the job is running", () => {
     expect(getLog().scrollTop).toBe(END_OF_20_ITEMS);
 
@@ -183,4 +202,48 @@ describe("The scroll position of a log", () => {
 
     expect(getLog().scrollTop).toBe(60);
   });
+});
+
+describe("The scroll position of a log, when there are multiple logs,", () => {
+  it("is independent from the other logs of the page", () => {
+    $("body").append('<div class="other"></div>');
+    refresh(".other", `<div class="other">${jobHTML(20, true)}</div>`);
+    scrollLog(60);
+
+    refresh(".other", `<div class="other">${jobHTML(25, true)}</div>`);
+
+    expect(getScrollPositions()).toEqual([
+      60,
+      END_OF_20_ITEMS + 5 * ITEM_HEIGHT,
+    ]);
+  });
+
+  it("is preserved for each of the logs that are refreshed together", () => {
+    refresh(".job", jobListHTML(20, 20));
+    scrollLog(60, 1);
+
+    refresh(".jobs", jobListHTML(25, 25));
+
+    expect(getScrollPositions()).toEqual([
+      END_OF_20_ITEMS + 5 * ITEM_HEIGHT,
+      60,
+    ]);
+  });
+
+  it.each([
+    { change: "added", itemCounts: [20, 20, 20] },
+    { change: "removed", itemCounts: [20] },
+  ])(
+    "is not applied to an unrelated log when a log is $change",
+    ({ itemCounts }) => {
+      refresh(".job", jobListHTML(20, 20));
+      scrollLog(60, 0);
+
+      refresh(".jobs", jobListHTML(...itemCounts));
+
+      expect(getScrollPositions()).toEqual(
+        itemCounts.map(() => END_OF_20_ITEMS),
+      );
+    },
+  );
 });

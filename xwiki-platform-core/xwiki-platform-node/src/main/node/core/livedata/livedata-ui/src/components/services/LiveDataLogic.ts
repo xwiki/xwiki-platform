@@ -1610,7 +1610,8 @@ export class LiveDataLogic implements Logic {
     }
     // remove filter group if empty
     if (this.getQueryFilters(oldEntry.property).length === 0) {
-      await this.removeAllFilters(oldEntry.property);
+      // The entries are fetched below, once the filters are fully updated.
+      await this.removeAllFilters(oldEntry.property, { skipFetch: true });
     }
     // Reset the offset whenever the filters are updated.
     this.data.query.offset = 0;
@@ -1663,9 +1664,13 @@ export class LiveDataLogic implements Logic {
   /**
    * Remove all the filters associated to a property
    * @param  property - Property to remove the filters to
+   * @param skipFetch - when true, no fetch is triggered and only the reactive variables are updated
    * @returns a promise that completes when the filters are removed
    */
-  removeAllFilters(property: unknown) {
+  removeAllFilters(
+    property: unknown,
+    { skipFetch }: { skipFetch?: boolean } = {},
+  ) {
     const filterIndex = this.data.query.filters.findIndex(
       (filterGroup) => filterGroup.property === property,
     );
@@ -1681,7 +1686,7 @@ export class LiveDataLogic implements Logic {
       property: property,
       removedFilters: removedFilterGroups[0].constraints,
     });
-    return this.updateEntries();
+    return skipFetch ? Promise.resolve() : this.updateEntries();
   }
 
   //

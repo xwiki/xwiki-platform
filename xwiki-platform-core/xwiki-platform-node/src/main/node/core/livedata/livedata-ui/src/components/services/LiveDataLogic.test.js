@@ -831,3 +831,82 @@ describe("Creating the entry of a new row with mandatory properties", () => {
     });
   });
 });
+
+describe("Removing the filters of a property", () => {
+  let logic;
+  let requests;
+
+  beforeEach(() => {
+    let liveDataSource;
+    ({ logic, liveDataSource } = initLogic([{ id: "1", name: "one" }]));
+    logic.data.meta.filters = [{ id: "text", operators: [{ id: "contains" }] }];
+    logic.data.meta.propertyDescriptors.forEach((descriptor) => {
+      descriptor.filterable = true;
+    });
+    logic.data.query.filters = [
+      {
+        property: "name",
+        matchAll: false,
+        constraints: [{ operator: "contains", value: "one" }],
+      },
+    ];
+    logic.data.query.offset = 10;
+
+    requests = [];
+    liveDataSource.getEntries.mockImplementation(
+      async ({ filters, offset }) => {
+        // The query is modified in place, so copy what is requested at the time of the call.
+        requests.push(JSON.parse(JSON.stringify({ filters, offset })));
+        return { count: 1, entries: [{ id: "1", name: "one" }] };
+      },
+    );
+  });
+
+  it("fetches the entries once when the last filter of a property is removed", async () => {
+    await logic.removeFilter("name", 0);
+
+    expect(requests).toStrictEqual([{ filters: [], offset: 0 }]);
+  });
+
+  it("fetches the entries once when the last filter of a property is moved to another property", async () => {
+    await logic.filter("name", 0, { property: "status", index: 0 });
+
+    expect(requests).toStrictEqual([
+      {
+        filters: [
+          {
+            property: "status",
+            matchAll: false,
+            constraints: [{ operator: "contains", value: "one" }],
+          },
+        ],
+        offset: 0,
+      },
+    ]);
+  });
+
+  it("fetches the entries once when all the filters of a property are removed at once", async () => {
+    await logic.removeAllFilters("name");
+
+    expect(requests).toStrictEqual([{ filters: [], offset: 0 }]);
+  });
+
+  it("fetches no entries when the last filter of a property is removed with skipFetch", async () => {
+    await logic.filter("name", 0, { index: -1 }, { skipFetch: true });
+
+    expect(logic.data.query.filters).toStrictEqual([]);
+    expect(logic.data.query.offset).toBe(0);
+    expect(requests).toStrictEqual([]);
+  });
+
+  it("triggers the removeAll then the remove events when the last filter of a property is removed", async () => {
+    const triggerEvent = vi.spyOn(logic, "triggerEvent");
+
+    await logic.removeFilter("name", 0);
+
+    const filterEventTypes = triggerEvent.mock.calls
+      .filter(([eventName]) => eventName === "filter")
+      .map(([, eventData]) => eventData.type);
+    expect(filterEventTypes).toStrictEqual(["removeAll", "remove"]);
+  });
+});

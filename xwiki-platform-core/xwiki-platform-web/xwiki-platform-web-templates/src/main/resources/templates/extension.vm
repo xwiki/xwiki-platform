@@ -153,9 +153,9 @@
             #end
             <dl>
               <dt><label for="advancedExtensionSearch-id">$services.localization.render('extensions.advancedSearch.id.label')</label></dt>
-              <dd><input type="text" name="extensionId" id="advancedExtensionSearch-id" value="" /></dd>
+              <dd><input type="text" name="extensionId" id="advancedExtensionSearch-id" value="" required="required" /></dd>
               <dt><label for="advancedExtensionSearch-version">$services.localization.render('extensions.advancedSearch.version.label')</label></dt>
-              <dd><input type="text" name="extensionVersion" id="advancedExtensionSearch-version" value="" /></dd>
+              <dd><input type="text" name="extensionVersion" id="advancedExtensionSearch-version" value="" required="required" /></dd>
             </dl>
             <p>
               #em_submitButton('extensions.advancedSearch.actions.submit')
@@ -1178,16 +1178,21 @@ $namespace##
     #displayDependency($dependency $extensionNamespace true)
   #else
     ## Display the extension.
-    ## Create a dependency in order to support version constraints (e.g. a version range).
     #set ($readOnly = $request.readOnly == 'true')
-    #set ($dependency = $extensionManager.createExtensionDependency($request.extensionId, $request.extensionVersion))
-    #if ($dependency.versionConstraint.version && $dependency.versionConstraint.ranges.isEmpty())
-      ## A precise version was specified so we resolve the requested extension.
-      #set ($extension = $extensionManager.resolve($request.extensionId, $request.extensionVersion))
-    #else
-      ## A version range was specified so we resolve the requested extension dependency. Note that the result might not
-      ## be exactly the requested extension but some extension that provides / features the requested extension.
-      #set ($extension = $extensionManager.resolve($dependency, $extensionNamespace))
+    #set ($extension = $NULL)
+    ## Both the id and the version are needed to identify an extension.
+    #set ($canResolve = !$stringtool.isBlank($request.extensionId) && !$stringtool.isBlank($request.extensionVersion))
+    #if ($canResolve)
+      ## Create a dependency in order to support version constraints (e.g. a version range).
+      #set ($dependency = $extensionManager.createExtensionDependency($request.extensionId, $request.extensionVersion))
+      #if ($dependency.versionConstraint.version && $dependency.versionConstraint.ranges.isEmpty())
+        ## A precise version was specified so we resolve the requested extension.
+        #set ($extension = $extensionManager.resolve($request.extensionId, $request.extensionVersion))
+      #else
+        ## A version range was specified so we resolve the requested extension dependency. Note that the result might not
+        ## be exactly the requested extension but some extension that provides / features the requested extension.
+        #set ($extension = $extensionManager.resolve($dependency, $extensionNamespace))
+      #end
     #end
     #if ($extension)
       #displayExtension($extension, $readOnly)
@@ -1197,7 +1202,10 @@ $namespace##
         "<strong>$!escapetool.xml($request.extensionVersion)</strong>"]))
 
       ## DEBUG START: Check if there is any job status associated with the specified extension.
-      #getExtensionJobStatus($request.extensionId, $request.extensionVersion $jobStatus)
+      #set ($jobStatus = $NULL)
+      #if ($canResolve)
+        #getExtensionJobStatus($request.extensionId, $request.extensionVersion $jobStatus)
+      #end
       #if ($jobStatus)
         ## Normally we shouldn't get here.
         #error("We found an extension job associated with the missing extension:")

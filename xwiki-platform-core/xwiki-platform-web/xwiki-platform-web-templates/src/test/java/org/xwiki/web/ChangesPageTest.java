@@ -19,7 +19,13 @@
  */
 package org.xwiki.web;
 
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+
 import org.apache.commons.lang3.Strings;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.xwiki.model.reference.DocumentReference;
@@ -31,14 +37,22 @@ import org.xwiki.test.page.accessibility.WCAG;
 
 import com.xpn.xwiki.criteria.impl.XWikiCriteriaServiceImpl;
 import com.xpn.xwiki.doc.DocumentRevisionProvider;
+import com.xpn.xwiki.doc.XWikiAttachment;
+import com.xpn.xwiki.doc.XWikiAttachmentArchive;
 import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.store.AttachmentRecycleBinStore;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
@@ -54,6 +68,10 @@ class ChangesPageTest extends PageTest
     private static final String INVALID_REVISION = "xar:'>Invalid<'";
 
     private static final String ENCODED_INVALID_REVISION = "xar%3A%27%3EInvalid%3C%27";
+
+    private static final String NO_CONTENT_CHANGES = "web.history.changes.attachment.noContentChanges";
+
+    private static final String TEXT_FILE = "file.txt";
 
     private static final DocumentReference DOCUMENT_REFERENCE = new DocumentReference("xwiki", "TestSpace", "TestPage");
 
@@ -159,5 +177,111 @@ class ChangesPageTest extends PageTest
         assertThat(result, not(containsString(INVALID_REVISION)));
         // Verify that the URL-escaped revision is present in the result.
         assertThat(result, containsString(ENCODED_INVALID_REVISION));
+    }
+
+    @Test
+    void renderAttachmentDiffWhenBinaryAttachmentAdded() throws Exception
+    {
+        Element content = renderAttachmentContentDiff(null, createAttachment("image.png", "binary"));
+
+        assertEquals(NO_CONTENT_CHANGES, getContentDiffHint(content));
+    }
+
+    @Test
+    void renderAttachmentDiffWhenBinaryAttachmentReplaced() throws Exception
+    {
+        Element content = renderAttachmentContentDiff(createAttachment("image.png", "before"),
+            createAttachment("image.png", "after"));
+
+        assertEquals(NO_CONTENT_CHANGES, getContentDiffHint(content));
+    }
+
+    @Test
+    void renderAttachmentDiffWhenBinaryAttachmentDeleted() throws Exception
+    {
+        Element content = renderAttachmentContentDiff(createAttachment("image.png", "binary"), null);
+
+        assertEquals(NO_CONTENT_CHANGES, getContentDiffHint(content));
+    }
+
+    @Test
+    void renderAttachmentDiffWhenLargeTextAttachmentAdded() throws Exception
+    {
+        Element content = renderAttachmentContentDiff(null, createAttachment(TEXT_FILE, "a".repeat(50000)));
+
+        assertEquals(NO_CONTENT_CHANGES, getContentDiffHint(content));
+    }
+
+    @Test
+    void renderAttachmentDiffWhenEmptyTextAttachmentGetsContent() throws Exception
+    {
+        Element content =
+            renderAttachmentContentDiff(createAttachment(TEXT_FILE, ""), createAttachment(TEXT_FILE, "added line"));
+
+        assertEquals("", getContentDiffHint(content));
+        assertNotNull(content.nextElementSibling().selectFirst(".diff-container"));
+    }
+
+    @Test
+    void renderAttachmentDiffWhenTextAttachmentContentIsUnavailable() throws Exception
+    {
+        // The attachment has been removed from the recycle bin too: only its metadata is still known.
+        XWikiAttachment attachment = new XWikiAttachment();
+        attachment.setFilename(TEXT_FILE);
+        attachment.setLongSize(10);
+        XWikiAttachmentArchive archive = new XWikiAttachmentArchive();
+        archive.setAttachment(attachment);
+        attachment.setAttachment_archive(archive);
+        this.xwiki.setAttachmentRecycleBinStore(mock(AttachmentRecycleBinStore.class));
+
+        Element content = renderAttachmentContentDiff(attachment, null);
+
+        assertEquals("web.history.changes.attachment.notAvailable", getContentDiffHint(content));
+    }
+
+    private XWikiAttachment createAttachment(String fileName, String content) throws Exception
+    {
+        XWikiAttachment attachment = new XWikiAttachment();
+        attachment.setFilename(fileName);
+        attachment.setContent(new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)));
+        return attachment;
+    }
+
+    /**
+     * Renders the changes between two revisions that differ only by the given attachment.
+     *
+     * @param oldAttachment the attachment in the first revision, {@code null} if it doesn't have it
+     * @param newAttachment the attachment in the second revision, {@code null} if it doesn't have it
+     * @return the header of the attachment content diff
+     */
+    private Element renderAttachmentContentDiff(XWikiAttachment oldAttachment, XWikiAttachment newAttachment)
+        throws Exception
+    {
+        mockRevision("1.1", oldAttachment);
+        mockRevision("2.1", newAttachment);
+        this.stubRequest.put("rev1", "1.1");
+        this.stubRequest.put("rev2", "2.1");
+
+        Document html = Jsoup.parse(this.templateManager.render(CHANGES_VM));
+        Element content = html.selectFirst("dt[data-property-name='attachment.content']");
+        assertNotNull(content);
+        return content;
+    }
+
+    private void mockRevision(String version, XWikiAttachment attachment) throws Exception
+    {
+        XWikiDocument revision = new XWikiDocument(DOCUMENT_REFERENCE);
+        revision.setSyntax(Syntax.XWIKI_2_1);
+        revision.setVersion(version);
+        if (attachment != null) {
+            revision.setAttachment(attachment);
+        }
+        doReturn(revision).when(this.documentRevisionProvider).getRevision(any(DocumentReference.class), eq(version));
+        doReturn(revision).when(this.documentRevisionProvider).getRevision(any(XWikiDocument.class), eq(version));
+    }
+
+    private String getContentDiffHint(Element content)
+    {
+        return content.select(".diff-info-icon").attr("title");
     }
 }

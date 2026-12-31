@@ -204,8 +204,8 @@ public class EditForm extends XWikiForm
 
     /**
      * @param prefix the name of an object, with the format {@code <class>_<number>}
-     * @return the values of the properties received for that object, by property name; a property received both with and
-     *     without escaping the underscores of the class has the value received with the escaping
+     * @return the values of the properties received for that object, by property name; a property received both with
+     *     and without escaping the underscores of the class has the value received with the escaping
      */
     public Map<String, String[]> getObject(String prefix)
     {
@@ -221,8 +221,9 @@ public class EditForm extends XWikiForm
         }
         if (!this.escapedObjectProperties.isEmpty()) {
             ObjectParameterName.parseObject(prefix)
-                .map(name -> this.escapedObjectProperties.getOrDefault(name.className(), Collections.emptySortedMap())
-                    .get(NumberUtils.toInt(name.number(), -1)))
+                .map(objectName -> this.escapedObjectProperties
+                    .getOrDefault(objectName.className(), Collections.emptySortedMap())
+                    .get(NumberUtils.toInt(objectName.number(), -1)))
                 .ifPresent(result::putAll);
         }
         return result;
@@ -450,7 +451,7 @@ public class EditForm extends XWikiForm
     private void setUpdateOrCreateMap(XWikiRequest request)
     {
         if (ObjectPolicyType.UPDATE_OR_CREATE.equals(getObjectPolicy())) {
-            this.updateOrCreateMap = parseObjectProperties(request, name -> true);
+            this.updateOrCreateMap = parseObjectProperties(request, parameterName -> true);
         } else {
             this.updateOrCreateMap = Collections.emptyMap();
         }
@@ -465,13 +466,13 @@ public class EditForm extends XWikiForm
         for (String objectName : objectNames) {
             Optional<ObjectParameterName> parsedName = ObjectParameterName.parseObject(objectName);
             if (parsedName.isPresent()) {
-                ObjectParameterName name = parsedName.get();
+                ObjectParameterName parameterName = parsedName.get();
                 try {
-                    int number = Integer.parseInt(name.number());
-                    result.computeIfAbsent(name.className(), key -> new ArrayList<>()).add(number);
+                    int number = Integer.parseInt(parameterName.number());
+                    result.computeIfAbsent(parameterName.className(), key -> new ArrayList<>()).add(number);
                 } catch (NumberFormatException e) {
-                    LOGGER.warn("Invalid xobject number [{}], ignoring {} xobject [{}].", name.number(), action,
-                        objectName);
+                    LOGGER.warn("Invalid xobject number [{}], ignoring {} xobject [{}].", parameterName.number(),
+                        action, objectName);
                 }
             }
         }
@@ -488,15 +489,15 @@ public class EditForm extends XWikiForm
             Optional<ObjectParameterName> parsedName =
                 Optional.of(parameter.getKey()).filter(filter).flatMap(ObjectParameterName::parseProperty);
             if (parsedName.isPresent()) {
-                ObjectParameterName name = parsedName.get();
+                ObjectParameterName parameterName = parsedName.get();
                 try {
-                    int number = Integer.parseInt(name.number());
-                    result.computeIfAbsent(name.className(), key -> new TreeMap<>())
+                    int number = Integer.parseInt(parameterName.number());
+                    result.computeIfAbsent(parameterName.className(), key -> new TreeMap<>())
                         .computeIfAbsent(number, key -> new HashMap<>())
-                        .put(name.propertyName(), parameter.getValue());
+                        .put(parameterName.propertyName(), parameter.getValue());
                 } catch (NumberFormatException e) {
                     // If the number isn't valid, skip the property update
-                    LOGGER.warn("Invalid xobject number [{}], ignoring property update [{}].", name.number(),
+                    LOGGER.warn("Invalid xobject number [{}], ignoring property update [{}].", parameterName.number(),
                         parameter.getKey());
                 }
             }

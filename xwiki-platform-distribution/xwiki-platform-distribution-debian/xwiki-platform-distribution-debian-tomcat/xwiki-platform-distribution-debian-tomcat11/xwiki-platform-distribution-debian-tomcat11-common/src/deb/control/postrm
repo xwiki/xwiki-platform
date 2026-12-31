@@ -12,10 +12,16 @@ fi
 # Restart Tomcat
 #########################
 
-invoke-rc.d --quiet tomcat[[debian.tomcat.version]] restart || {
-    RESULT=$?
-    # Ignore if tomcat[[debian.tomcat.version]] init script does not exist (yet)
-    if [ $RESULT != 100 ]; then
-    exit $RESULT
-    fi
-}
+# Only when the package is actually removed: during an upgrade this script is called while the files of the other XWiki
+# packages are still being replaced, and Tomcat is restarted at the end by the postinst of the database specific package
+case "$1" in
+    remove|purge)
+        invoke-rc.d --quiet tomcat[[debian.tomcat.version]] restart || {
+            RESULT=$?
+            # Ignore if tomcat[[debian.tomcat.version]] init script does not exist (yet)
+            if [ $RESULT != 100 ]; then
+                exit $RESULT
+            fi
+        }
+        ;;
+esac

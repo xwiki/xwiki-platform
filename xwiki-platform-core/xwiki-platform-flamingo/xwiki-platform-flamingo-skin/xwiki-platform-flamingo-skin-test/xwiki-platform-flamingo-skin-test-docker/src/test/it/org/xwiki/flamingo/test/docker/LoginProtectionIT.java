@@ -290,6 +290,13 @@ class LoginProtectionIT
         loginPage = new LoginPage();
         assertThat(loginPage.getErrorMessages(), containsString(DISABLED_ACCOUNT_MESSAGE));
 
+        // The session is now blocked. A form submitted without a username is reported as such, since there is no account
+        // to protect.
+        loginPage.loginAs("", PASSWORD);
+        loginPage = new LoginPage();
+        assertThat(loginPage.getErrorMessages(), containsString("No user name given"));
+        assertFalse(loginPage.hasLoginBlockedErrorMessage());
+
         // The right password is now refused, even from a new session.
         setup.forceGuestUser();
         loginPage = LoginPage.gotoPage();

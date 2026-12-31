@@ -21,6 +21,7 @@ package org.xwiki.repository.server.ui;
 
 import java.io.ByteArrayInputStream;
 import java.util.List;
+import java.util.Map;
 
 import javax.inject.Named;
 
@@ -30,6 +31,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.xwiki.edit.EditConfiguration;
+import org.xwiki.edit.Editor;
+import org.xwiki.edit.EditorManager;
 import org.xwiki.groovy.internal.DefaultGroovyConfiguration;
 import org.xwiki.groovy.internal.GroovyScriptEngineFactory;
 import org.xwiki.localization.macro.internal.TranslationMacro;
@@ -57,6 +61,7 @@ import org.xwiki.rendering.internal.macro.toc.DefaultTocEntriesResolver;
 import org.xwiki.rendering.internal.macro.toc.DefaultTocTreeBuilderFactory;
 import org.xwiki.rendering.internal.macro.toc.TocMacro;
 import org.xwiki.rendering.macro.script.MacroPermissionPolicy;
+import org.xwiki.rendering.syntax.SyntaxContent;
 import org.xwiki.rendering.transformation.MacroTransformationContext;
 import org.xwiki.repository.script.RepositoryScriptService;
 import org.xwiki.script.service.ScriptService;
@@ -77,6 +82,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -153,6 +159,12 @@ class ExtensionSheetPageTest extends PageTest
     @MockComponent
     @Named("groovy")
     private MacroPermissionPolicy groovyMacroPermissionPolicy;
+
+    @MockComponent
+    private EditorManager editorManager;
+
+    @MockComponent
+    private EditConfiguration editConfiguration;
 
     @BeforeEach
     void setUp() throws Exception
@@ -387,5 +399,58 @@ class ExtensionSheetPageTest extends PageTest
             !document.select("a[href*='extension-1.0.xar']").isEmpty(), document::html);
         String notInstallableReason = "repository.extension.sheet.notInstallableManualDownload";
         assertEquals(!downloadAllowed, document.text().contains(notInstallableReason), document::text);
+    }
+
+    /**
+     * When editing an extension, a form is displayed for each version stored on the extension page, unless the
+     * repository doesn't accept the manually published downloads.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void editVersions(boolean manualDownloadAllowed) throws Exception
+    {
+        when(this.repositoryScriptService.isManualDownloadAllowed()).thenReturn(manualDownloadAllowed);
+        XWikiDocument extensionDocument =
+            this.xwiki.getDocument(new DocumentReference(WIKI_NAME, "Test", "EditedExtension"), this.context);
+        BaseObject extensionObject = extensionDocument.newXObject(EXTENSION_CLASS, this.context);
+        extensionObject.setStringValue("id", "org.example:extension");
+        extensionObject.setStringValue("name", "Extension");
+        for (String version : List.of("1.0", "2.0")) {
+            BaseObject versionObject = extensionDocument.newXObject(EXTENSION_VERSION_CLASS, this.context);
+            versionObject.setStringValue("version", version);
+            versionObject.setLargeStringValue("download", "https://example.org/extension-%s.xar".formatted(version));
+        }
+        // Mock the text area editor, which displays a block element like the real ones.
+        Editor<SyntaxContent> editor = mock();
+        when(this.editorManager.<SyntaxContent>getDefaultEditor(eq(SyntaxContent.class), any())).thenReturn(editor);
+        when(editor.render(any(), any())).thenAnswer(invocation -> {
+            SyntaxContent content = invocation.getArgument(0);
+            Map<String, java.lang.Object> parameters = invocation.getArgument(1);
+            return "<div>\n<textarea name=\"%s\" aria-label=\"%s\">%s</textarea>\n</div>"
+                .formatted(parameters.get("name"), parameters.get("aria-label"), content.getContent());
+        });
+
+        this.context.setAction("edit");
+        this.context.setDoc(extensionDocument);
+        Document document = renderHTMLPage(this.extensionSheetDocument);
+
+        assertEquals(!manualDownloadAllowed,
+            document.text().contains("repository.extension.sheet.manualDownloadsNotAccepted"), document::text);
+        if (!manualDownloadAllowed) {
+            assertTrue(document.select("[name^='ExtensionCode.ExtensionVersionClass_']").isEmpty(), document::html);
+            return;
+        }
+
+        List<String> versions = List.of("1.0", "2.0");
+        for (int i = 0; i < versions.size(); ++i) {
+            String prefix = "ExtensionCode.ExtensionVersionClass_%s_".formatted(i);
+            for (String property : List.of("notes", "download", "id", "version", "features", "repositories")) {
+                assertFalse(document.getElementsByAttributeValue("name", prefix + property).isEmpty(),
+                    () -> "Missing field [%s%s] in %s".formatted(prefix, property, document.html()));
+            }
+            assertEquals(versions.get(i), document.getElementsByAttributeValue("name", prefix + "version").val());
+            assertEquals("https://example.org/extension-%s.xar".formatted(versions.get(i)),
+                document.getElementsByAttributeValue("name", prefix + "download").val());
+        }
     }
 }

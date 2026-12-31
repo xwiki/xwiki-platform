@@ -114,6 +114,16 @@ class DebianContainer extends GenericContainer<DebianContainer>
     }
 
     /**
+     * Install again the packages passed to {@link #installPackages(List)}. The scripts of the packages are called the
+     * same way as during an upgrade.
+     */
+    void reinstallPackages() throws IOException, InterruptedException
+    {
+        executeSuccessfully(
+            "DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall " + PACKAGES_PATH + "/*.deb");
+    }
+
+    /**
      * @param packageName the name of a package
      * @return true if the package can be installed from the repositories of the system
      */

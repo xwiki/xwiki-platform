@@ -57,6 +57,12 @@ public class CaptchaAuthenticationFailureStrategy implements AuthenticationFailu
     private static final String UNEXISTING_CAPTCHA_EXCEPTION =
         "Invalid ID, could not validate unexisting or already " + "validated captcha";
 
+    /**
+     * Request attribute holding the result of the validation of the answer sent with that request.
+     */
+    private static final String VALIDATION_RESULT_ATTRIBUTE =
+        CaptchaAuthenticationFailureStrategy.class.getName() + ".validationResult";
+
     @Inject
     private CaptchaConfiguration captchaConfiguration;
 
@@ -92,8 +98,26 @@ public class CaptchaAuthenticationFailureStrategy implements AuthenticationFailu
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * A CAPTCHA can only be validated once, but the same request can lead to several authentications: the one of its
+     * authorization header, then the one of the login form. The answer is thus validated once per request, whatever the
+     * username is, and the result is reused.
+     */
     @Override
     public boolean validateForm(String username, HttpServletRequest request)
+    {
+        if (request.getAttribute(VALIDATION_RESULT_ATTRIBUTE) instanceof Boolean previousResult) {
+            return previousResult;
+        }
+
+        boolean result = validateCaptcha(request);
+        request.setAttribute(VALIDATION_RESULT_ATTRIBUTE, result);
+        return result;
+    }
+
+    private boolean validateCaptcha(HttpServletRequest request)
     {
         try {
             Map<String, Object> map = new HashMap<>(request.getParameterMap());

@@ -124,6 +124,17 @@ public class LoginPage extends ViewPage
     }
 
     /**
+     * @return {@code true} if the page says that the login was refused without checking the credentials, because of too
+     *         many authentication failures
+     * @since 19.0.0RC1
+     */
+    public boolean hasLoginBlockedErrorMessage()
+    {
+        return getErrorMessages().contains("Error\nLogin is blocked after too many failed attempts. "
+            + "Your credentials have not been checked.");
+    }
+
+    /**
      * @since 11.6RC1
      */
     public boolean hasCaptchaErrorMessage()

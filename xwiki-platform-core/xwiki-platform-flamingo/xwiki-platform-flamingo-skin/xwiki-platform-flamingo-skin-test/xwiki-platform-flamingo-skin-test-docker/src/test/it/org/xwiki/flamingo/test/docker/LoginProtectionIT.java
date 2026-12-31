@@ -173,19 +173,20 @@ class LoginProtectionIT
         assertTrue(loginPage.hasCaptchaErrorMessage());
         assertTrue(loginPage.hasCaptchaChallenge());
 
-        // fourth good auth: captcha is still triggered
+        // fourth good auth: captcha is still triggered, and the page doesn't say whether the password is right
         loginPage.loginAs(USERNAME, PASSWORD);
         loginPage = new LoginPage();
-        assertTrue(loginPage.hasInvalidCredentialsErrorMessage());
-        assertTrue(loginPage.hasCaptchaErrorMessage());
-        assertTrue(loginPage.hasCaptchaChallenge());
+        assertBlockedByCaptcha(loginPage);
+
+        // A wrong password gives the same result as the right one.
+        loginPage.loginAs(USERNAME, "foo");
+        loginPage = new LoginPage();
+        assertBlockedByCaptcha(loginPage);
 
         // trying with another login: captcha is still triggered because it's on the same session
         loginPage.loginAs(username2, PASSWORD);
         loginPage = new LoginPage();
-        assertTrue(loginPage.hasInvalidCredentialsErrorMessage());
-        assertTrue(loginPage.hasCaptchaErrorMessage());
-        assertTrue(loginPage.hasCaptchaChallenge());
+        assertBlockedByCaptcha(loginPage);
 
         // Switch to the CAPTCHA whose answer is known, so that it can be solved below.
         setup.forceGuestUser();
@@ -197,16 +198,20 @@ class LoginProtectionIT
         loginPage = LoginPage.gotoPage();
         loginPage.loginAs(USERNAME, PASSWORD);
         loginPage = new LoginPage();
-        assertTrue(loginPage.hasInvalidCredentialsErrorMessage());
-        assertTrue(loginPage.hasCaptchaErrorMessage());
-        assertTrue(loginPage.hasCaptchaChallenge());
+        assertBlockedByCaptcha(loginPage);
 
         // A wrong answer to the CAPTCHA is refused, even with the right password.
         loginPage.setCaptchaAnswer("wrong");
         loginPage.loginAs(USERNAME, PASSWORD);
         loginPage = new LoginPage();
+        assertBlockedByCaptcha(loginPage);
+
+        // The credentials are checked once the CAPTCHA is solved.
+        loginPage.setCaptchaAnswer(CAPTCHA_ANSWER);
+        loginPage.loginAs(username2, "foo");
+        loginPage = new LoginPage();
         assertTrue(loginPage.hasInvalidCredentialsErrorMessage());
-        assertTrue(loginPage.hasCaptchaErrorMessage());
+        assertFalse(loginPage.hasLoginBlockedErrorMessage());
         assertTrue(loginPage.hasCaptchaChallenge());
 
         // The right answer to the CAPTCHA, with the right password, logs the user in. Use the other user, since the
@@ -285,12 +290,20 @@ class LoginProtectionIT
         loginPage = new LoginPage();
         assertThat(loginPage.getErrorMessages(), containsString(DISABLED_ACCOUNT_MESSAGE));
 
+        // The session is now blocked. A form submitted without a username is reported as such, since there is no account
+        // to protect.
+        loginPage.loginAs("", PASSWORD);
+        loginPage = new LoginPage();
+        assertThat(loginPage.getErrorMessages(), containsString("No user name given"));
+        assertFalse(loginPage.hasLoginBlockedErrorMessage());
+
         // The right password is now refused, even from a new session.
         setup.forceGuestUser();
         loginPage = LoginPage.gotoPage();
         loginPage.loginAs(username, PASSWORD);
         loginPage = new LoginPage();
-        assertTrue(loginPage.hasInvalidCredentialsErrorMessage());
+        assertTrue(loginPage.hasLoginBlockedErrorMessage());
+        assertFalse(loginPage.hasInvalidCredentialsErrorMessage());
         assertThat(loginPage.getErrorMessages(), containsString(DISABLED_ACCOUNT_MESSAGE));
 
         // An administrator enables the account back. This is what the Enable button of the user profile does (the
@@ -304,5 +317,13 @@ class LoginProtectionIT
         loginPage = LoginPage.gotoPage();
         loginPage.loginAs(username, PASSWORD);
         assertEquals(username, setup.getLoggedInUserName());
+    }
+
+    private void assertBlockedByCaptcha(LoginPage loginPage)
+    {
+        assertTrue(loginPage.hasLoginBlockedErrorMessage());
+        assertFalse(loginPage.hasInvalidCredentialsErrorMessage());
+        assertTrue(loginPage.hasCaptchaErrorMessage());
+        assertTrue(loginPage.hasCaptchaChallenge());
     }
 }

@@ -30,6 +30,7 @@ import javax.servlet.http.HttpSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.securityfilter.authenticator.persistent.PersistentLoginManagerInterface;
 import org.securityfilter.filter.SecurityRequestWrapper;
@@ -111,11 +112,16 @@ class AuthenticatorFailureProtectionTest
 
     private void prepareRequest(String password, boolean allowed)
     {
+        prepareRequestWithHeader("Basic " + Base64.getEncoder()
+            .encodeToString((USERNAME + ':' + password).getBytes(StandardCharsets.UTF_8)), allowed);
+    }
+
+    private void prepareRequestWithHeader(String authorization, boolean allowed)
+    {
         HttpServletRequest httpRequest = mock(HttpServletRequest.class);
         HttpSession session = mock(HttpSession.class);
         when(httpRequest.getSession()).thenReturn(session);
-        when(httpRequest.getHeader("Authorization")).thenReturn("Basic " + Base64.getEncoder()
-            .encodeToString((USERNAME + ':' + password).getBytes(StandardCharsets.UTF_8)));
+        when(httpRequest.getHeader("Authorization")).thenReturn(authorization);
         this.request = new SecurityRequestWrapper(httpRequest, null, null, "FORM");
         when(this.failureManager.validateForm(USERNAME, this.request)).thenReturn(allowed);
     }
@@ -154,6 +160,34 @@ class AuthenticatorFailureProtectionTest
         assertEquals("loginblocked", this.context.get(MESSAGE));
         verify(this.failureManager).recordAuthenticationFailure(USERNAME, this.request);
         verify(this.authService, never()).authenticate(any(), any(), eq(this.context));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    void formLoginWithoutUsernameWhenBlocked(String username) throws Exception
+    {
+        prepareRequest(RIGHT_PASSWORD, false);
+
+        assertTrue(new MyFormAuthenticator().processLogin(username, RIGHT_PASSWORD, null, this.request, this.response,
+            this.context));
+
+        // The failure strategies expect a username.
+        verify(this.failureManager, never()).validateForm(username, this.request);
+        verifyNoInteractions(this.authenticatedNotifier);
+        assertEquals(username == null ? null : "nousername", this.context.get(MESSAGE));
+        verify(this.response).setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+    }
+
+    @Test
+    void basicLoginWithAnotherAuthenticationSchemeWhenBlocked() throws Exception
+    {
+        prepareRequestWithHeader("Bearer token", false);
+
+        assertNull(MyBasicAuthenticator.checkLogin(this.request, this.response, this.context));
+
+        verify(this.failureManager, never()).validateForm(null, this.request);
+        verifyNoInteractions(this.authenticatedNotifier);
+        assertNull(this.context.get(MESSAGE));
     }
 
     @Test

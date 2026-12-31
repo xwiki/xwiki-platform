@@ -211,7 +211,9 @@ public class MyBasicAuthenticator extends BasicAuthenticator implements XWikiAut
     /**
      * Check the credentials, unless the protection against repeated authentication failures refuses the request. The
      * protection is always checked first: the credentials of a refused request are never looked at, so that the
-     * response cannot reveal whether they are right.
+     * response cannot reveal whether they are right. Without a username (nothing typed in the login form, or an
+     * authorization header which is not a basic one) there is no account to protect, and it is up to the authentication
+     * service to report the missing username.
      *
      * @param username the username typed by the user
      * @param password the password typed by the user
@@ -223,7 +225,8 @@ public class MyBasicAuthenticator extends BasicAuthenticator implements XWikiAut
     static Principal authenticateIfAllowed(String username, String password, SecurityRequestWrapper request,
         XWikiContext context) throws XWikiException
     {
-        if (!Utils.getComponent(AuthenticationFailureManager.class).validateForm(username, request)) {
+        if (StringUtils.isNotEmpty(username)
+            && !Utils.getComponent(AuthenticationFailureManager.class).validateForm(username, request)) {
             context.put("message", "loginblocked");
             return null;
         }

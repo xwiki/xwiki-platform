@@ -222,6 +222,10 @@ class DebianPackagesIT
     @Order(4)
     void upgrade() throws Exception
     {
+        // Simulate a new version of the default Hibernate configuration.
+        String newLine = "<!-- New version -->";
+        this.debian.appendToPackagedFile(PACKAGE_NAME.formatted(this.databaseId + "-common"),
+            "/usr/share/xwiki/templates/%s/hibernate.cfg.xml".formatted(this.databaseId), newLine);
         long startCount = getStartCount();
 
         this.debian.reinstallPackages();
@@ -231,6 +235,9 @@ class DebianPackagesIT
         // started while its files are being replaced.
         assertEquals(1, getStartCount() - startCount);
         assertEquals("active", getServiceProperty("ActiveState"));
+
+        // The Hibernate configuration was not modified since the installation, so the new version should be used.
+        assertEquals(newLine, this.debian.executeSuccessfully("tail -n 1 /etc/xwiki/hibernate.cfg.xml"));
     }
 
     @Test

@@ -124,6 +124,18 @@ class DebianContainer extends GenericContainer<DebianContainer>
     }
 
     /**
+     * Remove a package, and those which depend on it.
+     *
+     * @param packageName the name of the package to remove
+     * @param purge true if the configuration should be removed too
+     */
+    void removePackage(String packageName, boolean purge) throws IOException, InterruptedException
+    {
+        executeSuccessfully(
+            "DEBIAN_FRONTEND=noninteractive apt-get %s -y %s".formatted(purge ? "purge" : "remove", packageName));
+    }
+
+    /**
      * Modify one of the packages passed to {@link #installPackages(List)}, to simulate a new version of it.
      *
      * @param fileName the name of the file of the package

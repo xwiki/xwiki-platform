@@ -1,0 +1,14 @@
+#!/bin/sh
+
+set -e
+#set -x
+
+#########################
+# Stop XWiki
+#########################
+
+# Only when the package is removed: during an upgrade, the service is restarted at the end by the postinst of the
+# database specific package
+if [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
+  deb-systemd-invoke stop xwiki.service || true
+fi

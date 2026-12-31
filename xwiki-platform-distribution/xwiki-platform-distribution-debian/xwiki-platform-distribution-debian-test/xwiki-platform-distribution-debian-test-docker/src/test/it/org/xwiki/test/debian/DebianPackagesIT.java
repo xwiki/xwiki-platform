@@ -269,6 +269,34 @@ class DebianPackagesIT
         assertEquals(List.of(), problems);
     }
 
+    @Test
+    @Order(6)
+    void uninstall() throws Exception
+    {
+        // XWiki is stopped with XJetty, while Tomcat is not part of the XWiki packages so it's still there.
+        String expectedState = this.servletEngine.tomcat() ? "active" : "inactive";
+        String packageName = "xwiki-%s-common".formatted(this.servletEngine.packageId());
+
+        this.debian.removePackage(packageName, false);
+        assertEquals(expectedState, getServiceProperty("ActiveState"));
+        assertEquals("success", getServiceProperty("Result"));
+
+        // Installing the packages again after having removed them is supposed to restore the service.
+        this.debian.reinstallPackages();
+        waitForXWiki();
+        assertEquals("active", getServiceProperty("ActiveState"));
+        assertEquals("enabled", getServiceProperty("UnitFileState"));
+
+        this.debian.removePackage(packageName, true);
+        assertEquals(expectedState, getServiceProperty("ActiveState"));
+        if (!this.servletEngine.tomcat()) {
+            // Nothing remains of the service.
+            assertEquals("not-found", getServiceProperty("LoadState"));
+            assertEquals("", this.debian.executeSuccessfully(
+                "find /etc/systemd /var/lib/systemd -name '%s.service*'".formatted(this.servletEngine.service())));
+        }
+    }
+
     private static ServletEngine tomcat(int version)
     {
         String name = TOMCAT + version;

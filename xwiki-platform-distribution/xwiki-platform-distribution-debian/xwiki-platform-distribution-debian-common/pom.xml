@@ -260,6 +260,16 @@
               </mapper>
             </data>
 
+            <!-- Functions shared by the scripts of the packages -->
+            <data>
+              <src>${project.basedir}/src/deb/resources/</src>
+              <type>directory</type>
+              <mapper>
+                <type>perm</type>
+                <prefix />
+              </mapper>
+            </data>
+
             <!-- Links to /usr/lib/xwiki/WEB-INF files/folders -->
             <data>
               <type>link</type>

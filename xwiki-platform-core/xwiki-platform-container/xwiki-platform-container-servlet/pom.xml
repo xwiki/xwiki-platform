@@ -32,7 +32,7 @@
   <packaging>jar</packaging>
   <description>XWiki Platform - Containers - Servlet</description>
   <properties>
-    <xwiki.jacoco.instructionRatio>0.25</xwiki.jacoco.instructionRatio>
+    <xwiki.jacoco.instructionRatio>0.27</xwiki.jacoco.instructionRatio>
     </properties>
   <dependencies>
     <dependency>
@@ -79,7 +79,11 @@
       <artifactId>xwiki-commons-jakartabridge-servlet</artifactId>
       <version>${commons.version}</version>
     </dependency>
-
+    <!-- Used to parse HTTP headers -->
+    <dependency>
+      <groupId>org.apache.httpcomponents.core5</groupId>
+      <artifactId>httpcore5</artifactId>
+    </dependency>
     <!-- Test Dependencies -->
     <dependency>
       <groupId>org.xwiki.commons</groupId>

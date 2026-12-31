@@ -32,9 +32,8 @@
       </tr>
       #foreach ($line in $block)
         <tr #if ($block.isConflicting())class="diff-conflict"#end>
-          #set ($lineNumber = $line.index + 1)
-          <td class="diff-line-number">#if (!$line.added)$lineNumber#end</td>
-          <td class="diff-line-number">#if (!$line.deleted)$lineNumber#end</td>
+          <td class="diff-line-number">#if (!$line.added)$mathtool.add($line.previousIndex, 1)#end</td>
+          <td class="diff-line-number">#if (!$line.deleted)$mathtool.add($line.nextIndex, 1)#end</td>
           <td class="diff-line diff-line-$line.type.toString().toLowerCase()">#unifiedDiffLine($line)</td>
         </tr>
       #end
@@ -965,9 +964,8 @@ data-documentversion="$!version"##
       </tr>
       #foreach ($line in $block)
       <tr>
-        #set ($lineNumber = $line.index + 1)
-        <td class="diff-line-number">#if (!$line.added)$lineNumber#end</td>
-        <td class="diff-line-number">#if (!$line.deleted)$lineNumber#end</td>
+        <td class="diff-line-number">#if (!$line.added)$mathtool.add($line.previousIndex, 1)#end</td>
+        <td class="diff-line-number">#if (!$line.deleted)$mathtool.add($line.nextIndex, 1)#end</td>
         <td class="diff-line diff-line-$line.type.toString().toLowerCase()">#unifiedDiffLine($line)</td>
       </tr>
       #end

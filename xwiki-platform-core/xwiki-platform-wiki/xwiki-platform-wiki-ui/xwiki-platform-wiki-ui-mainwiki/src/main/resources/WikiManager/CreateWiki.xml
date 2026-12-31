@@ -1171,8 +1171,10 @@ XWiki.WikiCreationStatusBar = Class.create({
     }
     // Display logs
     var creationLogContainer = $('creation-log');
+    var previousLogs = creationLogContainer.childElements();
     creationLogContainer.innerHTML = response.logs;
-    creationLogContainer.firstDescendant().scrollTop=$$('.log-item-loading')[0].offsetTop;
+    // The log display takes care of the scroll position.
+    document.fire('xwiki:dom:updated', {elements: [creationLogContainer], previousElements: previousLogs});
   }
 });
 

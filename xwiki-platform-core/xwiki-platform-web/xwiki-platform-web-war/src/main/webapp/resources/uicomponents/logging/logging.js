@@ -39,11 +39,58 @@ require(['jquery', 'xwiki-events-bridge'], function($) {
     });
   };
 
-  var autoScrollLog = function(container) {
-    // Scroll the log to the end if it has a loading item.
-    // TODO: Preserve the scroll position if the user scrolls through the log.
-    container.find('.log').has('.log-item-loading').each(function() {
-      this.scrollTop = this.scrollHeight;
+  // The last known scroll position of each log. It is recorded while the log is displayed because it can't be read
+  // anymore once the log is hidden or detached from the page, which is the case when a refreshed log replaces it.
+  var scrollPositions = new WeakMap();
+
+  // The distance (in pixels) from the end of the log under which we consider that the end is reached. The scroll
+  // position can be fractional, so it doesn't always match the end exactly.
+  var SCROLL_END_TOLERANCE = 5;
+
+  var saveScrollPosition = function(log) {
+    scrollPositions.set(log, {
+      top: log.scrollTop,
+      atEnd: log.scrollHeight - log.clientHeight - log.scrollTop <= SCROLL_END_TOLERANCE
+    });
+  };
+
+  // The scroll event doesn't bubble so we have to catch it during the capture phase.
+  document.addEventListener('scroll', function(event) {
+    if (event.target instanceof Element && event.target.matches('.log')) {
+      saveScrollPosition(event.target);
+    }
+  }, true);
+
+  /**
+   * Keep showing the end of the logs that are still loading, unless the user has scrolled up to read them, in which
+   * case their scroll position is preserved.
+   *
+   * @param container the element(s) containing the logs
+   * @param previousContainer the element(s) that have been replaced by the container, if any
+   */
+  var autoScrollLog = function(container, previousContainer) {
+    var logs = container.find('.log').addBack('.log');
+    var previousLogs = previousContainer.find('.log').addBack('.log');
+    // Nothing identifies a log across refreshes, so we rely on the order of the logs to find the one that was replaced.
+    // The order is meaningless if logs have been added or removed: we could apply the scroll position of a log to an
+    // unrelated one, which would then start at an arbitrary position and wouldn't follow its new entries. In this case
+    // it's better to forget the previous scroll positions.
+    var sameLogs = logs.length === previousLogs.length;
+    logs.each(function(index) {
+      var scrollPosition = scrollPositions.get(this) || (sameLogs && scrollPositions.get(previousLogs[index]));
+      if (scrollPosition && !scrollPosition.atEnd) {
+        this.scrollTop = scrollPosition.top;
+        if (this.clientHeight) {
+          // Don't wait for the scroll event because the log can be replaced before it is fired.
+          saveScrollPosition(this);
+        } else {
+          // The log is not displayed (e.g. it is in an inactive tab) so it can't be scrolled. Remember the position for
+          // the next refresh.
+          scrollPositions.set(this, scrollPosition);
+        }
+      } else if ($(this).has('.log-item-loading').length) {
+        this.scrollTop = this.scrollHeight;
+      }
     });
   };
 
@@ -69,14 +116,16 @@ require(['jquery', 'xwiki-events-bridge'], function($) {
     });
   };
 
-  var enhanceLog = function(container) {
+  var enhanceLog = function(container, previousContainer) {
     enhanceStackTrace(container);
-    autoScrollLog(container);
+    autoScrollLog(container, $(previousContainer));
     collapsibleLog(container);
   }
 
   $(document).on('xwiki:dom:updated', function(event, data) {
-    enhanceLog($(data.elements));
+    // The code that refreshes a log by replacing it has to indicate the replaced elements in order to preserve the
+    // scroll position.
+    enhanceLog($(data.elements), data.previousElements);
   });
   enhanceLog($('body'));
 });

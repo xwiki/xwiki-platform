@@ -173,6 +173,7 @@ XWiki.ExtensionBehaviour = Class.create({
   },
 
   _update : function(html) {
+    var oldContainer = this.container;
     // Save the current state of the extension display so that it can be restored afterwards.
     var oldExtensionBody = this.container.down('.extension-body');
     var oldExtensionBodyHidden = !oldExtensionBody || oldExtensionBody.hasClassName('hidden');
@@ -196,7 +197,7 @@ XWiki.ExtensionBehaviour = Class.create({
       document.fire('xwiki:extension:statusChanged', {extension: this});
     }
     // Notify the others that the DOM has been updated.
-    document.fire('xwiki:dom:updated', {elements: [this.container]});
+    document.fire('xwiki:dom:updated', {elements: [this.container], previousElements: [oldContainer]});
   },
 
   /**
@@ -774,16 +775,12 @@ require(['jquery'], function($) {
 
   var onRefresh = function(data) {
     // this = .extensionUpdater
+    var previousElements = [this];
     var container = $(this).hide().after(data).next('.extensionUpdater');
     $(this).remove();
     container.each(maybeScheduleRefresh).each(function() {
       // FIXME: We're using Prototype.js API for now to fire the event.
-      document.fire('xwiki:dom:updated', {elements: [this]});
-    });
-    container.children('.extension-body-progress').find('.log-item-loading').each(function() {
-      // Scroll the progress log to the end if it has a loading item.
-      // TODO: Preserve the scroll position if the user scrolls through the log.
-      this.parentNode.scrollTop = this.parentNode.scrollHeight;
+      document.fire('xwiki:dom:updated', {elements: [this], previousElements: previousElements});
     });
   }
 

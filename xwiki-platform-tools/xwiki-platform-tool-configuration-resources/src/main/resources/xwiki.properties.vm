@@ -612,7 +612,8 @@ rendering.transformations = $xwikiRenderingTransformations
 #-# 
 #-# And here those for "maven" repositories:
 #-# * [Since 10.7RC1] checksumPolicy: what to do when checksum validation fail. Possible values are "fail", "warn"
-#-#   (the default) and "ignore"
+#-#   and "ignore". The default is "warn", except for file based repositories ("file:" URL) for which it's "ignore"
+#-#   [Since 19.0.0RC1, 18.10.3, 18.4.11, 17.10.17].
 #-# * [Since 13.0RC1] http.headers: Custom HTTP headers to be used when connecting to the maven repository.
 #-#
 #-# Here is an example:

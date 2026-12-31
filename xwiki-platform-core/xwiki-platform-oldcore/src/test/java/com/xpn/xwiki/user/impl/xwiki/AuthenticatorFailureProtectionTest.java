@@ -112,7 +112,8 @@ class AuthenticatorFailureProtectionTest
     private void prepareRequest(String password, boolean allowed)
     {
         HttpServletRequest httpRequest = mock(HttpServletRequest.class);
-        when(httpRequest.getSession()).thenReturn(mock(HttpSession.class));
+        HttpSession session = mock(HttpSession.class);
+        when(httpRequest.getSession()).thenReturn(session);
         when(httpRequest.getHeader("Authorization")).thenReturn("Basic " + Base64.getEncoder()
             .encodeToString((USERNAME + ':' + password).getBytes(StandardCharsets.UTF_8)));
         this.request = new SecurityRequestWrapper(httpRequest, null, null, "FORM");

@@ -511,40 +511,20 @@ public class DefaultMergeManager implements MergeManager
      */
     private boolean mergeXObject(ObjectDiff diff, XObjectsMerge merge, XWikiContext context)
     {
-        LogQueue log = merge.result().getLog();
         BaseObject objectResult = merge.mergedDoc().getXObject(diff.getXClassReference(), diff.getNumber());
         BaseObject previousObject = merge.previousDoc().getXObject(diff.getXClassReference(), diff.getNumber());
         BaseObject newObject = merge.newDoc().getXObject(diff.getXClassReference(), diff.getNumber());
 
         boolean conflicting = false;
         if (diff.getAction().equals(ObjectDiff.ACTION_OBJECTADDED)) {
-            if (objectResult == null) {
-                merge.mergedDoc().setXObject(newObject.getNumber(), newObject.clone());
-                merge.result().setModified(true);
-            } else if (objectResult.equals(newObject)) {
-                // Already added, lets assume the user is prescient
-                log.warn("Object [{}] already added", objectResult.getReference());
-            } else {
-                // collision between DB and new: object to add but already exists in the DB and not the same
-                conflicting = true;
-            }
+            conflicting = !mergeAddedXObject(objectResult, newObject, merge);
         } else if (diff.getAction().equals(ObjectDiff.ACTION_OBJECTREMOVED)) {
-            if (objectResult == null) {
-                // Already removed from DB, lets assume the user is prescient
-                log.warn(WARNING_OBJECT_REMOVED, previousObject.getReference());
-            } else if (objectResult.equals(previousObject)) {
-                merge.mergedDoc().removeXObject(objectResult);
-                merge.result().setModified(true);
-            } else {
-                // collision between DB and new: object to remove but not the same as previous version
-                conflicting = true;
-            }
+            conflicting = !mergeRemovedXObject(objectResult, previousObject, merge);
         } else if (previousObject != null && newObject != null) {
-            if (objectResult != null) {
+            // When the object was explicitly removed from the DB, it's a conflict.
+            conflicting = objectResult == null;
+            if (!conflicting) {
                 mergeXObjectProperty(diff, objectResult, previousObject, newObject, merge, context);
-            } else {
-                // Object explicitly removed from the DB, it's a conflict
-                conflicting = true;
             }
         }
 
@@ -555,6 +535,42 @@ public class DefaultMergeManager implements MergeManager
             setXObject(selectVersion(version, previousObject, objectResult, newObject), objectResult, merge);
         }
         return !conflicting;
+    }
+
+    /**
+     * @return {@code false} in case of conflict
+     */
+    private boolean mergeAddedXObject(BaseObject objectResult, BaseObject newObject, XObjectsMerge merge)
+    {
+        if (objectResult == null) {
+            merge.mergedDoc().setXObject(newObject.getNumber(), newObject.clone());
+            merge.result().setModified(true);
+        } else if (objectResult.equals(newObject)) {
+            // Already added, lets assume the user is prescient
+            merge.result().getLog().warn("Object [{}] already added", objectResult.getReference());
+        } else {
+            // collision between DB and new: object to add but already exists in the DB and not the same
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * @return {@code false} in case of conflict
+     */
+    private boolean mergeRemovedXObject(BaseObject objectResult, BaseObject previousObject, XObjectsMerge merge)
+    {
+        if (objectResult == null) {
+            // Already removed from DB, lets assume the user is prescient
+            merge.result().getLog().warn(WARNING_OBJECT_REMOVED, previousObject.getReference());
+        } else if (objectResult.equals(previousObject)) {
+            merge.mergedDoc().removeXObject(objectResult);
+            merge.result().setModified(true);
+        } else {
+            // collision between DB and new: object to remove but not the same as previous version
+            return false;
+        }
+        return true;
     }
 
     private void setXObject(BaseObject decidedObject, BaseObject objectResult, XObjectsMerge merge)
@@ -590,52 +606,17 @@ public class DefaultMergeManager implements MergeManager
     private void mergeXObjectProperty(ObjectDiff diff, BaseObject objectResult, BaseObject previousObject,
         BaseObject newObject, XObjectsMerge merge, XWikiContext context)
     {
-        LogQueue log = merge.result().getLog();
         PropertyInterface propertyResult = objectResult.getField(diff.getPropName());
         PropertyInterface previousProperty = previousObject.getField(diff.getPropName());
         PropertyInterface newProperty = newObject.getField(diff.getPropName());
 
         boolean conflicting = false;
         if (diff.getAction().equals(ObjectDiff.ACTION_PROPERTYADDED)) {
-            if (propertyResult == null) {
-                setXObjectProperty(diff, newProperty, objectResult, merge);
-            } else if (propertyResult.equals(newProperty)) {
-                // Already added, lets assume the user is prescient
-                log.warn("Object property [{}] already added", propertyResult.getReference());
-            } else {
-                // collision between DB and new: property to add but already exists in the DB and not the same
-                conflicting = true;
-            }
+            conflicting = !mergeAddedXObjectProperty(diff, objectResult, newProperty, merge);
         } else if (diff.getAction().equals(ObjectDiff.ACTION_PROPERTYREMOVED)) {
-            if (propertyResult == null) {
-                // Already removed from DB, lets assume the user is prescient
-                log.warn("Object property [{}] already removed", previousProperty.getReference());
-            } else if (propertyResult.equals(previousProperty)) {
-                setXObjectProperty(diff, null, objectResult, merge);
-            } else {
-                // collision between DB and new: supposed to be removed but the DB version is not the same as the
-                // previous version
-                conflicting = true;
-            }
+            conflicting = !mergeRemovedXObjectProperty(diff, objectResult, previousProperty, merge);
         } else if (diff.getAction().equals(ObjectDiff.ACTION_PROPERTYCHANGED)) {
-            if (propertyResult == null) {
-                // collision between DB and new: property to modify but does not exist in DB
-                // Lets assume it's a mistake to fix
-                log.warn("Property [{}] does not exist", newProperty.getReference());
-                setXObjectProperty(diff, newProperty, objectResult, merge);
-            } else if (propertyResult.equals(previousProperty)) {
-                setXObjectProperty(diff, newProperty, objectResult, merge);
-            } else {
-                // Try to apply a 3 ways merge on the property
-                MergeManagerResult<ElementInterface, Object> propertyManagerResult = propertyResult.merge(
-                    previousProperty, newProperty, merge.configuration().at(merge.getLocation(diff, true)), context);
-                log.addAll(propertyManagerResult.getLog());
-                merge.result().addMergeConflicts(propertyManagerResult.getMergeConflicts());
-                if (propertyManagerResult.isModified()) {
-                    setXObjectProperty(diff, (PropertyInterface) propertyManagerResult.getMergeResult(), objectResult,
-                        merge);
-                }
-            }
+            mergeChangedXObjectProperty(diff, objectResult, previousProperty, newProperty, merge, context);
         }
 
         if (conflicting) {
@@ -645,6 +626,70 @@ public class DefaultMergeManager implements MergeManager
             PropertyInterface decidedProperty = selectVersion(version, previousProperty, propertyResult, newProperty);
             if (decidedProperty != propertyResult) {
                 setXObjectProperty(diff, decidedProperty, objectResult, merge);
+            }
+        }
+    }
+
+    /**
+     * @return {@code false} in case of conflict
+     */
+    private boolean mergeAddedXObjectProperty(ObjectDiff diff, BaseObject objectResult, PropertyInterface newProperty,
+        XObjectsMerge merge)
+    {
+        PropertyInterface propertyResult = objectResult.getField(diff.getPropName());
+        if (propertyResult == null) {
+            setXObjectProperty(diff, newProperty, objectResult, merge);
+        } else if (propertyResult.equals(newProperty)) {
+            // Already added, lets assume the user is prescient
+            merge.result().getLog().warn("Object property [{}] already added", propertyResult.getReference());
+        } else {
+            // collision between DB and new: property to add but already exists in the DB and not the same
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * @return {@code false} in case of conflict
+     */
+    private boolean mergeRemovedXObjectProperty(ObjectDiff diff, BaseObject objectResult,
+        PropertyInterface previousProperty, XObjectsMerge merge)
+    {
+        PropertyInterface propertyResult = objectResult.getField(diff.getPropName());
+        if (propertyResult == null) {
+            // Already removed from DB, lets assume the user is prescient
+            merge.result().getLog().warn("Object property [{}] already removed", previousProperty.getReference());
+        } else if (propertyResult.equals(previousProperty)) {
+            setXObjectProperty(diff, null, objectResult, merge);
+        } else {
+            // collision between DB and new: supposed to be removed but the DB version is not the same as the previous
+            // version
+            return false;
+        }
+        return true;
+    }
+
+    private void mergeChangedXObjectProperty(ObjectDiff diff, BaseObject objectResult,
+        PropertyInterface previousProperty, PropertyInterface newProperty, XObjectsMerge merge, XWikiContext context)
+    {
+        LogQueue log = merge.result().getLog();
+        PropertyInterface propertyResult = objectResult.getField(diff.getPropName());
+        if (propertyResult == null) {
+            // collision between DB and new: property to modify but does not exist in DB
+            // Lets assume it's a mistake to fix
+            log.warn("Property [{}] does not exist", newProperty.getReference());
+            setXObjectProperty(diff, newProperty, objectResult, merge);
+        } else if (propertyResult.equals(previousProperty)) {
+            setXObjectProperty(diff, newProperty, objectResult, merge);
+        } else {
+            // Try to apply a 3 ways merge on the property
+            MergeManagerResult<ElementInterface, Object> propertyManagerResult = propertyResult.merge(
+                previousProperty, newProperty, merge.configuration().at(merge.getLocation(diff, true)), context);
+            log.addAll(propertyManagerResult.getLog());
+            merge.result().addMergeConflicts(propertyManagerResult.getMergeConflicts());
+            if (propertyManagerResult.isModified()) {
+                setXObjectProperty(diff, (PropertyInterface) propertyManagerResult.getMergeResult(), objectResult,
+                    merge);
             }
         }
     }

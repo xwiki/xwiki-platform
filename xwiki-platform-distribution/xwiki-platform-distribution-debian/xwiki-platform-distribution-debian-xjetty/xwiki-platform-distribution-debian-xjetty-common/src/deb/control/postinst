@@ -37,6 +37,9 @@ prepare_directory /var/lib/xwiki/work
 # Reload the service
 #########################
 
+# The service is masked when the package is removed
+deb-systemd-helper unmask 'xwiki.service' >/dev/null || true
+
 # Enable the service if not yet enabled or update it
 if deb-systemd-helper --quiet was-enabled 'xwiki.service'; then
     deb-systemd-helper enable 'xwiki.service' >/dev/null || true

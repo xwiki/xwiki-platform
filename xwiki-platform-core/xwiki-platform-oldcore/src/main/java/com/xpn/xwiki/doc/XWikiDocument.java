@@ -224,6 +224,8 @@ import com.xpn.xwiki.web.XWikiRequest;
 
 public class XWikiDocument implements DocumentModelBridge, Cloneable, DisposableCacheValue
 {
+    private static final String LINE_BREAKS = "[\\r\\n]";
+
     private static final Logger LOGGER = LoggerFactory.getLogger(XWikiDocument.class);
 
     /**
@@ -4644,8 +4646,10 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
             PropertyMetaClass propertyType =
                 (PropertyMetaClass) context.getWiki().getMetaclass().get(entry.getValue());
             if (propertyType == null) {
-                LOGGER.warn("Ignoring a property added to the xclass [{}] because its type is unknown.",
-                    getDocumentReference());
+                // Replace the line breaks because the values come from the request and could forge log entries.
+                LOGGER.warn("Ignoring the property [{}] added to the xclass [{}] because its type [{}] is unknown.",
+                    entry.getKey().replaceAll(LINE_BREAKS, "_"), getDocumentReference(),
+                    entry.getValue().replaceAll(LINE_BREAKS, "_"));
                 continue;
             }
             PropertyClass newProperty = (PropertyClass) propertyType.newObject(context);

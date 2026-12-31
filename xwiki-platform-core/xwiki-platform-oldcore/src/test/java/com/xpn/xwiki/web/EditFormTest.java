@@ -238,16 +238,17 @@ class EditFormTest
         assertEquals(List.of(), this.editForm.getClassPropertiesToRemove());
 
         when(this.httpRequest.getParameterValues("addedProperties"))
-            .thenReturn(new String[] {"size:Number", "a_b-c.d:com.acme:Custom", "noType", "emptyType:", ":String"});
+            .thenReturn(new String[] {"size:Number", "a_b-c.d:com.acme:Custom", "no\r\nType", "emptyType:", ":String"});
         when(this.httpRequest.getParameterValues("deletedProperties")).thenReturn(new String[] {"color", "age"});
         this.editForm.readRequest();
 
         assertEquals(List.of(Map.entry("size", "Number"), Map.entry("a_b-c.d", "com.acme:Custom")),
             List.copyOf(this.editForm.getClassPropertiesToAdd().entrySet()));
         assertEquals(List.of("color", "age"), this.editForm.getClassPropertiesToRemove());
-        for (int i = 0; i < 3; i++) {
-            assertEquals("Ignoring an added xclass property because its definition is not of the form "
-                + "<propertyName>:<propertyType>.", this.logCapture.getMessage(i));
+        List<String> ignoredValues = List.of("no__Type", "emptyType:", ":String");
+        for (int i = 0; i < ignoredValues.size(); i++) {
+            assertEquals("Ignoring the added xclass property [" + ignoredValues.get(i) + "] because its definition is "
+                + "not of the form <propertyName>:<propertyType>.", this.logCapture.getMessage(i));
         }
     }
 }

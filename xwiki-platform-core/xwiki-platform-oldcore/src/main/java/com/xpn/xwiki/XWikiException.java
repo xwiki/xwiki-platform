@@ -24,6 +24,7 @@ import java.text.MessageFormat;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.xwiki.stability.Unstable;
 
 public class XWikiException extends Exception
 {
@@ -210,6 +211,7 @@ public class XWikiException extends Exception
      * Error code for a class property whose name is already used by another property of the same class.
      * @since 19.0.0RC1
      */
+    @Unstable
     public static final int ERROR_XWIKI_CLASSES_PROPERTY_ALREADY_EXISTS = 7008;
 
     public static final int ERROR_XWIKI_USER_INIT = 8001;

@@ -522,22 +522,17 @@
       // -----------------------------------------------
       /* AJAX property add */
       ajaxPropertyAdd() {
-        let self = this;
-        $('input[name=action_propadd]').each(function(){
-          let item = $(this);
-          item.on('click', function(event) {
-            let propname = $('#propname').val();
-            let proptype = $('#proptype').val();
-            item.blur();
-            event.preventDefault();
-            event.stopPropagation();
-            if (!item.prop('disabled') && proptype !== '') {
-              item.prop('disabled', true);
-              self.addProperty(propname, proptype).always(function () {
-                item.prop('disabled', false);
-              });
-            }
-          });
+        $('input[name=action_propadd]').on('click', event => {
+          let item = $(event.currentTarget);
+          let propname = $('#propname').val();
+          let proptype = $('#proptype').val();
+          item.blur();
+          event.preventDefault();
+          event.stopPropagation();
+          if (!item.prop('disabled') && proptype !== '') {
+            item.prop('disabled', true);
+            this.addProperty(propname, proptype).always(() => item.prop('disabled', false));
+          }
         });
       }
 

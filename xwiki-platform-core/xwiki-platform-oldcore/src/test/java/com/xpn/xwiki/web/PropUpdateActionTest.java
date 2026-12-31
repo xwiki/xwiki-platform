@@ -24,10 +24,13 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.xwiki.csrf.CSRFToken;
 import org.xwiki.job.event.status.JobProgressManager;
 import org.xwiki.localization.ContextualLocalizationManager;
 import org.xwiki.model.reference.DocumentReference;
+import org.xwiki.test.LogLevel;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 
@@ -57,6 +60,9 @@ import static org.mockito.Mockito.doReturn;
 class PropUpdateActionTest
 {
     private static final DocumentReference CLASS_REFERENCE = new DocumentReference("xwiki", "Space", "MyClass");
+
+    @RegisterExtension
+    private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
 
     @InjectMockComponents
     private PropUpdateAction action;
@@ -155,6 +161,16 @@ class PropUpdateActionTest
 
         assertEquals("propertynamenotcorrect", this.context.get("message"));
         assertEquals("1.1", getSavedDocument().getVersion());
+    }
+
+    @Test
+    void unknownType() throws Exception
+    {
+        assertFalse(update(Map.of("addedProperties", new String[] {"notes:Unk\nnown"})));
+
+        assertNull(getProperty("notes"));
+        assertEquals("Ignoring the property [notes] added to the xclass [xwiki:Space.MyClass] because its type "
+            + "[Unk_nown] is unknown.", this.logCapture.getMessage(0));
     }
 
     private boolean update(Map<String, String[]> parameters) throws Exception

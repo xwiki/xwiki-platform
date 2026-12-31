@@ -111,9 +111,9 @@ public class EditForm extends XWikiForm
 
     private List<String> temporaryUploadedFiles;
 
-    private Map<String, String> classPropertiesToAdd = Collections.emptyMap();
+    private Map<String, String> classPropertiesToAdd = Map.of();
 
-    private List<String> classPropertiesToRemove = Collections.emptyList();
+    private List<String> classPropertiesToRemove = List.of();
 
     @Override
     public void readRequest()
@@ -498,7 +498,7 @@ public class EditForm extends XWikiForm
     private void setClassPropertiesToAdd(String[] classPropertiesToAdd)
     {
         if (classPropertiesToAdd == null) {
-            this.classPropertiesToAdd = Collections.emptyMap();
+            this.classPropertiesToAdd = Map.of();
         } else {
             this.classPropertiesToAdd = new LinkedHashMap<>();
             for (String nameAndType : classPropertiesToAdd) {
@@ -508,8 +508,9 @@ public class EditForm extends XWikiForm
                     this.classPropertiesToAdd.put(nameAndType.substring(0, separatorIndex),
                         nameAndType.substring(separatorIndex + 1));
                 } else {
-                    LOGGER.warn("Ignoring an added xclass property because its definition is not of the form "
-                        + "<propertyName>:<propertyType>.");
+                    // Replace the line breaks because the value comes from the request and could forge log entries.
+                    LOGGER.warn("Ignoring the added xclass property [{}] because its definition is not of the form "
+                        + "<propertyName>:<propertyType>.", nameAndType.replaceAll("[\r\n]", "_"));
                 }
             }
         }
@@ -531,7 +532,7 @@ public class EditForm extends XWikiForm
     private void setClassPropertiesToRemove(String[] classPropertiesToRemove)
     {
         this.classPropertiesToRemove =
-            classPropertiesToRemove == null ? Collections.emptyList() : List.of(classPropertiesToRemove);
+            classPropertiesToRemove == null ? List.of() : List.of(classPropertiesToRemove);
     }
 
     /**

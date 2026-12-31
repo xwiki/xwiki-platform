@@ -7,5 +7,7 @@ set -e
 # Restart XWiki
 #########################
 
-# Restart XWiki service
-deb-systemd-invoke restart xwiki.service
+# Restart XWiki service (only if systemd is running)
+if [ -d /run/systemd/system ]; then
+  deb-systemd-invoke restart xwiki.service
+fi

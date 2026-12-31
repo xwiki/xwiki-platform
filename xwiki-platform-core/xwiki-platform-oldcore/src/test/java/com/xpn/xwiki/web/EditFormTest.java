@@ -31,6 +31,9 @@ import javax.servlet.http.HttpServletRequest;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.xwiki.test.LogLevel;
+import org.xwiki.test.junit5.LogCaptureExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -45,6 +48,9 @@ import static org.mockito.Mockito.when;
  */
 class EditFormTest
 {
+    @RegisterExtension
+    private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
+
     private HttpServletRequest httpRequest;
 
     private EditForm editForm;
@@ -222,5 +228,27 @@ class EditFormTest
         expectedMap.put("EditIT.saveActionValidatesWhenXValidateIsPresent.WebHome", Collections.singletonList(0));
         expectedMap.put("A class.With\u00A0Some spaces", Collections.singletonList(42));
         assertEquals(expectedMap, this.editForm.getObjectsToRemove());
+    }
+
+    @Test
+    void getClassPropertiesToAddAndRemove()
+    {
+        this.editForm.readRequest();
+        assertEquals(Map.of(), this.editForm.getClassPropertiesToAdd());
+        assertEquals(List.of(), this.editForm.getClassPropertiesToRemove());
+
+        when(this.httpRequest.getParameterValues("addedProperties"))
+            .thenReturn(new String[] {"size:Number", "a_b-c.d:com.acme:Custom", "no\r\nType", "emptyType:", ":String"});
+        when(this.httpRequest.getParameterValues("deletedProperties")).thenReturn(new String[] {"color", "age"});
+        this.editForm.readRequest();
+
+        assertEquals(List.of(Map.entry("size", "Number"), Map.entry("a_b-c.d", "com.acme:Custom")),
+            List.copyOf(this.editForm.getClassPropertiesToAdd().entrySet()));
+        assertEquals(List.of("color", "age"), this.editForm.getClassPropertiesToRemove());
+        List<String> ignoredValues = List.of("no__Type", "emptyType:", ":String");
+        for (int i = 0; i < ignoredValues.size(); i++) {
+            assertEquals("Ignoring the added xclass property [" + ignoredValues.get(i) + "] because its definition is "
+                + "not of the form <propertyName>:<propertyType>.", this.logCapture.getMessage(i));
+        }
     }
 }

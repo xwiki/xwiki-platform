@@ -100,7 +100,9 @@ public class SaveAndContinueAction extends XWikiAction
 
             if (pua.propUpdate(context)) {
                 if (isAjaxRequest) {
-                    String errorMessage = localizePlainOrKey((String) context.get("message"));
+                    Object[] parameters = (Object[]) context.get("messageParameters");
+                    String errorMessage = localizePlainOrKey((String) context.get("message"),
+                        parameters == null ? new Object[0] : parameters);
                     writeAjaxErrorResponse(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, errorMessage, context);
                 } else {
                     context.put(WRAPPED_ACTION_CONTEXT_KEY, pua);

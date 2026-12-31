@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -33,6 +34,7 @@ import java.util.regex.Pattern;
 import org.apache.commons.lang3.math.NumberUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.xwiki.stability.Unstable;
 import org.xwiki.store.TemporaryAttachmentSessionsManager;
 
 import com.xpn.xwiki.doc.XWikiDocument;
@@ -109,6 +111,10 @@ public class EditForm extends XWikiForm
 
     private List<String> temporaryUploadedFiles;
 
+    private Map<String, String> classPropertiesToAdd = Map.of();
+
+    private List<String> classPropertiesToRemove = List.of();
+
     @Override
     public void readRequest()
     {
@@ -136,6 +142,8 @@ public class EditForm extends XWikiForm
         setObjectsToRemove(request.getParameterValues("deletedObjects"));
         setObjectsToAdd(request.getParameterValues("addedObjects"));
         setTemporaryUploadedFiles(request.getParameterValues("uploadedFiles"));
+        setClassPropertiesToAdd(request.getParameterValues("addedProperties"));
+        setClassPropertiesToRemove(request.getParameterValues("deletedProperties"));
     }
 
     public void setTags(String[] parameter)
@@ -485,6 +493,60 @@ public class EditForm extends XWikiForm
     public Map<String, List<Integer>> getObjectsToAdd()
     {
         return objectsToAdd;
+    }
+
+    private void setClassPropertiesToAdd(String[] classPropertiesToAdd)
+    {
+        if (classPropertiesToAdd == null) {
+            this.classPropertiesToAdd = Map.of();
+        } else {
+            this.classPropertiesToAdd = new LinkedHashMap<>();
+            for (String nameAndType : classPropertiesToAdd) {
+                // The colon is not allowed in property names so the first one always separates the name from the type.
+                int separatorIndex = nameAndType.indexOf(':');
+                if (separatorIndex > 0 && separatorIndex < nameAndType.length() - 1) {
+                    this.classPropertiesToAdd.put(nameAndType.substring(0, separatorIndex),
+                        nameAndType.substring(separatorIndex + 1));
+                } else {
+                    // Replace the line breaks because the value comes from the request and could forge log entries.
+                    String ignoredValue = nameAndType.replaceAll("[\r\n]", "_");
+                    LOGGER.warn("Ignoring the added xclass property [{}] because its definition is not of the form "
+                        + "<propertyName>:<propertyType>.", ignoredValue);
+                }
+            }
+        }
+    }
+
+    /**
+     * Retrieve the properties to add to the class defined by the edited document, from the {@code addedProperties}
+     * request parameter whose values have the form {@code <propertyName>:<propertyType>} (e.g. {@code age:Number}).
+     *
+     * @return the types of the properties to add, by property name, in the order in which they were submitted
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public Map<String, String> getClassPropertiesToAdd()
+    {
+        return this.classPropertiesToAdd;
+    }
+
+    private void setClassPropertiesToRemove(String[] classPropertiesToRemove)
+    {
+        this.classPropertiesToRemove =
+            classPropertiesToRemove == null ? List.of() : List.of(classPropertiesToRemove);
+    }
+
+    /**
+     * Retrieve the properties to remove from the class defined by the edited document, from the
+     * {@code deletedProperties} request parameter.
+     *
+     * @return the names of the properties to remove
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public List<String> getClassPropertiesToRemove()
+    {
+        return this.classPropertiesToRemove;
     }
 
     /**

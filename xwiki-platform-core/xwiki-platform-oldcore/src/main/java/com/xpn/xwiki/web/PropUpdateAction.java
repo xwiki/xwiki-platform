@@ -19,8 +19,6 @@
  */
 package com.xpn.xwiki.web;
 
-import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -34,14 +32,14 @@ import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.classes.BaseClass;
-import com.xpn.xwiki.objects.classes.PropertyClass;
-import com.xpn.xwiki.util.Util;
 
 @Component
 @Named("propupdate")
 @Singleton
 public class PropUpdateAction extends XWikiAction
 {
+    private static final String MESSAGE = "message";
+
     @Override
     protected Class<? extends XWikiForm> getFormClass()
     {
@@ -59,40 +57,21 @@ public class PropUpdateAction extends XWikiAction
         // occurs during the save, the cached object will not reflect the actual document at all.
         doc = doc.clone();
 
-        // Prepare new class
-        BaseClass bclass = doc.getXClass();
-        BaseClass bclass2 = bclass.clone();
-        bclass2.setFields(new HashMap());
-
-        // Prepare a Map for field renames
-        Map<String, String> fieldsToRename = new HashMap<>();
-
-        for (PropertyClass originalProperty : (Collection<PropertyClass>) bclass.getFieldList()) {
-            PropertyClass newProperty = originalProperty.clone();
-            String name = newProperty.getName();
-            Map<String, ?> map = ((EditForm) form).getObject(name);
-            newProperty.getXClass(context).fromMap(map, newProperty);
-            String newName = newProperty.getName();
-
-            if (!Util.isValidXMLElementName(newName)) {
-                context.put("message", "propertynamenotcorrect");
+        Map<String, String> fieldsToRename;
+        try {
+            fieldsToRename = doc.readXClassFromForm((EditForm) form, context);
+        } catch (XWikiException e) {
+            if (e.getCode() == XWikiException.ERROR_XWIKI_CLASSES_FIELD_INVALID) {
+                context.put(MESSAGE, "propertynamenotcorrect");
+                return true;
+            } else if (e.getCode() == XWikiException.ERROR_XWIKI_CLASSES_PROPERTY_ALREADY_EXISTS) {
+                context.put(MESSAGE, "action.addClassProperty.error.alreadyExists");
+                context.put("messageParameters", e.getArgs());
                 return true;
             }
-
-            if (newName.indexOf(" ") != -1) {
-                newName = newName.replace(" ", "");
-                newProperty.setName(newName);
-            }
-            bclass2.addField(newName, newProperty);
-            if (!newName.equals(name)) {
-                fieldsToRename.put(name, newName);
-                bclass2.addPropertyForRemoval(originalProperty);
-            }
+            throw e;
         }
-
-        doc.setXClass(bclass2);
-        doc.renameProperties(bclass.getName(), fieldsToRename);
-        doc.setMetaDataDirty(true);
+        BaseClass bclass = doc.getXClass();
         if (doc.isNew()) {
             doc.setCreator(context.getUser());
         }

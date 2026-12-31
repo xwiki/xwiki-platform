@@ -38,9 +38,6 @@
       'class.addProperty.done',
       'class.addProperty.failed',
       'class.deleteProperty.confirm',
-      'class.deleteProperty.inProgress',
-      'class.deleteProperty.done',
-      'class.deleteProperty.failed',
       'object.loadObject.inProgress',
       'object.loadObject.done',
       'object.loadObject.failed',
@@ -80,6 +77,8 @@
           $('input[name=addedObjects]').each(function() {
             $(this).remove();
           });
+          self.getUnsavedPropertyInputs().remove();
+          self.refreshRenamedProperties();
 
           // Show hidden links about edit and delete
           // Edit link is hidden on not-saved objects since it needs to be saved on the server.
@@ -113,6 +112,7 @@
           // Remove fields about deleted and added objects
           $('input[name=deletedObjects]').remove();
           $('input[name=addedObjects]').remove();
+          self.getUnsavedPropertyInputs().remove();
           self.editorStatus.addedXObjects = {};
           self.editorStatus.deletedXObjects = {};
           self.submitInProgress = false;
@@ -150,6 +150,7 @@
           }
           if (Object.keys(self.editorStatus.addedXObjects).length > 0
             || Object.keys(self.editorStatus.deletedXObjects).length > 0
+            || self.getUnsavedPropertyInputs().length > 0
             || self.unsavedChanges) {
             event.preventDefault();
             event.returnValue = "";
@@ -263,7 +264,7 @@
         xclass.find('.xproperty').each(function() {
           let item = $(this);
           self.expandCollapseMetaProperty(item);
-          self.ajaxPropertyDeletion(item);
+          self.propertyDeletion(item);
           self.makeDisableVisible(item);
         });
 
@@ -521,84 +522,157 @@
       // -----------------------------------------------
       /* AJAX property add */
       ajaxPropertyAdd() {
-        let self = this;
-        $('input[name=action_propadd]').each(function(){
-          let item = $(this);
-          item.on('click', function(event) {
-            let propname = $('#propname').val();
-            let proptype = $('#proptype').val();
-            item.blur();
-            event.stopPropagation();
-            if (!item.prop('disabled') && propname !== '' && proptype !== '') {
-              let editURL = self.editedDocument.getURL(xm.action, Object.toQueryString({
-                xpage: 'editclass',
-                xaction: 'displayProperty',
-                propName: propname
-              }));
-              let ref = self.editedDocument.getURL('propadd', Object.toQueryString({
-                propname: propname,
-                proptype: proptype,
-                xredirect: editURL,
-                form_token: xm.form_token
-              }));
-              item.prop('disabled', true);
-              let notification = new XWiki.widgets.Notification(l10n['class.addProperty.inProgress'], "inprogress");
-              $.post(ref).done(function(data) {
-                $('#xclassContent').append(data);
-                let insertedPropertyElt = $('#xclassContent > div.xproperty:last-child');
-                // Make the newly added property collapsable since the user will probably want to edit it
-                self.expandCollapseMetaProperty(insertedPropertyElt, true);
-                // Make the newly added property sortable
-                self.makeSortable(insertedPropertyElt);
-                self.ajaxPropertyDeletion(insertedPropertyElt);
-                self.makeDisableVisible(insertedPropertyElt);
-                notification.replace(new XWiki.widgets.Notification(l10n['class.addProperty.done'], "done"));
-              }).fail(function (error) {
-                // FIXME: we should change translation value for action.addClassProperty.error.invalidName
-                let failureReason = error.responseText.replaceAll("&#60;br/&#62;", "<br/>") || 'Server not responding';
-                notification.replace(new XWiki.widgets.Notification(l10n['class.addProperty.failed'] + failureReason,
-                  "error", {textHtml: true}));
-              }).always(function () {
-                item.prop('disabled', false);
-              });
-            }
-          });
+        $('input[name=action_propadd]').on('click', event => {
+          let item = $(event.currentTarget);
+          let propname = $('#propname').val();
+          let proptype = $('#proptype').val();
+          item.blur();
+          event.preventDefault();
+          event.stopPropagation();
+          if (!item.prop('disabled') && proptype !== '') {
+            item.prop('disabled', true);
+            this.addProperty(propname, proptype).always(() => item.prop('disabled', false));
+          }
         });
       }
 
-      // ------------------------------------
-      // Ajax property deletion
-      ajaxPropertyDeletion(property) {
-        let item = property.find('a.delete');
-        item.on('click', function(event) {
-          item.blur();
-          event.preventDefault();
-          if (!item.disabled) {
-            new XWiki.widgets.ConfirmedAjaxRequest(
-              /* Ajax request URL */
-              item.attr('href'),
-              /* Ajax request parameters */
-              {
-                onCreate : function() {
-                  item.prop('disabled', true);
-                },
-                onSuccess : function() {
-                  property.remove();
-                },
-                onComplete : function() {
-                  item.prop('disabled', false);
-                }
-              },
-              /* Interaction parameters */
-              {
-                confirmationText: l10n['class.deleteProperty.confirm'],
-                progressMessageText : l10n['class.deleteProperty.inProgress'],
-                successMessageText : l10n['class.deleteProperty.done'],
-                failureMessageText : l10n['class.deleteProperty.failed']
-              }
-            );
+      /**
+       * Display a new property, without saving it.
+       */
+      addProperty(name, type) {
+        let notification = new XWiki.widgets.Notification(l10n['class.addProperty.inProgress'], "inprogress");
+        // We also send the properties that were added and deleted since the last save because the server has to check
+        // that the name is available.
+        let data = $.param({
+          propname: name,
+          proptype: type,
+          save: false,
+          addedProperties: this.getUnsavedPropertyInputs('addedProperties').get().map(input => input.value),
+          deletedProperties: this.getUnsavedPropertyInputs('deletedProperties').get().map(input => input.value),
+          xpage: 'editclass',
+          xaction: 'displayProperty',
+          propName: name,
+          form_token: xm.form_token
+        }, true);
+        return $.post(this.editedDocument.getURL('propadd'), data).done(html => {
+          this.insertAddedProperty($($.parseHTML(html)).filter('.xproperty'), type);
+          notification.replace(new XWiki.widgets.Notification(l10n['class.addProperty.done'], "done"));
+        }).fail(error => {
+          // FIXME: we should change translation value for action.addClassProperty.error.invalidName
+          let failureReason = error.responseText?.replaceAll("&#60;br/&#62;", "<br/>") || 'Server not responding';
+          notification.replace(new XWiki.widgets.Notification(l10n['class.addProperty.failed'] + failureReason,
+            "error", {textHtml: true}));
+        });
+      }
+
+      insertAddedProperty(property, type) {
+        $('#xclassContent').append(property);
+        // Submit the new property when the class is saved. The input is placed inside the property element because it
+        // has to be removed if the property is deleted before being saved.
+        property.append($('<input/>', {
+          'type': 'hidden',
+          'name': 'addedProperties',
+          'value': this.getPropertyName(property) + ':' + type
+        }));
+        this.enhancePropertyUX(property);
+        this.moveNumberToEnd(property);
+      }
+
+      /**
+       * Returns the hidden inputs used to submit the properties that were added or deleted since the last save.
+       *
+       * @param name the name of the inputs to return: 'addedProperties' or 'deletedProperties'; both when not specified
+       */
+      getUnsavedPropertyInputs(name) {
+        return $(name ? `input[name=${name}]` : 'input[name=addedProperties], input[name=deletedProperties]');
+      }
+
+      /**
+       * Returns the name of the given property, as known by the server (i.e. ignoring an unsaved rename).
+       */
+      getPropertyName(property) {
+        return property.attr('id').substring('xproperty_'.length);
+      }
+
+      /**
+       * Enhance a property that was inserted after the page was loaded.
+       */
+      enhancePropertyUX(property) {
+        // Make the property collapsable, but expanded since the user will probably want to edit it.
+        this.expandCollapseMetaProperty(property, true);
+        this.makeSortable(property);
+        this.propertyDeletion(property);
+        this.makeDisableVisible(property);
+        // Notify the listeners that the DOM has been updated. This is needed in order to have pickers and to detect the
+        // unsaved changes.
+        $(document).trigger('xwiki:dom:updated', {elements: property.toArray()});
+      }
+
+      /**
+       * Set the number of the given property such that it comes after all the other properties. The number computed by
+       * the server doesn't take into account the unsaved reordering.
+       */
+      moveNumberToEnd(property) {
+        let numbers = $('#xclassContent .xproperty').not(property).find('.xproperty-content').get()
+          .map(content => Number($(content).data('numberProperty')?.val()) || 0);
+        property.find('.xproperty-content').data('numberProperty')?.val(Math.max(0, ...numbers) + 1);
+      }
+
+      /**
+       * The names of the form fields used to edit a property start with the name of that property, so after a renamed
+       * property is saved we have to update its form fields, otherwise the server would ignore the next changes.
+       */
+      refreshRenamedProperties() {
+        $('#xclassContent .xproperty').each((index, element) => {
+          let property = $(element);
+          let oldName = this.getPropertyName(property);
+          let newName = property.find(`#${CSS.escape(oldName + '_name')}`).val();
+          if (newName && newName !== oldName) {
+            $.post(this.editedDocument.getURL(xm.action), {
+              xpage: 'editclass',
+              xaction: 'displayProperty',
+              propName: newName
+            }).done(html => this.replaceProperty(property, $($.parseHTML(html)).filter('.xproperty')));
           }
         });
+      }
+
+      replaceProperty(oldProperty, newProperty) {
+        if (newProperty.length > 0) {
+          let collapsed = oldProperty.hasClass('collapsed');
+          oldProperty.replaceWith(newProperty);
+          this.enhancePropertyUX(newProperty);
+          newProperty.toggleClass('collapsed', collapsed);
+        }
+      }
+
+      // ------------------------------------
+      // Property deletion
+      propertyDeletion(property) {
+        let item = property.find('a.delete');
+        item.on('click', event => {
+          item.blur();
+          event.preventDefault();
+          this.confirmPropertyDeletion(() => this.deleteProperty(property));
+        });
+      }
+
+      confirmPropertyDeletion(onYes) {
+        return new XWiki.widgets.ConfirmationBox({onYes}, {
+          confirmationText: l10n['class.deleteProperty.confirm']
+        });
+      }
+
+      deleteProperty(property) {
+        // The server doesn't know about the properties that were added since the last save.
+        if (property.find('input[name=addedProperties]').length === 0) {
+          $('#propupdate').append($('<input/>', {
+            'type': 'hidden',
+            'name': 'deletedProperties',
+            'value': this.getPropertyName(property)
+          }));
+        }
+        property.remove();
       }
 
       // ------------------------------------
@@ -753,7 +827,11 @@
             items: '.xproperty',
             start: self.startDrag,
             stop: self.endDrag,
-            update: self.updateOrder
+            update: function () {
+              self.updateOrder.call(this);
+              // Setting the numbers from JavaScript doesn't trigger the change event.
+              self.unsavedChanges = true;
+            }
           });
         }
       }

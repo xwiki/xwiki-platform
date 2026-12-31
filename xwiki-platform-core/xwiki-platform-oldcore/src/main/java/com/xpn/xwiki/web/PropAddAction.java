@@ -40,6 +40,10 @@ import com.xpn.xwiki.util.Util;
 @Singleton
 public class PropAddAction extends XWikiAction
 {
+    private static final String ALREADY_EXISTS = "action.addClassProperty.error.alreadyExists";
+
+    private static final String INVALID_NAME = "action.addClassProperty.error.invalidName";
+
     @Override
     protected Class<? extends XWikiForm> getFormClass()
     {
@@ -63,13 +67,19 @@ public class PropAddAction extends XWikiAction
         // occurs during the save, the cached object will not reflect the actual document at all.
         doc = doc.clone();
 
+        // The class editor displays the new property without saving it: the property is saved with the rest of the form.
+        boolean save = !"false".equals(context.getRequest().getParameter("save"));
+        if (!save && !readUnsavedChanges(doc, context)) {
+            return false;
+        }
+
         XWikiForm form = context.getForm();
 
         String propName = ((PropAddForm) form).getPropName();
 
         if (!Util.isValidXMLElementName(propName)) {
             writeAjaxErrorResponse(HttpServletResponse.SC_BAD_REQUEST,
-                localizePlainOrKey("action.addClassProperty.error.invalidName"), context);
+                localizePlainOrKey(INVALID_NAME), context);
             return false;
         }
 
@@ -77,8 +87,7 @@ public class PropAddAction extends XWikiAction
         BaseClass bclass = doc.getXClass();
         bclass.setName(doc.getFullName());
         if (bclass.get(propName) != null) {
-            String localizedMessage =
-                localizePlainOrReturnKey("action.addClassProperty.error.alreadyExists", propName);
+            String localizedMessage = localizePlainOrReturnKey(ALREADY_EXISTS, propName);
             writeAjaxErrorResponse(HttpServletResponse.SC_BAD_REQUEST, localizedMessage, context);
             return false;
         } else {
@@ -90,6 +99,12 @@ public class PropAddAction extends XWikiAction
                 pclass.setName(propName);
                 pclass.setPrettyName(propName);
                 bclass.put(propName, pclass);
+                if (!save) {
+                    // Expose the modified document to the template that displays the property.
+                    context.setDoc(doc);
+                    context.put("tdoc", doc);
+                    return true;
+                }
                 doc.setAuthorReference(context.getUserReference());
                 if (doc.isNew()) {
                     doc.setCreatorReference(context.getUserReference());
@@ -101,15 +116,48 @@ public class PropAddAction extends XWikiAction
                 xwiki.saveDocument(doc, comment, true, true, context);
             }
         }
+        if (!save) {
+            // The type of the property is unknown so there's nothing to display.
+            writeAjaxErrorResponse(HttpServletResponse.SC_BAD_REQUEST,
+                localizePlainOrReturnKey("core.editors.object.badParameters"), context);
+            return false;
+        }
         // forward to edit
         String redirect = Utils.getRedirect("edit", "editor=class", context);
         sendRedirect(response, redirect);
         return false;
     }
 
+    /**
+     * Applies to the given document the properties that have been added and removed in the class editor but not saved.
+     *
+     * @return {@code false} if the changes can't be applied, in which case the error response has been sent
+     */
+    private boolean readUnsavedChanges(XWikiDocument doc, XWikiContext context) throws XWikiException
+    {
+        EditForm editForm = new EditForm();
+        editForm.reset(context.getRequest());
+        try {
+            doc.readXClassFromForm(editForm, context);
+            return true;
+        } catch (XWikiException e) {
+            String message;
+            if (e.getCode() == XWikiException.ERROR_XWIKI_CLASSES_PROPERTY_ALREADY_EXISTS) {
+                // Someone else saved a property with the same name in the meantime.
+                message = localizePlainOrReturnKey(ALREADY_EXISTS, e.getArgs());
+            } else if (e.getCode() == XWikiException.ERROR_XWIKI_CLASSES_FIELD_INVALID) {
+                message = localizePlainOrKey(INVALID_NAME);
+            } else {
+                throw e;
+            }
+            writeAjaxErrorResponse(HttpServletResponse.SC_BAD_REQUEST, message, context);
+            return false;
+        }
+    }
+
     @Override
     public String render(XWikiContext context) throws XWikiException
     {
-        return "exception";
+        return "editclass";
     }
 }

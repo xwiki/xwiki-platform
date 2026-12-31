@@ -20,19 +20,19 @@
 
 package com.xpn.xwiki.plugin.packaging;
 
-import java.io.File;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.util.Arrays;
 import java.util.Locale;
 
-import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import org.xwiki.extension.AbstractExtension;
+import org.xwiki.extension.ExtensionFile;
 import org.xwiki.extension.ExtensionId;
 import org.xwiki.extension.event.ExtensionInstalledEvent;
 import org.xwiki.extension.repository.InstalledExtensionRepository;
 import org.xwiki.extension.repository.LocalExtensionRepository;
-import org.xwiki.extension.repository.internal.local.DefaultLocalExtension;
 import org.xwiki.localization.LocalizationContext;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.LocalDocumentReference;
@@ -56,16 +56,37 @@ import static org.mockito.Mockito.when;
 
 class ImportTest extends AbstractPackageTest
 {
+    /**
+     * An extension providing its XAR file from the memory.
+     */
+    private static final class XARExtension extends AbstractExtension
+    {
+        XARExtension(ExtensionId extensionId, byte[] content)
+        {
+            super(null, extensionId, "xar");
+
+            setFile(new ExtensionFile()
+            {
+                @Override
+                public long getLength()
+                {
+                    return content.length;
+                }
+
+                @Override
+                public InputStream openStream()
+                {
+                    return new ByteArrayInputStream(content);
+                }
+            });
+        }
+    }
+
     LocalizationContext localizationContext;
 
     private Package pack;
 
     private XWiki xwiki;
-
-    // Generate temporary files under the module's "target" directory so that they don't leak outside the build
-    // workspace.
-    @TempDir
-    private File temporaryDirectory;
 
     @BeforeEach
     void beforeEach() throws Exception
@@ -143,13 +164,9 @@ class ImportTest extends AbstractPackageTest
         byte[] zipFile = this.createZipFile(new XWikiDocument[] { doc1 }, new String[] { "ISO-8859-1" }, extensionId);
 
         // Store the extension in the local repository
-        DefaultLocalExtension localExtension = new DefaultLocalExtension(null, extensionId, "xar");
-        File file = new File(this.temporaryDirectory, "temp.xar");
-        FileUtils.writeByteArrayToFile(file, zipFile);
-        localExtension.setFile(file);
         LocalExtensionRepository localeRepository =
             this.oldcore.getMocker().getInstance(LocalExtensionRepository.class);
-        localeRepository.storeExtension(localExtension);
+        localeRepository.storeExtension(new XARExtension(extensionId, zipFile));
 
         // Listen to extension installed event
         EventListener extensionListener = mock(EventListener.class);

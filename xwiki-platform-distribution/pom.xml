@@ -432,6 +432,22 @@
                       <resource>mozilla/public-suffix-list.txt</resource>
                     </resources>
                   </exception>
+                  <!-- The AWS SDK does not use this one but the copy it has in software/amazon/awssdk/core/util -->
+                  <exception>
+                    <conflictingDependencies>
+                      <dependency>
+                        <groupId>org.infinispan</groupId>
+                        <artifactId>infinispan-commons</artifactId>
+                      </dependency>
+                      <dependency>
+                        <groupId>software.amazon.awssdk</groupId>
+                        <artifactId>sdk-core</artifactId>
+                      </dependency>
+                    </conflictingDependencies>
+                    <resources>
+                      <resource>mime.types</resource>
+                    </resources>
+                  </exception>
                 </exceptions>
                 <ignoredResourcePatterns>
                   <!-- Exclude XWiki's Component registration file -->

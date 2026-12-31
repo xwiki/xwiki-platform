@@ -614,6 +614,14 @@
       <version>${project.version}</version>
       <scope>runtime</scope>
     </dependency>
+    <!-- Installed extensions are themselves loaded from the blob store, so the S3 implementation cannot be provided as an
+         installed extension: without it in the WAR, S3 would be very hard to set up -->
+    <dependency>
+      <groupId>org.xwiki.commons</groupId>
+      <artifactId>xwiki-commons-store-blob-s3</artifactId>
+      <version>${commons.version}</version>
+      <scope>runtime</scope>
+    </dependency>
 
     <!-- ********************************************************************** -->
     <!-- Plugins, hard to install as extensions (we need to get rid of all that) -->

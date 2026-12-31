@@ -22,6 +22,7 @@ package org.xwiki.localization.jar.internal;
 import java.io.File;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 import javax.inject.Named;
@@ -43,6 +44,7 @@ import org.xwiki.extension.event.ExtensionUpgradedEvent;
 import org.xwiki.extension.repository.InstalledExtensionRepository;
 import org.xwiki.extension.repository.internal.installed.DefaultInstalledExtension;
 import org.xwiki.extension.repository.internal.local.DefaultLocalExtension;
+import org.xwiki.extension.repository.internal.local.LocalExtensionFileResolver;
 import org.xwiki.extension.test.ExtensionPackager;
 import org.xwiki.localization.LocalizationManager;
 import org.xwiki.localization.Translation;
@@ -57,6 +59,7 @@ import org.xwiki.observation.ObservationManager;
 import org.xwiki.observation.internal.DefaultObservationManager;
 import org.xwiki.rendering.internal.parser.plain.PlainTextBlockParser;
 import org.xwiki.rendering.renderer.BlockRenderer;
+import org.xwiki.store.blob.Blob;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
@@ -66,6 +69,7 @@ import org.xwiki.test.mockito.MockitoComponentManager;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @ComponentList({JARTranslationBundleFactory.class, MessageToolTranslationMessageParser.class,
@@ -120,7 +124,9 @@ class JARTranslationBundleFactoryTest
     private DefaultInstalledExtension mockInstalledExtension(ExtensionId extensionId, String namespace, String type)
     {
         DefaultLocalExtension localExtension = new DefaultLocalExtension(null, extensionId, type);
-        localExtension.setFile(this.extensionPackager.getExtensionFile(extensionId));
+        Blob blob = mock();
+        when(blob.toURI()).thenReturn(this.extensionPackager.getExtensionFile(extensionId).toURI());
+        localExtension.setBlob(blob, new LocalExtensionFileResolver(new File("target")));
 
         DefaultInstalledExtension installedExtension = new DefaultInstalledExtension(localExtension, null);
 
@@ -236,8 +242,8 @@ class JARTranslationBundleFactoryTest
     {
         ExtensionId extensionId = new ExtensionId("jar", "1.0");
 
-        when(mockInstalledExtensionRepository.getInstalledExtensions())
-            .thenReturn(Arrays.<InstalledExtension>asList(mockInstalledExtension(extensionId, null)));
+        InstalledExtension installedExtension = mockInstalledExtension(extensionId, null);
+        when(mockInstalledExtensionRepository.getInstalledExtensions()).thenReturn(List.of(installedExtension));
 
         // Trigger initialization
         this.componentManager.getInstance(EventListener.class, JARTranslationBundleFactoryListener.NAME);

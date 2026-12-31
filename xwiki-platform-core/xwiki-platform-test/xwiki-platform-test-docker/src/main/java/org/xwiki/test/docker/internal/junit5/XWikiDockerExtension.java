@@ -45,6 +45,7 @@ import org.xwiki.test.docker.internal.junit5.servletengine.ServletContainerExecu
 import org.xwiki.test.docker.internal.junit5.solr.SolrContainerExecutor;
 import org.xwiki.test.docker.junit5.ServletEngineFileManager;
 import org.xwiki.test.docker.junit5.TestConfiguration;
+import org.xwiki.test.docker.junit5.blobstore.BlobStore;
 import org.xwiki.test.docker.junit5.servletengine.ServletEngine;
 import org.xwiki.test.integration.XWikiExecutor;
 import org.xwiki.test.integration.maven.ArtifactResolver;
@@ -241,7 +242,11 @@ public class XWikiDockerExtension extends AbstractExecutionConditionExtension
         // Switch the context executor to the new one (so that extensions are provisioned on the right instance)
         DockerTestUtils.setCurrentXWikiExecutor(index, extensionContext);
 
-        if (!isPrepared) {
+        // The members of a cluster using the same remote blob store also share their extensions, so the ones
+        // provisioned on the first instance are already installed when the others start.
+        boolean isAlreadyProvisioned = index > 0 && testConfiguration.getBlobStore() == BlobStore.S3;
+
+        if (!isPrepared && !isAlreadyProvisioned) {
             // Install required extensions
             provisionExtensions(artifactResolver, mavenResolver, extensionContext);
         }

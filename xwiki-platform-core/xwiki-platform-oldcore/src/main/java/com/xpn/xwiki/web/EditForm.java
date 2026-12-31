@@ -25,10 +25,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.SortedMap;
 import java.util.TreeMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.function.Predicate;
 
 import org.apache.commons.lang3.math.NumberUtils;
 import org.slf4j.Logger;
@@ -36,6 +36,7 @@ import org.slf4j.LoggerFactory;
 import org.xwiki.store.TemporaryAttachmentSessionsManager;
 
 import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.internal.web.ObjectParameterName;
 import com.xpn.xwiki.util.Util;
 
 /**
@@ -46,21 +47,6 @@ import com.xpn.xwiki.util.Util;
 public class EditForm extends XWikiForm
 {
     private static final Logger LOGGER = LoggerFactory.getLogger(EditForm.class);
-
-    /**
-     * Format for passing xproperties references in URLs. General format:
-     * {@code &lt;space&gt;.&lt;pageClass&gt;_&lt;number&gt;_<propertyName>} (e.g.
-     * {@code XWiki.XWikiRights_0_member}).
-     */
-    private static final Pattern XPROPERTY_REFERENCE_PATTERN =
-        Pattern.compile("^((?:[\\S ]+\\.)+[\\S ]+?)_(\\d+)_(.+)$");
-
-    /**
-     * Format for passing xobjects references in URLs. General format:
-     * {@code &lt;space&gt;.&lt;pageClass&gt;_<number>} (e.g.
-     * {@code XWiki.XWikiRights_0}).
-     */
-    private static final Pattern XOBJECTS_REFERENCE_PATTERN = Pattern.compile("^((?:[\\S ]+\\.)+[\\S ]+?)_(\\d+)$");
 
     // ---- Form fields -------------------------------------------------
     private String content;
@@ -107,6 +93,11 @@ public class EditForm extends XWikiForm
 
     private Map<String, SortedMap<Integer, Map<String, String[]>>> updateOrCreateMap;
 
+    /**
+     * The properties received through a parameter name in which an underscore of the class is escaped.
+     */
+    private Map<String, SortedMap<Integer, Map<String, String[]>>> escapedObjectProperties = Collections.emptyMap();
+
     private List<String> temporaryUploadedFiles;
 
     @Override
@@ -133,6 +124,7 @@ public class EditForm extends XWikiForm
         setEnforceRequiredRights(request.getParameter("enforceRequiredRights"));
         setObjectPolicy(request.getParameter("objectPolicy"));
         setUpdateOrCreateMap(request);
+        this.escapedObjectProperties = parseObjectProperties(request, ObjectParameterName::isEscaped);
         setObjectsToRemove(request.getParameterValues("deletedObjects"));
         setObjectsToAdd(request.getParameterValues("addedObjects"));
         setTemporaryUploadedFiles(request.getParameterValues("uploadedFiles"));
@@ -210,6 +202,11 @@ public class EditForm extends XWikiForm
         return NumberUtils.toInt(nb);
     }
 
+    /**
+     * @param prefix the name of an object, with the format {@code <class>_<number>}
+     * @return the values of the properties received for that object, by property name; a property received both with
+     *     and without escaping the underscores of the class has the value received with the escaping
+     */
     public Map<String, String[]> getObject(String prefix)
     {
         @SuppressWarnings("unchecked")
@@ -221,6 +218,13 @@ public class EditForm extends XWikiForm
                 String newname = parameterName.substring(prefix.length() + 1);
                 result.put(newname, entry.getValue());
             }
+        }
+        if (!this.escapedObjectProperties.isEmpty()) {
+            ObjectParameterName.parseObject(prefix)
+                .map(objectName -> this.escapedObjectProperties
+                    .getOrDefault(objectName.className(), Collections.emptySortedMap())
+                    .get(NumberUtils.toInt(objectName.number(), -1)))
+                .ifPresent(result::putAll);
         }
         return result;
     }
@@ -402,30 +406,7 @@ public class EditForm extends XWikiForm
 
     private void setObjectsToRemove(String[] objectsToRemove)
     {
-        if (objectsToRemove == null) {
-            this.objectsToRemove = Collections.emptyMap();
-        } else {
-            this.objectsToRemove = new HashMap<>();
-            for (String objectAndId : objectsToRemove) {
-                Matcher matcher = XOBJECTS_REFERENCE_PATTERN.matcher(objectAndId);
-                if (matcher.matches()) {
-                    String className = matcher.group(1);
-                    String objectNumber = matcher.group(2);
-                    try {
-                        Integer objectId = Integer.parseInt(objectNumber);
-
-                        if (!this.objectsToRemove.containsKey(className)) {
-                            this.objectsToRemove.put(className, new ArrayList<>());
-                        }
-                        List<Integer> objectIds = this.objectsToRemove.get(className);
-                        objectIds.add(objectId);
-                    } catch (NumberFormatException e) {
-                        LOGGER.warn("Invalid xobject number [{}], ignoring removed xobject [{}].", objectNumber,
-                            objectAndId);
-                    }
-                }
-            }
-        }
+        this.objectsToRemove = parseObjectNames(objectsToRemove, "removed");
     }
 
     public Map<String, List<Integer>> getObjectsToRemove()
@@ -435,30 +416,7 @@ public class EditForm extends XWikiForm
 
     private void setObjectsToAdd(String[] objectsToAdd)
     {
-        if (objectsToAdd == null) {
-            this.objectsToAdd = Collections.emptyMap();
-        } else {
-            this.objectsToAdd = new HashMap<>();
-            for (String objectAndId : objectsToAdd) {
-                Matcher matcher = XOBJECTS_REFERENCE_PATTERN.matcher(objectAndId);
-                if (matcher.matches()) {
-                    String className = matcher.group(1);
-                    String objectNumber = matcher.group(2);
-                    try {
-                        Integer objectId = Integer.parseInt(objectNumber);
-
-                        if (!this.objectsToAdd.containsKey(className)) {
-                            this.objectsToAdd.put(className, new ArrayList<>());
-                        }
-                        List<Integer> objectIds = this.objectsToAdd.get(className);
-                        objectIds.add(objectId);
-                    } catch (NumberFormatException e) {
-                        LOGGER.warn("Invalid xobject number [{}], ignoring added xobject [{}].", objectNumber,
-                            objectAndId);
-                    }
-                }
-            }
-        }
+        this.objectsToAdd = parseObjectNames(objectsToAdd, "added");
     }
 
     private void setTemporaryUploadedFiles(String[] temporaryUploadedFiles)
@@ -493,37 +451,58 @@ public class EditForm extends XWikiForm
     private void setUpdateOrCreateMap(XWikiRequest request)
     {
         if (ObjectPolicyType.UPDATE_OR_CREATE.equals(getObjectPolicy())) {
-            this.updateOrCreateMap = new HashMap<>();
-            @SuppressWarnings("unchecked")
-            Map<String, String[]> allParameters = request.getParameterMap();
-            for (Map.Entry<String, String[]> parameter : allParameters.entrySet()) {
-                Matcher matcher = XPROPERTY_REFERENCE_PATTERN.matcher(parameter.getKey());
-                if (!matcher.matches()) {
-                    continue;
-                }
-                Integer classNumber;
-                String className = matcher.group(1);
-                String classNumberAsString = matcher.group(2);
-                String classPropertyName = matcher.group(3);
-
-                try {
-                    classNumber = Integer.parseInt(classNumberAsString);
-                } catch (NumberFormatException e) {
-                    // If the number isn't valid, skip the property update
-                    LOGGER.warn("Invalid xobject number [{}], ignoring property update [{}].", classNumberAsString,
-                        parameter.getKey());
-                    continue;
-                }
-                SortedMap<Integer, Map<String, String[]>> objectMap =
-                    this.updateOrCreateMap.computeIfAbsent(className, key -> new TreeMap<>());
-                // Get the property from the right object #objectNumber of type 'objectName';
-                // create it if they don't exist
-                objectMap.computeIfAbsent(classNumber, number -> new HashMap<>())
-                    .put(classPropertyName, parameter.getValue());
-            }
+            this.updateOrCreateMap = parseObjectProperties(request, parameterName -> true);
         } else {
             this.updateOrCreateMap = Collections.emptyMap();
         }
+    }
+
+    private Map<String, List<Integer>> parseObjectNames(String[] objectNames, String action)
+    {
+        if (objectNames == null) {
+            return Collections.emptyMap();
+        }
+        Map<String, List<Integer>> result = new HashMap<>();
+        for (String objectName : objectNames) {
+            Optional<ObjectParameterName> parsedName = ObjectParameterName.parseObject(objectName);
+            if (parsedName.isPresent()) {
+                ObjectParameterName parameterName = parsedName.get();
+                try {
+                    int number = Integer.parseInt(parameterName.number());
+                    result.computeIfAbsent(parameterName.className(), key -> new ArrayList<>()).add(number);
+                } catch (NumberFormatException e) {
+                    LOGGER.warn("Invalid xobject number [{}], ignoring {} xobject [{}].", parameterName.number(),
+                        action, objectName);
+                }
+            }
+        }
+        return result;
+    }
+
+    private Map<String, SortedMap<Integer, Map<String, String[]>>> parseObjectProperties(XWikiRequest request,
+        Predicate<String> filter)
+    {
+        Map<String, SortedMap<Integer, Map<String, String[]>>> result = new HashMap<>();
+        @SuppressWarnings("unchecked")
+        Map<String, String[]> allParameters = request.getParameterMap();
+        for (Map.Entry<String, String[]> parameter : allParameters.entrySet()) {
+            Optional<ObjectParameterName> parsedName =
+                Optional.of(parameter.getKey()).filter(filter).flatMap(ObjectParameterName::parseProperty);
+            if (parsedName.isPresent()) {
+                ObjectParameterName parameterName = parsedName.get();
+                try {
+                    int number = Integer.parseInt(parameterName.number());
+                    result.computeIfAbsent(parameterName.className(), key -> new TreeMap<>())
+                        .computeIfAbsent(number, key -> new HashMap<>())
+                        .put(parameterName.propertyName(), parameter.getValue());
+                } catch (NumberFormatException e) {
+                    // If the number isn't valid, skip the property update
+                    LOGGER.warn("Invalid xobject number [{}], ignoring property update [{}].", parameterName.number(),
+                        parameter.getKey());
+                }
+            }
+        }
+        return result;
     }
 
     /**
@@ -560,6 +539,10 @@ public class EditForm extends XWikiForm
      *   ]
      * }
      * </code>
+     * An underscore of the class name that would be taken for the start of {@code _<number>_} has to be escaped with a
+     * backslash in the parameter name, e.g. {@code Space.My\_42_Class_0_title} for the class
+     * {@code Space.My_42_Class}. The keys of the map don't contain that escaping.
+     *
      * Note that the resulting map does not guarantee the consistency of the properties in regards with the actual
      * definition of the XClass. For example, the request could contain {@code XWiki.XWikiRights_0_foobar=value}: the
      * resulting map will always return a parameter "foobar" for XWiki.XWikiRights

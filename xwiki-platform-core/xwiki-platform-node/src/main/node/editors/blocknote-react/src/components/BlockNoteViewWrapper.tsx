@@ -305,6 +305,7 @@ const BlockNoteViewWrapper: React.FC<BlockNoteViewWrapperProps> = ({
               }
               featureItems={contributions.formattingToolbar.items}
               blockToolbars={contributions.formattingToolbar.blockToolbars}
+              syntax={syntax}
             />
           )}
         />

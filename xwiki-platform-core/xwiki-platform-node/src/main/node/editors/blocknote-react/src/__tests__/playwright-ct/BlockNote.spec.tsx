@@ -194,6 +194,58 @@ test("The formatting toolbar offers only the text styles that the syntax support
   await expect(page.locator('button[data-test="superscript"]')).toHaveCount(0);
 });
 
+test("The formatting toolbar doesn't offer the toggle blocks that the syntax can't save", async ({
+  mount,
+  page,
+}) => {
+  const syntax = structuredClone(FULL_SYNTAX);
+  syntax.features.blocks.headings.toggleableHeadings = false;
+  syntax.features.blocks.lists.toggleableLists = false;
+  const component = await mount(
+    <BlockNoteForTest
+      content={buildParagraphs(["Yeah"])}
+      options={{ syntax }}
+    />,
+  );
+
+  // Trigger the formatting toolbar, and open its block type list.
+  await component.locator("p.bn-inline-content").dblclick();
+  await page
+    .locator(".bn-formatting-toolbar")
+    .getByRole("button", { name: "Paragraph" })
+    .click();
+  await page
+    .getByRole("menuitem", { name: "Heading 1", exact: true })
+    .waitFor();
+  await expect(page.getByRole("menuitem", { name: "Toggle" })).toHaveCount(0);
+});
+
+test("The formatting toolbar names the current toggle block, even if the syntax can't save it", async ({
+  mount,
+  page,
+}) => {
+  const syntax = structuredClone(FULL_SYNTAX);
+  syntax.features.blocks.headings.toggleableHeadings = false;
+  syntax.features.blocks.lists.toggleableLists = false;
+  const component = await mount(
+    <BlockNoteForTest
+      content={buildParagraphs(["Yeah"])}
+      options={{ syntax }}
+    />,
+  );
+  const toolbar = page.locator(".bn-formatting-toolbar");
+
+  // Turn the paragraph into a toggle list while the formatting toolbar is open.
+  await component.locator("p.bn-inline-content").dblclick();
+  await toolbar.getByRole("button", { name: "Paragraph" }).waitFor();
+  await pressKeySettled(page, "ControlOrMeta+Shift+6");
+
+  await toolbar.getByRole("button", { name: "Toggle List" }).click();
+  await expect(page.getByRole("menuitem", { name: "Toggle" })).toHaveText([
+    "Toggle List",
+  ]);
+});
+
 test("Macros can be inserted with the macro editor", async ({
   mount,
   page,
@@ -639,6 +691,7 @@ const FULL_SYNTAX: SyntaxConfig = {
       headings: {
         levels1To3: true,
         levels4To6: true,
+        toggleableHeadings: true,
       },
       images: {
         basicImages: true,
@@ -652,6 +705,7 @@ const FULL_SYNTAX: SyntaxConfig = {
         bulletLists: true,
         blockInListItems: true,
         checkableLists: true,
+        toggleableLists: true,
         contiguousNumberedLists: true,
         contiguousNumberedListsAnyStartIndex: true,
         mixableCheckableListItems: true,

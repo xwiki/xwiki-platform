@@ -19,12 +19,16 @@
  */
 // @vitest-environment jsdom
 
+import { MarkdownSyntaxConfig } from "../../../../../core/syntaxes/markdown/src/config";
+import { XWikiSyntaxConfig } from "../../../../../core/syntaxes/xwiki/src/config";
 import {
   createBlockNoteSchema,
   querySuggestionsMenuItems,
+  removeUnsupportedToggleBlockTypes,
 } from "../../blocknote";
 import { FULL_SYNTAX } from "../playwright-ct/syntax.mock";
 import { BlockNoteEditor } from "@blocknote/core";
+import { blockTypeSelectItems } from "@blocknote/react";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import type { SlashMenuItem } from "../../features/editorFeature";
 import type { SyntaxConfig } from "@xwiki/platform-syntaxes-config";
@@ -86,4 +90,114 @@ describe("querySuggestionsMenuItems (contributed items)", () => {
     expect(items).not.toContain("Table");
     expect(items).toContain("Quote");
   });
+
+  test.each([new XWikiSyntaxConfig(), new MarkdownSyntaxConfig()])(
+    "the toggle headings are not offered in $id, which can't save them",
+    (syntax) => {
+      const items = titles([], syntax);
+
+      expect(
+        items.filter((title) => title.startsWith("Toggle Heading")),
+      ).toEqual([]);
+      expect(items).toContain("Heading 1");
+    },
+  );
+
+  test("the toggle list is not offered in markdown/1.2, which can't save it", () => {
+    const items = titles([], new MarkdownSyntaxConfig());
+
+    expect(items).not.toContain("Toggle List");
+    expect(items).toContain("Bullet List");
+  });
+
+  test.each([
+    {
+      name: "xwiki/2.1, which only saves the toggle list",
+      syntax: new XWikiSyntaxConfig(),
+      toggleBlocks: ["Toggle List"],
+    },
+    {
+      name: "a syntax that saves all of them",
+      syntax: FULL_SYNTAX,
+      toggleBlocks: [
+        "Toggle Heading 1",
+        "Toggle Heading 2",
+        "Toggle Heading 3",
+        "Toggle List",
+      ],
+    },
+    {
+      name: "a syntax without headings",
+      syntax: withoutHeadings(),
+      toggleBlocks: ["Toggle List"],
+    },
+  ])("the toggle blocks offered in $name", ({ syntax, toggleBlocks }) => {
+    const items = titles([], syntax);
+
+    expect(items.filter((title) => title.startsWith("Toggle")).sort()).toEqual(
+      toggleBlocks,
+    );
+  });
 });
+
+describe("removeUnsupportedToggleBlockTypes", () => {
+  test.each([
+    { syntax: new XWikiSyntaxConfig(), toggleBlocks: ["Toggle List"] },
+    { syntax: new MarkdownSyntaxConfig(), toggleBlocks: [] },
+  ])(
+    "only the toggle blocks that $syntax.id can save are kept",
+    ({ syntax, toggleBlocks }) => {
+      const editor = BlockNoteEditor.create({
+        schema: createBlockNoteSchema(),
+      }) as AnyEditor;
+
+      const names = removeUnsupportedToggleBlockTypes(
+        blockTypeSelectItems(editor),
+        syntax,
+        editor.document[0],
+      ).map((blockType) => blockType.name);
+
+      expect(names.filter((name) => name.startsWith("Toggle"))).toEqual(
+        toggleBlocks,
+      );
+      expect(names).toEqual(
+        expect.arrayContaining([
+          ...[1, 2, 3, 4, 5, 6].map((level) => `Heading ${level}`),
+          "Bullet List",
+          "Numbered List",
+          "Check List",
+        ]),
+      );
+    },
+  );
+
+  test.each([
+    { block: { type: "toggleListItem" }, name: "Toggle List" },
+    {
+      block: { type: "heading", props: { level: 2, isToggleable: true } },
+      name: "Toggle Heading 2",
+    },
+  ] as const)(
+    "$name is kept when it is the type of the selected block",
+    ({ block, name }) => {
+      const editor = BlockNoteEditor.create({
+        schema: createBlockNoteSchema(),
+        initialContent: [block],
+      }) as AnyEditor;
+
+      const names = removeUnsupportedToggleBlockTypes(
+        blockTypeSelectItems(editor),
+        new MarkdownSyntaxConfig(),
+        editor.document[0],
+      ).map((blockType) => blockType.name);
+
+      expect(names.filter((name) => name.startsWith("Toggle"))).toEqual([name]);
+    },
+  );
+});
+
+function withoutHeadings(): SyntaxConfig {
+  const syntax = structuredClone(FULL_SYNTAX);
+  syntax.features.blocks.headings.levels1To3 = false;
+  return syntax;
+}

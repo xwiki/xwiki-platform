@@ -48,6 +48,7 @@ class MinimalSyntaxConfig implements SyntaxConfig {
       headings: {
         levels1To3: false,
         levels4To6: false,
+        toggleableHeadings: false,
       },
       images: {
         basicImages: false,
@@ -61,6 +62,7 @@ class MinimalSyntaxConfig implements SyntaxConfig {
         bulletLists: false,
         blockInListItems: false,
         checkableLists: false,
+        toggleableLists: false,
         contiguousNumberedLists: false,
         contiguousNumberedListsAnyStartIndex: false,
         mixableCheckableListItems: false,

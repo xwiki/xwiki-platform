@@ -38,6 +38,9 @@ export class XWikiSyntaxConfig implements SyntaxConfig {
       headings: {
         levels1To3: true,
         levels4To6: true,
+        // The blocks nested under a toggle heading are lost when the content is saved, see
+        // "XWIKI-24548: Toggle heading with content is saved as a regular heading and paragraph".
+        toggleableHeadings: false,
       },
       images: {
         basicImages: true,
@@ -51,6 +54,7 @@ export class XWikiSyntaxConfig implements SyntaxConfig {
         bulletLists: true,
         blockInListItems: true,
         checkableLists: true,
+        toggleableLists: true,
         contiguousNumberedLists: true,
         contiguousNumberedListsAnyStartIndex: true,
         mixableCheckableListItems: true,

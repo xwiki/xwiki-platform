@@ -18,6 +18,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 
+import { removeUnsupportedToggleBlockTypes } from "../blocknote";
 import { useEditor } from "../hooks";
 import {
   AddCommentButton,
@@ -36,12 +37,14 @@ import {
   UnnestBlockButton,
   blockTypeSelectItems,
   useComponentsContext,
+  useEditorState,
 } from "@blocknote/react";
 import type { BlockType } from "../blocknote";
 import type {
   BlockTypeSelectItem,
   FormattingToolbarProps,
 } from "@blocknote/react";
+import type { SyntaxConfig } from "@xwiki/platform-syntaxes-config";
 import type { JSX, ReactElement, ReactNode } from "react";
 
 type CustomFormattingToolbarProps = {
@@ -51,6 +54,8 @@ type CustomFormattingToolbarProps = {
   featureItems: ReactElement[];
   /** The toolbars contributed by the editing features, replacing this one for the blocks of a given type. */
   blockToolbars: Record<string, (block: BlockType) => ReactNode>;
+  /** The syntax of the edited content. */
+  syntax: SyntaxConfig;
 };
 
 /**
@@ -72,6 +77,7 @@ export const CustomFormattingToolbar: React.FC<
   additionalBlockTypes,
   featureItems,
   blockToolbars,
+  syntax,
 }) => {
   const Components = useComponentsContext()!;
 
@@ -80,8 +86,21 @@ export const CustomFormattingToolbar: React.FC<
   // TODO: check if there is a need to update the selection in realtime?
   const currentBlock = editor.getTextCursorPosition().block;
 
-  const combinedBlockTypeSelectItems = (
-    formattingToolbarProps.blockTypeSelectItems ?? blockTypeSelectItems(editor)
+  // The block whose type BlockTypeSelect shows. The toolbar stays open when this type changes, e.g. with a shortcut.
+  const selectedBlock = useEditorState({
+    editor,
+    selector: ({ editor }) => {
+      const { type, props } =
+        editor.getSelection()?.blocks[0] ??
+        editor.getTextCursorPosition().block;
+      return { type, props };
+    },
+  });
+
+  const combinedBlockTypeSelectItems = removeUnsupportedToggleBlockTypes(
+    formattingToolbarProps.blockTypeSelectItems ?? blockTypeSelectItems(editor),
+    syntax,
+    selectedBlock,
   ).concat(additionalBlockTypes);
 
   return (

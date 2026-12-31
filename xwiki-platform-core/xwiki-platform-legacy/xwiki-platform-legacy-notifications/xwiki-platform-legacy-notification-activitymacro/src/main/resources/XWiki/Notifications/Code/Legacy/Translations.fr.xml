@@ -36,21 +36,21 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>### Missing: rendering.macro.activity.name=
-### Missing: rendering.macro.activity.description=
-### Missing: rendering.macro.activity.parameter.entries.name=
-### Missing: rendering.macro.activity.parameter.entries.description=
-### Missing: rendering.macro.activity.parameter.wikis.name=
-### Missing: rendering.macro.activity.parameter.wikis.description=
-### Missing: rendering.macro.activity.parameter.spaces.name=
-### Missing: rendering.macro.activity.parameter.spaces.description=
-### Missing: rendering.macro.activity.parameter.authors.name=
-### Missing: rendering.macro.activity.parameter.authors.description=
-### Missing: rendering.macro.activity.parameter.tags.name=
-### Missing: rendering.macro.activity.parameter.tags.description=
-### Missing: rendering.macro.activity.parameter.minor.name=
-### Missing: rendering.macro.activity.parameter.minor.description=
-### Missing: rendering.macro.activity.parameter.rss.name=
-### Missing: rendering.macro.activity.parameter.rss.description=
+  <content>rendering.macro.activity.name=Activité (legacy)
+### Missing: rendering.macro.activity.description=Provide a macro implemented with the Notifications Application to keep a backward compatibility with Activity Stream.
+rendering.macro.activity.parameter.entries.name=Entrées
+rendering.macro.activity.parameter.entries.description=Nombre d'entrées à afficher dans l'Activité.
+rendering.macro.activity.parameter.wikis.name=Wikis
+### Missing: rendering.macro.activity.parameter.wikis.description=Comma separated list of wikis to display activity for.
+### Missing: rendering.macro.activity.parameter.spaces.name=Spaces
+### Missing: rendering.macro.activity.parameter.spaces.description=Comma separated list of local serialized references of the spaces to display the activity for.
+### Missing: rendering.macro.activity.parameter.authors.name=Authors
+### Missing: rendering.macro.activity.parameter.authors.description=Comma separated list of authors whose modifications to show.
+### Missing: rendering.macro.activity.parameter.tags.name=Tags
+### Missing: rendering.macro.activity.parameter.tags.description=Comma separated list of tags to display activity for.
+### Missing: rendering.macro.activity.parameter.minor.name=Minor
+### Missing: rendering.macro.activity.parameter.minor.description=Whether to show modifications that create minor versions or not.
+### Missing: rendering.macro.activity.parameter.rss.name=RSS
+### Missing: rendering.macro.activity.parameter.rss.description=Whether to show activity RSS link or not.
 </content>
 </xwikidoc>

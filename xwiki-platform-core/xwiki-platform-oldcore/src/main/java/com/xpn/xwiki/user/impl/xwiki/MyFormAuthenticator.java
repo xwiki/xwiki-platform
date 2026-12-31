@@ -206,10 +206,10 @@ public class MyFormAuthenticator extends FormAuthenticator implements XWikiAuthe
     public boolean processLogin(String username, String password, String rememberme, SecurityRequestWrapper request,
         HttpServletResponse response, XWikiContext context) throws Exception
     {
-        Principal principal = authenticate(username, password, context);
+        Principal principal = MyBasicAuthenticator.authenticateIfAllowed(username, password, request, context);
         AuthenticationFailureManager authenticationFailureManager =
             Utils.getComponent(AuthenticationFailureManager.class);
-        if (principal != null && authenticationFailureManager.validateForm(username, request)) {
+        if (principal != null) {
             // login successful
             LOGGER.info("User [{}] has been logged-in", principal.getName());
 

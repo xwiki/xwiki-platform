@@ -115,12 +115,11 @@ public class MyBasicAuthenticator extends BasicAuthenticator implements XWikiAut
             String username = convertUsername(parseUsername(decoded), context);
             String password = parsePassword(decoded);
 
-            Principal principal = authenticate(username, password, context);
-
             AuthenticationFailureManager authenticationFailureManager =
                 Utils.getComponent(AuthenticationFailureManager.class);
+            Principal principal = authenticateIfAllowed(username, password, request, context);
 
-            if (principal != null && authenticationFailureManager.validateForm(username, request)) {
+            if (principal != null) {
                 // login successful
                 request.getSession().removeAttribute(LOGIN_ATTEMPTS);
                 authenticationFailureManager.resetAuthenticationFailureCounter(username);
@@ -207,6 +206,29 @@ public class MyBasicAuthenticator extends BasicAuthenticator implements XWikiAut
     public static Principal authenticate(String username, String password, XWikiContext context) throws XWikiException
     {
         return context.getWiki().getAuthService().authenticate(username, password, context);
+    }
+
+    /**
+     * Check the credentials, unless the protection against repeated authentication failures refuses the request. The
+     * protection is always checked first: the credentials of a refused request are never looked at, so that the
+     * response cannot reveal whether they are right.
+     *
+     * @param username the username typed by the user
+     * @param password the password typed by the user
+     * @param request the authentication request
+     * @param context the XWiki context, in which the error message is set when the request is refused
+     * @return the authenticated principal, or {@code null} if the request is refused or if the credentials are wrong
+     * @throws XWikiException if the credentials cannot be checked
+     */
+    static Principal authenticateIfAllowed(String username, String password, SecurityRequestWrapper request,
+        XWikiContext context) throws XWikiException
+    {
+        if (!Utils.getComponent(AuthenticationFailureManager.class).validateForm(username, request)) {
+            context.put("message", "loginblocked");
+            return null;
+        }
+
+        return authenticate(username, password, context);
     }
 
     public static void showLogin(HttpServletRequest request, HttpServletResponse response, String realmName)

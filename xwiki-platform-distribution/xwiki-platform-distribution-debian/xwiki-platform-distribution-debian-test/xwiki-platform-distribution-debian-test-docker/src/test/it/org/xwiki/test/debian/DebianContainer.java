@@ -136,6 +136,17 @@ class DebianContainer extends GenericContainer<DebianContainer>
     }
 
     /**
+     * Install again the packages passed to {@link #installPackages(List)}, the way it would be done on a system which
+     * was not booted with systemd (for example when building an image).
+     */
+    void reinstallPackagesWithoutSystemd() throws IOException, InterruptedException
+    {
+        // The existence of /run/systemd/system is how the tools find out if systemd is running: hide it from them.
+        executeSuccessfully("unshare --mount sh -c 'mount -t tmpfs tmpfs /run/systemd"
+            + " && DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall %s/*.deb'".formatted(PACKAGES_PATH));
+    }
+
+    /**
      * Modify one of the packages passed to {@link #installPackages(List)}, to simulate a new version of it.
      *
      * @param fileName the name of the file of the package

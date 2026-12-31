@@ -124,6 +124,25 @@ class DebianContainer extends GenericContainer<DebianContainer>
     }
 
     /**
+     * Modify one of the packages passed to {@link #installPackages(List)}, to simulate a new version of it.
+     *
+     * @param fileName the name of the file of the package
+     * @param path the absolute path of the text file to modify, among those installed by the package
+     * @param line the line to add at the end of the file
+     */
+    void appendToPackagedFile(String fileName, String path, String line) throws IOException, InterruptedException
+    {
+        executeSuccessfully("""
+            set -e
+            content=$(mktemp -d)
+            dpkg-deb -R '%1$s' "$content"
+            echo '%3$s' >> "$content%2$s"
+            dpkg-deb -b "$content" '%1$s'
+            rm -r "$content"
+            """.formatted(PACKAGES_PATH + '/' + fileName, path, line));
+    }
+
+    /**
      * @param packageName the name of a package
      * @return true if the package can be installed from the repositories of the system
      */

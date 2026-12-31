@@ -65,8 +65,6 @@ public class LogCaptureValidator
         "Abusive modification of the cached document");
 
     private static final List<Line> GLOBAL_EXCLUDES = Arrays.asList(
-        // See https://jira.xwiki.org/browse/XCOMMONS-1627
-        new Line("Could not validate integrity of download from file"),
         // Warning that can happen on Tomcat when the generation of the random takes a bit long to execute.
         // TODO: fix this so that it doesn't happen. It could mean that we're not using the right secure random
         // implementation and we're using a too slow one.

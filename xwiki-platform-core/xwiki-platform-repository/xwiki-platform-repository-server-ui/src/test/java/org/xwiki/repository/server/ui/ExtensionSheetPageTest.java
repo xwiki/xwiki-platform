@@ -346,7 +346,7 @@ class ExtensionSheetPageTest extends PageTest
         when(editor.render(any(), any())).thenAnswer(invocation -> {
             SyntaxContent content = invocation.getArgument(0);
             Map<String, java.lang.Object> parameters = invocation.getArgument(1);
-            return "<div>\n<textarea name=\"%s\" aria-label=\"%s\">%s</textarea>\n</div>"
+            return "<div><textarea name=\"%s\" aria-label=\"%s\">%s</textarea></div>"
                 .formatted(parameters.get("name"), parameters.get("aria-label"), content.getContent());
         });
 

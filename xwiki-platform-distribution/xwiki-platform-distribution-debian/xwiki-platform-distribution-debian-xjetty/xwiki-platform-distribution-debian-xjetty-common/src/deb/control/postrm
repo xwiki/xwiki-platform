@@ -7,3 +7,27 @@ if [ "$1" = "purge" ] && [ -f /usr/share/debconf/confmodule ]; then
     . /usr/share/debconf/confmodule
     db_purge
 fi
+
+#########################
+# Disable the service
+#########################
+
+# The service file is a configuration file, so it's still there until the package is purged: mask it to make sure that
+# systemd does not try to start XWiki in the meantime
+if [ "$1" = "remove" ]; then
+  deb-systemd-helper mask 'xwiki.service' >/dev/null || true
+fi
+
+# Remove everything which was created to enable (or mask) the service
+if [ "$1" = "purge" ]; then
+  deb-systemd-helper purge 'xwiki.service' >/dev/null || true
+  deb-systemd-helper unmask 'xwiki.service' >/dev/null || true
+fi
+
+case "$1" in
+  remove|purge)
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload || true
+    fi
+    ;;
+esac

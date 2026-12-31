@@ -36,15 +36,15 @@
   <minorEdit>false</minorEdit>
   <syntaxId>plain/1.0</syntaxId>
   <hidden>true</hidden>
-  <content>### Missing: observation.remote.admin.intro=
-### Missing: observation.remote.admin.id=
-### Missing: observation.remote.admin.networkAdapter=
-### Missing: observation.remote.admin.networkAdapter.jgroups.name=
-### Missing: observation.remote.admin.channels=
-### Missing: observation.remote.admin.channels.none=
-### Missing: observation.remote.admin.channel.id=
-### Missing: observation.remote.admin.channel.leader=
-### Missing: observation.remote.admin.channel.leader.current=
-### Missing: observation.remote.admin.channel.members=
+  <content>### Missing: observation.remote.admin.intro=It's possible to setup a cluster of XWiki instances. In such a setup, XWiki instances are sharing the same database and communicate via the Remote Observation network (which default implementation is based on JGroups).
+observation.remote.admin.id=Identifiant d'observation
+### Missing: observation.remote.admin.networkAdapter=Network adapter
+### Missing: observation.remote.admin.networkAdapter.jgroups.name=JGroups
+### Missing: observation.remote.admin.channels=Channels
+### Missing: observation.remote.admin.channels.none=No channel is enabled.
+### Missing: observation.remote.admin.channel.id=Channel identifier
+### Missing: observation.remote.admin.channel.leader=Leader
+### Missing: observation.remote.admin.channel.leader.current=Current instance
+### Missing: observation.remote.admin.channel.members=Members
 </content>
 </xwikidoc>

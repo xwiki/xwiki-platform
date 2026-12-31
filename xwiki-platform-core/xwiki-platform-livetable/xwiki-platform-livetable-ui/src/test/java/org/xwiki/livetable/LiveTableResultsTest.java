@@ -35,6 +35,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.xwiki.localization.Translation;
+import org.xwiki.localization.script.LocalizationScriptService;
 import org.xwiki.mail.GeneralMailConfiguration;
 import org.xwiki.mail.MailSender;
 import org.xwiki.mail.script.MailScriptServiceComponentList;
@@ -1081,9 +1083,98 @@ class LiveTableResultsTest extends PageTest
         verify(this.query).bindValues(expectedBindValues);
     }
 
+    /**
+     * The request has no {@code transprefix} parameter, as when a Live Data macro uses the liveTable source without a
+     * {@code translationPrefix} source parameter.
+     */
+    @Test
+    void emptyPropertyIsBlankWithoutTranslationPrefix() throws Exception
+    {
+        Map<String, Object> row = renderRowWithEmptyLastName();
+
+        assertEquals("Administrator", row.get("first_name"));
+        assertEquals("", row.get("last_name"),
+            "The empty property [last_name] must be displayed as a blank when no translation prefix is given.");
+    }
+
+    @Test
+    void emptyPropertyIsBlankWithEmptyTranslationPrefix() throws Exception
+    {
+        this.request.put("transprefix", "");
+
+        Map<String, Object> row = renderRowWithEmptyLastName();
+
+        assertEquals("Administrator", row.get("first_name"));
+        assertEquals("", row.get("last_name"));
+    }
+
+    @Test
+    void emptyPropertyUsesTranslationWithoutTranslationPrefix() throws Exception
+    {
+        LocalizationScriptService localization =
+            this.componentManager.getInstance(ScriptService.class, "localization");
+        Translation emptyValue = mock(Translation.class);
+        when(localization.get("emptyvalue")).thenReturn(emptyValue);
+        when(localization.render("emptyvalue")).thenReturn("N/A");
+
+        Map<String, Object> row = renderRowWithEmptyLastName();
+
+        assertEquals("Administrator", row.get("first_name"));
+        assertEquals("N/A", row.get("last_name"));
+    }
+
+    @Test
+    void emptyPropertyUsesTranslationWithTranslationPrefix() throws Exception
+    {
+        this.request.put("transprefix", "my.prefix.");
+
+        Map<String, Object> row = renderRowWithEmptyLastName();
+
+        assertEquals("Administrator", row.get("first_name"));
+        assertEquals("my.prefix.emptyvalue", row.get("last_name"));
+    }
+
     //
     // Helper methods
     //
+
+    /**
+     * Renders the results for a single object whose {@code first_name} property is filled and whose {@code last_name}
+     * property is empty.
+     *
+     * @return the only row of the results
+     */
+    private Map<String, Object> renderRowWithEmptyLastName() throws Exception
+    {
+        DocumentReference classReference = new DocumentReference("xwiki", "Space", "MyClass");
+        XWikiDocument classDocument = new XWikiDocument(classReference);
+        classDocument.getXClass().addTextField("first_name", "First Name", 30);
+        classDocument.getXClass().addTextField("last_name", "Last Name", 30);
+        this.xwiki.saveDocument(classDocument, this.context);
+
+        XWikiDocument objectDocument = new XWikiDocument(new DocumentReference("xwiki", "Space", "MyObject"));
+        objectDocument.setSyntax(XWIKI_2_1);
+        BaseObject object = objectDocument.newXObject(classReference, this.context);
+        object.set("first_name", "Administrator", this.context);
+        object.set("last_name", "", this.context);
+        this.xwiki.saveDocument(objectDocument, this.context);
+
+        setColumns("first_name", "last_name");
+        setClassName("Space.MyClass");
+
+        when(this.queryService.hql(anyString())).thenReturn(this.query);
+        when(this.query.setLimit(anyInt())).thenReturn(this.query);
+        when(this.query.setOffset(anyInt())).thenReturn(this.query);
+        when(this.query.bindValues(any(Map.class))).thenReturn(this.query);
+        when(this.query.count()).thenReturn(1L);
+        when(this.query.execute()).thenReturn(List.of("Space.MyObject"));
+
+        renderPage();
+
+        List<Map<String, Object>> rows = getRows();
+        assertEquals(1, rows.size());
+        return rows.get(0);
+    }
 
     @SuppressWarnings("unchecked")
     private String renderPage() throws Exception

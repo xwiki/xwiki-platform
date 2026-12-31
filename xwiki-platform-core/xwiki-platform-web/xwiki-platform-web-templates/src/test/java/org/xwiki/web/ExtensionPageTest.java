@@ -32,11 +32,16 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
+import org.xwiki.extension.DefaultExtensionDependency;
 import org.xwiki.extension.DefaultExtensionSupportPlan;
 import org.xwiki.extension.DefaultExtensionSupportPlans;
 import org.xwiki.extension.DefaultExtensionSupporter;
 import org.xwiki.extension.ExtensionSupporter;
+import org.xwiki.extension.script.ExtensionManagerScriptService;
+import org.xwiki.extension.version.internal.DefaultVersionConstraint;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.script.ScriptContextManager;
@@ -61,6 +66,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -90,6 +97,9 @@ class ExtensionPageTest extends PageTest
     @Mock
     private URLSecurityScriptService urlSecurityScriptService;
 
+    @Mock
+    private ExtensionManagerScriptService extensionManagerScriptService;
+
     @BeforeEach
     void setUp() throws Exception
     {
@@ -108,8 +118,6 @@ class ExtensionPageTest extends PageTest
         this.context.setAction("view");
 
         this.request.put("section", "XWiki.Extensions");
-        this.request.put("extensionId", "org.xwiki.platform:xwiki-platform-web-templates");
-        this.request.put("extensionVersion", "1.0");
     }
 
     @Test
@@ -217,6 +225,61 @@ class ExtensionPageTest extends PageTest
         assertTrue(supporterNameElement.children().isEmpty());
     }
 
+    @Test
+    void advancedSearchRequiresIdAndVersion() throws Exception
+    {
+        Document document = renderMacro("#displayExtensionSearchBar()");
+
+        assertTrue(document.selectFirst("input[name=extensionId]").hasAttr("required"));
+        assertTrue(document.selectFirst("input[name=extensionVersion]").hasAttr("required"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "org.example:extension, ''",
+        "org.example:extension, ' '",
+        "'', 1.0",
+        "' ', 1.0"
+    })
+    void displayNoResultsWhenIdOrVersionIsBlank(String id, String version) throws Exception
+    {
+        Document document = renderExtensionRequest(id, version);
+
+        assertTrue(document.selectFirst(".infomessage").text().contains("extensions.advancedSearch.noResults"));
+        verify(this.extensionManagerScriptService, never()).resolve(anyString(), anyString());
+    }
+
+    @Test
+    void resolveExtensionWhenIdAndVersionAreSpecified() throws Exception
+    {
+        Document document = renderExtensionRequest("org.example:extension", "1.0");
+
+        assertTrue(document.selectFirst(".infomessage").text().contains("extensions.advancedSearch.noResults"));
+        verify(this.extensionManagerScriptService).resolve("org.example:extension", "1.0");
+    }
+
+    private Document renderExtensionRequest(String id, String version) throws Exception
+    {
+        this.componentManager.registerComponent(ScriptService.class, "extension", this.extensionManagerScriptService);
+        when(this.extensionManagerScriptService.createExtensionDependency(id, version))
+            .thenReturn(new DefaultExtensionDependency(id, new DefaultVersionConstraint(version)));
+        this.request.put("extensionId", id);
+        this.request.put("extensionVersion", version);
+
+        return renderMacro("#handleExtensionRequest()");
+    }
+
+    private Document renderMacro(String macroCall) throws Exception
+    {
+        this.currentDocument.setContent("""
+            {{velocity}}
+            #template('extension.vm')
+            {{html clean="false"}}%s{{/html}}
+            {{/velocity}}""".formatted(macroCall));
+        this.currentDocument.setSyntax(Syntax.XWIKI_2_1);
+        return Jsoup.parse(this.currentDocument.getRenderedContent(this.context));
+    }
+
     private Element assertMultiPlanSupporter(Document document)
     {
         Element multiPlanSupporter = document.selectFirst(".supporter.support-multi-plan");
@@ -270,6 +333,8 @@ class ExtensionPageTest extends PageTest
 
     private String getBackURL() throws Exception
     {
+        this.request.put("extensionId", "org.xwiki.platform:xwiki-platform-web-templates");
+        this.request.put("extensionVersion", "1.0");
         this.currentDocument.setContent("""
             {{velocity}}
             #template('extension.vm')

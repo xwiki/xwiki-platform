@@ -25,6 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.test.docker.junit5.TestReference;
 import org.xwiki.test.docker.junit5.UITest;
@@ -231,6 +232,72 @@ class EditClassIT
 
         classEditPage = setup.editClass(reference);
         assertEquals(List.of("testA", "testC", "testB"), classEditPage.getProperties());
+    }
+
+    /**
+     * Leaving the class editor with unsaved changes asks for a confirmation, and staying keeps the changes.
+     */
+    @Test
+    @Order(6)
+    void leaveWithUnsavedChanges(TestUtils setup, TestReference reference) throws Exception
+    {
+        setup.rest().savePage(reference, "Some content", "");
+        ClassEditPage classEditPage = setup.editClass(reference);
+
+        // Add properties.
+        classEditPage.addProperty("age", "Number");
+        classEditPage.addProperty("color", "String");
+        tryToLeave(setup, reference);
+        assertEquals(List.of("age", "color"), classEditPage.getProperties());
+        classEditPage.clickSaveAndContinue();
+        // Nothing to confirm once the changes are saved.
+        setup.gotoPage(reference);
+        classEditPage = setup.editClass(reference);
+        assertEquals(List.of("age", "color"), classEditPage.getProperties());
+
+        // Edit a saved property.
+        classEditPage.getPropertyEditPane("age").setPrettyName("Your age");
+        tryToLeave(setup, reference);
+        classEditPage.clickSaveAndContinue();
+        setup.gotoPage(reference);
+        classEditPage = setup.editClass(reference);
+        assertEquals("Your age", classEditPage.getPropertyEditPane("age").getMetaProperty("prettyName"));
+
+        // Delete a saved property.
+        classEditPage.deleteProperty("age");
+        tryToLeave(setup, reference);
+        assertEquals(List.of("color"), classEditPage.getProperties());
+        classEditPage.clickSaveAndContinue();
+        setup.gotoPage(reference);
+        classEditPage = setup.editClass(reference);
+        assertEquals(List.of("color"), classEditPage.getProperties());
+    }
+
+    @Test
+    @Order(7)
+    void leaveWithUnsavedOrder(TestUtils setup, TestReference reference) throws Exception
+    {
+        setup.rest().savePage(reference, "Some content", "");
+        ClassEditPage classEditPage = setup.editClass(reference);
+        classEditPage.addProperty("testA", "Number");
+        classEditPage.addProperty("testB", "Number");
+        classEditPage.clickSaveAndView();
+
+        classEditPage = setup.editClass(reference);
+        classEditPage.movePropertyBefore("testB", "testA");
+        assertEquals(List.of("testB", "testA"), classEditPage.getProperties());
+        tryToLeave(setup, reference);
+        assertEquals(List.of("testB", "testA"), classEditPage.getProperties());
+        classEditPage.clickSaveAndView();
+    }
+
+    /**
+     * Try to leave the editor and refuse to do it when asked for a confirmation.
+     */
+    private void tryToLeave(TestUtils setup, TestReference reference)
+    {
+        setup.gotoPageWithoutWaiting(reference);
+        setup.getDriver().waitUntilCondition(ExpectedConditions.alertIsPresent()).dismiss();
     }
 
     private DocumentReference getTestClassDocumentReference(TestReference reference)

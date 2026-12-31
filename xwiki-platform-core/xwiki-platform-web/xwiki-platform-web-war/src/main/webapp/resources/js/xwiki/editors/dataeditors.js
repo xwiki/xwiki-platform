@@ -827,7 +827,11 @@
             items: '.xproperty',
             start: self.startDrag,
             stop: self.endDrag,
-            update: self.updateOrder
+            update: function () {
+              self.updateOrder.call(this);
+              // Setting the numbers from JavaScript doesn't trigger the change event.
+              self.unsavedChanges = true;
+            }
           });
         }
       }

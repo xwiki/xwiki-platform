@@ -16,5 +16,7 @@ fi
 # Restart Tomcat
 #########################
 
-# Need to reload systemd for the injected tomcat service configuration to be taken into account
-systemctl daemon-reload
+# Need to reload systemd for the injected tomcat service configuration to be taken into account (when it's running)
+if [ -d /run/systemd/system ]; then
+  systemctl daemon-reload
+fi

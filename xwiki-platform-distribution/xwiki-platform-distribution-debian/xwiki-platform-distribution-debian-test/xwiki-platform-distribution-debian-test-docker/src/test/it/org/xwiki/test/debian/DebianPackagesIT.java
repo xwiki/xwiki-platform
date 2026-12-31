@@ -302,6 +302,19 @@ class DebianPackagesIT
         }
     }
 
+    @Test
+    @Order(7)
+    void installWithoutSystemd() throws Exception
+    {
+        this.debian.reinstallPackagesWithoutSystemd();
+
+        // XWiki is supposed to be started by the next boot.
+        assertEquals("enabled",
+            this.debian.executeSuccessfully("systemctl is-enabled " + this.servletEngine.service()));
+        this.debian.executeSuccessfully("systemctl daemon-reload && systemctl restart " + this.servletEngine.service());
+        waitForXWiki();
+    }
+
     private static ServletEngine tomcat(int version)
     {
         String name = TOMCAT + version;

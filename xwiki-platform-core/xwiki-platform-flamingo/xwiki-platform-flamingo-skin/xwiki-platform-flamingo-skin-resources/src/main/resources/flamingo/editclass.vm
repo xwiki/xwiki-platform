@@ -17,7 +17,8 @@
 ## Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
 ## 02110-1301 USA, or see the FSF site: http://www.fsf.org.
 ## ---------------------------------------------------------------------------
-#if($xcontext.getAction() != 'edit')
+## The propadd action uses this template to display a property that is not saved yet.
+#if($xcontext.getAction() != 'edit' && $xcontext.getAction() != 'propadd')
   $response.sendRedirect($doc.getURL('edit', 'editor=class'))
 #end
 $xwiki.ssfx.use('js/xwiki/editors/dataeditors.css', true)##

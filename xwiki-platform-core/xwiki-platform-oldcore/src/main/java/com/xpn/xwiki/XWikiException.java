@@ -206,6 +206,12 @@ public class XWikiException extends Exception
 
     public static final int ERROR_XWIKI_CLASSES_CANNOT_PREPARE_CUSTOM_DISPLAY = 7007;
 
+    /**
+     * Error code for a class property whose name is already used by another property of the same class.
+     * @since 19.0.0RC1
+     */
+    public static final int ERROR_XWIKI_CLASSES_PROPERTY_ALREADY_EXISTS = 7008;
+
     public static final int ERROR_XWIKI_USER_INIT = 8001;
 
     public static final int ERROR_XWIKI_USER_CREATE = 8002;

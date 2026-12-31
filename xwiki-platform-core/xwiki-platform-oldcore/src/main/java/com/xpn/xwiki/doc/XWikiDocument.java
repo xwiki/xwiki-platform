@@ -160,6 +160,7 @@ import org.xwiki.rendering.transformation.Transformation;
 import org.xwiki.rendering.util.ErrorBlockGenerator;
 import org.xwiki.security.authorization.ContextualAuthorizationManager;
 import org.xwiki.security.authorization.Right;
+import org.xwiki.stability.Unstable;
 import org.xwiki.store.TemporaryAttachmentSessionsManager;
 import org.xwiki.store.merge.MergeDocumentResult;
 import org.xwiki.store.merge.MergeManager;
@@ -205,6 +206,7 @@ import com.xpn.xwiki.objects.classes.ListClass;
 import com.xpn.xwiki.objects.classes.PropertyClass;
 import com.xpn.xwiki.objects.classes.StaticListClass;
 import com.xpn.xwiki.objects.classes.TextAreaClass;
+import com.xpn.xwiki.objects.meta.PropertyMetaClass;
 import com.xpn.xwiki.store.AttachmentRecycleBinStore;
 import com.xpn.xwiki.store.XWikiAttachmentStoreInterface;
 import com.xpn.xwiki.store.XWikiHibernateBaseStore;
@@ -4600,6 +4602,88 @@ public class XWikiDocument implements DocumentModelBridge, Cloneable, Disposable
                 }
             }
         }
+    }
+
+    /**
+     * Removes, adds and updates (in this order) the properties of the class defined by this document, as specified in
+     * the form. Removing first allows to replace a property with another one that has the same name but a different
+     * type. When a property is renamed the corresponding values are updated only in the objects of this document: it's
+     * up to the caller to update the other documents that have objects of this class.
+     *
+     * @param eform the form from which to read the class modifications
+     * @param context the XWiki context
+     * @return the properties that have been renamed, the key being the old name and the value the new name
+     * @throws XWikiException if the modifications can't be applied, in which case this document is left unchanged; the
+     *             code is {@link XWikiException#ERROR_XWIKI_CLASSES_FIELD_INVALID} if the name of a property is not
+     *             valid and {@link XWikiException#ERROR_XWIKI_CLASSES_PROPERTY_ALREADY_EXISTS} if two properties have
+     *             the same name
+     * @since 19.0.0RC1
+     */
+    @Unstable
+    public Map<String, String> readXClassFromForm(EditForm eform, XWikiContext context) throws XWikiException
+    {
+        BaseClass newClass = getXClass().clone();
+        newClass.setDocumentReference(getDocumentReference());
+        newClass.setFields(new HashMap<>());
+
+        Map<String, String> renamedProperties = new HashMap<>();
+        for (PropertyClass originalProperty : (Collection<PropertyClass>) getXClass().getFieldList()) {
+            String originalName = originalProperty.getName();
+            if (eform.getClassPropertiesToRemove().contains(originalName)) {
+                newClass.addPropertyForRemoval(originalProperty);
+            } else {
+                String newName = readXClassPropertyFromForm(originalProperty.clone(), newClass, eform, context);
+                if (!newName.equals(originalName)) {
+                    renamedProperties.put(originalName, newName);
+                    newClass.addPropertyForRemoval(originalProperty);
+                }
+            }
+        }
+
+        for (Map.Entry<String, String> entry : eform.getClassPropertiesToAdd().entrySet()) {
+            PropertyMetaClass propertyType =
+                (PropertyMetaClass) context.getWiki().getMetaclass().get(entry.getValue());
+            if (propertyType == null) {
+                LOGGER.warn("Unknown xclass property type [{}], ignoring added xclass property [{}].",
+                    entry.getValue(), entry.getKey());
+                continue;
+            }
+            PropertyClass newProperty = (PropertyClass) propertyType.newObject(context);
+            newProperty.setObject(newClass);
+            newProperty.setName(entry.getKey());
+            newProperty.setPrettyName(entry.getKey());
+            readXClassPropertyFromForm(newProperty, newClass, eform, context);
+        }
+
+        setXClass(newClass);
+        renameProperties(getDocumentReference(), renamedProperties);
+        setMetaDataDirty(true);
+
+        return renamedProperties;
+    }
+
+    /**
+     * Updates the given property with the values from the form and adds it to the given class.
+     *
+     * @return the name of the property after the update
+     */
+    private String readXClassPropertyFromForm(PropertyClass property, BaseClass xclass, EditForm eform,
+        XWikiContext context) throws XWikiException
+    {
+        property.getXClass(context).fromMap(eform.getObject(property.getName()), property);
+        String name = property.getName();
+        if (!Util.isValidXMLElementName(name)) {
+            throw new XWikiException(XWikiException.MODULE_XWIKI_CLASSES,
+                XWikiException.ERROR_XWIKI_CLASSES_FIELD_INVALID, "Invalid class property name [{0}]", null,
+                new Object[] {name});
+        }
+        if (xclass.safeget(name) != null) {
+            throw new XWikiException(XWikiException.MODULE_XWIKI_CLASSES,
+                XWikiException.ERROR_XWIKI_CLASSES_PROPERTY_ALREADY_EXISTS, "Class property [{0}] already exists",
+                null, new Object[] {name});
+        }
+        xclass.addField(name, property);
+        return name;
     }
 
     /**

@@ -83,6 +83,16 @@ public class ClassPropertyEditPane extends BaseElement
     }
 
     /**
+     * @param metaPropertyName the name of the meta-property
+     * @return the value of the specified meta-property, as displayed in the class editor
+     * @since 19.0.0RC1
+     */
+    public String getMetaProperty(String metaPropertyName)
+    {
+        return form.getFieldValue(By.id(propertyName + "_" + metaPropertyName));
+    }
+
+    /**
      * Sets the pretty name of the edited property.
      * 
      * @param prettyName the new pretty name

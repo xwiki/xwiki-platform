@@ -799,16 +799,13 @@ class VersionIT
 
         // Create class.
         ClassEditPage classEditPage = objectEditPage.editClass();
-        // Version 1.6
         classEditPage.addProperty("age", "Number");
-        // Version 1.7
         classEditPage.addProperty("color", "String");
         classEditPage.getNumberClassEditElement("age").setNumberType("integer");
-        // Version 1.8
+        // Version 1.6
         classEditPage.clickSaveAndContinue();
-        // Version 1.9
         classEditPage.deleteProperty("color");
-        // Version 1.10
+        // Version 1.7
         viewPage = classEditPage.clickSaveAndView();
 
         // Attach files.
@@ -1001,10 +998,10 @@ class VersionIT
         assertTrue(changesPane.hasPreviousToVersion());
         assertTrue(changesPane.hasNextToVersion());
 
-        queryString = "viewer=changes&rev1=1.9&rev2=2.1";
+        queryString = "viewer=changes&rev1=1.7&rev2=2.1";
         testUtils.gotoPage(testReference, "view", queryString);
         changesPane = new ChangesPane();
-        assertEquals("1.9", changesPane.getFromVersion());
+        assertEquals("1.7", changesPane.getFromVersion());
         assertEquals("2.1", changesPane.getToVersion());
         assertTrue(changesPane.hasPreviousChange());
         assertTrue(changesPane.hasNextChange());

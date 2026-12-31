@@ -186,8 +186,29 @@ class EditClassIT
         classEditPage.clickSaveAndView();
 
         classEditPage = setup.editClass(reference);
-        assertTrue(classEditPage.hasProperty("age"));
-        assertFalse(classEditPage.hasProperty("color"));
+        assertEquals(List.of("age"), classEditPage.getProperties());
+
+        // The changes are lost if we don't save.
+        classEditPage.addProperty("color", "String");
+        classEditPage.deleteProperty("age");
+        classEditPage.clickCancel();
+        classEditPage = setup.editClass(reference);
+        assertEquals(List.of("age"), classEditPage.getProperties());
+
+        // Replace a property with another one that has the same name but a different type.
+        classEditPage.deleteProperty("age");
+        classEditPage.addProperty("age", "StaticList").setMetaProperty("values", "young|old");
+        // Rename a property that is not saved yet.
+        classEditPage.addProperty("color", "String").setMetaProperty("name", "tint");
+        classEditPage.clickSaveAndContinue();
+        // The class editor takes into account the new name after the save.
+        classEditPage.getPropertyEditPane("tint").setPrettyName("Favorite tint");
+        classEditPage.clickSaveAndView();
+
+        classEditPage = setup.editClass(reference);
+        assertEquals(List.of("age", "tint"), classEditPage.getProperties());
+        assertEquals("young|old", classEditPage.getPropertyEditPane("age").getMetaProperty("values"));
+        assertEquals("Favorite tint", classEditPage.getPropertyEditPane("tint").getMetaProperty("prettyName"));
     }
 
     @Test

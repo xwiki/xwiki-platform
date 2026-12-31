@@ -449,6 +449,39 @@ class XWikiDocumentMockitoTest
         assertEquals(7, this.document.getXObject(fakeClass.getDocumentReference(), 42).getIntValue("int"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"update", "updateOrCreate"})
+    void readObjectsFromFormWhenClassNameIsEscaped(String objectPolicy) throws Exception
+    {
+        // The page holds both the class and the object.
+        DocumentReference classReference = new DocumentReference(DOCWIKI, DOCSPACE, "My_42_Class");
+        this.document = new XWikiDocument(classReference);
+        MockitoComponentManager mocker = this.oldcore.getMocker();
+        XWikiContext context = this.oldcore.getXWikiContext();
+        DocumentReferenceResolver<String> stringResolver =
+            mocker.registerMockComponent(DocumentReferenceResolver.TYPE_STRING, "current");
+        when(stringResolver.resolve("space.My_42_Class")).thenReturn(classReference);
+        DocumentReferenceResolver<EntityReference> entityResolver =
+            mocker.registerMockComponent(DocumentReferenceResolver.TYPE_REFERENCE, "current");
+        when(entityResolver.resolve(any(EntityReference.class), any(DocumentReference.class)))
+            .thenReturn(classReference);
+        generateFakeClass();
+        generateFakeObjects();
+
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getParameter("objectPolicy")).thenReturn(objectPolicy);
+        when(request.getParameterMap())
+            .thenReturn(Map.of("space.My\\_42_Class_1_string", new String[] {"updated"}));
+        EditForm eform = new EditForm();
+        eform.setRequest(request);
+        eform.readRequest();
+        this.document.readAddedUpdatedAndRemovedObjectsFromForm(eform, context);
+
+        assertEquals("string", this.document.getXObject(classReference, 0).getStringValue("string"));
+        assertEquals("updated", this.document.getXObject(classReference, 1).getStringValue("string"));
+        assertEquals(42, this.document.getXObject(classReference, 1).getIntValue("int"));
+    }
+
     @Test
     void testDeprecatedConstructors()
     {

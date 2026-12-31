@@ -112,9 +112,10 @@ class EditFormTest
         parameterMap.put("A class.With\u00A0Some spaces_42_myProp", paramValue1);
         parameterMap.put("XWiki.XWikiRights_2_foo",  emptyValue);
 
-        // Note that this one might be ambiguous, page name could be WebHome or WebHome_0_Something
-        // This should be fixed as part of https://jira.xwiki.org/browse/XWIKI-17302
+        // This one is ambiguous (the page name could be WebHome or WebHome_0_Something): the first separator is used.
         parameterMap.put("MyClass_18_param.WebHome_0_Something_18_name", paramValue1);
+        // The same name, but without ambiguity thanks to the escaping.
+        parameterMap.put("MyClass_18_param.WebHome\\_0_Something_18_name", paramValue2);
         when(this.httpRequest.getParameterMap()).thenReturn(parameterMap);
         this.editForm.readRequest();
         assertEquals(Collections.emptyMap(), this.editForm.getUpdateOrCreateMap());
@@ -138,6 +139,10 @@ class EditFormTest
         expectedMap.put("MyClass_18_param.WebHome", treeMap);
 
         treeMap = new TreeMap<>();
+        treeMap.put(18, Collections.singletonMap("name", paramValue2));
+        expectedMap.put("MyClass_18_param.WebHome_0_Something", treeMap);
+
+        treeMap = new TreeMap<>();
         treeMap.put(0, Collections.singletonMap("prop", paramValue1));
         expectedMap.put("EditIT.saveActionValidatesWhenXValidateIsPresent.WebHome", treeMap);
 
@@ -150,6 +155,28 @@ class EditFormTest
         expectedMap.put("A class.With\u00A0Some spaces", treeMap);
 
         assertEquals(expectedMap, this.editForm.getUpdateOrCreateMap());
+    }
+
+    @Test
+    void getObject()
+    {
+        String[] value1 = {"value1"};
+        String[] value2 = {"value2"};
+        String[] value3 = {"value3"};
+        when(this.httpRequest.getParameterMap()).thenReturn(Map.of(
+            "Space.My_42_Class_0_plain", value1,
+            "Space.My_42_Class_0_both", value1,
+            "Space.My\\_42_Class_0_both", value2,
+            "Space.My\\_42_Class_0_escaped", value2,
+            "Space.My\\_42_Class_1_other", value3));
+        this.editForm.readRequest();
+
+        assertEquals(Map.of("plain", value1, "both", value2, "escaped", value2),
+            this.editForm.getObject("Space.My_42_Class_0"));
+        assertEquals(Map.of("other", value3), this.editForm.getObject("Space.My_42_Class_1"));
+        assertEquals(Map.of(), this.editForm.getObject("Space.My_42_Class_2"));
+        assertEquals(Map.of(), this.editForm.getObject("Space.Other_0"));
+        assertEquals(Map.of(), this.editForm.getObject("notAnObject"));
     }
 
     @Test
@@ -172,6 +199,7 @@ class EditFormTest
             "EditIT.saveActionValidatesWhenXValidateIsPresent.WebHome_0",
             "XWiki.MyClass_1",
             "XWiki.XWikiRights_23",
+            "Space.My\\_42_Class_7",
             "AnotherClass_010",
             "foo_18_22",
             "_29",
@@ -182,6 +210,7 @@ class EditFormTest
         Map<String, List<Integer>> expectedMap = new HashMap<>();
         expectedMap.put("XWiki.XWikiRights", Arrays.asList(42, 2, 23));
         expectedMap.put("XWiki.MyClass", Collections.singletonList(1));
+        expectedMap.put("Space.My_42_Class", Collections.singletonList(7));
         expectedMap.put("MyClass_18_param.WebHome_0_Something", Collections.singletonList(18));
         expectedMap.put("EditIT.saveActionValidatesWhenXValidateIsPresent.WebHome", Collections.singletonList(0));
         expectedMap.put("A class.With\u00A0Some spaces", Collections.singletonList(42));
@@ -208,6 +237,7 @@ class EditFormTest
             "EditIT.saveActionValidatesWhenXValidateIsPresent.WebHome_0",
             "XWiki.MyClass_1",
             "XWiki.XWikiRights_23",
+            "Space.My\\_42_Class_7",
             "AnotherClass_010",
             "foo_18_22",
             "_29",
@@ -218,6 +248,7 @@ class EditFormTest
         Map<String, List<Integer>> expectedMap = new HashMap<>();
         expectedMap.put("XWiki.XWikiRights", Arrays.asList(42, 2, 23));
         expectedMap.put("XWiki.MyClass", Collections.singletonList(1));
+        expectedMap.put("Space.My_42_Class", Collections.singletonList(7));
         expectedMap.put("MyClass_18_param.WebHome_0_Something", Collections.singletonList(18));
         expectedMap.put("EditIT.saveActionValidatesWhenXValidateIsPresent.WebHome", Collections.singletonList(0));
         expectedMap.put("A class.With\u00A0Some spaces", Collections.singletonList(42));

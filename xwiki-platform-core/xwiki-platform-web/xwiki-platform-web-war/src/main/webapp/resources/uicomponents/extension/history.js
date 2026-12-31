@@ -283,7 +283,10 @@ require(['jquery', 'xwiki-upload', 'xwiki-events-bridge'], function($, FileUploa
       enhanceReplayStatus(wrapper.find('.extension-history-replay-status'), uiState);
       var newElements = wrapper.children();
       container.replaceWith(newElements);
-      $(document).trigger('xwiki:dom:updated', {'elements': newElements.toArray()});
+      $(document).trigger('xwiki:dom:updated', {
+        'elements': newElements.toArray(),
+        'previousElements': container.toArray()
+      });
     }).catch(() => {
       // TODO
     });

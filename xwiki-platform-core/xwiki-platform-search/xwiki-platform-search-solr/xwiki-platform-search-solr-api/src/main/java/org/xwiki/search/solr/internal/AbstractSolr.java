@@ -67,10 +67,14 @@ public abstract class AbstractSolr implements Solr, Disposable
     public void dispose()
     {
         for (XWikiSolrCore core : this.cores.values()) {
-            try {
-                core.getClient().close();
-            } catch (IOException e) {
-                this.logger.error("Failed to close Solr client", e);
+            SolrClient client = core.getClient();
+            // A core whose client could not be created has nothing to close.
+            if (client != null) {
+                try {
+                    client.close();
+                } catch (IOException e) {
+                    this.logger.error("Failed to close Solr client", e);
+                }
             }
         }
     }

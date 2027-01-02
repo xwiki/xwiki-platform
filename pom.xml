@@ -83,7 +83,7 @@
     <hk2.version>2.6.1</hk2.version>
     <zookeeper.version>3.10.0</zookeeper.version>
     <rssreader.version>3.12.0</rssreader.version>
-    <calcite.version>1.42.0</calcite.version>
+    <calcite.version>1.43.0</calcite.version>
 
     <!-- The default Tomcat cache size  -->
     <xwiki.tomcat.cacheMaxSize>120176</xwiki.tomcat.cacheMaxSize>

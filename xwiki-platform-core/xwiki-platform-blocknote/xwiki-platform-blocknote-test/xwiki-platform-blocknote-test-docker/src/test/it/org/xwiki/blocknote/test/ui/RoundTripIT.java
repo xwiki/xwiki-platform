@@ -207,6 +207,8 @@ class RoundTripIT extends AbstractBlockNoteIT
             // The content is modified on save:
             // * table cell parameters are lost (because the editor doesn't treat table cell as blocks, so there's no
             // clean way to attach metadata)
+            // * named colors that are also palette names (green) are saved as rgb(), otherwise the editor would treat
+            // them as palette colors
             //
             // Note also that table cells currently accept only inline content. We'll have to update the test when this
             // is fixed.
@@ -219,7 +221,7 @@ class RoundTripIT extends AbstractBlockNoteIT
                 |=Three|1.3|2.3
                 |=Four|1.4|2.4
 
-                |=Color|(% style="background-color:green;width:64px" %)green
+                |=Color|(% style="background-color:rgb(0, 128, 0);width:64px" %)green
                 |=Shape|circle""");
     }
 
@@ -391,6 +393,38 @@ class RoundTripIT extends AbstractBlockNoteIT
             {{code language="java" source="string:int count = 0;"/}}
 
             Inline {{code language="java"}}int count = 0;{{/code}} code.""");
+    }
+
+    @Test
+    @Order(18)
+    void colors(TestUtils setup, TestReference testReference)
+    {
+        roundTrip(setup, testReference, """
+            (% style="color:#fff;background-color:#000" %)
+            block colors
+
+            one (% style="color:#fff;background-color:#000" %)two(%%) three
+
+            (% style="background-color:#f1e5df" %)
+            palette color
+
+            (% style="color:navy;background-color:brown" %)
+            named colors""",
+            // The content is modified on save:
+            // * hex colors become rgb(), palette colors included (the editor loads those by name)
+            // * named colors that are also palette names (brown) become rgb(), otherwise the editor would treat them
+            // as palette colors
+            """
+                (% style="color:rgb(255, 255, 255);background-color:rgb(0, 0, 0)" %)
+                block colors
+
+                one (% style="color:rgb(255, 255, 255);background-color:rgb(0, 0, 0)" %)two(%%) three
+
+                (% style="background-color:rgb(241, 229, 223)" %)
+                palette color
+
+                (% style="color:navy;background-color:rgb(165, 42, 42)" %)
+                named colors""");
     }
 
     /**

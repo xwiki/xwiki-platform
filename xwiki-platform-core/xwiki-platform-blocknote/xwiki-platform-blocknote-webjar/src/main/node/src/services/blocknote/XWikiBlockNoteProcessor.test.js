@@ -550,6 +550,74 @@ describe("XWikiBlockNoteProcessor", () => {
     });
   });
 
+  describe("colors", () => {
+    function coloredParagraph(props, styles) {
+      return {
+        id: "p1",
+        type: "paragraph",
+        props,
+        content: [{ type: "text", text: "colored", styles }],
+        children: [],
+      };
+    }
+
+    it("loads the CSS colors of the BlockNote palette as palette colors", () => {
+      const document = processor.load(
+        JSON.stringify([
+          coloredParagraph(
+            { backgroundColor: "rgb(241, 229, 223)" },
+            { textColor: "rgb(123, 85, 64)" },
+          ),
+        ]),
+      );
+
+      expect(document.content[0].props.backgroundColor).toBe("brown");
+      expect(document.content[0].content[0].styles.textColor).toBe("brown");
+    });
+
+    it("loads the CSS named colors that are also palette colors as RGB", () => {
+      const document = processor.load(
+        JSON.stringify([
+          coloredParagraph({ textColor: "brown" }, { backgroundColor: "red" }),
+        ]),
+      );
+
+      expect(document.content[0].props.textColor).toBe("rgb(165, 42, 42)");
+      expect(document.content[0].content[0].styles.backgroundColor).toBe(
+        "rgb(255, 0, 0)",
+      );
+    });
+
+    it("saves the palette colors as the CSS colors of the palette", () => {
+      const document = processor.load(
+        JSON.stringify([coloredParagraph({}, {})]),
+      );
+      document.content[0].props.backgroundColor = "brown";
+      document.content[0].content[0].styles.textColor = "blue";
+
+      const saved = JSON.parse(processor.save(document));
+      expect(saved[0].props).toEqual({ backgroundColor: "rgb(241, 229, 223)" });
+      expect(saved[0].content[0].styles).toEqual({
+        textColor: "rgb(0, 109, 154)",
+      });
+    });
+
+    it("keeps the other colors unchanged", () => {
+      const props = {
+        textColor: "rgb(255, 255, 255)",
+        backgroundColor: "#000",
+      };
+      const styles = { textColor: "Brown", backgroundColor: "transparent" };
+      const document = processor.load(
+        JSON.stringify([coloredParagraph(props, styles)]),
+      );
+
+      const saved = JSON.parse(processor.save(document));
+      expect(saved[0].props).toEqual(props);
+      expect(saved[0].content[0].styles).toEqual(styles);
+    });
+  });
+
   describe("code block", () => {
     function codeBlock(props) {
       return {

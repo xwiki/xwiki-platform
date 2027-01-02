@@ -25,11 +25,14 @@ import java.util.Properties;
 import java.util.UUID;
 
 import javax.inject.Provider;
+import javax.mail.Message;
 import javax.mail.Session;
 import javax.mail.internet.MimeMessage;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.mockito.InOrder;
 import org.xwiki.component.util.DefaultParameterizedType;
 import org.xwiki.mail.ExtendedMimeMessage;
 import org.xwiki.mail.MailContentStore;
@@ -40,18 +43,30 @@ import org.xwiki.mail.MailStatus;
 import org.xwiki.mail.MailStoreException;
 import org.xwiki.mail.internal.MemoryMailListener;
 import org.xwiki.mail.internal.UpdateableMailStatusResult;
+import org.xwiki.test.LogLevel;
 import org.xwiki.test.annotation.BeforeComponent;
 import org.xwiki.test.annotation.ComponentList;
+import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.mockito.MockitoComponentManager;
 
+import com.icegreen.greenmail.util.GreenMail;
+import com.icegreen.greenmail.util.ServerSetup;
+import com.icegreen.greenmail.util.ServerSetupTest;
 import com.xpn.xwiki.XWikiContext;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -72,6 +87,9 @@ class SendMailRunnableTest
 
     @InjectComponentManager
     private MockitoComponentManager componentManager;
+
+    @RegisterExtension
+    private LogCaptureExtension logCapture = new LogCaptureExtension(LogLevel.WARN);
 
     @BeforeComponent
     void beforeInitializable() throws Exception
@@ -154,6 +172,8 @@ class SendMailRunnableTest
             errorCount++;
         }
         assertEquals(2, errorCount);
+        verify(contentStore).delete(batchId, id1);
+        verify(contentStore).delete(batchId, id2);
     }
 
     @Test
@@ -220,5 +240,201 @@ class SendMailRunnableTest
             assertEquals("MailStoreException: Store failure on message " + ++errorCount, status.getErrorSummary());
         }
         assertEquals(2, errorCount);
+        verify(contentStore).delete(batchId, id1);
+        verify(contentStore).delete(batchId, id2);
+    }
+
+    @Test
+    void sendMailWhenSendingFailsAndListenerKeepsContent() throws Exception
+    {
+        Properties properties = new Properties();
+        properties.setProperty("mail.smtp.host", "xwiki-unknown");
+        Session session = Session.getInstance(properties);
+
+        MimeMessage msg = new MimeMessage(session);
+        msg.setText("Content");
+        ExtendedMimeMessage message = new ExtendedMimeMessage(msg);
+        String id = message.getUniqueMessageId();
+        String batchId = UUID.randomUUID().toString();
+
+        MailListener listener = mock(MailListener.class);
+        when(listener.shouldKeepMailContentOnError()).thenReturn(true);
+
+        MailContentStore contentStore = this.componentManager.getInstance(MailContentStore.class, "filesystem");
+        when(contentStore.load(session, batchId, id)).thenReturn(message);
+
+        this.sendMailRunnable.sendMail(new SendMailQueueItem(id, session, listener, batchId, "xwiki"));
+
+        verify(contentStore, never()).delete(any(), any());
+        verify(listener).onSendMessageError(eq(message), any(Exception.class), anyMap());
+    }
+
+    @Test
+    void sendMailWhenSendingFailsAndNoListener() throws Exception
+    {
+        Properties properties = new Properties();
+        properties.setProperty("mail.smtp.host", "xwiki-unknown");
+        Session session = Session.getInstance(properties);
+
+        MimeMessage msg = new MimeMessage(session);
+        msg.setText("Content");
+        ExtendedMimeMessage message = new ExtendedMimeMessage(msg);
+        String id = message.getUniqueMessageId();
+        String batchId = UUID.randomUUID().toString();
+
+        MailContentStore contentStore = this.componentManager.getInstance(MailContentStore.class, "filesystem");
+        when(contentStore.load(session, batchId, id)).thenReturn(message);
+
+        this.sendMailRunnable.sendMail(new SendMailQueueItem(id, session, null, batchId, "xwiki"));
+
+        verify(contentStore).delete(batchId, id);
+    }
+
+    @Test
+    void sendMailWhenMailRetrievalFailsAndListenerKeepsContent() throws Exception
+    {
+        Session session = Session.getInstance(new Properties());
+        String id = "messageId";
+        String batchId = UUID.randomUUID().toString();
+
+        MailListener listener = mock(MailListener.class);
+        when(listener.shouldKeepMailContentOnError()).thenReturn(true);
+
+        MailContentStore contentStore = this.componentManager.getInstance(MailContentStore.class, "filesystem");
+        MailStoreException storeException = new MailStoreException("Load failure");
+        when(contentStore.load(session, batchId, id)).thenThrow(storeException);
+
+        this.sendMailRunnable.sendMail(new SendMailQueueItem(id, session, listener, batchId, "xwiki"));
+
+        verify(contentStore, never()).delete(any(), any());
+        verify(listener).onSendMessageFatalError(eq(id), eq(storeException), anyMap());
+    }
+
+    @Test
+    void sendMailWhenSendingFailsDeletesMailContentBeforeNotifyingListener() throws Exception
+    {
+        Properties properties = new Properties();
+        properties.setProperty("mail.smtp.host", "xwiki-unknown");
+        Session session = Session.getInstance(properties);
+
+        MimeMessage msg = new MimeMessage(session);
+        msg.setText("Content");
+        ExtendedMimeMessage message = new ExtendedMimeMessage(msg);
+        String id = message.getUniqueMessageId();
+        String batchId = UUID.randomUUID().toString();
+
+        MailListener listener = mock(MailListener.class);
+
+        MailContentStore contentStore = this.componentManager.getInstance(MailContentStore.class, "filesystem");
+        when(contentStore.load(session, batchId, id)).thenReturn(message);
+
+        this.sendMailRunnable.sendMail(new SendMailQueueItem(id, session, listener, batchId, "xwiki"));
+
+        InOrder inOrder = inOrder(contentStore, listener);
+        inOrder.verify(contentStore).delete(batchId, id);
+        inOrder.verify(listener).onSendMessageError(eq(message), any(Exception.class), anyMap());
+    }
+
+    @Test
+    void sendMailWhenSendingSucceedsDeletesMailContentBeforeNotifyingListener() throws Exception
+    {
+        GreenMail greenMail = startGreenMail();
+        try {
+            Session session = createLocalSession(greenMail);
+            ExtendedMimeMessage message = createValidMessage(session);
+            String id = message.getUniqueMessageId();
+            String batchId = UUID.randomUUID().toString();
+
+            // Even when a listener keeps content on error (e.g. DatabaseMailListener), content must be deleted on
+            // success before notifying the listener.
+            MailListener listener = mock(MailListener.class);
+            when(listener.shouldKeepMailContentOnError()).thenReturn(true);
+
+            MailContentStore contentStore = this.componentManager.getInstance(MailContentStore.class, "filesystem");
+            when(contentStore.load(session, batchId, id)).thenReturn(message);
+
+            this.sendMailRunnable.sendMail(new SendMailQueueItem(id, session, listener, batchId, "xwiki"));
+
+            InOrder inOrder = inOrder(contentStore, listener);
+            inOrder.verify(contentStore).delete(batchId, id);
+            inOrder.verify(listener).onSendMessageSuccess(eq(message), anyMap());
+        } finally {
+            greenMail.stop();
+        }
+    }
+
+    @Test
+    void sendMailWhenSendingSucceedsWithNullListener() throws Exception
+    {
+        GreenMail greenMail = startGreenMail();
+        try {
+            Session session = createLocalSession(greenMail);
+            ExtendedMimeMessage message = createValidMessage(session);
+            String id = message.getUniqueMessageId();
+            String batchId = UUID.randomUUID().toString();
+
+            MailContentStore contentStore = this.componentManager.getInstance(MailContentStore.class, "filesystem");
+            when(contentStore.load(session, batchId, id)).thenReturn(message);
+
+            this.sendMailRunnable.sendMail(new SendMailQueueItem(id, session, null, batchId, "xwiki"));
+
+            verify(contentStore).delete(batchId, id);
+        } finally {
+            greenMail.stop();
+        }
+    }
+
+    @Test
+    void sendMailWhenSendingSucceedsAndDeletionFailsLogsWarning() throws Exception
+    {
+        GreenMail greenMail = startGreenMail();
+        try {
+            Session session = createLocalSession(greenMail);
+            ExtendedMimeMessage message = createValidMessage(session);
+            String id = message.getUniqueMessageId();
+            String batchId = UUID.randomUUID().toString();
+
+            MailListener listener = mock(MailListener.class);
+
+            MailContentStore contentStore = this.componentManager.getInstance(MailContentStore.class, "filesystem");
+            when(contentStore.load(session, batchId, id)).thenReturn(message);
+            doThrow(new MailStoreException("error")).when(contentStore).delete(batchId, id);
+
+            this.sendMailRunnable.sendMail(new SendMailQueueItem(id, session, listener, batchId, "xwiki"));
+
+            verify(listener).onSendMessageSuccess(eq(message), anyMap());
+            assertEquals("Failed to remove message [" + id + "] (batch id [" + batchId
+                + "]) from the mail content store. Reason [MailStoreException: error].",
+                this.logCapture.getMessage(0));
+        } finally {
+            greenMail.stop();
+        }
+    }
+
+    private GreenMail startGreenMail()
+    {
+        ServerSetup setup = ServerSetupTest.SMTP.dynamicPort();
+        setup.setServerStartupTimeout(5000L);
+        GreenMail greenMail = new GreenMail(setup);
+        greenMail.start();
+        return greenMail;
+    }
+
+    private Session createLocalSession(GreenMail greenMail)
+    {
+        Properties properties = new Properties();
+        properties.setProperty("mail.smtp.host", "localhost");
+        properties.setProperty("mail.smtp.port", Integer.toString(greenMail.getSmtp().getPort()));
+        return Session.getInstance(properties);
+    }
+
+    private ExtendedMimeMessage createValidMessage(Session session) throws Exception
+    {
+        MimeMessage msg = new MimeMessage(session);
+        msg.setFrom("from@doe.com");
+        msg.setRecipients(Message.RecipientType.TO, "to@doe.com");
+        msg.setSubject("Subject");
+        msg.setText("Content");
+        return new ExtendedMimeMessage(msg);
     }
 }

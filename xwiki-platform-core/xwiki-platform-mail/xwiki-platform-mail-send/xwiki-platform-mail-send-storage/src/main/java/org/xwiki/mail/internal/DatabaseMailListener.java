@@ -24,14 +24,12 @@ import java.util.Map;
 import javax.inject.Inject;
 import javax.inject.Named;
 
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.xwiki.component.annotation.Component;
 import org.xwiki.component.annotation.InstantiationStrategy;
 import org.xwiki.component.descriptor.ComponentInstantiationStrategy;
 import org.xwiki.component.phase.Initializable;
 import org.xwiki.context.Execution;
 import org.xwiki.mail.ExtendedMimeMessage;
-import org.xwiki.mail.MailContentStore;
 import org.xwiki.mail.MailState;
 import org.xwiki.mail.MailStatus;
 import org.xwiki.mail.MailStatusResult;
@@ -54,10 +52,6 @@ public class DatabaseMailListener extends AbstractMailListener implements Initia
 {
     @Inject
     private Execution execution;
-
-    @Inject
-    @Named("filesystem")
-    private MailContentStore mailContentStore;
 
     @Inject
     @Named("database")
@@ -131,9 +125,6 @@ public class DatabaseMailListener extends AbstractMailListener implements Initia
                 uniqueMessageId, getBatchId());
             status = new MailStatus(getBatchId(), message, MailState.SEND_SUCCESS);
         }
-
-        // Since the mail was sent successfully we don't need to keep its serialized content
-        deleteMailContent(status);
 
         // If the user doesn't want to keep success status, we remove the mail status, otherwise we just update it
         if (configuration.discardSuccessStatuses()) {
@@ -212,6 +203,12 @@ public class DatabaseMailListener extends AbstractMailListener implements Initia
         return mailStatusResult;
     }
 
+    @Override
+    public boolean shouldKeepMailContentOnError()
+    {
+        return true;
+    }
+
     private void saveStatus(MailStatus status, Map<String, Object> parameters)
     {
         try {
@@ -229,20 +226,6 @@ public class DatabaseMailListener extends AbstractMailListener implements Initia
         } catch (MailStoreException e) {
             // Failed to delete the status in the DB, we continue but log an error
             logger.error("Failed to delete mail status [{}] from the database", status, e);
-        }
-    }
-
-    private void deleteMailContent(MailStatus currentStatus)
-    {
-        if (currentStatus != null) {
-            try {
-                mailContentStore.delete(currentStatus.getBatchId(), currentStatus.getMessageId());
-            } catch (MailStoreException e) {
-                // Failed to delete saved mail, raise a warning but continue since it's not critical
-                this.logger.warn("Failed to remove previously failing message [{}] (batch id [{}]) from the file "
-                    + "system. Reason [{}].", currentStatus.getMessageId(), currentStatus.getBatchId(),
-                    ExceptionUtils.getRootCauseMessage(e));
-            }
         }
     }
 }

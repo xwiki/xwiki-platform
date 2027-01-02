@@ -64,9 +64,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -346,6 +348,9 @@ class PrepareMailRunnableTest
         assertEquals(1, logCapture.size());
         assertLinesMatch(List.of("The following mail items couldn't be added to the send queue, which is full: \\["
             + ".*\\]. They will need to be resent later on."), List.of(logCapture.getMessage(0)));
+
+        MailContentStore contentStore = this.componentManager.getInstance(MailContentStore.class, "filesystem");
+        verify(contentStore).delete(eq(batchId), any(String.class));
     }
 
     @Test
@@ -390,5 +395,88 @@ class PrepareMailRunnableTest
         assertLinesMatch(List.of("The following mail items couldn't be added to the send queue as it was interrupted: "
             + "\\[.*\\]. The messages are not lost and can be resent later on."),
             List.of(exceptionArgumentCaptor.getValue().getMessage()));
+
+        MailContentStore contentStore = this.componentManager.getInstance(MailContentStore.class, "filesystem");
+        verify(contentStore).delete(eq(batchId), any(String.class));
+    }
+
+    @Test
+    void prepareMailWhenSendQueueFullAndListenerKeepsContent() throws Exception
+    {
+        Session session = Session.getInstance(new Properties());
+        MimeMessage message = new MimeMessage(session);
+        message.setText("Content");
+
+        String batchId = UUID.randomUUID().toString();
+        ExecutionContext context = new ExecutionContext();
+        XWikiContext xContext = new XWikiContext();
+        xContext.setWikiId("wiki");
+        context.setProperty(XWikiContext.EXECUTIONCONTEXT_KEY, xContext);
+
+        MailListener listener = mock(MailListener.class);
+        when(listener.shouldKeepMailContentOnError()).thenReturn(true);
+
+        when(this.sendMailQueueManager.addMessageToQueue(any(SendMailQueueItem.class), anyLong(),
+            any(TimeUnit.class))).thenReturn(false);
+
+        PrepareMailQueueItem item = new PrepareMailQueueItem(List.of(message), session, listener, batchId, context);
+        this.runnable.prepareMail(item);
+
+        assertEquals(1, this.logCapture.size());
+        assertLinesMatch(List.of("The following mail items couldn't be added to the send queue, which is full: \\["
+            + ".*\\]. They will need to be resent later on."), List.of(this.logCapture.getMessage(0)));
+        MailContentStore contentStore = this.componentManager.getInstance(MailContentStore.class, "filesystem");
+        verify(contentStore, never()).delete(any(), any());
+    }
+
+    @Test
+    void prepareMailWhenListenerThrowsInOnPrepareMessageSuccess() throws Exception
+    {
+        Session session = Session.getInstance(new Properties());
+        MimeMessage message = new MimeMessage(session);
+        message.setText("Content");
+
+        String batchId = UUID.randomUUID().toString();
+        ExecutionContext context = new ExecutionContext();
+        XWikiContext xContext = new XWikiContext();
+        xContext.setWikiId("wiki");
+        context.setProperty(XWikiContext.EXECUTIONCONTEXT_KEY, xContext);
+
+        MailListener listener = mock(MailListener.class);
+        doThrow(new RuntimeException("listener failure")).when(listener)
+            .onPrepareMessageSuccess(any(ExtendedMimeMessage.class), any());
+
+        PrepareMailQueueItem item = new PrepareMailQueueItem(List.of(message), session, listener, batchId, context);
+        this.runnable.prepareMail(item);
+
+        MailContentStore contentStore = this.componentManager.getInstance(MailContentStore.class, "filesystem");
+        verify(contentStore).delete(eq(batchId), any(String.class));
+        verify(listener).onPrepareFatalError(any(RuntimeException.class), any());
+    }
+
+    @Test
+    void prepareMailWhenListenerThrowsInOnPrepareMessageSuccessAndKeepsContent() throws Exception
+    {
+        Session session = Session.getInstance(new Properties());
+        MimeMessage message = new MimeMessage(session);
+        message.setText("Content");
+
+        String batchId = UUID.randomUUID().toString();
+        ExecutionContext context = new ExecutionContext();
+        XWikiContext xContext = new XWikiContext();
+        xContext.setWikiId("wiki");
+        context.setProperty(XWikiContext.EXECUTIONCONTEXT_KEY, xContext);
+
+        MailListener listener = mock(MailListener.class);
+        when(listener.shouldKeepMailContentOnError()).thenReturn(true);
+        doThrow(new RuntimeException("Test Not Sent")).when(listener)
+            .onPrepareMessageSuccess(any(ExtendedMimeMessage.class), any());
+
+        PrepareMailQueueItem item = new PrepareMailQueueItem(List.of(message), session, listener, batchId, context);
+        this.runnable.prepareMail(item);
+
+        MailContentStore contentStore = this.componentManager.getInstance(MailContentStore.class, "filesystem");
+        verify(contentStore, never()).delete(any(), any());
+        verify(listener).onPrepareFatalError(any(RuntimeException.class), any());
     }
 }

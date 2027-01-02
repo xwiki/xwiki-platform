@@ -36,7 +36,6 @@ import org.xwiki.component.annotation.Component;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.context.ExecutionContextException;
 import org.xwiki.mail.ExtendedMimeMessage;
-import org.xwiki.mail.MailContentStore;
 import org.xwiki.mail.MailListener;
 import org.xwiki.mail.MailStatusResult;
 import org.xwiki.mail.internal.UpdateableMailStatusResult;
@@ -62,10 +61,6 @@ public class PrepareMailRunnable extends AbstractMailRunnable
 
     @Inject
     private MailQueueManager<SendMailQueueItem> sendMailQueueManager;
-
-    @Inject
-    @Named("filesystem")
-    private MailContentStore mailContentStore;
 
     @Override
     public void run()
@@ -186,7 +181,12 @@ public class PrepareMailRunnable extends AbstractMailRunnable
 
         // Step 3: Notify the user that the MimeMessage is prepared
         if (listener != null) {
-            listener.onPrepareMessageSuccess(message, Collections.emptyMap());
+            try {
+                listener.onPrepareMessageSuccess(message, Collections.emptyMap());
+            } catch (Exception e) {
+                deleteMailContentOnError(listener, item.getBatchId(), message.getUniqueMessageId());
+                throw e;
+            }
         }
 
         // Step 4: Put the MimeMessage id on the Mail Send Queue for sending
@@ -198,12 +198,13 @@ public class PrepareMailRunnable extends AbstractMailRunnable
             // return false if the timeout has been reached before the message could be added to the send queue.
             boolean result = this.sendMailQueueManager.addMessageToQueue(smqi, TIMEOUT, TimeUnit.SECONDS);
             if (!result) {
+                deleteMailContentOnError(listener, item.getBatchId(), message.getUniqueMessageId());
                 // The send queue is still full after waiting the timeout time (it shouldn't take that time to
                 // process a message and thus to send one message from the send queue; and if it takes more than
                 // that there's something seriously wrong going on).
-                // However, nothing is lost since the message has been persisted in the mail content store above. It'll
-                // just need to be resent (either by restarting XWiki or by having a scheduler job that regularly
-                // resends messages in the prepare_success state).
+                // However, nothing is lost for listeners that persist statuses since the message has been persisted in
+                // the mail content store above. It'll just need to be resent (either by restarting XWiki or by having
+                // a scheduler job that regularly resends messages in the prepare_success state).
                 // There's nothing to do since the message has not been put on the mail sending queue.
                 // TODO: in the future, consider adding a new state to signify that the mail was not sent and needs to
                 // be resent.
@@ -211,9 +212,11 @@ public class PrepareMailRunnable extends AbstractMailRunnable
                     + "They will need to be resent later on.", smqi);
             }
         } catch (InterruptedException e) {
+            deleteMailContentOnError(listener, item.getBatchId(), message.getUniqueMessageId());
             // The add was interrupted, restore the interrupted state for the current thread, to be a good citizen, and
             // to propagate the interrupted state.
-            // Note that no message is lost since the message has been persisted in the mail content store above.
+            // Note that no message is lost for listeners that persist statuses since the message has been persisted in
+            // the mail content store above.
             Thread.currentThread().interrupt();
             throw new RuntimeException(String.format("The following mail items couldn't be added to the send queue "
                 + "as it was interrupted: [%s]. The messages are not lost and can be resent later on.", smqi), e);

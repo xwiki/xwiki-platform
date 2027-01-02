@@ -19,6 +19,7 @@
  */
 package org.xwiki.mail.integration;
 
+import java.io.File;
 import java.io.InputStream;
 import java.util.Collections;
 import java.util.List;
@@ -225,6 +226,11 @@ class ScriptingIntegrationTest extends AbstractMailIntegrationTest
         assertFalse(result.getStatusResult().getByState(MailState.PREPARE_SUCCESS).hasNext(),
             "There should not be any mails in the ready state!");
 
+        // Verify that the mail content has been removed from the mail content store
+        File batchDirectory =
+            new File(new File(PERMDIR, FileSystemMailContentStore.ROOT_DIRECTORY), result.getBatchId());
+        assertFalse(batchDirectory.exists(), "The batch directory should have been deleted after sending!");
+
         // Verify that the mails have been received (wait maximum 30 seconds).
         this.greenMail.waitForIncomingEmail(30000L, 3);
         MimeMessage[] messages = this.greenMail.getReceivedMessages();
@@ -293,6 +299,11 @@ class ScriptingIntegrationTest extends AbstractMailIntegrationTest
             "There should not be any failed result!");
         assertFalse(result.getStatusResult().getByState(MailState.PREPARE_SUCCESS).hasNext(),
             "There should not be any mails in the ready state!");
+
+        // Verify that the mail content has been removed from the mail content store
+        File batchDirectory =
+            new File(new File(PERMDIR, FileSystemMailContentStore.ROOT_DIRECTORY), result.getBatchId());
+        assertFalse(batchDirectory.exists(), "The batch directory should have been deleted after sending!");
 
         // Verify that the mail has been received (wait maximum 30 seconds).
         this.greenMail.waitForIncomingEmail(30000L, 1);

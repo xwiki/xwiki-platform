@@ -18,7 +18,7 @@
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
 import { BlockNoteForTest } from "./BlockNote.story";
-import { pressKeySettled } from "./utils";
+import { buildUnsupportedContent, pressKeySettled } from "./utils";
 import { expect, test } from "@playwright/experimental-ct-react";
 import type { BlockOfType, BlockType } from "../../blocknote";
 import type { MacroWithUnknownParamsType } from "@xwiki/platform-macros-api";
@@ -43,6 +43,22 @@ test("BlockNote shows with initial content", async ({ mount }) => {
 
   await expect(component).toBeVisible();
   await expect(component).toHaveText("Hello,world!");
+});
+
+test("BlockNote reports the content it can't load, and is removed", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(
+    <BlockNoteForTest
+      content={buildUnsupportedContent()}
+      options={{ syntax: FULL_SYNTAX }}
+    />,
+  );
+
+  await expect(page.locator('output[data-test="editorError"]')).toBeVisible();
+  // No editor is left, whose (unknown) content could be saved.
+  await expect(component.locator(".bn-editor")).toHaveCount(0);
 });
 
 test("BlockNote's content can be modified", async ({ mount }) => {

@@ -56,6 +56,7 @@ export const BlockNoteForTest: React.FC<BlockNoteForTestProps> = ({
   macroEditor,
 }) => {
   const [macroEditorCalls, setMacroEditorCalls] = useState<unknown[]>([]);
+  const [editorError, setEditorError] = useState<string>();
 
   const serviceContainer = useMemo(() => {
     const container = serviceContainerMock([options.syntax]);
@@ -93,7 +94,11 @@ export const BlockNoteForTest: React.FC<BlockNoteForTestProps> = ({
           syntax: options.syntax.id,
         }}
         content={content}
+        onError={(error) => setEditorError(String(error))}
       />
+      {editorError !== undefined && (
+        <output data-test="editorError">{editorError}</output>
+      )}
       {/* Rendered only once the macro editor is called, so that it doesn't change the text of the component checked
         by the other tests. */}
       {macroEditorCalls.length > 0 && (

@@ -159,6 +159,20 @@ type FormattingToolbarContribution = {
 };
 
 /**
+ * What an editing feature adds to the block handle menu, the menu opened from the drag handle of a block.
+ *
+ * @since 19.0.0RC1
+ * @beta
+ */
+type DragHandleMenuContribution = {
+  /**
+   * The menu items, shown after "Delete" in feature order. Each item needs a key, and should hide itself when it
+   * doesn't apply to the block.
+   */
+  items?: ReactElement[];
+};
+
+/**
  * What an editing feature adds to an editor instance.
  *
  * @since 18.10.0RC1
@@ -192,6 +206,13 @@ type FeatureContribution = {
   formattingToolbar?: FormattingToolbarContribution;
 
   /**
+   * The items to add to the block handle menu.
+   *
+   * @since 19.0.0RC1
+   */
+  dragHandleMenu?: DragHandleMenuContribution;
+
+  /**
    * The components to render with the editor, e.g. the controllers of the menus or the toolbars of the feature.
    */
   components?: ReactNode;
@@ -214,8 +235,16 @@ interface EditorFeature {
   readonly id: string;
 
   /**
+   * Whether the feature is on when its options aren't set. Defaults to `true`. When `false`, the feature is turned on
+   * by setting its options to anything other than `false`.
+   *
+   * @since 19.0.0RC1
+   */
+  readonly enabledByDefault?: boolean;
+
+  /**
    * Called before the editor instance is created. Not called when the feature is disabled, i.e. when its options are
-   * `false`.
+   * `false`, or unset for a feature that's off by default.
    *
    * @param context - the editor instance the feature contributes to
    * @returns what the feature contributes, nothing when it doesn't apply (e.g. when the syntax can't save it)
@@ -235,6 +264,7 @@ type MergedContributions = {
   blockNoteOptions: ContributedBlockNoteOptions;
   slashMenuItems: () => SlashMenuItem[];
   formattingToolbar: Required<FormattingToolbarContribution>;
+  dragHandleMenu: Required<DragHandleMenuContribution>;
   components: ReactNode[];
 };
 
@@ -357,6 +387,11 @@ function mergeContributions(
       ),
       blockToolbars,
     },
+    dragHandleMenu: {
+      items: contributions.flatMap(
+        (contribution) => contribution.dragHandleMenu?.items ?? [],
+      ),
+    },
     components: contributions.map((contribution) => contribution.components),
   };
 }
@@ -375,6 +410,17 @@ function getEditorFeatures(serviceContainer: Container): EditorFeature[] {
 }
 
 /**
+ * @param feature - an editing feature
+ * @param options - its options, from `EditorOptions.features`
+ * @returns whether the feature is on
+ */
+function isEnabled(feature: EditorFeature, options: unknown): boolean {
+  return options === undefined
+    ? (feature.enabledByDefault ?? true)
+    : options !== false;
+}
+
+/**
  * Asks the enabled editing features for their contributions to an editor instance, and merges them.
  *
  * @param context - the editor instance the features contribute to
@@ -386,7 +432,7 @@ function contributeFeatures(context: FeatureContext): MergedContributions {
     | undefined;
   const contributions: FeatureContribution[] = [];
   for (const feature of getEditorFeatures(context.serviceContainer)) {
-    if (featureOptions?.[feature.id] === false) {
+    if (!isEnabled(feature, featureOptions?.[feature.id])) {
       continue;
     }
     try {
@@ -402,6 +448,7 @@ function contributeFeatures(context: FeatureContext): MergedContributions {
 export { contributeFeatures, editorFeatureName };
 export type {
   ContributedBlockNoteOptions,
+  DragHandleMenuContribution,
   EditorFeature,
   FeatureContext,
   FeatureContribution,

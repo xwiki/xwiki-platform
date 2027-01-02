@@ -43,11 +43,11 @@ public class PlainTextMentionsBlockRenderer extends PlainTextBlockRenderer
      */
     @Inject
     @Named("plainmentions/1.0")
-    private PrintRendererFactory plainTextRendererFactory;
+    private PrintRendererFactory mentionsRendererFactory;
 
     @Override
     protected PrintRendererFactory getPrintRendererFactory()
     {
-        return this.plainTextRendererFactory;
+        return this.mentionsRendererFactory;
     }
 }

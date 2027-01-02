@@ -42,11 +42,11 @@ public class WikiTreeNode extends org.xwiki.index.tree.internal.nestedpages.Wiki
 {
     @Inject
     @Named("childDocuments/parentChild")
-    private TreeNode childDocuments;
+    private TreeNode parentChildDocuments;
 
     @Override
     public void initialize() throws InitializationException
     {
-        this.childNodes.addTreeNode(this.childDocuments, nodeId -> true);
+        this.childNodes.addTreeNode(this.parentChildDocuments, nodeId -> true);
     }
 }

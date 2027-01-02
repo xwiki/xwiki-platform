@@ -43,11 +43,11 @@ public class URLStringEntityReferenceResolver extends DefaultStringEntityReferen
 {
     @Inject
     @Named("url")
-    private SymbolScheme symbolScheme;
+    private SymbolScheme urlSymbolScheme;
 
     @Override
     protected SymbolScheme getSymbolScheme()
     {
-        return this.symbolScheme;
+        return this.urlSymbolScheme;
     }
 }

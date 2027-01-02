@@ -60,9 +60,6 @@ public class TemplateProviderLiveTableNewRowNamingStrategy extends TitleLiveTabl
     private NewRowTemplateProviderResolver templateProviderResolver;
 
     @Inject
-    private ModelBridge modelBridge;
-
-    @Inject
     private EntityReferenceProvider entityReferenceProvider;
 
     @Override

@@ -46,11 +46,11 @@ public class XWikiCacheManagerConfiguration extends DefaultCacheManagerConfigura
      */
     @Inject
     @Named("xwikiproperties")
-    private ConfigurationSource configuration;
+    private ConfigurationSource xwikiPropertiesConfiguration;
 
     @Override
     protected ConfigurationSource getConfigurationSource()
     {
-        return this.configuration;
+        return this.xwikiPropertiesConfiguration;
     }
 }
